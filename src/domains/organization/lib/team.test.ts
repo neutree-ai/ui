@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Team } from "@/domains/organization/types";
 import {
-  acceptsNewKeys,
   isManualTeam,
   isProjectTeam,
   isTeamFormUnchanged,
@@ -178,12 +177,5 @@ describe("Team delete check", () => {
     ],
   ])("shows %o as %o", (check, state) => {
     expect(teamDeleteState(check)).toEqual(state);
-  });
-});
-
-describe("acceptsNewKeys", () => {
-  it("refuses new keys for a disabled application", () => {
-    expect(acceptsNewKeys({ spec: { disabled: true } })).toBe(false);
-    expect(acceptsNewKeys({ spec: null })).toBe(true);
   });
 });

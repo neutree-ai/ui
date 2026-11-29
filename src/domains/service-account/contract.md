@@ -47,7 +47,8 @@ No row means model-invoker everywhere; explicit empty roles or workspaces grants
 - Names: shared `displayName` (tests beside it); `ServiceAccountLabel` falls back to the UUID for unreadable accounts.
 - Scenario wording: `TeamServiceAccounts` forwards `project` to create/permission dialogs; storage remains
   ServiceAccount with the same team_id. `TeamDetailTabs` supplies `isProjectTeam`.
-- Enabled state: `spec.disabled` truthiness; `TeamServiceAccounts` badges use
+- Enabled state: `spec.disabled` truthiness; a disabled application takes no new keys (`lib/account-state.ts:acceptsNewKeys`,
+  used by the Team detail tabs); `TeamServiceAccounts` badges use
   `service_accounts.status.enabled|disabled`.
   No `STATUS_TONE` mapping applies.
 - Created time: relative `Timestamp`. Empty descriptions are omitted.

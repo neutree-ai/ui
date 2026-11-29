@@ -151,7 +151,7 @@ Team-delete code: `api.service_accounts_before_write` (`131`) and `api.create_se
    Users can confirm a deletion that then fails inline, even with permission to read all references. Ticket: TBD
 2. Inactive Teams still offer application and key creation.
    UI: `src/pages/organization/team-detail-tabs.tsx:TeamDetailTabs` gates creation by permission and account disabled
-   state (`lib/team.ts:acceptsNewKeys`), without checking Team phase. API: `api.service_accounts_before_write` (`131`) and
+   state (`service-account/lib/account-state.ts:acceptsNewKeys`), without checking Team phase. API: `api.service_accounts_before_write` (`131`) and
    `api.create_service_account_api_key` (`132_service_account_api_keys`) require Active Team (10317).
    Users can fill creation forms for an Inactive Team and receive a server error on save. Ticket: TBD
 3. User detail hides Teams from Team-scoped readers.

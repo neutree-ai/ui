@@ -122,8 +122,3 @@ export const teamDeleteState = (check: TeamDeleteCheck | undefined) => {
     policyHint: !checking && assignments === 0 && !!check?.hasPolicy,
   };
 };
-
-/** Whether a Team application takes new API keys: a disabled one does not. */
-export const acceptsNewKeys = (account: {
-  spec?: { disabled?: boolean | null } | null;
-}): boolean => !account.spec?.disabled;
