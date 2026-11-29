@@ -10,9 +10,6 @@
 	"src/domains/dashboard/hooks/use-quick-start.ts": {
 		"e.metadata.name": 1
 	},
-	"src/domains/engine/components/EngineVersionSummary.tsx": {
-		"item.version": 1
-	},
 	"src/domains/log-sink/components/TestConnectionButton.tsx": {
 		"result.message": 1,
 		"result.ok": 2,
@@ -23,25 +20,6 @@
 	},
 	"src/pages/endpoints/show.tsx": {
 		"record.status?.phase": 1
-	},
-	"src/pages/engines/components/EngineCard.tsx": {
-		"engine.metadata.workspace": 1,
-		"newest?.version": 1
-	},
-	"src/pages/engines/list.tsx": {
-		"a.metadata.name": 1,
-		"a.status?.phase": 1,
-		"b.metadata.name": 1,
-		"b.status?.phase": 1,
-		"engine.metadata.name": 2
-	},
-	"src/pages/engines/show.tsx": {
-		"item.version": 4,
-		"record.metadata.name": 1,
-		"record.metadata.workspace": 1,
-		"selected.version": 1,
-		"selected?.version": 2,
-		"version.version": 1
 	},
 	"src/pages/external-endpoints/show.tsx": {
 		"record.status?.phase": 1,

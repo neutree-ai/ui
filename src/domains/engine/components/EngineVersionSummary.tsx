@@ -5,9 +5,9 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from "@/components/ui/hover-card";
+import { engineVersionItems } from "@/domains/engine/lib/engine-display-list";
 import type { EngineVersion } from "@/domains/engine/types";
 import { useTranslation } from "@/foundation/lib/i18n";
-import { sortVersionsNewestFirst } from "@/foundation/role/version-order";
 
 type EngineVersionSummaryProps = {
   versions: EngineVersion[];
@@ -27,10 +27,7 @@ export function EngineVersionSummary({
   onSelectVersion,
 }: EngineVersionSummaryProps) {
   const { t } = useTranslation();
-  const newestFirst = useMemo(
-    () => sortVersionsNewestFirst(versions),
-    [versions],
-  );
+  const newestFirst = useMemo(() => engineVersionItems(versions), [versions]);
 
   if (newestFirst.length < 2) return null;
 
@@ -59,7 +56,7 @@ export function EngineVersionSummary({
             {t("engines.versions.all")}
           </div>
           <div className="space-y-1 overflow-auto">
-            {newestFirst.map((item, index) => (
+            {newestFirst.map((item) => (
               <button
                 key={item.version}
                 type="button"
@@ -71,7 +68,7 @@ export function EngineVersionSummary({
                 <code className="min-w-0 flex-1 break-all font-mono text-xs leading-5 text-[var(--nt-text-neutral-primary)]">
                   {item.version}
                 </code>
-                {index === 0 && (
+                {item.latest && (
                   <span className="mt-0.5 inline-flex shrink-0 items-center rounded-[var(--nt-radius-checkbox)] border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
                     {t("engines.versions.latest")}
                   </span>

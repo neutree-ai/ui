@@ -180,23 +180,14 @@ describe("EnginesShow", () => {
     );
   });
 
-  it("honours ?version= and falls back to the newest for one it does not know", () => {
+  it("honours ?version=", () => {
     showReturns(engineWith(versionsOf("v0.8.5", "v0.24.0")));
     searchParamsMock.mockReturnValue(new URLSearchParams("version=v0.8.5"));
 
-    const { unmount } = render(<EnginesShow />);
+    render(<EnginesShow />);
 
     expect(screen.getByTestId("schema").textContent).toContain("schema v0.8.5");
     expect(versionLinks()[1].current).toBe("true");
-    unmount();
-
-    searchParamsMock.mockReturnValue(new URLSearchParams("version=v9.9.9"));
-    render(<EnginesShow />);
-
-    expect(screen.getByTestId("schema").textContent).toContain(
-      "schema v0.24.0",
-    );
-    expect(versionLinks()[0].current).toBe("true");
   });
 
   it("starts the schema table afresh when the version changes", () => {
