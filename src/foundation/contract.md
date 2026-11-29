@@ -51,6 +51,18 @@ Whether a stale `status` (e.g. `ModelRegistryStatus.stats`) is harmful was not t
 kinds on the shared edit flow, except Log Sink (`{spec}`) and Identity Source (`{metadata, spec}`), whose
 `onFinish` overrides construct their payloads explicitly.
 
+## Form seeding
+
+React Query keeps an unmounted query's data for five minutes (library defaults; `App.tsx` sets none), and a mutation's
+invalidation refetches only mounted queries, marking the rest stale. A remounted page therefore renders the cached
+copy first and refetches it. Rendered data follows the refetch; a value copied into form state once does not.
+`foundation/scene/use-seed-once.ts:useSeedOnce` runs such a one-time copy only after the query has fetched since
+mount (`isFetchedAfterMount`, also true after a failed refetch, which then seeds from the cached copy). Used by
+`useRefineFieldArray` (edit-form arrays) and the Endpoint create seeds (catalog preselect, registry-model prefill,
+default engine). Edit forms' scalar fields are not seeded once: Refine's `useForm` rewrites every registered field on
+each query data change, so a refetch replaces unsaved edits (Cluster edit turns off focus and reconnect refetch for
+this reason). Tests: `scene/use-seed-once.test.ts`, `scene/use-refine-field-array.test.ts`.
+
 ## Backfill preconditions
 
 `handlePatchWithBackfill` fetches the stored row from the query-string filters and requires exactly one match; a PATCH

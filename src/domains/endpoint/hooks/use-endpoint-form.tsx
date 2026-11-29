@@ -143,6 +143,7 @@ import FormCardGrid from "@/foundation/scene/FormCardGrid";
 import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
 import { nestFieldErrors } from "@/foundation/scene/form-errors";
 import { InfoHint } from "@/foundation/scene/InfoHint";
+import { useSeedOnce } from "@/foundation/scene/use-seed-once";
 import type { Schema } from "@/foundation/scene/use-variables-input";
 import { VariablesInput } from "@/foundation/scene/VariablesInput";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
@@ -828,19 +829,11 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
     enginesData: engines.query.data?.data,
     engineSpec,
   });
-  const defaultEngineInitialized = useRef(false);
-
-  useEffect(() => {
-    if (
-      action !== "create" ||
-      defaultEngineInitialized.current ||
-      engineNames.length === 0
-    ) {
-      return;
-    }
-    defaultEngineInitialized.current = true;
-    applyDefaultEngine(form, engineNames, engineVersions, engineTasks);
-  }, [action, engineNames, engineTasks, engineVersions, form]);
+  useSeedOnce(
+    engines.query,
+    action === "create" && engineNames.length > 0,
+    () => applyDefaultEngine(form, engineNames, engineVersions, engineTasks),
+  );
 
   useEffect(() => {
     if (engineSpec.engine) alignTaskWithEngine(form, engineTasksForVersion);
@@ -1027,45 +1020,37 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
   // no backend change, the create form just opens with the catalog chosen).
   // Read the id straight off the HashRouter URL (no refine router hook, so this
   // stays inert in unit tests that mount the hook without a router) and apply
-  // once, after the catalog list has loaded and contains the id.
-  const preselectAppliedRef = useRef(false);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: one-shot guarded preselect; intentionally excludes handleModelCatalogSelect
-  useEffect(() => {
-    if (preselectAppliedRef.current || !preselectCatalogId) return;
-    const list = modelCatalogs.query.data?.data;
-    if (!list?.some((c) => c.id.toString() === preselectCatalogId)) return;
-    preselectAppliedRef.current = true;
-    handleModelCatalogSelect(preselectCatalogId);
-  }, [preselectCatalogId, modelCatalogs.query.data]);
+  // once, after this visit's catalog list has loaded and contains the id.
+  useSeedOnce(
+    modelCatalogs.query,
+    Boolean(
+      preselectCatalogId &&
+        modelCatalogs.query.data?.data.some(
+          (c) => c.id.toString() === preselectCatalogId,
+        ),
+    ),
+    () => handleModelCatalogSelect(preselectCatalogId),
+  );
 
   // Deploy-from-registry-model: the model detail drawer links here with the
   // exact registry/model/revision. Wait until the registry listing confirms
   // that the target exists, then populate the same form fields a manual pick
   // would populate and fetch the checkpoint information once.
-  const registryModelPreselectAppliedRef = useRef(false);
-  useEffect(() => {
-    if (
-      registryModelPreselectAppliedRef.current ||
-      !preselectRegistryModel ||
-      !modelRegistryNames?.includes(preselectRegistryModel.registry)
-    ) {
-      return;
-    }
-
-    registryModelPreselectAppliedRef.current = true;
-    applyRegistryModelPreselection(form, preselectRegistryModel);
+  const listedRegistryModel =
+    preselectRegistryModel &&
+    modelRegistryNames?.includes(preselectRegistryModel.registry)
+      ? preselectRegistryModel
+      : null;
+  useSeedOnce(modelRegistries.query, Boolean(listedRegistryModel), () => {
+    if (!listedRegistryModel) return;
+    applyRegistryModelPreselection(form, listedRegistryModel);
     setModelSourceMode("manual");
     setResolvedModelEditing(true);
     setResolvedModelCustomized(false);
     setVariantResetNotice(null);
     setVariantResetSnapshot(null);
-    setPickedModelRef({
-      workspace,
-      registry: preselectRegistryModel.registry,
-      model: preselectRegistryModel.model,
-      version: preselectRegistryModel.version,
-    });
-  }, [form, modelRegistryNames, preselectRegistryModel, workspace]);
+    setPickedModelRef({ workspace, ...listedRegistryModel });
+  });
 
   const handleVariantChange = (v: string) => {
     if (v === selectedVariant) return;

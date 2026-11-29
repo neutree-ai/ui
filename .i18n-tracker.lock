@@ -182,7 +182,7 @@
   "src/foundation/types/resource-types.ts": "c634cc86a9c23e12774c44d81b949166",
   "src/domains/endpoint/lib/cluster-resources.ts": "673b5939fb6557ae9f74aebfae28a152",
   "src/domains/endpoint/lib/endpoint-form-helpers.ts": "b0c426c6a4092f3b1a906a4890839ec6",
-  "src/domains/endpoint/hooks/use-endpoint-form.tsx": "54d953ca7fd2c3f87b763bf212d62642",
+  "src/domains/endpoint/hooks/use-endpoint-form.tsx": "366d80dfea0ec84cdf747101fa06d29b",
   "src/domains/endpoint/hooks/use-endpoint-cluster-resources.ts": "2459eb4e1b7fe47e61c34257af72ca91",
   "src/domains/endpoint/hooks/use-endpoint-engine-options.ts": "9f82f664fa7612f2515929787952dde7",
   "src/pages/external-endpoints/create.tsx": "d61af04e866926ba03637c9beefcfb3a",
@@ -350,7 +350,7 @@
   "src/domains/endpoint/components/EndpointKVCacheSummary.tsx": "7e807f916578bf30067a4769bc295a40",
   "src/pages/auth/SsoCallbackPage.tsx": "936c5937d9c257e1a0c2e56259d907a3",
   "src/foundation/testing/interactions.ts": "5fe24b3233c94e65f6a993b537ce0826",
-  "src/foundation/testing/refine-form.ts": "f411a2429aea4cfbc6d22f575ebab1a4",
+  "src/foundation/testing/refine-form.ts": "40608dfb85cbeac864ca62f99e1bb146",
   "src/foundation/testing/render-form.tsx": "10de9abc0bfa135bfd9f3a9dd324a790",
   "src/foundation/testing/setup.ts": "72d60bfdae7a0ab1e65c5717d6cb7aa0",
   "src/domains/external-endpoint/testing/fixtures.ts": "f86841bce24639bbd284a4661ecf708a",
@@ -564,7 +564,7 @@
   "src/foundation/scene/use-form-enter-submit-guard.ts": "b23118060d40893664ba382ca3c282c8",
   "src/foundation/scene/use-get-edit-url.tsx": "c222f1fb88b01897a74812fecaece962",
   "src/foundation/scene/use-on-back.tsx": "1b26d63d0f617db082c262caaccd52b5",
-  "src/foundation/scene/use-refine-field-array.ts": "8357745a8e8c59a293d02ab50a468021",
+  "src/foundation/scene/use-refine-field-array.ts": "fa050ac90b0d00e34be1b7b9f996cfdc",
   "src/foundation/scene/use-row-write.ts": "5f66e4e056e503f875fc1015f4cce4b3",
   "src/foundation/scene/use-yaml-export.ts": "0477dbd6219c281ce5081fb7d3d65503",
   "src/foundation/scene/use-yaml-import.ts": "c83ee0f31412256e727dbdc12b9be2b6",
@@ -712,5 +712,6 @@
   "src/domains/model-catalog/lib/model-catalog-display-show.ts": "9dd29802a9fe74be9126dc23109106cd",
   "src/domains/model-catalog/lib/model-catalog-display-variants.ts": "f35d8f908fba6d59b8c5cdab56cefc31",
   "src/domains/model-registry/testing/visual-fixtures.ts": "9d38a251d76dc99d49db203040436596",
-  "src/domains/model-catalog/testing/visual-fixtures.ts": "dd440ecb68531bf5c43b5172876e0102"
+  "src/domains/model-catalog/testing/visual-fixtures.ts": "dd440ecb68531bf5c43b5172876e0102",
+  "src/foundation/scene/use-seed-once.ts": "6cc50d575f2adbf07dc0b98a2b1c3463"
 }

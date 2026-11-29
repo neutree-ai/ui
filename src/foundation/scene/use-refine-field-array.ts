@@ -1,4 +1,3 @@
-import { useEffect, useRef } from "react";
 import {
   type FieldArray,
   type FieldArrayPath,
@@ -8,6 +7,7 @@ import {
   // biome-ignore lint/style/noRestrictedImports: this is the wrapper itself
   useFieldArray,
 } from "react-hook-form";
+import { useSeedOnce } from "./use-seed-once";
 
 /**
  * Drop-in replacement for `useFieldArray` that automatically syncs with
@@ -17,9 +17,10 @@ import {
  * react-hook-form's `useFieldArray` ignores `setValue` on its array path.
  * This hook bridges the gap by calling `replace()` when query data arrives.
  *
- * Population happens only once, on the first query data arrival. Later
- * query updates (window-focus refetch, background invalidation) must not
- * call `replace()` again: it would silently overwrite unsaved user edits
+ * Population happens only once, from the first data fetched after mount (see
+ * `useSeedOnce`), so a cached copy of the record does not seed the array.
+ * Later query updates (window-focus refetch, background invalidation) must
+ * not call `replace()` again: it would silently overwrite unsaved user edits
  * with the server state.
  */
 export function useRefineFieldArray<
@@ -32,7 +33,10 @@ export function useRefineFieldArray<
     /** Pass the `form` object returned by Refine's `useForm`. Optional for create-only forms. */
     refineForm?: {
       refineCore: {
-        query?: { data?: { data?: Record<string, unknown> } };
+        query?: {
+          data?: { data?: Record<string, unknown> };
+          isFetchedAfterMount: boolean;
+        };
       };
     };
   },
@@ -42,12 +46,10 @@ export function useRefineFieldArray<
     fieldArrayProps,
   );
 
-  const queryData = refineForm?.refineCore?.query?.data?.data;
-  const populated = useRef(false);
+  const query = refineForm?.refineCore?.query;
+  const queryData = query?.data?.data;
 
-  useEffect(() => {
-    if (populated.current || !queryData) return;
-    populated.current = true;
+  useSeedOnce(query, Boolean(queryData), () => {
     const arr = fieldArrayProps.name
       .split(".")
       .reduce<unknown>(
@@ -57,7 +59,7 @@ export function useRefineFieldArray<
     if (Array.isArray(arr) && arr.length > 0) {
       result.replace(arr as FieldArray<TFieldValues, TFieldArrayName>[]);
     }
-  }, [queryData, fieldArrayProps.name, result.replace]);
+  });
 
   return result;
 }
