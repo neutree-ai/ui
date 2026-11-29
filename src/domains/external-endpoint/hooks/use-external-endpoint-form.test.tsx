@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_TIMEOUT_MS } from "@/domains/external-endpoint/lib/convert-timeout";
 import {
   makeExternalEndpoint,
   makeRoute,
@@ -272,7 +273,9 @@ describe("create vs edit", () => {
   it("defaults new endpoints to a 300 second timeout", () => {
     const { result } = renderEndpointForm({ action: "create" });
 
-    expect(result.current.form.getValues("spec.timeout")).toBe(300000);
+    expect(result.current.form.getValues("spec.timeout")).toBe(
+      DEFAULT_TIMEOUT_MS,
+    );
   });
 
   it.each([
@@ -302,6 +305,24 @@ describe("create vs edit", () => {
       );
     },
   );
+
+  it.each([
+    ["0", "timeout_min"],
+    ["-1", "timeout_min"],
+    ["2147484", "timeout_max:2147483"],
+  ])("shows a field error for timeout %s seconds", async (input, key) => {
+    renderEndpointForm({ action: "create" });
+    fillField("spec.timeout", input);
+
+    await screen.findByText(`external_endpoints.validation.${key}`);
+  });
+
+  it("keeps the typed negative timeout in the form value", () => {
+    const { result } = renderEndpointForm({ action: "create" });
+    fillField("spec.timeout", "-1");
+
+    expect(result.current.form.getValues("spec.timeout")).toBe(-1000);
+  });
 
   it("shows the name and upstream URL required messages", async () => {
     renderEndpointForm({ action: "create" });

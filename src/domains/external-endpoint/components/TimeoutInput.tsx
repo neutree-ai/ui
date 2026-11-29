@@ -16,11 +16,11 @@ import { NumberInput } from "@/foundation/type/NumberInput";
 
 interface TimeoutInputProps {
   value?: number;
-  onChange?: (value: number) => void;
+  onChange?: (value: number | undefined) => void;
 }
 
 const TimeoutInput = forwardRef<HTMLInputElement, TimeoutInputProps>(
-  ({ value = 300000, onChange }, ref) => {
+  ({ value, onChange }, ref) => {
     const { t } = useTranslation();
     const [unit, setUnit] = useState<TimeoutUnit>("s");
 
@@ -28,11 +28,9 @@ const TimeoutInput = forwardRef<HTMLInputElement, TimeoutInputProps>(
       <div className="flex min-w-[248px] w-full">
         <NumberInput
           ref={ref}
-          min={0}
-          value={msToDisplayValue(value, unit)}
-          onValueChange={(num) => {
-            if (num >= 0) onChange?.(displayValueToMs(num, unit));
-          }}
+          value={value == null ? "" : msToDisplayValue(value, unit)}
+          onValueChange={(num) => onChange?.(displayValueToMs(num, unit))}
+          onInvalidBlur={() => onChange?.(undefined)}
           placeholder={t("external_endpoints.placeholders.timeout")}
           className="min-w-[120px] flex-1 rounded-r-none"
         />

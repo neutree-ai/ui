@@ -17,7 +17,7 @@ UI type: `src/domains/external-endpoint/types.ts`. Owner is user unless noted; "
 |---|---|---|---|---|---|
 | `metadata.name` | string | yes; `""` | no | no | `validateExternalEndpointName` -> `v1.ValidateResourceName` (`^[a-z0-9](?:[a-z0-9._-]{0,61}[a-z0-9])?$`, <= 63, no surrounding whitespace) 10232; PATCH judged only when it sends `metadata.name` |
 | `metadata.workspace` | string | yes; current if valid | no | no | `validate_metadata_workspace` |
-| `spec.timeout` | int ms, nullable | no; `300000` (form) | no | yes | none; gateway uses 60000 when nil or <= 0 (`Kong.syncExternalEndpointService`) |
+| `spec.timeout` | int ms, nullable | no; `DEFAULT_TIMEOUT_MS` (form) | no | yes | nil = default; set value must be 1..2147483647 ms (backend rejects others with 4xx); gateway default `DEFAULT_TIMEOUT_MS` (300000 ms) |
 | `spec.route_type` | string | UI-only; `/v1/chat/completions` | no | - | not in `ExternalEndpointSpec` / `api.external_endpoint_spec`; deviation 3 |
 | `spec.upstreams[]` | array | yes (may be empty); `[]` | no | yes | `mergekey:"upstream.url,endpoint_ref"` (identity for secret backfill); no other rule |
 | `...upstreams[].name` | string | optional in Go, UI always sets `provider-N`, unique | no | yes | gateway `compileExternalEndpointModelRoutes` errors on duplicate when `model_routes` is set |
@@ -54,7 +54,7 @@ deviations 1, 2).
 - Secret input: `<Input type="password">`, hint `common.messages.leaveEmptyToKeepValue`; `omitEmptyUntouched`.
 - Columns `useMetadataColumns`; time `metadataColumns.creation_timestamp` / `MetadataTimestampMeta`; empty marker
   `EmptyValue`.
-- Timeout: `formatTimeout` (whole minutes `Nmin`, else `Ns`); `TimeoutInput` converts s / min to ms.
+- Timeout: `formatTimeout` (whole minutes `Nmin`, else `Ns`; nil / <= 0 shows "Default (5min)"); `TimeoutInput` converts s / min to ms.
 - Model source: shared `ModelSourceBadge`, `resolveExternalModelSource`, `modelSourceSuggestions`
   (`foundation/model-reference/model-source`).
 - Upstream kind: `getEndpointType` (external / endpoint_ref / mixed; truthiness) for list and show, `deriveUpstreamType`
@@ -114,7 +114,7 @@ deviations 1, 2).
 ## Descriptions
 
 - `metadata.name`: only `required` (`validation.nameRequired`). `metadata.workspace`: required, `isValidWorkspace`.
-- `spec.timeout`: `NumberInput` min 0, unit s / min. `upstreams[].name`: unique at submit only. `upstream.url`: required
+- `spec.timeout`: `NumberInput`, unit s / min, empty = nil (default); validated 1..2147483647 ms (`getTimeoutError`). `upstreams[].name`: unique at submit only. `upstream.url`: required
   (`validation.upstreamUrlRequired`). `endpoint_ref`: `EndpointRefSelect` over `useSelect("endpoints")`
   via `endpointRefOptions` (Running first; phase shown only when reported).
 - Routes: `getRouteStrategyError` (weight integer 0-100 summing to 100; on fixed and priority routes a set
@@ -133,7 +133,6 @@ deviations 1, 2).
   tiers and saves them".
 - `strategyLocked`: strategy is only a presentation hint in the API; reason unknown beyond avoiding silent loss of
   configuration.
-- Default timeout 300000 ms vs gateway 60000 (commit "raise default timeout (#523)"): long LLM calls.
 - `deriveUpstreamType` (`!= null`) vs `getEndpointType` (`!!`): an `endpoint_ref: ""` entry is internal in the form,
   external in the list; reason unknown.
 - Phase-to-tone mapping and `Degraded` tone are this kind's own (not shared with other statuses).

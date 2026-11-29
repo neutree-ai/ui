@@ -1,5 +1,4 @@
-import type { ReactElement } from "react";
-import { EmptyValue } from "@/foundation/type/EmptyValue";
+import { INT32_MAX } from "@/domains/external-endpoint/lib/validate-route-strategy";
 
 export type TimeoutUnit = "s" | "min";
 
@@ -9,14 +8,32 @@ export function msToDisplayValue(ms: number, unit: TimeoutUnit): number {
 }
 
 export function displayValueToMs(value: number, unit: TimeoutUnit): number {
-  if (unit === "min") return value * 60000;
-  return value * 1000;
+  const ms = unit === "min" ? value * 60000 : value * 1000;
+  return Math.round(ms);
+}
+
+export const DEFAULT_TIMEOUT_MS = 300000;
+
+/** nil means "use the default"; a set value must be within 1..INT32_MAX. */
+export function getTimeoutError(
+  ms: number | null | undefined,
+): { key: string; values?: { value: string } } | null {
+  if (ms == null) return null;
+  if (!(ms >= 1)) return { key: "external_endpoints.validation.timeout_min" };
+  if (ms > INT32_MAX)
+    return {
+      key: "external_endpoints.validation.timeout_max",
+      values: { value: String(Math.floor(INT32_MAX / 1000)) },
+    };
+  return null;
 }
 
 export function formatTimeout(
   ms: number | null | undefined,
-): ReactElement | string {
-  if (ms == null || ms <= 0) return <EmptyValue />;
+  defaultLabel: string,
+): string {
+  // The gateway runs nil and non-positive values with its default timeout.
+  if (ms == null || ms <= 0) return defaultLabel;
   if (ms % 60000 === 0) return `${ms / 60000}min`;
   return `${ms / 1000}s`;
 }
