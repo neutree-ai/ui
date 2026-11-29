@@ -14,6 +14,7 @@ import {
 import { ImageExplorerButton } from "@/domains/endpoint/components/ImageExplorerButton";
 import { CatalogModelSlots } from "@/domains/model-catalog/components/CatalogModelSlots";
 import { readCatalogEngine } from "@/domains/model-catalog/lib/catalog-model-slots";
+import { catalogEditIdentity } from "@/domains/model-catalog/lib/model-catalog-display-edit";
 import {
   type ParseCatalogSpecError,
   parseCatalogSpecYaml,
@@ -93,9 +94,6 @@ export const ModelCatalogsEdit = () => {
   } = useShow<ModelCatalog>({});
   const record = data?.data;
 
-  const goToShow = () =>
-    navigate(`/${workspace}/model-catalogs/show/${record?.metadata.name}`);
-
   const { mutateAsync, isLoading: isSaving } = useUpdate<ModelCatalog>();
   const [specYaml, setSpecYaml] = useState("");
   // The editor's text is the source of truth; the model panel reads this and
@@ -147,6 +145,10 @@ export const ModelCatalogsEdit = () => {
     return <div>{t("pages.error.notFound")}</div>;
   }
 
+  const identity = catalogEditIdentity(record);
+  const goToShow = () =>
+    navigate(`/${workspace}/model-catalogs/show/${identity.name}`);
+
   const handleSave = async () => {
     const parsed = parseCatalogSpecYaml(specYaml, {
       name: record.metadata.name,
@@ -195,14 +197,14 @@ export const ModelCatalogsEdit = () => {
                 <div className="text-muted-foreground text-xs">
                   {t("common.fields.name", "Name")}
                 </div>
-                <div className="font-medium">{record.metadata.name}</div>
+                <div className="font-medium">{identity.name}</div>
               </div>
               <div>
                 <div className="text-muted-foreground text-xs">
                   {t("common.fields.workspace", "Workspace")}
                 </div>
                 <div className="font-medium">
-                  {record.metadata.workspace || <EmptyValue />}
+                  {identity.workspace || <EmptyValue />}
                 </div>
               </div>
             </div>
@@ -242,7 +244,7 @@ export const ModelCatalogsEdit = () => {
                     serializeToYaml([nextDoc as Record<string, unknown>]),
                   )
                 }
-                workspace={record.metadata.workspace ?? ""}
+                workspace={identity.workspace}
                 imageExplorer={(onApply) => (
                   <ImageExplorerButton
                     workspace={record.metadata.workspace}

@@ -5,7 +5,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { formatModelInfoNumber } from "@/domains/model-catalog/lib/model-info-display";
+import { modelInfoView } from "@/domains/model-catalog/lib/model-info-display";
 import { useIsTruncated } from "@/foundation/hooks/use-is-truncated";
 import { useTranslation } from "@/foundation/lib/i18n";
 import type { ModelInfo } from "@/foundation/types/serving-types";
@@ -29,26 +29,9 @@ export const ModelInfoBadges = ({
   const { t } = useTranslation();
   const architectureRef = useRef<HTMLSpanElement>(null);
   const architectureTruncated = useIsTruncated(architectureRef);
-  if (!info) return null;
-
-  const items: Array<{ label: string; value: string }> = [];
-  if (info.parameter_count)
-    items.push({
-      label: t("model_catalogs.modelInfo.parameterCount", "Parameters"),
-      value: formatModelInfoNumber(info.parameter_count),
-    });
-  if (info.quantization)
-    items.push({
-      label: t("model_catalogs.modelInfo.quantization", "Quantization"),
-      value: info.quantization,
-    });
-  if (info.context_length)
-    items.push({
-      label: t("model_catalogs.modelInfo.contextLength", "Context"),
-      value: formatModelInfoNumber(info.context_length),
-    });
-  const architecture = info.architecture;
-  if (items.length === 0 && !architecture) return null;
+  const view = modelInfoView(info, t);
+  if (!view) return null;
+  const { items, architecture } = view;
 
   const architectureBadge = (
     <Badge

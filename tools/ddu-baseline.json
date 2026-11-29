@@ -51,18 +51,6 @@
 		"result.ok": 2,
 		"result?.ok": 1
 	},
-	"src/domains/model-catalog/components/CatalogModelSlots.tsx": {
-		"row.metadata.name": 2,
-		"slot.model.name": 1,
-		"slot.model.registry": 1,
-		"slot.model?.name": 1,
-		"slot.model?.registry": 1
-	},
-	"src/domains/model-catalog/components/ModelInfoBadges.tsx": {
-		"info.context_length": 1,
-		"info.parameter_count": 1,
-		"info.quantization": 1
-	},
 	"src/domains/role-assignment/components/RoleAssignmentScopeLabel.tsx": {
 		"spec.workspace": 2
 	},
@@ -140,27 +128,6 @@
 	},
 	"src/pages/log-sinks/show.tsx": {
 		"record.metadata.name": 1
-	},
-	"src/pages/model-catalogs/components/ModelCatalogCard.tsx": {
-		"catalog.metadata.workspace": 1,
-		"model.name": 1,
-		"model?.task": 1,
-		"spec.model?.name": 1
-	},
-	"src/pages/model-catalogs/components/VariantTable.tsx": {
-		"r.cpu": 2,
-		"r.gpu": 2,
-		"r.memory": 2
-	},
-	"src/pages/model-catalogs/edit.tsx": {
-		"record.metadata.name": 1,
-		"record.metadata.workspace": 2,
-		"record?.metadata.name": 1
-	},
-	"src/pages/model-catalogs/list.tsx": {
-		"Object.values(c.spec.variants ?? {})[0]?.model?.name": 1,
-		"c.metadata.name": 1,
-		"c.spec.model?.name": 1
 	},
 	"src/pages/model-usage/components/UsageScopePanel.tsx": {
 		"team.metadata.name": 1

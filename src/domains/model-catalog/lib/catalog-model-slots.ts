@@ -244,3 +244,46 @@ export function writeCatalogImageSlot(
 
   return spec === doc ? nextSpec : { ...(doc as Mapping), spec: nextSpec };
 }
+
+/** The version options for the catalog's engine: those its engine record declares. */
+export function engineVersionOptions(
+  engines: {
+    metadata: { name: string };
+    spec: { versions: { version: string }[] };
+  }[],
+  engine: string,
+) {
+  const declared = engines.find((row) => row.metadata.name === engine);
+  return (declared?.spec.versions ?? []).map(({ version }) => ({
+    label: version,
+    value: version,
+  }));
+}
+
+/**
+ * The registry the panel starts on: the first one a slot names, when the
+ * workspace lists it, so the models shown are the ones being replaced; else
+ * none.
+ */
+export function namedSlotRegistry(
+  slots: CatalogModelSlot[],
+  registries: { metadata: { name: string } }[] | undefined,
+): string {
+  const named = slots.find((slot) => slot.model?.registry)?.model?.registry;
+  return named && registries?.some((row) => row.metadata.name === named)
+    ? named
+    : "";
+}
+
+/**
+ * A slot as its row shows it: the current registry and model (each null when
+ * blank, the whole null when unnamed) and the model name its picker selects.
+ */
+export function slotModelView(slot: CatalogModelSlot) {
+  return {
+    current: slot.model
+      ? { registry: slot.model.registry || null, name: slot.model.name || null }
+      : null,
+    selected: slot.model?.name ?? "",
+  };
+}

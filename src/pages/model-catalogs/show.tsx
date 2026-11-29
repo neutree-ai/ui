@@ -10,11 +10,11 @@ import ModelTask from "@/domains/endpoint/components/ModelTask";
 import ResourcesCard from "@/domains/endpoint/components/ResourcesCard";
 import { modelCatalogEngineParameters } from "@/domains/model-catalog/lib/advanced-parameters";
 import { servingProfileFields } from "@/domains/model-catalog/lib/detail-fields";
+import { modelCatalogShowView } from "@/domains/model-catalog/lib/model-catalog-display-show";
 import { modelCatalogPhases } from "@/domains/model-catalog/lib/phases";
 import type { ModelCatalog } from "@/domains/model-catalog/types";
 import { Loader } from "@/foundation/components/Loader";
 import { useTranslation } from "@/foundation/lib/i18n";
-import { DEFAULT_VARIANT, isRecipeShape } from "@/foundation/recipe/normalize";
 import { PhaseStatus } from "@/foundation/role/PhaseStatus";
 import { DetailFields } from "@/foundation/scene/DetailFields";
 import { MetadataTimestampMeta } from "@/foundation/scene/MetadataTimestampMeta";
@@ -40,42 +40,9 @@ export const ModelCatalogsShow = () => {
     return <div>{t("pages.error.notFound")}</div>;
   }
 
-  const isRecipe = isRecipeShape(record.spec);
-  const variantEntries = isRecipe
-    ? Object.entries(record.spec.variants ?? {})
-    : [];
-  // The variant the page currently reflects (selected, or the first one).
-  const activeVariantKey =
-    variantEntries.find(([k]) => k === selectedVariant)?.[0] ??
-    variantEntries.find(([k]) => k === DEFAULT_VARIANT)?.[0] ??
-    variantEntries[0]?.[0] ??
-    "";
-  const activeVariant = isRecipe
-    ? record.spec.variants?.[activeVariantKey]
-    : null;
-  // For Hero display in recipe mode we use the currently-selected variant.
-  const heroModel = isRecipe
-    ? (activeVariant?.model ?? record.spec.model)
-    : record.spec.model;
-  const heroResources = isRecipe
-    ? (activeVariant?.resources ?? record.spec.resources)
-    : record.spec.resources;
-  const profileVariables = isRecipe
-    ? {
-        engine_args: {
-          ...(record.spec.base?.engine_args ?? {}),
-          ...(activeVariant?.engine_args ?? {}),
-        },
-      }
-    : record.spec.variables;
-  const profileEnv = isRecipe
-    ? {
-        ...(record.spec.base?.env ?? {}),
-        ...(activeVariant?.env ?? {}),
-      }
-    : (record.spec.env ?? null);
+  const view = modelCatalogShowView(record, selectedVariant);
   const advancedEngineParameters = modelCatalogEngineParameters(record.spec);
-  const profile = { catalog: record, model: heroModel };
+  const profile = { catalog: record, model: view.model };
   const fields = servingProfileFields(profile, {
     engine: ({ catalog }) => (
       <EndpointEngine spec={catalog.spec} metadata={catalog.metadata} />
@@ -84,16 +51,6 @@ export const ModelCatalogsShow = () => {
       model ? <EndpointModel model={model} /> : <EmptyValue />,
     task: ({ model }) => <ModelTask task={model?.task} />,
   });
-
-  // Verified-hardware list comes via the well-known annotation
-  // `recipe.vllm.ai/hardware-verified` as a comma-separated list of
-  // accelerator product names. Display-only; rendered as badges.
-  const verifiedHardware = (
-    record.metadata.annotations?.["recipe.vllm.ai/hardware-verified"] ?? ""
-  )
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
 
   return (
     <ShowPage record={record} showCurrentBreadcrumb={false}>
@@ -110,7 +67,7 @@ export const ModelCatalogsShow = () => {
         }
       />
       <div className="mt-4 space-y-3 overflow-auto">
-        {verifiedHardware.length > 0 && (
+        {view.verifiedHardware.length > 0 && (
           <ShowPage.Section
             title={t(
               "model_catalogs.recipe.verifiedHardware",
@@ -118,7 +75,7 @@ export const ModelCatalogsShow = () => {
             )}
           >
             <div className="flex flex-wrap gap-1.5">
-              {verifiedHardware.map((hw) => (
+              {view.verifiedHardware.map((hw) => (
                 <Badge
                   key={hw}
                   variant="outline"
@@ -138,17 +95,17 @@ export const ModelCatalogsShow = () => {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-5">
-            {isRecipe && variantEntries.length > 0 && (
+            {view.variants && (
               <VariantTable
-                variants={record.spec.variants ?? {}}
-                selectedVariant={activeVariantKey}
+                variants={view.variants}
+                selectedVariant={view.activeVariantKey}
                 onSelect={setSelectedVariant}
               />
             )}
             <DetailFields fields={fields.profile} record={profile} />
-            {isRecipe ? (
+            {view.isRecipe ? (
               <ResourcesCard
-                resources={heroResources}
+                resources={view.resources}
                 titleTranslationKey="common.fields.resources"
                 framed={false}
               />
@@ -156,25 +113,16 @@ export const ModelCatalogsShow = () => {
           </CardContent>
         </Card>
 
-        {!isRecipe && (
+        {!view.isRecipe && (
           <ResourcesCard
-            resources={heroResources}
+            resources={view.resources}
             titleTranslationKey="common.fields.resources"
           />
         )}
 
-        {isRecipe ? (
-          <>
-            <KeyConfigCard variables={profileVariables} />
-            <EnvCard env={profileEnv} />
-            <FeaturesList features={record.spec.features ?? []} />
-          </>
-        ) : (
-          <>
-            <KeyConfigCard variables={record.spec.variables} />
-            <EnvCard env={record.spec.env ?? null} />
-          </>
-        )}
+        <KeyConfigCard variables={view.variables} />
+        <EnvCard env={view.env} />
+        {view.isRecipe && <FeaturesList features={view.features} />}
 
         <DeploymentConfigCard
           replicas={record.spec.replicas}
