@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { OrgUnit, Team } from "@/domains/organization/types";
 import {
+  ancestorUnitIds,
   buildOrgTree,
   expandableIds,
   filterOrgTree,
   filterTeams,
   groupByIdentitySource,
   indexNodes,
+  isInUnitSubtree,
   type OrgTreeNode,
   orgTreeIndex,
   orgUnitAncestors,
@@ -241,5 +243,16 @@ describe("teamIndex", () => {
     expect(index.list.map((t) => t.id)).toEqual([1, 3, 2]);
     expect(index.byName.get("team-2")?.id).toBe(2);
     expect(teamIndex(teams)).toBe(index);
+  });
+});
+
+describe("department paths", () => {
+  it("lists the ancestors and tells whether a unit lies in a subtree", () => {
+    expect(ancestorUnitIds(corp[2])).toEqual([1, 2]);
+    expect(ancestorUnitIds(corp[0])).toEqual([]);
+    expect(isInUnitSubtree(corp[2], 2)).toBe(true);
+    expect(isInUnitSubtree(corp[2], 3)).toBe(true);
+    expect(isInUnitSubtree(corp[2], 4)).toBe(false);
+    expect(isInUnitSubtree(undefined, 1)).toBe(false);
   });
 });

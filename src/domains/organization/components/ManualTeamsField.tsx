@@ -16,10 +16,9 @@ import {
 } from "@/components/ui/popover";
 import { ProjectBadge } from "@/domains/organization/components/ProjectBadge";
 import { useTeamsByName } from "@/domains/organization/hooks/use-organization";
-import { isManualTeam, isProjectTeam } from "@/domains/organization/lib/team";
+import { manualTeamOptions } from "@/domains/organization/lib/team";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { cn } from "@/foundation/lib/utils";
-import { displayName } from "@/foundation/role/display-name";
 
 type ManualTeamsFieldProps = {
   /** metadata.name of each selected Team. */
@@ -40,11 +39,11 @@ export const ManualTeamsField = forwardRef<
   const { t } = useTranslation();
   const { list, isLoading } = useTeamsByName();
   const [open, setOpen] = useState(false);
-  const manual = list.filter(isManualTeam);
   const selected = value ?? [];
-  const labels = manual
-    .filter((team) => selected.includes(team.metadata.name))
-    .map((team) => displayName(team.metadata));
+  const options = manualTeamOptions(list, selected);
+  const labels = options
+    .filter((option) => option.selected)
+    .map((option) => option.label);
 
   const toggle = (name: string) =>
     onChange?.(
@@ -84,27 +83,24 @@ export const ManualTeamsField = forwardRef<
           <CommandInput placeholder={t("organization.filters.searchTeams")} />
           <CommandList>
             <CommandEmpty>{t("organization.teamsPicker.empty")}</CommandEmpty>
-            {manual.map((team) => {
-              const on = selected.includes(team.metadata.name);
-              return (
-                <CommandItem
-                  key={team.id}
-                  value={displayName(team.metadata)}
-                  aria-checked={on}
-                  onSelect={() => toggle(team.metadata.name)}
-                  data-testid={`manual-team-option-${team.metadata.name}`}
-                >
-                  <Check
-                    className={cn(
-                      "mr-2 h-4 w-4",
-                      on ? "opacity-100" : "opacity-0",
-                    )}
-                  />
-                  <span className="truncate">{displayName(team.metadata)}</span>
-                  {isProjectTeam(team) && <ProjectBadge />}
-                </CommandItem>
-              );
-            })}
+            {options.map((option) => (
+              <CommandItem
+                key={option.id}
+                value={option.label}
+                aria-checked={option.selected}
+                onSelect={() => toggle(option.name)}
+                data-testid={`manual-team-option-${option.name}`}
+              >
+                <Check
+                  className={cn(
+                    "mr-2 h-4 w-4",
+                    option.selected ? "opacity-100" : "opacity-0",
+                  )}
+                />
+                <span className="truncate">{option.label}</span>
+                {option.project && <ProjectBadge />}
+              </CommandItem>
+            ))}
           </CommandList>
         </Command>
       </PopoverContent>

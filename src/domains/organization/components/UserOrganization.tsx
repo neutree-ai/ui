@@ -10,6 +10,7 @@ import {
   useUserTeams,
 } from "@/domains/organization/hooks/use-organization";
 import { isInactive } from "@/domains/organization/lib/org-tree";
+import { membershipSource } from "@/domains/organization/lib/organization-display-members";
 import { ORGANIZATION_ERROR_KEYS } from "@/domains/organization/lib/organization-errors";
 import { teamSource } from "@/domains/organization/lib/team";
 import { orgUnitAssignmentMode } from "@/domains/organization/lib/user-org-unit";
@@ -195,7 +196,7 @@ export function UserDepartmentSection({ profile }: { profile: MemberProfile }) {
             {t("organization.fields.source")}
           </dt>
           <dd data-testid="user-department-source">
-            {membership.identity_source ?? t("organization.values.manual")}
+            {membershipSource(membership, t("organization.values.manual"))}
           </dd>
           <dt className="text-muted-foreground">
             {t("organization.fields.assignedAt")}

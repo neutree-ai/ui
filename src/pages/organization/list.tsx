@@ -3,14 +3,16 @@ import { GroupModelAccess } from "@/domains/group-policy/components/GroupModelAc
 import { useSubjectQuotaColumn } from "@/domains/group-policy/hooks/use-subject-quota-column";
 import type { PolicySubject } from "@/domains/group-policy/types";
 import { DepartmentsPanel } from "@/domains/organization/components/DepartmentsPanel";
-import type { MemberRow } from "@/domains/organization/components/MemberTable";
 import { OrgUnitLabel } from "@/domains/organization/components/OrgUnitField";
 import { TeamsPanel } from "@/domains/organization/components/TeamsPanel";
 import { useOrganizationView } from "@/domains/organization/hooks/use-organization-view";
+import {
+  type MemberRow,
+  memberRowLabel,
+} from "@/domains/organization/lib/organization-display-members";
 import { GroupRoleAssignments } from "@/domains/role-assignment/components/GroupRoleAssignments";
 import { useHasPermission } from "@/foundation/hooks/use-has-permission";
 import { useTranslation } from "@/foundation/lib/i18n";
-import { displayName } from "@/foundation/role/display-name";
 import { ListPage } from "@/foundation/scene/ListPage";
 import type { LabeledScope } from "@/foundation/types/group-scope";
 import { TeamDetailTabs } from "@/pages/organization/team-detail-tabs";
@@ -21,7 +23,7 @@ const renderOrgUnit = (name: string) => <OrgUnitLabel name={name} />;
 const memberSubject = (row: MemberRow): PolicySubject => ({
   kind: "User",
   id: row.key,
-  label: row.profile ? displayName(row.profile.metadata) : row.key,
+  label: memberRowLabel(row),
 });
 
 // Each member's limits set in the selected Team or department.

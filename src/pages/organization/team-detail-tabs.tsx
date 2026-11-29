@@ -9,7 +9,11 @@ import {
 } from "@/domains/api-key/components/TeamUsage";
 import { TeamTokenPool } from "@/domains/group-policy/components/TeamTokenPool";
 import { useSubjectQuotaColumn } from "@/domains/group-policy/hooks/use-subject-quota-column";
-import { isProjectTeam, teamScope } from "@/domains/organization/lib/team";
+import {
+  acceptsNewKeys,
+  isProjectTeam,
+  teamScope,
+} from "@/domains/organization/lib/team";
 import type { Team } from "@/domains/organization/types";
 import { TeamServiceAccounts } from "@/domains/service-account/components/TeamServiceAccounts";
 import type { ServiceAccount } from "@/domains/service-account/types";
@@ -97,7 +101,7 @@ export function TeamDetailTabs({
               <ServiceAccountApiKeys
                 serviceAccountId={account.id}
                 serviceAccountName={displayName(account.metadata)}
-                canCreate={canCreate && !account.spec?.disabled}
+                canCreate={canCreate && acceptsNewKeys(account)}
                 canUpdate={canUpdate}
                 canDelete={canDelete}
               />

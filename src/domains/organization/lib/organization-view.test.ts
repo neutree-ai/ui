@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  findViewGroup,
+  groupViewName,
   readOrganizationView,
   writeOrganizationView,
 } from "./organization-view";
@@ -64,5 +66,16 @@ describe("organization view in the URL", () => {
     expect(
       readOrganizationView(writeOrganizationView(new URLSearchParams(), view)),
     ).toEqual(view);
+  });
+});
+
+describe("groups named by the view", () => {
+  it("names a group by metadata.name and finds it again", () => {
+    const groups = [{ metadata: { name: "a" } }, { metadata: { name: "b" } }];
+    expect(groupViewName(groups[1])).toBe("b");
+    expect(groupViewName(undefined)).toBeUndefined();
+    expect(findViewGroup(groups, "b")).toBe(groups[1]);
+    expect(findViewGroup(groups, "c")).toBeUndefined();
+    expect(findViewGroup(groups, undefined)).toBeUndefined();
   });
 });

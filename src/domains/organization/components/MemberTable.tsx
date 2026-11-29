@@ -7,24 +7,19 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  type MemberRow,
+  memberEmail,
+  memberNameCell,
+  sortMemberRows,
+} from "@/domains/organization/lib/organization-display-members";
 import type { MemberProfile } from "@/domains/organization/types";
 import { Loader } from "@/foundation/components/Loader";
 import { useTranslation } from "@/foundation/lib/i18n";
-import { displayName } from "@/foundation/role/display-name";
 import Timestamp from "@/foundation/role/Timestamp";
 import { EmptyState } from "@/foundation/scene/EmptyState";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
 import type { ExtraColumn } from "@/foundation/types/extra-column";
-
-export type MemberRow = {
-  key: string;
-  profile?: MemberProfile | null;
-  /** Shown only when the table has a department column. */
-  department?: string;
-  /** Shown only when the table has a source column. */
-  source?: string;
-  since: string;
-};
 
 type MemberTableProps = {
   rows: MemberRow[];
@@ -38,13 +33,6 @@ type MemberTableProps = {
   renderActions?: (row: MemberRow) => ReactNode;
 };
 
-const sortRows = (rows: MemberRow[]) =>
-  [...rows].sort((a, b) =>
-    (a.profile ? displayName(a.profile.metadata) : "").localeCompare(
-      b.profile ? displayName(b.profile.metadata) : "",
-    ),
-  );
-
 export function MemberTable({
   rows,
   isLoading,
@@ -56,7 +44,7 @@ export function MemberTable({
   renderActions,
 }: MemberTableProps) {
   const { t } = useTranslation();
-  const sorted = useMemo(() => sortRows(rows), [rows]);
+  const sorted = useMemo(() => sortMemberRows(rows), [rows]);
 
   if (isLoading) {
     return (
@@ -102,19 +90,12 @@ export function MemberTable({
           <TableRow key={row.key}>
             <TableCell>
               {row.profile ? (
-                <div className="flex flex-col">
-                  <span>{displayName(row.profile.metadata)}</span>
-                  {row.profile.metadata.display_name?.trim() && (
-                    <span className="text-xs text-muted-foreground">
-                      {row.profile.metadata.name}
-                    </span>
-                  )}
-                </div>
+                <MemberName profile={row.profile} />
               ) : (
                 <EmptyValue />
               )}
             </TableCell>
-            <TableCell>{row.profile?.spec?.email || <EmptyValue />}</TableCell>
+            <TableCell>{memberEmail(row.profile) ?? <EmptyValue />}</TableCell>
             {showDepartment && (
               <TableCell>{row.department || <EmptyValue />}</TableCell>
             )}
@@ -132,5 +113,17 @@ export function MemberTable({
         ))}
       </TableBody>
     </Table>
+  );
+}
+
+function MemberName({ profile }: { profile: MemberProfile }) {
+  const { name, technicalName } = memberNameCell(profile);
+  return (
+    <div className="flex flex-col">
+      <span>{name}</span>
+      {technicalName && (
+        <span className="text-xs text-muted-foreground">{technicalName}</span>
+      )}
+    </div>
   );
 }

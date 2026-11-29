@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { Team } from "@/domains/organization/types";
 import {
+  acceptsNewKeys,
   isManualTeam,
   isProjectTeam,
+  isTeamFormUnchanged,
+  liveAssignmentCount,
+  manualTeamOptions,
   matchesTeamKind,
   TEAM_KIND_LABEL,
+  teamDeleteState,
+  teamFormDefaults,
   teamSource,
   validateTeamName,
   withProjectLabel,
@@ -75,5 +81,109 @@ describe("validateTeamName", () => {
     expect(validateTeamName("-a")).toBe("format");
     expect(validateTeamName("a".repeat(64))).toBe("tooLong");
     expect(validateTeamName("corp-0123456789ab")).toBe("reserved");
+  });
+});
+
+const makeTeam = (
+  id: number,
+  opts: { displayName?: string; project?: boolean; source?: string } = {},
+): Team =>
+  ({
+    id,
+    metadata: {
+      name: `team-${id}`,
+      display_name: opts.displayName,
+      labels: opts.project ? { [TEAM_KIND_LABEL]: "project" } : undefined,
+    },
+    spec: opts.source
+      ? { identity_source: opts.source, external_id: `g${id}` }
+      : null,
+  }) as unknown as Team;
+
+describe("Team form", () => {
+  it("starts blank, or from the Team", () => {
+    expect(teamFormDefaults(undefined, true)).toEqual({
+      name: "",
+      displayName: "",
+      project: true,
+    });
+    expect(
+      teamFormDefaults(
+        makeTeam(1, { displayName: "Ops", project: true }),
+        false,
+      ),
+    ).toEqual({ name: "team-1", displayName: "Ops", project: true });
+  });
+
+  it("is unchanged until the trimmed display name or the mark differs", () => {
+    const team = makeTeam(1, { displayName: "Ops" });
+    expect(
+      isTeamFormUnchanged(team, { displayName: " Ops ", project: false }),
+    ).toBe(true);
+    expect(
+      isTeamFormUnchanged(team, { displayName: "Ops2", project: false }),
+    ).toBe(false);
+    expect(
+      isTeamFormUnchanged(team, { displayName: "Ops", project: true }),
+    ).toBe(false);
+  });
+});
+
+describe("manualTeamOptions", () => {
+  it("lists manual Teams only, marking the selected names", () => {
+    const teams = [
+      makeTeam(1, { displayName: "Ops", project: true }),
+      makeTeam(2, { source: "corp" }),
+      makeTeam(3),
+    ];
+    expect(manualTeamOptions(teams, ["team-3"])).toEqual([
+      { id: 1, name: "team-1", label: "Ops", project: true, selected: false },
+      {
+        id: 3,
+        name: "team-3",
+        label: "team-3",
+        project: false,
+        selected: true,
+      },
+    ]);
+  });
+});
+
+describe("Team delete check", () => {
+  it("counts only assignments not being deleted", () => {
+    const row = (deletion_timestamp: string | null) => ({
+      metadata: { deletion_timestamp },
+    });
+    expect(liveAssignmentCount([row(null), row("2026-01-01T00:00:00Z")])).toBe(
+      1,
+    );
+  });
+
+  it.each([
+    [
+      undefined,
+      { assignments: 0, blocked: false, checking: false, policyHint: false },
+    ],
+    [
+      { roleAssignments: 0, hasPolicy: true, isLoading: true },
+      { assignments: 0, blocked: false, checking: true, policyHint: false },
+    ],
+    [
+      { roleAssignments: 2, hasPolicy: true, isLoading: false },
+      { assignments: 2, blocked: true, checking: false, policyHint: false },
+    ],
+    [
+      { roleAssignments: 0, hasPolicy: true, isLoading: false },
+      { assignments: 0, blocked: false, checking: false, policyHint: true },
+    ],
+  ])("shows %o as %o", (check, state) => {
+    expect(teamDeleteState(check)).toEqual(state);
+  });
+});
+
+describe("acceptsNewKeys", () => {
+  it("refuses new keys for a disabled application", () => {
+    expect(acceptsNewKeys({ spec: { disabled: true } })).toBe(false);
+    expect(acceptsNewKeys({ spec: null })).toBe(true);
   });
 });

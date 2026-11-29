@@ -1,4 +1,5 @@
 import { useGroupPolicy } from "@/domains/group-policy/hooks/use-group-policies";
+import { liveAssignmentCount } from "@/domains/organization/lib/team";
 import type { TeamDeleteCheck } from "@/domains/organization/types";
 import { useGroupRoleAssignments } from "@/domains/role-assignment/hooks/use-role-assignments";
 import { useHasGlobalPermission } from "@/foundation/hooks/use-has-permission";
@@ -24,10 +25,7 @@ export const useTeamDeleteCheck = (
   );
   const policy = useGroupPolicy("Team", teamName, on && readPolicies);
   return {
-    // The server ignores assignments being deleted, and so does the check.
-    roleAssignments: assignments.rows.filter(
-      (ra) => !ra.metadata.deletion_timestamp,
-    ).length,
+    roleAssignments: liveAssignmentCount(assignments.rows),
     hasPolicy: !!policy.policy,
     isLoading: assignments.isLoading || policy.isLoading,
   };

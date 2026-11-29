@@ -96,49 +96,6 @@
 		"row.version.name": 2,
 		"row.version.size": 1
 	},
-	"src/domains/organization/components/AddTeamMembersDialog.tsx": {
-		"row.org_unit_id": 1,
-		"row.user_id": 1,
-		"unitOfUser.get(user.id)?.unit.path": 1,
-		"user.metadata.display_name": 1,
-		"user.metadata.name": 2,
-		"user.spec?.email": 2
-	},
-	"src/domains/organization/components/AddTeamMembersTree.tsx": {
-		"user.metadata.name": 1
-	},
-	"src/domains/organization/components/DepartmentsPanel.tsx": {
-		"m.identity_source": 1,
-		"m.org_unit_id": 1,
-		"m.org_units?.metadata.display_name": 1,
-		"nodesById.get(nodeId)?.unit.metadata.name": 1,
-		"selectedUnit.path": 1
-	},
-	"src/domains/organization/components/ManualTeamsField.tsx": {
-		"team.metadata.name": 4
-	},
-	"src/domains/organization/components/MemberTable.tsx": {
-		"row.profile.metadata.display_name": 1,
-		"row.profile.metadata.name": 1,
-		"row.profile?.spec?.email": 1
-	},
-	"src/domains/organization/components/TeamField.tsx": {
-		"team.metadata.name": 1
-	},
-	"src/domains/organization/components/TeamFormDialog.tsx": {
-		"team.metadata.display_name": 1
-	},
-	"src/domains/organization/components/TeamsPanel.tsx": {
-		"created.metadata.name": 1,
-		"deleteCheck?.hasPolicy": 1,
-		"deleteCheck?.isLoading": 2,
-		"deleteCheck?.roleAssignments": 1,
-		"m.user_id": 1,
-		"team.metadata.name": 2
-	},
-	"src/domains/organization/components/UserOrganization.tsx": {
-		"membership.identity_source": 1
-	},
 	"src/domains/role-assignment/components/RoleAssignmentScopeLabel.tsx": {
 		"spec.workspace": 2
 	},
@@ -251,12 +208,6 @@
 		"a.usage": 1,
 		"b.date": 1,
 		"b.usage": 1
-	},
-	"src/pages/organization/team-detail-tabs.tsx": {
-		"account.spec?.disabled": 1
-	},
-	"src/pages/organization/use-team-delete-check.ts": {
-		"ra.metadata.deletion_timestamp": 1
 	},
 	"src/pages/role-assignments/show.tsx": {
 		"record.metadata.name": 1
