@@ -2,6 +2,10 @@ import { useGo, useList, useParsed } from "@refinedev/core";
 import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
+import {
+  engineListOrder,
+  engineShowPath,
+} from "@/domains/engine/lib/engine-display-list";
 import type { Engine } from "@/domains/engine/types";
 import { Loader } from "@/foundation/components/Loader";
 import { LIST_POLL_QUERY_OPTIONS } from "@/foundation/lib/constant";
@@ -9,14 +13,6 @@ import { useTranslation } from "@/foundation/lib/i18n";
 import { EmptyState } from "@/foundation/scene/EmptyState";
 import { ListPage } from "@/foundation/scene/ListPage";
 import { EngineCard } from "./components/EngineCard";
-
-/** Non-steady phases first, so a broken engine is never buried in the grid. */
-const PHASE_PRIORITY: Record<string, number> = {
-  Failed: 0,
-  Pending: 1,
-  Deleted: 2,
-  Created: 3,
-};
 
 // Engines are a card-first surface: one card per engine, with the versions the
 // engine exposes summarized in the card instead of a comma-joined table cell.
@@ -41,25 +37,14 @@ export const EnginesList = () => {
     },
   });
 
-  const engines = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return (data?.data ?? [])
-      .filter(
-        (engine) =>
-          !query || engine.metadata.name.toLowerCase().includes(query),
-      )
-      .sort((a, b) => {
-        const byPhase =
-          (PHASE_PRIORITY[a.status?.phase ?? "Created"] ?? 3) -
-          (PHASE_PRIORITY[b.status?.phase ?? "Created"] ?? 3);
-        if (byPhase !== 0) return byPhase;
-        return a.metadata.name.localeCompare(b.metadata.name);
-      });
-  }, [data?.data, search]);
+  const engines = useMemo(
+    () => engineListOrder(data?.data ?? [], search),
+    [data?.data, search],
+  );
 
   const openVersion = (engine: Engine, version: string) =>
     go({
-      to: `/${workspace}/engines/show/${engine.metadata.name}`,
+      to: engineShowPath(engine, workspace),
       query: { version },
       type: "push",
     });

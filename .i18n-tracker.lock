@@ -28,8 +28,8 @@
   "src/pages/image-registries/edit.tsx": "8785e7f86064050b9b570c5f5e4b7f6c",
   "src/pages/image-registries/list.tsx": "55f197784cdb02e55ad9447cc7d9eaf9",
   "src/pages/image-registries/show.tsx": "c71b4b8d7d0ba7504a4d862ef229fbdc",
-  "src/pages/engines/list.tsx": "6a1ae15d05d654ed80b041ae4567676f",
-  "src/pages/engines/show.tsx": "939b44f96ee9ed0ad61403230301a8c1",
+  "src/pages/engines/list.tsx": "9704e4614350aaf633f94fdf0237427b",
+  "src/pages/engines/show.tsx": "6b453c6e10a6124dfff602b860661c91",
   "src/pages/endpoints/create.tsx": "f9818904dc5ec803f5773914feae99f1",
   "src/pages/endpoints/edit.tsx": "294ee7e013085f6cb8ef4ca91b2782dd",
   "src/pages/endpoints/list.tsx": "89387462a9ff56a3dd35b102cdc7a832",
@@ -328,10 +328,10 @@
   "src/domains/external-endpoint/components/ExternalEndpointMonitor.tsx": "f7632d254757870505f34c24582af051",
   "src/domains/external-endpoint/lib/monitoring-state.ts": "a469f287a43a2b394ad9a8afb9e226a2",
   "src/foundation/hooks/use-is-truncated.ts": "0cf7cb247f3944b09562b5c27e5b68c8",
-  "src/pages/engines/components/EngineCard.tsx": "5160dfe20c4d4b3ed859b5e4acfa52af",
+  "src/pages/engines/components/EngineCard.tsx": "28f479de8363fedf0ea7bc1456f42b02",
   "src/domains/engine/lib/engine-phase.ts": "f5804ba357f1aa03e73d04e888b6e277",
   "src/domains/engine/lib/value-schema-rows.ts": "9190db8ffb6b087fce1e34842acc5c48",
-  "src/domains/engine/components/EngineVersionSummary.tsx": "8781476384c43b77dd8873f444a4e693",
+  "src/domains/engine/components/EngineVersionSummary.tsx": "fcdae0d3cd5e5cb45a16aeeb88837305",
   "src/domains/engine/components/ValueSchemaTable.tsx": "f1d77e8607c07516dc05e7c54cc33adc",
   "src/domains/external-endpoint/lib/convert-timeout.tsx": "a9c420a6b72fdfcc71c84a8002ff12c6",
   "src/domains/external-endpoint/lib/route-strategy.ts": "0fd034a72725d42b1f9a64726d594237",
@@ -722,5 +722,8 @@
   "src/domains/role/testing/visual-fixtures.ts": "817a901c8772dc493d07caa01ca733a2",
   "src/domains/workspace/testing/visual-fixtures.ts": "b035c49c4c17503a1c57eb4e79cf4b3c",
   "src/domains/identity-source/lib/identity-source-display-show.ts": "b0130c00a5dc93a3a7084f8982d51a8c",
-  "src/domains/identity-source/lib/identity-source-display-sync.ts": "70413d71beaddde37ac70c9c334db849"
+  "src/domains/identity-source/lib/identity-source-display-sync.ts": "70413d71beaddde37ac70c9c334db849",
+  "src/domains/engine/lib/engine-display-list.ts": "7b452982e89fbe8ff7b550e4df55283c",
+  "src/domains/engine/lib/engine-display-show.ts": "a7046b473d9d646223e06d7699cc67ae",
+  "src/domains/engine/testing/visual-fixtures.ts": "fcc2bb5a9125fd7e728bdc9968dc618d"
 }

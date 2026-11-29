@@ -7,17 +7,13 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { EngineVersionSummary } from "@/domains/engine/components/EngineVersionSummary";
-import {
-  enginePhases,
-  isExceptionalEnginePhase,
-} from "@/domains/engine/lib/engine-phase";
+import { engineCardView } from "@/domains/engine/lib/engine-display-list";
+import { enginePhases } from "@/domains/engine/lib/engine-phase";
 import type { Engine } from "@/domains/engine/types";
 import { Link } from "@/foundation/components/Link";
 import { useIsTruncated } from "@/foundation/hooks/use-is-truncated";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { PhaseStatus } from "@/foundation/role/PhaseStatus";
-import { newestVersion } from "@/foundation/role/version-order";
-import { EMPTY_VALUE } from "@/foundation/type/EmptyValue";
 
 type EngineCardProps = {
   engine: Engine;
@@ -33,13 +29,8 @@ export function EngineCard({ engine, onSelectVersion }: EngineCardProps) {
   const { t } = useTranslation();
   const versionRef = useRef<HTMLSpanElement>(null);
   const versionIsTruncated = useIsTruncated(versionRef);
-  const name = engine.metadata.name;
-  const workspace = engine.metadata.workspace ?? "";
-  const versions = engine.spec.versions ?? [];
-  const newest = newestVersion(versions);
-  const newestLabel = newest?.version ?? EMPTY_VALUE;
-  const tasks = engine.spec.supported_tasks ?? [];
-  const showsStatus = isExceptionalEnginePhase(engine.status?.phase);
+  const { name, href, versions, newestLabel, tasks, showsStatus } =
+    engineCardView(engine);
 
   return (
     <Card
@@ -48,7 +39,7 @@ export function EngineCard({ engine, onSelectVersion }: EngineCardProps) {
       className="group relative flex h-full flex-col transition-colors hover:border-primary/40"
     >
       <Link
-        href={`/${workspace}/engines/show/${name}`}
+        href={href}
         aria-label={t("engines.card.open", { name })}
         className="absolute inset-0 z-10 rounded-[var(--nt-radius-card)] focus-visible:[outline:2px_solid_var(--nt-stroke-outstanding-base)] focus-visible:[outline-offset:2px]"
       />
@@ -87,7 +78,7 @@ export function EngineCard({ engine, onSelectVersion }: EngineCardProps) {
             <Tooltip>
               <TooltipTrigger asChild>
                 <Link
-                  href={`/${workspace}/engines/show/${name}`}
+                  href={href}
                   className="relative z-20 block max-w-full rounded-[var(--nt-radius-input)] focus-visible:[outline:2px_solid_var(--nt-stroke-outstanding-base)] focus-visible:[outline-offset:2px]"
                 >
                   <Badge

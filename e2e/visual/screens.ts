@@ -20,6 +20,13 @@ import {
   unversionedEngineEndpoint,
 } from "../../src/domains/endpoint/testing/visual-fixtures";
 import {
+  deletedEngine,
+  engines,
+  failedEngine,
+  pendingEngine,
+  vllmEngine,
+} from "../../src/domains/engine/testing/visual-fixtures";
+import {
   legacyExternalEndpoint,
   routedExternalEndpoint,
 } from "../../src/domains/external-endpoint/testing/visual-fixtures";
@@ -360,6 +367,17 @@ const modelCatalog = (
   ready: row.metadata.name,
 });
 
+const engineShow = (
+  id: string,
+  row: (typeof engines)[number],
+  query = "",
+): Screen => ({
+  id: `engine-show-${id}`,
+  route: `/${VISUAL_WORKSPACE}/engines/show/${row.metadata.name}${query}`,
+  data: { tables: { engines: [row] } },
+  ready: row.metadata.name,
+});
+
 /** Every page the visual diff screenshots; add one entry per screen. */
 export const screens: Screen[] = [
   license("active", activeLicense, "Example Corp"),
@@ -604,4 +622,17 @@ export const screens: Screen[] = [
   modelCatalog("show-recipe", recipeCatalog, "show"),
   modelCatalog("show-plain", plainCatalog, "show"),
   modelCatalog("edit", recipeCatalog, "edit"),
+
+  {
+    id: "engine-list",
+    route: `/${VISUAL_WORKSPACE}/engines`,
+    data: { tables: { engines } },
+    ready: vllmEngine.metadata.name,
+  },
+  engineShow("newest", vllmEngine),
+  engineShow("picked", vllmEngine, "?version=v0.8.5"),
+  engineShow("unknown-version", vllmEngine, "?version=v9.9.9"),
+  engineShow("failed-single", failedEngine),
+  engineShow("pending-bare", pendingEngine),
+  engineShow("deleted", deletedEngine),
 ];
