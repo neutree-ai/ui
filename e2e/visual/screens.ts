@@ -82,6 +82,12 @@ import {
   unreachableRegistry,
 } from "../../src/domains/model-registry/testing/visual-fixtures";
 import {
+  applicationUsageRows,
+  keyUsageRows,
+  USAGE_RANGE,
+  userUsageRows,
+} from "../../src/domains/model-usage/testing/visual-fixtures";
+import {
   adminProfile,
   allOrgUnitMembers,
   averyMembership,
@@ -379,6 +385,35 @@ const engineShow = (
 });
 
 /** Every page the visual diff screenshots; add one entry per screen. */
+/**
+ * The model usage page over the fixture week: `query` picks the scope and tab,
+ * `groupRows` answers every get_usage_by_group call (the mock keys RPCs by
+ * name only, so a screen reads one kind of group).
+ */
+const modelUsage = (
+  id: string,
+  query: string,
+  groupRows: unknown[],
+  ready: string,
+): Screen => ({
+  id: `model-usage-${id}`,
+  route: `/${VISUAL_WORKSPACE}/model-usage?${query}&from=${USAGE_RANGE.from}&to=${USAGE_RANGE.to}`,
+  data: {
+    tables: {
+      org_units: orgUnits,
+      teams,
+      service_accounts: [reportBot, disabledApp],
+      team_members: teamMembersOf(researchTeam),
+    },
+    rpc: {
+      get_readable_usage_teams: teams,
+      get_usage_by_dimension: keyUsageRows,
+      get_usage_by_group: groupRows,
+    },
+  },
+  ready,
+});
+
 export const screens: Screen[] = [
   license("active", activeLicense, "Example Corp"),
   license("unlimited", unlimitedLicense, "Perpetual"),
@@ -635,4 +670,32 @@ export const screens: Screen[] = [
   engineShow("failed-single", failedEngine),
   engineShow("pending-bare", pendingEngine),
   engineShow("deleted", deletedEngine),
+
+  modelUsage("keys", "scope=keys", [], "CI pipeline"),
+  modelUsage("keys-detail", "scope=keys&tab=detail", [], "Endpoint type"),
+  modelUsage(
+    "keys-model",
+    "scope=keys&tab=detail&model=gpt-4o-mini",
+    [],
+    "Endpoint type",
+  ),
+  modelUsage(
+    "applications-detail",
+    "scope=applications&tab=detail",
+    applicationUsageRows,
+    "report-bot",
+  ),
+  modelUsage(
+    "user-detail",
+    `user=${averyProfile.id}&userName=Avery%20Chen&tab=detail`,
+    userUsageRows(averyProfile.id, "Avery Chen"),
+    "Endpoint type",
+  ),
+  modelUsage("team", `team=${researchTeam.metadata.name}`, [], "Research Lab"),
+  modelUsage(
+    "scenario",
+    `team=${pilotTeam.metadata.name}`,
+    [],
+    "Chatbot Pilot",
+  ),
 ];
