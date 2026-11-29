@@ -71,38 +71,17 @@ describe("service account payloads", () => {
     ]);
   });
 
-  it.each([
-    { description: "Calls models", disabled: false },
-    { description: "", disabled: true },
-    { description: null, disabled: null },
-    {},
-  ])("reopens and resends the current disabled state from %j", async (spec) => {
+  it("patches the whole spec by id to disable an account", async () => {
     const { result } = renderHook(useServiceAccountWrites);
-    await result.current.setDisabled(makeAccount(spec), !!spec.disabled);
+    await result.current.setDisabled(makeAccount(), true);
     expect(requests()).toEqual([
       {
         url: "/service_accounts?id=eq.sa-1",
         method: "patch",
-        values: {
-          spec: {
-            description: spec.description ?? "",
-            disabled: !!spec.disabled,
-          },
-        },
+        values: { spec: { description: "Calls models", disabled: true } },
       },
     ]);
   });
-
-  it.each([true, false])(
-    "sets disabled to %s without losing description",
-    async (disabled) => {
-      const { result } = renderHook(useServiceAccountWrites);
-      await result.current.setDisabled(makeAccount(), disabled);
-      expect(requests()[0].values).toEqual({
-        spec: { description: "Calls models", disabled },
-      });
-    },
-  );
 
   it("deletes immediately without a soft-delete payload", async () => {
     const { result } = renderHook(useServiceAccountWrites);

@@ -38,10 +38,14 @@ Live indexes constrain subject/role/scope (`131`). UI type omits status.
 
 ## Roles
 
-- Scope: `lib/scope.ts` (`scopeOf`, `scopeFields`, `availableScopes`); tests beside the helper.
+- Scope: `lib/scope.ts` (`scopeOf`, `scopeFields`, `availableScopes`, `scopeTargetOf`); tests beside the helper.
 - Subject: `lib/subject.ts` (`subjectKindOf`, `subjectFields`, `availableSubjectKinds`); tests beside the helper.
   Missing/null/empty kind displays User; switching subject clears the other kind's identity.
-- `RoleAssignmentScopeLabel` / `RoleAssignmentSubjectLabel`: organization renderers.
+- Display: `lib/role-assignment-display.ts` (`subjectOf`, `effectiveSourceOf`, `isProtectedAssignment`).
+- Form: `lib/role-assignment-form.ts` (`scopeWrites`, `roleOptions`, `userIdError`, `subjectNameError`,
+  `workspaceError`, `scopeNameError`); the hook writes the returned fields one path at a time.
+- `RoleAssignmentScopeLabel` / `RoleAssignmentSubjectLabel`: organization renderers. `RoleLink`: role name linked
+  to its page (list, show, detail tables).
   `UserCell`: UUID lookup in user_profiles, `profileDisplayName`, blank when unavailable.
 - Users: `profileOptionLabel`; tests: `src/foundation/role/user-identity.test.ts`. Roles: technical names.
   Time: `useMetadataColumns`, `MetadataTimestampMeta`.
@@ -72,7 +76,7 @@ Live indexes constrain subject/role/scope (`131`). UI type omits status.
 ## Descriptions
 
 `useRoleAssignmentForm`: name placeholder `role_assignments.placeholders.policyName`; no name/role rules.
-User requires a truthy id (`validation.userRequired`); group name requires trimmed nonblank
+Field errors are keys from `lib/role-assignment-form.ts`. User requires a truthy id (`validation.userRequired`); group name requires trimmed nonblank
 (`validation.teamRequired|orgUnitRequired`). Workspace requires trimmed nonblank (`validation.workspaceRequired`).
 Department/Team scope rejects blank strings but accepts null/undefined; payload text is not trimmed.
 Help: `descriptions.policyScope`, `descriptions.scopeTeam`.
@@ -102,11 +106,11 @@ UI choices are User/Team/OrgUnit; users come from user_profiles, not service_acc
   (form comment).
 - Team scope needs global assignment create/update; Team subject also needs global team:read and no delegation.
   Teams cross departments (10297).
-- Non-global callers cannot pick `TEAM_ADMIN_PRESET`, except the loaded role; existing edits retain it.
+- Non-global callers cannot pick `TEAM_ADMIN_PRESET` (`roleOptions`), except the loaded role; existing edits retain it.
 - `setSubjectKind` writes every subject field because composite PATCH clears omitted fields (kept backend comment).
-  `setScope` omits unused team for older servers.
-- `admin-global-role-assignment`: seed `db/seed/001_default-role-and-users.sql` creates User/admin/global.
-  List/show and update/delete policies (`131`) protect that name, not every admin-role assignment.
+  `setScope` omits unused team for older servers (`scopeWrites`).
+- `admin-global-role-assignment` (`isProtectedAssignment`): seed `db/seed/001_default-role-and-users.sql` creates
+  User/admin/global. List/show and update/delete policies (`131`) protect that name, not every admin-role assignment.
 
 ## Error mapping
 

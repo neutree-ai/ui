@@ -76,3 +76,12 @@ export const availableScopes = ({
     ...(canScopeTeam ? (["team"] as const) : []),
   ];
 };
+
+/** The scope and the workspace, department or Team it names; "" for global. */
+export const scopeTargetOf = (
+  spec: ScopeFields,
+): { scope: RoleAssignmentScope; name: string } => {
+  const scope = scopeOf(spec);
+  const name = scope === "global" ? null : spec[scope];
+  return { scope, name: name ?? "" };
+};

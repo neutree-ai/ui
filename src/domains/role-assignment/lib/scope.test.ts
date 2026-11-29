@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availableScopes, scopeFields, scopeOf } from "./scope";
+import { availableScopes, scopeFields, scopeOf, scopeTargetOf } from "./scope";
 
 describe("scopeOf", () => {
   it("reads each scope", () => {
@@ -111,5 +111,27 @@ describe("availableScopes", () => {
         canScopeTeam: true,
       }),
     ).toEqual(["org_unit"]);
+  });
+});
+
+describe("scopeTargetOf", () => {
+  it("names what each scope points at", () => {
+    const spec = { global: false, workspace: null, org_unit: null };
+    expect(scopeTargetOf({ ...spec, global: true })).toEqual({
+      scope: "global",
+      name: "",
+    });
+    expect(scopeTargetOf({ ...spec, workspace: "ws-1" })).toEqual({
+      scope: "workspace",
+      name: "ws-1",
+    });
+    expect(scopeTargetOf({ ...spec, org_unit: "rnd" })).toEqual({
+      scope: "org_unit",
+      name: "rnd",
+    });
+    expect(scopeTargetOf({ ...spec, team: "sre" })).toEqual({
+      scope: "team",
+      name: "sre",
+    });
   });
 });

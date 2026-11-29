@@ -68,6 +68,7 @@ import {
   unreachableRegistry,
 } from "../../src/domains/model-registry/testing/visual-fixtures";
 import {
+  adminProfile,
   allOrgUnitMembers,
   averyMembership,
   averyProfile,
@@ -82,12 +83,25 @@ import {
   teamMembersOf,
   teams,
 } from "../../src/domains/organization/testing/visual-fixtures";
-import { researchAssignments } from "../../src/domains/role-assignment/testing/visual-fixtures";
+import { roles } from "../../src/domains/role/testing/visual-fixtures";
+import {
+  adminGlobalAssignment,
+  averyEffectiveAssignments,
+  blakeWorkspaceAssignment,
+  platformSubtreeAssignment,
+  researchAssignments,
+  researchTeamAdminAssignment,
+  roleAssignments,
+} from "../../src/domains/role-assignment/testing/visual-fixtures";
 import {
   defaultAppPermissions,
   disabledApp,
+  emptyAppPermissions,
   reportBot,
+  storedAppPermissions,
 } from "../../src/domains/service-account/testing/visual-fixtures";
+import type { TeamApplicationPermissions } from "../../src/domains/service-account/types";
+import { workspaces } from "../../src/domains/workspace/testing/visual-fixtures";
 import { VISUAL_WORKSPACE } from "../../src/foundation/testing/visual-fixtures";
 import type { MockData } from "./mock-backend";
 
@@ -173,7 +187,12 @@ const MEMBERS_READY = averyProfile.spec?.email ?? "";
 const organizationTeam = (
   id: string,
   team: typeof researchTeam,
-  extra: { policy?: unknown; pool?: unknown; assignments?: unknown[] },
+  extra: {
+    policy?: unknown;
+    pool?: unknown;
+    assignments?: unknown[];
+    appPermissions?: TeamApplicationPermissions;
+  },
 ): Screen => ({
   id: `organization-team-${id}`,
   route: `/organization?tab=teams&team=${team.metadata.name}`,
@@ -188,15 +207,88 @@ const organizationTeam = (
       role_assignments: extra.assignments ?? [],
       service_accounts: [reportBot, disabledApp],
       api_keys: [],
+      // The choices of the application permissions dialog.
+      roles,
+      workspaces,
     },
     rpc: {
       get_scope_subject_policies: researchSubjects,
       get_group_token_pools: extra.pool ? [extra.pool] : [],
       get_user_group_policy: averyPolicy,
-      get_team_application_permissions: [defaultAppPermissions],
+      get_team_application_permissions: [
+        extra.appPermissions ?? defaultAppPermissions,
+      ],
     },
   },
   ready: MEMBERS_READY,
+});
+
+const userProfiles = [adminProfile, ...memberProfiles];
+
+// A user cell reads its one profile by id; the table alone would answer every
+// id with the first profile.
+const userCells = Object.fromEntries(
+  userProfiles.map((row) => [
+    `user_profiles?select=*&offset=0&limit=10&id=eq.${row.id}`,
+    [row],
+  ]),
+);
+
+/** What the role assignment pages read: subjects, scopes and roles. */
+const roleAssignmentData = (rows: unknown[]): MockData => ({
+  tables: {
+    role_assignments: rows,
+    user_profiles: userProfiles,
+    teams,
+    org_units: orgUnits,
+    roles,
+    workspaces,
+  },
+  // A multi-workspace license: the workspace scope is offered.
+  custom: { license: activeLicense, ...userCells },
+});
+
+const roleAssignmentShow = (
+  id: string,
+  row: typeof adminGlobalAssignment,
+): Screen => ({
+  id: `role-assignment-show-${id}`,
+  route: `/role-assignments/show/${row.metadata.name}`,
+  data: roleAssignmentData([row]),
+  ready: row.metadata.name,
+});
+
+const roleAssignmentEdit = (
+  id: string,
+  row: typeof adminGlobalAssignment,
+  ready: string,
+): Screen => ({
+  id: `role-assignment-edit-${id}`,
+  route: `/role-assignments/edit/${row.metadata.name}`,
+  data: roleAssignmentData([row]),
+  ready,
+});
+
+// The form's labels render before its data; the capture then waits for the
+// network to settle, which loads the options and the license.
+const FORM_READY = "Policy Scope";
+
+/** The user page, with what its organization and role sections read. */
+const userAccessData = (effective: unknown[]): MockData => ({
+  tables: {
+    user_profiles: [
+      { ...averyProfile, api_version: "v1", kind: "UserProfile" },
+    ],
+    org_units: orgUnits,
+    org_unit_members: [averyMembership],
+    teams,
+    team_members: averyTeams,
+    role_assignments: [],
+  },
+  rpc: {
+    get_user_group_policy: averyPolicy,
+    get_user_effective_role_assignments: effective,
+  },
 });
 
 /** The models sub-API path of a registry, relative to the API root. */
@@ -366,28 +458,63 @@ export const screens: Screen[] = [
     pool: pilotPool,
   }),
   organizationTeam("synced", sreTeam, {}),
+  organizationTeam("app-stored", researchTeam, {
+    policy: researchPolicy,
+    pool: researchPool,
+    assignments: researchAssignments,
+    appPermissions: storedAppPermissions,
+  }),
+  organizationTeam("app-none", pilotTeam, {
+    policy: pilotPolicy,
+    pool: pilotPool,
+    appPermissions: emptyAppPermissions,
+  }),
   {
     id: "user-organization-access",
     route: `/user-profiles/show/${averyProfile.metadata.name}`,
-    data: {
-      tables: {
-        user_profiles: [
-          { ...averyProfile, api_version: "v1", kind: "UserProfile" },
-        ],
-        org_units: orgUnits,
-        org_unit_members: [averyMembership],
-        teams,
-        team_members: averyTeams,
-        role_assignments: [],
-      },
-      rpc: {
-        get_user_group_policy: averyPolicy,
-        get_user_effective_role_assignments: [],
-      },
-    },
+    data: userAccessData([]),
     // The department path needs the membership and the department tree.
     ready: "Engineering / Platform",
   },
+  {
+    id: "user-role-assignments",
+    route: `/user-profiles/show/${averyProfile.metadata.name}`,
+    data: userAccessData(averyEffectiveAssignments),
+    // A policy name shows once the effective assignments have loaded.
+    ready: averyEffectiveAssignments[0].name,
+  },
+
+  {
+    id: "role-assignment-list",
+    route: "/role-assignments",
+    data: roleAssignmentData(roleAssignments),
+    ready: roleAssignments[roleAssignments.length - 1].metadata.name,
+  },
+  roleAssignmentShow("protected", adminGlobalAssignment),
+  roleAssignmentShow("workspace", blakeWorkspaceAssignment),
+  roleAssignmentShow("department", platformSubtreeAssignment),
+  roleAssignmentShow("team", researchTeamAdminAssignment),
+  {
+    id: "role-assignment-create",
+    route: "/role-assignments/create",
+    data: roleAssignmentData([]),
+    ready: FORM_READY,
+  },
+  {
+    // Role assignment granted on a department only: a delegated administrator.
+    id: "role-assignment-create-delegated",
+    route: "/role-assignments/create",
+    data: { ...roleAssignmentData([]), rpc: { has_permission: false } },
+    ready: FORM_READY,
+  },
+  // The picked user, Team or department shows once the options have loaded.
+  roleAssignmentEdit("user", blakeWorkspaceAssignment, "blake"),
+  roleAssignmentEdit(
+    "department",
+    platformSubtreeAssignment,
+    "Engineering / Platform",
+  ),
+  roleAssignmentEdit("team", researchTeamAdminAssignment, "Research Lab"),
 
   {
     id: "model-registry-list",

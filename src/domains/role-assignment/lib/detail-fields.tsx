@@ -3,9 +3,9 @@ import {
   type GroupRenderers,
   RoleAssignmentSubjectLabel,
 } from "@/domains/role-assignment/components/RoleAssignmentSubjectLabel";
+import { RoleLink } from "@/domains/role-assignment/components/RoleLink";
 import type { RoleAssignment } from "@/domains/role-assignment/types";
 import { type DetailField, field } from "@/foundation/scene/detail-field";
-import { ShowButton } from "@/foundation/scene/ShowButton";
 
 type Fields = DetailField<RoleAssignment>[];
 
@@ -30,16 +30,7 @@ export const roleAssignmentFields = (groups: GroupRenderers) => {
   ];
   const policy: Fields = [
     field("common.fields.role", {
-      render: (assignment) => (
-        <ShowButton
-          recordItemId={assignment.spec.role}
-          meta={{}}
-          variant="link"
-          resource="roles"
-        >
-          {assignment.spec.role}
-        </ShowButton>
-      ),
+      render: (assignment) => <RoleLink name={assignment.spec.role} />,
     }),
     subject,
   ];

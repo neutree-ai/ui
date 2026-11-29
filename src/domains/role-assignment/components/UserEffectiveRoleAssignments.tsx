@@ -4,6 +4,7 @@ import {
 } from "@/domains/role-assignment/components/RoleAssignmentSubjectLabel";
 import { RoleAssignmentTable } from "@/domains/role-assignment/components/RoleAssignmentTable";
 import { useUserEffectiveRoleAssignments } from "@/domains/role-assignment/hooks/use-role-assignments";
+import { effectiveSourceOf } from "@/domains/role-assignment/lib/role-assignment-display";
 import type { EffectiveRoleAssignment } from "@/domains/role-assignment/types";
 import { useHasPermission } from "@/foundation/hooks/use-has-permission";
 import { useTranslation } from "@/foundation/lib/i18n";
@@ -29,19 +30,22 @@ export function UserEffectiveRoleAssignments({
 
   if (allowed !== true || denied) return null;
 
-  const source = (row: EffectiveRoleAssignment) => (
-    <span
-      className="inline-flex items-center gap-1.5"
-      data-testid={`effective-source-${row.id}`}
-    >
-      <SubjectKindIcon kind={row.via_kind} />
-      {row.via_kind === "User"
-        ? t("role_assignments.effective.direct")
-        : row.via_kind === "Team"
-          ? renderTeam(row.via_name ?? "")
-          : renderOrgUnit(row.via_name ?? "")}
-    </span>
-  );
+  const source = (row: EffectiveRoleAssignment) => {
+    const { kind, name } = effectiveSourceOf(row);
+    return (
+      <span
+        className="inline-flex items-center gap-1.5"
+        data-testid={`effective-source-${row.id}`}
+      >
+        <SubjectKindIcon kind={kind} />
+        {kind === "User"
+          ? t("role_assignments.effective.direct")
+          : kind === "Team"
+            ? renderTeam(name)
+            : renderOrgUnit(name)}
+      </span>
+    );
+  };
 
   return (
     <ShowPage.Section
