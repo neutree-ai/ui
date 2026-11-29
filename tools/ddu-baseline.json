@@ -51,29 +51,6 @@
 		"result.ok": 2,
 		"result?.ok": 1
 	},
-	"src/domains/role-assignment/components/RoleAssignmentScopeLabel.tsx": {
-		"spec.workspace": 2
-	},
-	"src/domains/role-assignment/components/RoleAssignmentSubjectLabel.tsx": {
-		"spec.subject_name": 1,
-		"spec.user_id": 1
-	},
-	"src/domains/role-assignment/components/RoleAssignmentTable.tsx": {
-		"row.spec.role": 1
-	},
-	"src/domains/role-assignment/components/UserEffectiveRoleAssignments.tsx": {
-		"row.via_kind": 2
-	},
-	"src/domains/role-assignment/hooks/use-role-assignment-form.tsx": {
-		"role.metadata.name": 1,
-		"spec.global": 1,
-		"spec.org_unit": 1,
-		"spec.subject_kind": 1,
-		"spec.subject_name": 1,
-		"spec.team": 2,
-		"spec.user_id": 1,
-		"spec.workspace": 1
-	},
 	"src/domains/service-account/components/TeamApplicationPermissionsCard.tsx": {
 		"appPermissions.is_default": 2,
 		"role.metadata.name": 1,
@@ -142,9 +119,6 @@
 		"a.usage": 1,
 		"b.date": 1,
 		"b.usage": 1
-	},
-	"src/pages/role-assignments/show.tsx": {
-		"record.metadata.name": 1
 	},
 	"src/pages/workspaces/show.tsx": {
 		"record.metadata.name": 1

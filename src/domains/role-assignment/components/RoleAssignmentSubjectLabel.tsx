@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import UserCell from "@/domains/role-assignment/components/UserCell";
-import { subjectKindOf } from "@/domains/role-assignment/lib/subject";
+import { subjectOf } from "@/domains/role-assignment/lib/role-assignment-display";
 import type {
   RoleAssignmentSpec,
   RoleAssignmentSubjectKind,
@@ -37,8 +37,7 @@ export function RoleAssignmentSubjectLabel({
   renderTeam = (name) => name,
   renderOrgUnit = (name) => name,
 }: { spec: RoleAssignmentSpec } & GroupRenderers) {
-  const kind = subjectKindOf(spec);
-  const name = spec.subject_name ?? "";
+  const { kind, name } = subjectOf(spec);
   return (
     <span
       className="inline-flex items-center gap-1.5"
@@ -46,7 +45,7 @@ export function RoleAssignmentSubjectLabel({
     >
       <SubjectKindIcon kind={kind} />
       {kind === "User"
-        ? spec.user_id && <UserCell id={spec.user_id} />
+        ? name && <UserCell id={name} />
         : kind === "Team"
           ? renderTeam(name)
           : renderOrgUnit(name)}

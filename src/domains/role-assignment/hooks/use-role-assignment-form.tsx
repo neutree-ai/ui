@@ -5,9 +5,16 @@ import { Input } from "@/components/ui/input";
 import { SUBJECT_KIND_KEYS } from "@/domains/role-assignment/components/RoleAssignmentSubjectLabel";
 import { roleAssignmentErrorMessage } from "@/domains/role-assignment/lib/role-assignment-errors";
 import {
+  roleOptions,
+  scopeNameError,
+  scopeWrites,
+  subjectNameError,
+  userIdError,
+  workspaceError,
+} from "@/domains/role-assignment/lib/role-assignment-form";
+import {
   availableScopes,
   type RoleAssignmentScope,
-  scopeFields,
   scopeOf,
 } from "@/domains/role-assignment/lib/scope";
 import {
@@ -17,6 +24,7 @@ import {
 } from "@/domains/role-assignment/lib/subject";
 import type {
   RoleAssignment,
+  RoleAssignmentSpec,
   RoleAssignmentSubjectKind,
 } from "@/domains/role-assignment/types";
 import {
@@ -39,9 +47,6 @@ const SCOPE_OPTION_KEYS: Record<RoleAssignmentScope, string> = {
   org_unit: "role_assignments.options.orgUnit",
   team: "role_assignments.options.team",
 };
-
-// Only a global administrator may grant it; the server refuses anyone else.
-const TEAM_ADMIN_PRESET = "team-admin";
 
 export const useRoleAssignmentForm = ({
   action,
@@ -126,29 +131,22 @@ export const useRoleAssignmentForm = ({
         ? orgUnitField
         : undefined;
 
-  // All three subject fields are written: a composite PATCH nulls the ones
-  // it leaves out.
-  const setSubjectKind = (next: RoleAssignmentSubjectKind) => {
-    const fields = subjectFields(next, form.getValues("spec"));
-    form.setValue("spec.subject_kind", fields.subject_kind, {
-      shouldDirty: true,
-    });
-    form.setValue("spec.subject_name", fields.subject_name, {
-      shouldDirty: true,
-    });
-    form.setValue("spec.user_id", fields.user_id, { shouldDirty: true });
-  };
-
-  const setScope = (next: RoleAssignmentScope) => {
-    const fields = scopeFields(next, form.getValues("spec"));
-    form.setValue("spec.global", fields.global, { shouldDirty: true });
-    form.setValue("spec.workspace", fields.workspace, { shouldDirty: true });
-    form.setValue("spec.org_unit", fields.org_unit, { shouldDirty: true });
-    // Written only when in play, so servers without the field are not sent it.
-    if (next === "team" || form.getValues("spec.team") !== undefined) {
-      form.setValue("spec.team", fields.team, { shouldDirty: true });
+  // Each field is written on its own path, in order, so its mounted
+  // controller sees the change.
+  const writeSpec = (fields: Partial<RoleAssignmentSpec>) => {
+    for (const [key, value] of Object.entries(fields)) {
+      form.setValue(`spec.${key as keyof RoleAssignmentSpec}`, value as never, {
+        shouldDirty: true,
+      });
     }
   };
+  // All three subject fields are written: a composite PATCH nulls the ones
+  // it leaves out.
+  const setSubjectKind = (next: RoleAssignmentSubjectKind) =>
+    writeSpec(subjectFields(next, form.getValues("spec")));
+  const setScope = (next: RoleAssignmentScope) =>
+    writeSpec(scopeWrites(next, form.getValues("spec")));
+  const check = (key: string | undefined) => (key ? t(key) : true);
 
   // A delegated administrator can grant subtree assignments only, so a new
   // one starts there. The permission check resolves after the defaults.
@@ -174,12 +172,10 @@ export const useRoleAssignmentForm = ({
   }>({
     resource: "roles",
   });
-  const roleOptions = (roles.query.data?.data || []).filter(
-    (role) =>
-      isGlobalAdmin ||
-      role.spec?.preset_key !== TEAM_ADMIN_PRESET ||
-      role.metadata.name === spec.role,
-  );
+  const roleChoices = roleOptions(roles.query.data?.data || [], {
+    isGlobalAdmin,
+    currentRole: spec.role,
+  });
 
   return {
     form,
@@ -224,9 +220,7 @@ export const useRoleAssignmentForm = ({
           className={subjectKind === "User" ? "" : "hidden"}
           rules={{
             validate: (value) =>
-              subjectKindOf(form.getValues("spec")) !== "User" ||
-              !!value ||
-              t("role_assignments.validation.userRequired"),
+              check(userIdError(form.getValues("spec"), value)),
           }}
         >
           <FormCombobox
@@ -251,12 +245,7 @@ export const useRoleAssignmentForm = ({
                 : t("organization.fields.department")
             }
             rules={{
-              validate: (value) => {
-                if ((value ?? "").trim() !== "") return true;
-                return subjectKind === "Team"
-                  ? t("role_assignments.validation.teamRequired")
-                  : t("role_assignments.validation.orgUnitRequired");
-              },
+              validate: (value) => check(subjectNameError(subjectKind, value)),
             }}
           >
             {groupField}
@@ -270,10 +259,7 @@ export const useRoleAssignmentForm = ({
           <FormCombobox
             placeholder={t("role_assignments.placeholders.selectRole")}
             disabled={roles.query.isLoading}
-            options={roleOptions.map((e) => ({
-              label: e.metadata.name,
-              value: e.metadata.name,
-            }))}
+            options={roleChoices}
           />
         </FormFieldGroup>
         <div />
@@ -304,9 +290,7 @@ export const useRoleAssignmentForm = ({
           className={scope === "workspace" ? "" : "hidden"}
           rules={{
             validate: (value) =>
-              scopeOf(form.getValues("spec")) !== "workspace" ||
-              (value ?? "").trim() !== "" ||
-              t("role_assignments.validation.workspaceRequired"),
+              check(workspaceError(form.getValues("spec"), value)),
           }}
         >
           <WorkspaceField />
@@ -317,10 +301,7 @@ export const useRoleAssignmentForm = ({
           label={t("role_assignments.fields.subtreeRoot")}
           className={scope === "org_unit" ? "" : "hidden"}
           rules={{
-            validate: (value) =>
-              typeof value !== "string" ||
-              value.trim() !== "" ||
-              t("role_assignments.validation.orgUnitRequired"),
+            validate: (value) => check(scopeNameError("org_unit", value)),
           }}
         >
           {orgUnitField}
@@ -332,10 +313,7 @@ export const useRoleAssignmentForm = ({
             label={t("role_assignments.fields.scopeTeam")}
             description={t("role_assignments.descriptions.scopeTeam")}
             rules={{
-              validate: (value) =>
-                typeof value !== "string" ||
-                value.trim() !== "" ||
-                t("role_assignments.validation.teamRequired"),
+              validate: (value) => check(scopeNameError("team", value)),
             }}
           >
             {teamField}

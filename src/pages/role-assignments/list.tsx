@@ -3,11 +3,13 @@ import { OrgUnitLabel } from "@/domains/organization/components/OrgUnitField";
 import { TeamLabel } from "@/domains/organization/components/TeamField";
 import { RoleAssignmentScopeLabel } from "@/domains/role-assignment/components/RoleAssignmentScopeLabel";
 import { RoleAssignmentSubjectLabel } from "@/domains/role-assignment/components/RoleAssignmentSubjectLabel";
+import { RoleLink } from "@/domains/role-assignment/components/RoleLink";
+import { isProtectedAssignment } from "@/domains/role-assignment/lib/role-assignment-display";
+import type { RoleAssignment } from "@/domains/role-assignment/types";
 import { useHasPermission } from "@/foundation/hooks/use-has-permission";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { ListPage } from "@/foundation/scene/ListPage";
 import { useMetadataColumns } from "@/foundation/scene/metadata-columns";
-import { ShowButton } from "@/foundation/scene/ShowButton";
 import { defaultSorters, Table } from "@/foundation/scene/Table";
 
 const useRoleAssignmentColumns = () => {
@@ -34,19 +36,7 @@ const useRoleAssignmentColumns = () => {
         accessorKey="spec.role"
         id="role"
         enableHiding
-        cell={({ row }) => {
-          const { role } = row.original.spec;
-          return (
-            <ShowButton
-              recordItemId={role}
-              meta={{}}
-              variant="link"
-              resource="roles"
-            >
-              {role}
-            </ShowButton>
-          );
-        }}
+        cell={({ row }) => <RoleLink name={row.original.spec.role} />}
       />
     ),
     subject: (
@@ -69,11 +59,7 @@ const useRoleAssignmentColumns = () => {
         accessorKey={"id"}
         id={"actions"}
         cell={({ row: { original } }) => {
-          const isAdminGlobalAssignment =
-            original.metadata.name === "admin-global-role-assignment";
-          if (isAdminGlobalAssignment) {
-            return null;
-          }
+          if (isProtectedAssignment(original as RoleAssignment)) return null;
           return (
             <Table.Actions>
               <Table.EditAction

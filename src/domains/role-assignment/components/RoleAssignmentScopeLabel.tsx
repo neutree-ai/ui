@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { scopeOf } from "@/domains/role-assignment/lib/scope";
+import { scopeTargetOf } from "@/domains/role-assignment/lib/scope";
 import type { RoleAssignmentSpec } from "@/domains/role-assignment/types";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { ShowButton } from "@/foundation/scene/ShowButton";
@@ -19,7 +19,7 @@ export function RoleAssignmentScopeLabel({
   renderTeam = (name) => name,
 }: RoleAssignmentScopeLabelProps) {
   const { t } = useTranslation();
-  const scope = scopeOf(spec);
+  const { scope, name } = scopeTargetOf(spec);
 
   if (scope === "global") {
     return (
@@ -38,23 +38,23 @@ export function RoleAssignmentScopeLabel({
         <>
           {t("role_assignments.scope.workspace")}
           <ShowButton
-            recordItemId={spec.workspace ?? ""}
+            recordItemId={name}
             meta={{}}
             variant="link"
             resource="workspaces"
           >
-            {spec.workspace}
+            {name}
           </ShowButton>
         </>
       ) : scope === "team" ? (
         <>
           {t("role_assignments.scope.team")}
-          {renderTeam(spec.team ?? "")}
+          {renderTeam(name)}
         </>
       ) : (
         <>
           {t("role_assignments.scope.orgUnit")}
-          {renderOrgUnit(spec.org_unit ?? "")}
+          {renderOrgUnit(name)}
         </>
       )}
     </span>

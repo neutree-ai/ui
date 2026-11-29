@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/table";
 import { RoleAssignmentScopeLabel } from "@/domains/role-assignment/components/RoleAssignmentScopeLabel";
 import type { GroupRenderers } from "@/domains/role-assignment/components/RoleAssignmentSubjectLabel";
+import { RoleLink } from "@/domains/role-assignment/components/RoleLink";
 import type { RoleAssignmentSpec } from "@/domains/role-assignment/types";
 import { Loader } from "@/foundation/components/Loader";
 import { useTranslation } from "@/foundation/lib/i18n";
@@ -88,14 +89,7 @@ export function RoleAssignmentTable({
               </ShowButton>
             </TableCell>
             <TableCell>
-              <ShowButton
-                recordItemId={row.spec.role}
-                meta={{}}
-                variant="link"
-                resource="roles"
-              >
-                {row.spec.role}
-              </ShowButton>
+              <RoleLink name={row.spec.role} />
             </TableCell>
             <TableCell>
               <RoleAssignmentScopeLabel

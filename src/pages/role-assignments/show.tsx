@@ -2,6 +2,7 @@ import { useShow } from "@refinedev/core";
 import { OrgUnitLabel } from "@/domains/organization/components/OrgUnitField";
 import { TeamLabel } from "@/domains/organization/components/TeamField";
 import { roleAssignmentFields } from "@/domains/role-assignment/lib/detail-fields";
+import { isProtectedAssignment } from "@/domains/role-assignment/lib/role-assignment-display";
 import type { RoleAssignment } from "@/domains/role-assignment/types";
 import { Loader } from "@/foundation/components/Loader";
 import { useTranslation } from "@/foundation/lib/i18n";
@@ -29,8 +30,7 @@ export const RoleAssignmentsShow = () => {
     renderOrgUnit: (name) => <OrgUnitLabel name={name} />,
   });
 
-  const isAdminGlobalAssignment =
-    record.metadata.name === "admin-global-role-assignment";
+  const isAdminGlobalAssignment = isProtectedAssignment(record);
 
   return (
     <ShowPage
