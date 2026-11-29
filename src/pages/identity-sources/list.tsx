@@ -1,6 +1,7 @@
 import { IdentitySourceEnabledSwitch } from "@/domains/identity-source/components/IdentitySourceEnabledSwitch";
 import { IdentitySourceStatus } from "@/domains/identity-source/components/IdentitySourceStatus";
 import { IdentitySourceLastSync } from "@/domains/identity-source/components/IdentitySourceSyncResult";
+import { identitySourceRowView } from "@/domains/identity-source/lib/identity-source-display-show";
 import type { IdentitySource } from "@/domains/identity-source/types";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { ListPage } from "@/foundation/scene/ListPage";
@@ -29,21 +30,18 @@ export const IdentitySourcesList = () => {
           accessorKey="metadata.display_name"
           id="display_name"
           enableHiding
-          cell={({ row }) => {
-            const { display_name, name } = (row.original as IdentitySource)
-              .metadata;
-            return display_name || name;
-          }}
+          cell={({ row }) =>
+            identitySourceRowView(row.original as IdentitySource, t).displayName
+          }
         />
         <Table.Column
           header={t("common.fields.type")}
           accessorKey="spec.type"
           id="type"
           enableHiding
-          cell={({ row }) => {
-            const type = (row.original as IdentitySource).spec?.type;
-            return type ? t(`identity_sources.types.${type}`) : "-";
-          }}
+          cell={({ row }) =>
+            identitySourceRowView(row.original as IdentitySource, t).type
+          }
         />
         <Table.Column
           header={t("identity_sources.fields.enabled")}

@@ -101,15 +101,6 @@ beforeEach(() => {
 });
 
 describe("IdentitySourceSyncSection", () => {
-  it("says sync is off and offers no sync while it is", () => {
-    renderSection(source({ syncEnabled: false }));
-    expect(screen.getByTestId("identity-source-sync-empty").textContent).toBe(
-      "identity_sources.status.syncOff",
-    );
-    screen.getByText("identity_sources.values.off");
-    expect(syncNow().disabled).toBe(true);
-  });
-
   it("says sync is paused and offers no sync while the source is disabled", () => {
     renderSection(
       source({
@@ -122,15 +113,6 @@ describe("IdentitySourceSyncSection", () => {
     );
     screen.getByText("identity_sources.values.paused");
     expect(syncNow().disabled).toBe(true);
-  });
-
-  it("shows the schedule and an empty state before the first sync", () => {
-    renderSection(source());
-    screen.getByText("identity_sources.values.everyMinutes:10");
-    expect(screen.getByTestId("identity-source-sync-empty").textContent).toBe(
-      "identity_sources.status.notSynced",
-    );
-    expect(syncNow().disabled).toBe(false);
   });
 
   it("shows a request that has not reported back as pending", () => {
@@ -174,29 +156,6 @@ describe("IdentitySourceSyncSection", () => {
     ).toBe("0");
     screen.getByText("3 created");
     expect(syncNow().disabled).toBe(false);
-  });
-
-  it("shows a failed sync with its message and the last success", () => {
-    renderSection(
-      source({
-        lastSync: {
-          ok: false,
-          started_at: "2026-10-13T09:00:00Z",
-          finished_at: "2026-10-13T09:00:02Z",
-          last_success_time: "2026-10-13T08:00:03Z",
-          message: "ldap: connection refused",
-          pending: 4,
-        },
-      }),
-    );
-    expect(screen.getByTestId("identity-source-sync-result").textContent).toBe(
-      "identity_sources.syncResults.failed",
-    );
-    screen.getByText("ldap: connection refused");
-    screen.getByText("2026-10-13T08:00:03Z");
-    expect(
-      screen.getByTestId("identity-source-sync-count-pending").textContent,
-    ).toBe("4");
   });
 });
 

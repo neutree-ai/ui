@@ -35,8 +35,15 @@ import {
   researchSubjects,
 } from "../../src/domains/group-policy/testing/visual-fixtures";
 import {
+  deletingLdapSource,
+  failedSyncLdapSource,
+  identitySources,
   ldapSource,
   oidcSource,
+  pausedLdapSource,
+  syncedLdapSource,
+  syncingLdapSource,
+  unsyncedLdapSource,
   untestedOidcSource,
 } from "../../src/domains/identity-source/testing/visual-fixtures";
 import {
@@ -366,6 +373,38 @@ export const screens: Screen[] = [
   identitySource("oidc", oidcSource, "Corporate SSO"),
   identitySource("ldap", ldapSource, "office-ldap"),
   identitySource("untested", untestedOidcSource, "staging-sso"),
+  identitySource("synced", syncedLdapSource, "HQ Directory"),
+  identitySource("unsynced", unsyncedLdapSource, "branch-ldap"),
+  identitySource("syncing", syncingLdapSource, "lab-ldap"),
+  identitySource("sync-failed", failedSyncLdapSource, "west-ldap"),
+  identitySource("paused", pausedLdapSource, "Legacy Directory"),
+  identitySource("deleting", deletingLdapSource, "retired-ldap"),
+  {
+    id: "identity-source-list",
+    route: "/identity-sources",
+    data: { tables: { identity_sources: identitySources } },
+    ready: deletingLdapSource.metadata.name,
+  },
+  {
+    id: "identity-source-create",
+    route: "/identity-sources/create",
+    data: { tables: { identity_sources: [] } },
+    ready: "Service Account",
+  },
+  {
+    // The sync fields show once the stored source has loaded.
+    id: "identity-source-edit-ldap",
+    route: `/identity-sources/edit/${syncedLdapSource.metadata.name}`,
+    data: record("identity_sources", syncedLdapSource),
+    ready: "Sync Interval (seconds)",
+  },
+  {
+    // The OIDC fields show once the stored source has loaded.
+    id: "identity-source-edit-oidc",
+    route: `/identity-sources/edit/${oidcSource.metadata.name}`,
+    data: record("identity_sources", oidcSource),
+    ready: "Redirects",
+  },
 
   cluster("ssh", sshCluster),
   cluster("ssh-empty", emptySshCluster),

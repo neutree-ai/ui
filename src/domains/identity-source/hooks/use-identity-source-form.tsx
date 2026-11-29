@@ -30,6 +30,7 @@ import {
   scopesIncludeOpenid,
   toFormValues,
   toIdentitySourcePayload,
+  userListFilterPlaceholder,
 } from "@/domains/identity-source/lib/identity-source-values";
 import type { IdentitySource } from "@/domains/identity-source/types";
 import { REST_URL } from "@/foundation/lib/api";
@@ -98,12 +99,10 @@ export const useIdentitySourceForm = ({
     );
 
   const type = form.watch("spec.type");
-  const startTls = form.watch("spec.ldap.start_tls") === true;
-  const insecureSkipVerify =
-    form.watch("spec.ldap.insecure_skip_verify") === true;
-  const enabled = form.watch("spec.enabled") === true;
-  const syncEnabled = form.watch("spec.sync.enabled") === true;
-  const userFilter = form.watch("spec.ldap.user_filter") ?? "";
+  // toFormValues fills every switch with a boolean and the user filter with text.
+  const enabled = form.watch("spec.enabled");
+  const syncEnabled = form.watch("spec.sync.enabled");
+  const userFilter = form.watch("spec.ldap.user_filter");
 
   const syncBaseDnValidate = (
     name: "org_unit_base_dn" | "group_base_dn",
@@ -122,7 +121,6 @@ export const useIdentitySourceForm = ({
 
   const checkbox = (
     name: "spec.ldap.start_tls" | "spec.ldap.insecure_skip_verify",
-    checked: boolean,
     label: string,
     description?: string,
   ): ReactNode => (
@@ -135,7 +133,7 @@ export const useIdentitySourceForm = ({
       className="col-span-2"
     >
       <Checkbox
-        checked={checked}
+        checked={form.watch(name) === true}
         onCheckedChange={(value) =>
           form.setValue(name, value === true, {
             shouldDirty: true,
@@ -269,7 +267,7 @@ export const useIdentitySourceForm = ({
               {syncText(
                 "user_list_filter",
                 t("identity_sources.fields.userListFilter"),
-                userFilter.replaceAll("{username}", "*"),
+                userListFilterPlaceholder(userFilter),
                 t("identity_sources.hints.userListFilter"),
                 (value) =>
                   !hasUsernamePlaceholder(value ?? "") ||
@@ -337,14 +335,9 @@ export const useIdentitySourceForm = ({
           <Input type="number" min={0} />
         </FormFieldGroup>
         <div />
-        {checkbox(
-          "spec.ldap.start_tls",
-          startTls,
-          t("identity_sources.fields.startTls"),
-        )}
+        {checkbox("spec.ldap.start_tls", t("identity_sources.fields.startTls"))}
         {checkbox(
           "spec.ldap.insecure_skip_verify",
-          insecureSkipVerify,
           t("identity_sources.fields.insecureSkipVerify"),
           t("identity_sources.hints.insecureSkipVerify"),
         )}

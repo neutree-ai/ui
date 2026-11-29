@@ -7,6 +7,7 @@ import {
   identitySourceOidcFields,
   identitySourceStateFields,
 } from "@/domains/identity-source/lib/detail-fields";
+import { identitySourceSettings } from "@/domains/identity-source/lib/identity-source-display-show";
 import { isSyncRequestPending } from "@/domains/identity-source/lib/identity-source-sync";
 import type { IdentitySource } from "@/domains/identity-source/types";
 import { Loader } from "@/foundation/components/Loader";
@@ -37,7 +38,7 @@ export const IdentitySourcesShow = () => {
     return <div>{t("pages.error.notFound")}</div>;
   }
 
-  const { ldap, oidc, type } = record.spec;
+  const { ldap, oidc, syncs } = identitySourceSettings(record);
 
   return (
     <ShowPage record={record} showCurrentBreadcrumb={false}>
@@ -59,15 +60,15 @@ export const IdentitySourcesShow = () => {
         <ShowPage.Section title={t("identity_sources.sections.state")}>
           <DetailFields fields={identitySourceStateFields} record={record} />
         </ShowPage.Section>
-        {type === "ldap" && ldap && (
+        {ldap && (
           <ShowPage.Section
             title={t("identity_sources.sections.ldapConnection")}
           >
             <DetailFields fields={identitySourceLdapFields} record={ldap} />
           </ShowPage.Section>
         )}
-        {type === "ldap" && <IdentitySourceSyncSection record={record} />}
-        {type === "oidc" && oidc && (
+        {syncs && <IdentitySourceSyncSection record={record} />}
+        {oidc && (
           <ShowPage.Section title={t("identity_sources.sections.oidcProvider")}>
             <DetailFields fields={identitySourceOidcFields} record={oidc} />
           </ShowPage.Section>
