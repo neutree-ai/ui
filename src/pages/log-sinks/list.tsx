@@ -4,6 +4,7 @@ import { useLogSinkDeleteConfirmation } from "@/domains/log-sink/hooks/use-log-s
 import {
   formatEventCount,
   formatLogSinkDestination,
+  logSinkTypeLabel,
 } from "@/domains/log-sink/lib/log-sink-display";
 import { isLogSinkEnabled } from "@/domains/log-sink/lib/log-sink-form";
 import { logSinkPhases } from "@/domains/log-sink/lib/phases";
@@ -49,7 +50,7 @@ export const LogSinksList = () => {
           id="type"
           enableHiding
           cell={({ row }) =>
-            t(`log_sinks.types.${(row.original as LogSink).spec?.type}`)
+            logSinkTypeLabel((row.original as LogSink).spec, t)
           }
         />
         <Table.Column
@@ -145,9 +146,7 @@ export const LogSinksList = () => {
                 row={original}
                 resource="log_sinks"
                 icon={<Trash2 size={16} />}
-                confirmation={deleteConfirmation(
-                  (original as LogSink).metadata.name,
-                )}
+                confirmation={deleteConfirmation(original as LogSink)}
               />
             </Table.Actions>
           )}

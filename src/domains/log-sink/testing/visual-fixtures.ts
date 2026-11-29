@@ -5,9 +5,10 @@ function makeSink(
   name: string,
   spec: LogSink["spec"],
   status: LogSink["status"],
+  id = 1,
 ): LogSink {
   return {
-    id: 1,
+    id,
     api_version: "v1",
     kind: "LogSink",
     metadata: fixtureMetadata(name),
@@ -78,3 +79,45 @@ export const s3Sink = makeSink(
   },
   { phase: "Disabled", last_transition_time: "2026-05-25T08:00:00Z" },
 );
+
+/** An S3 sink on a custom endpoint with a key prefix, still pending. */
+export const pendingS3Sink = makeSink(
+  "minio-archive",
+  {
+    type: "s3",
+    enabled: true,
+    s3: {
+      endpoint: "http://objects.example.com:9000",
+      region: "region-a",
+      bucket: "trace-archive",
+      key_prefix: "neutree/",
+      auth: {},
+    },
+  },
+  { phase: "Pending", last_transition_time: "2026-06-01T11:30:00Z" },
+  4,
+);
+
+/** One sink of each type and state, with distinct ids, for the list. */
+export const logSinks: LogSink[] = [
+  healthySink,
+  { ...failingSink, id: 2 },
+  { ...s3Sink, id: 3 },
+  pendingS3Sink,
+];
+
+/** Test-connection answers for the stored sink, by outcome. */
+export const connectionTestAnswers = {
+  ok: { status: 200, body: { ok: true } },
+  refused: {
+    status: 200,
+    body: {
+      ok: false,
+      message: `dial tcp 10.0.0.12:9428: ${"connection-refused-".repeat(12)}`,
+    },
+  },
+  forbidden: {
+    status: 403,
+    body: { error: "insufficient permissions", required: "log_sink:read" },
+  },
+};

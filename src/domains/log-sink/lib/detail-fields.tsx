@@ -1,4 +1,5 @@
 import type { TFunction } from "i18next";
+import { logSinkTypeLabel } from "@/domains/log-sink/lib/log-sink-display";
 import {
   bytesToGib,
   isLogSinkEnabled,
@@ -100,9 +101,7 @@ export const logSinkHeaderFields: Field[] = [
 
 /** The destination settings of the sink's type. */
 export const logSinkDestinationFields = (sink: LogSink): Field[] => [
-  field("log_sinks.fields.type", (now, t) =>
-    t(`log_sinks.types.${now.spec?.type}`),
-  ),
+  field("log_sinks.fields.type", (now, t) => logSinkTypeLabel(now.spec, t)),
   ...(sink.spec?.type === "s3" ? s3Fields : victoriaLogsFields(sink)),
 ];
 

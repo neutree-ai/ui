@@ -5,7 +5,10 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import type { TestConnectionResult } from "@/domains/log-sink/lib/test-connection";
+import {
+  type TestConnectionResult,
+  testConnectionResultView,
+} from "@/domains/log-sink/lib/test-connection";
 import { useTranslation } from "@/foundation/lib/i18n";
 
 type Props = {
@@ -21,12 +24,7 @@ export default function TestConnectionButton({
   onTest,
 }: Props) {
   const { t } = useTranslation();
-  const failedText =
-    result && !result.ok
-      ? t("log_sinks.testConnection.failed", {
-          message: result.message || t("common.errors.unknown"),
-        })
-      : "";
+  const { state, failedText } = testConnectionResultView(result, t);
 
   return (
     <div className="flex flex-wrap items-start gap-3">
@@ -46,7 +44,7 @@ export default function TestConnectionButton({
           ? t("log_sinks.testConnection.testing")
           : t("log_sinks.testConnection.button")}
       </Button>
-      {result?.ok && (
+      {state === "ok" && (
         <span
           data-testid="log-sink-test-result"
           className="inline-flex items-center gap-1 pt-2 text-sm text-[var(--nt-text-colorful-positive)]"
@@ -55,7 +53,7 @@ export default function TestConnectionButton({
           {t("log_sinks.testConnection.ok")}
         </span>
       )}
-      {result && !result.ok && (
+      {state === "failed" && (
         // The message can carry the store's whole error body (e.g. a proxy's
         // HTML page): keep one line here and show all of it on hover.
         <Tooltip>
