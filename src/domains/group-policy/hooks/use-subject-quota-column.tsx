@@ -1,10 +1,10 @@
 import { SubjectQuotaCell } from "@/domains/group-policy/components/SubjectQuotaCell";
 import {
-  subjectKey,
   useGroupPolicyWrites,
   useScopePolicyAccess,
   useScopeSubjectPolicies,
 } from "@/domains/group-policy/hooks/use-group-policies";
+import { subjectKey } from "@/domains/group-policy/lib/group-policy-reads";
 import type { PolicySubject } from "@/domains/group-policy/types";
 import { useTranslation } from "@/foundation/lib/i18n";
 import type { ExtraColumn } from "@/foundation/types/extra-column";

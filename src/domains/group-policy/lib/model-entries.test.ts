@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   addEntries,
   buildGroupPolicySpec,
+  groupPolicyRules,
   hasRules,
+  modelEntryView,
   removeEntry,
 } from "./model-entries";
 
@@ -63,5 +65,21 @@ describe("hasRules", () => {
         token_quota: { limit: 10, period: "monthly" },
       }),
     ).toBe(true);
+  });
+});
+
+it.each([
+  [{ model: "m", workspace: "ws" }, "ws"],
+  [{ model: "m", workspace: "" }, null],
+  [{ model: "m" }, null],
+])("the entry %j shows workspace %j", (entry, workspace) => {
+  expect(modelEntryView(entry)).toMatchObject({ model: "m", workspace });
+});
+
+it("reads no group policy as no rules", () => {
+  expect(groupPolicyRules(undefined)).toEqual({
+    allowed: [],
+    denied: [],
+    tokenQuota: null,
   });
 });

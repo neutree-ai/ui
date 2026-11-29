@@ -13,50 +13,6 @@
 	"src/domains/engine/components/EngineVersionSummary.tsx": {
 		"item.version": 1
 	},
-	"src/domains/group-policy/components/ApiKeyGroupPolicyHint.tsx": {
-		"own.in_scope": 1
-	},
-	"src/domains/group-policy/components/GroupModelAccess.tsx": {
-		"pool.remaining": 2,
-		"quota.period": 1
-	},
-	"src/domains/group-policy/components/ModelEntryList.tsx": {
-		"entry.model": 1,
-		"entry.workspace": 1
-	},
-	"src/domains/group-policy/components/SubjectPolicyDialog.tsx": {
-		"policy?.policy_name": 1,
-		"pool.kind": 1,
-		"pool.name": 1,
-		"pool.scope_kind": 1,
-		"pool.scope_name": 1,
-		"subject.kind": 2
-	},
-	"src/domains/group-policy/components/SubjectQuotaCell.tsx": {
-		"entry.model": 1,
-		"row?.effective_remaining": 1
-	},
-	"src/domains/group-policy/components/UserGroupModelAccess.tsx": {
-		"entry.workspace": 2,
-		"group.active": 1,
-		"group.kind": 4,
-		"group.name": 2,
-		"policy.in_scope": 1,
-		"policy.name": 1,
-		"pool.kind": 2,
-		"pool.name": 2,
-		"pool.scope_kind": 1,
-		"pool.scope_name": 2
-	},
-	"src/domains/group-policy/hooks/use-group-policies.ts": {
-		"row.subject_kind": 1,
-		"row.subject_name": 1,
-		"target.scope_kind": 1,
-		"target.subject_kind": 2
-	},
-	"src/domains/group-policy/hooks/use-subject-quota-column.tsx": {
-		"subject.kind": 1
-	},
 	"src/domains/identity-source/components/IdentitySourceEnabledSwitch.tsx": {
 		"record.metadata.deletion_timestamp": 1,
 		"record.metadata.name": 1,

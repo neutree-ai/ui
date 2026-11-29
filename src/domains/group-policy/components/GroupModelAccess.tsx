@@ -10,9 +10,11 @@ import {
   useGroupPolicyWrites,
   useGroupTokenPool,
 } from "@/domains/group-policy/hooks/use-group-policies";
+import { tokenPoolView } from "@/domains/group-policy/lib/group-policy-display-pool";
 import { groupPolicyErrorText } from "@/domains/group-policy/lib/group-policy-errors";
 import {
   buildGroupPolicySpec,
+  groupPolicyRules,
   hasRules,
 } from "@/domains/group-policy/lib/model-entries";
 import type {
@@ -24,7 +26,6 @@ import { useHasGlobalPermission } from "@/foundation/hooks/use-has-permission";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { DeleteConfirmDialog } from "@/foundation/scene/DeleteConfirmDialog";
 import { ShowPage } from "@/foundation/scene/ShowPage";
-import { formatTokenQuota } from "@/foundation/token-quota/token-quota";
 import type { GroupKind } from "@/foundation/types/group-scope";
 
 /** Limit, period and, when read, the usage of the current period. */
@@ -36,32 +37,28 @@ export function TokenPoolSummary({
   pool?: Pick<GroupTokenPool, "used" | "remaining" | "resets_at"> | null;
 }) {
   const { t } = useTranslation();
-  const period = t(`api_keys.limits.periods.${quota.period}`);
+  const view = tokenPoolView(quota, pool);
   return (
     <div className="space-y-1" data-testid="group-policy-pool">
       <div className="flex flex-wrap items-center gap-1.5">
         <span>
           {t("group_policies.pool.limit", {
-            limit: formatTokenQuota(quota.limit),
-            period,
+            limit: view.limit,
+            period: t(`api_keys.limits.periods.${view.period}`),
           })}
         </span>
-        {pool && pool.remaining <= 0 && (
+        {view.usage?.exhausted && (
           <Badge variant="destructive" className="px-1.5 py-0 font-normal">
             {t("group_policies.pool.exhausted")}
           </Badge>
         )}
       </div>
-      {pool && (
+      {view.usage && (
         <p
           className="text-xs text-muted-foreground"
           data-testid="group-policy-pool-usage"
         >
-          {t("group_policies.pool.usage", {
-            used: formatTokenQuota(pool.used),
-            remaining: formatTokenQuota(Math.max(pool.remaining, 0)),
-            resetsAt: pool.resets_at,
-          })}
+          {t("group_policies.pool.usage", view.usage)}
         </p>
       )}
     </div>
@@ -91,7 +88,7 @@ export function GroupModelAccess({
   const canDelete =
     useHasGlobalPermission("group_policy:delete").allowed === true;
   const { policy, isLoading, error } = useGroupPolicy(kind, name, canRead);
-  const tokenQuota = policy?.spec.token_quota ?? null;
+  const { allowed, denied, tokenQuota } = groupPolicyRules(policy);
   const pool = useGroupTokenPool(kind, name, canRead && tokenQuota !== null);
   const writes = useGroupPolicyWrites();
   const [editing, setEditing] = useState(false);
@@ -104,8 +101,6 @@ export function GroupModelAccess({
   const errorText = (err: unknown) => groupPolicyErrorText(t, err);
 
   const canEdit = policy ? canUpdate : canCreate;
-  const allowed = policy?.spec.allowed_models ?? [];
-  const denied = policy?.spec.denied_models ?? [];
 
   return (
     <ShowPage.Section
@@ -231,25 +226,15 @@ export function GroupModelAccess({
           onOpenChange={(open) => !open && setEditing(false)}
           onSave={async (nextAllowed, nextDenied, nextQuota) => {
             setDialogError(undefined);
-            if (
-              !policy &&
-              nextAllowed.length + nextDenied.length === 0 &&
-              !nextQuota
-            ) {
-              setEditing(false);
-              return;
-            }
+            const spec = buildGroupPolicySpec(
+              kind,
+              name,
+              nextAllowed,
+              nextDenied,
+              nextQuota,
+            );
             try {
-              await writes.save(
-                policy,
-                buildGroupPolicySpec(
-                  kind,
-                  name,
-                  nextAllowed,
-                  nextDenied,
-                  nextQuota,
-                ),
-              );
+              if (policy || hasRules(spec)) await writes.save(policy, spec);
               setEditing(false);
             } catch (err) {
               setDialogError(errorText(err));

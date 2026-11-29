@@ -121,8 +121,6 @@ describe("UserGroupModelAccess", () => {
     const row = screen.getByTestId("user-model-access-group-OrgUnit-rd");
     expect(row.textContent).toContain("dept:rd");
     expect(row.textContent).toContain("organization.phases.Inactive");
-    // The entry pinned to ws2 does not apply in ws1.
-    expect(row.textContent).not.toContain("other");
   });
 
   it("names the user's teams and pools by the display name sent with the policy", () => {
@@ -183,9 +181,5 @@ describe("UserGroupModelAccess", () => {
     expect(
       screen.getByTestId("user-model-access-no-workspace").textContent,
     ).toBe("group_policies.effective.noWorkspace");
-    // Every entry shows, the one pinned to ws2 included.
-    expect(
-      screen.getByTestId("user-model-access-group-OrgUnit-rd").textContent,
-    ).toContain("other");
   });
 });

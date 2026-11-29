@@ -4,7 +4,9 @@ import type {
   GroupPolicySpec,
   GroupTokenPool,
   GroupTokenQuota,
+  PolicySubject,
   PrincipalKind,
+  ScopeSubjectPolicy,
   UserGroupPolicy,
 } from "@/domains/group-policy/types";
 import { displayName } from "@/foundation/role/display-name";
@@ -99,14 +101,22 @@ type PolicyModelRule = {
   applies: boolean;
 };
 
+/** The hint keys of the dialog's fields, worded for a user or an application. */
+export const subjectPolicyHintKeys = (
+  subject: Pick<PolicySubject, "kind">,
+) => ({
+  allowed: `group_policies.subject.allowedHint.${subject.kind}`,
+  quota: `group_policies.subject.quotaHint.${subject.kind}`,
+});
+
 /**
- * The model rules of every policy on a subject but the one named `exclude`
+ * The model rules of every policy on a subject but `exclude`
  * (the one being edited): its groups', then its own in other scopes. Policies
  * with a pool only are left out; pools are listed apart.
  */
 export const otherPolicyRules = (
   policy: Pick<UserGroupPolicy, "groups" | "subject_policies">,
-  exclude: string | null,
+  exclude: Pick<ScopeSubjectPolicy, "policy_name"> | undefined,
 ): PolicyModelRule[] =>
   [
     ...policy.groups.map((group) => ({
@@ -118,7 +128,7 @@ export const otherPolicyRules = (
       applies: true,
     })),
     ...(policy.subject_policies ?? [])
-      .filter((own) => own.name !== exclude)
+      .filter((own) => own.name !== (exclude?.policy_name ?? null))
       .map((own) => ({
         key: own.name,
         source: subjectPolicySource(own),

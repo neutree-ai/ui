@@ -41,9 +41,11 @@ keys/exact duplicates, and maps empty arrays to null.
 
 - Token units, integer conversion and formatting: `src/foundation/contract.md`, “Token quotas”.
 - Sources: `displayName`, `PolicySourceLabel`, `tokenPoolSource`, `subjectPolicySource`; tests beside helpers.
-- `TokenPoolSummary` shows quota, usage and the raw reset date. It and `SubjectQuotaCell` clamp displayed remaining
-  to zero
-  and mark nonpositive remaining exhausted.
+- `TokenPoolSummary` shows quota, usage and the raw reset date. `lib/group-policy-display-pool.ts`: `tokenPoolView`
+  and `subjectQuotaView` (for `SubjectQuotaCell`) clamp displayed remaining to zero and mark nonpositive remaining
+  exhausted; `tokenPoolRows` names each pool's source and marks the subject's own pool in a scope.
+- `lib/model-entries.ts:modelEntryView` shows a blank entry workspace as all workspaces;
+  `groupPolicyRules` reads unset lists as empty and an unset pool as none.
 - Empty detail rules use `EMPTY_VALUE`; absent group rules use unrestricted.
 
 ## Scenes
@@ -54,7 +56,8 @@ keys/exact duplicates, and maps empty arrays to null.
   No standalone routes or batch actions.
 - `useGroupPolicy` filters exact subject kind/name, unpaged, first row. `GroupModelAccess` requires global read
   and the matching global write permission for actions.
-- `GroupPolicyDialog` loads both lists/quota on mount; empty new saves do nothing, empty existing rows remain.
+- `GroupPolicyDialog` loads both lists/quota on mount (`groupPolicyRules`); `GroupModelAccess` skips an empty new
+  save (`hasRules`), empty existing rows remain.
   `buildGroupPolicySpec` sends subject, both lists and quota; empty lists become null.
 - `useSubjectQuotaColumn` reads `get_scope_subject_policies` by scope; `useScopePolicyAccess` requires read
   and matching write permission globally or on that scope.
@@ -63,14 +66,16 @@ keys/exact duplicates, and maps empty arrays to null.
 - `useGroupPolicyWrites` creates `{api_version:"v1",kind:"GroupPolicy",metadata:{},spec}`;
   edit sends only `{spec}` to `/group_policies?id=eq.<id>`.
 - Transport: `src/foundation/contract.md`, “Row writes”. Group writes refresh all policy RPCs and the group list;
-  subject writes refresh that principal/scope. In-flight reads are cancelled.
+  subject writes refresh that principal/scope (`lib/group-policy-reads.ts:policyReadAffected`). In-flight reads are cancelled.
 - `useUserGroupPolicy` posts `{p_user_id,p_workspace}` to `get_user_group_policy`; null returns sources
   with null merged lists,
   empty string defers reading. `UserGroupModelAccess` hides denied reads, selects `model_access_workspace` or first
-  visible workspace or null, and shows merged rules, workspace-filtered sources, activity and applying pools.
+  visible workspace or null (`modelAccessWorkspace`), and shows merged rules, workspace-filtered sources, activity
+  and applying pools (`lib/group-policy-display-user.ts`: `mergedModelsView`, `userPolicyRows`,
+  `entriesInWorkspace`).
 - `TeamTokenPool` reads `get_group_token_pools` with `{p_kind:"Team",p_name}`; distinguishes absent/unreadable.
   `project` changes no-pool/unreadable text to scenario wording; RPC identity stays Team/name. `ApiKeyGroupPolicyHint`
-  shows applying policies and links to readable user detail.
+  shows when any group or in-scope own policy applies (`ownerPolicyApplies`) and links to readable user detail.
 - YAML: `src/foundation/contract.md`, “YAML import and export”; no export option.
 
 ## Subject, scope and protection
