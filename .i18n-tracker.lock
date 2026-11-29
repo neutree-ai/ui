@@ -225,7 +225,7 @@
   "src/pages/ai-traces/list.tsx": "4aa402ebd4e0c8f09fd2c915ef964271",
   "src/pages/ai-traces/components/TraceDetailDrawer.tsx": "57f45fc11ff6f1f996ffff8472fd5035",
   "src/pages/ai-traces/components/TraceStatsChart.tsx": "33aa1e3ac879fc190522a8879e9825c2",
-  "src/pages/model-usage/list.tsx": "f73684fd19d8a9a2b145139f797490ae",
+  "src/pages/model-usage/list.tsx": "8c35ac64a60191339e6f4a4729d646fb",
   "src/domains/api-key/hooks/use-usage-by-dimension.ts": "8382415b07ff22c5e0fd372976849e38",
   "src/domains/api-key/hooks/use-workspace-usage.ts": "caf2d9d9863cb3c64eaacd6a62c05be3",
   "src/components/ui/calendar.tsx": "02dd213f55b7d4d0c541f991ca231277",
@@ -313,7 +313,7 @@
   "src/domains/model-registry/components/RegistryUrl.tsx": "5c3b8a763bf7f3b789fda98242445c48",
   "src/foundation/lib/stick-to-bottom.ts": "8c8e61e691baa06b921e11af6b0f1060",
   "src/foundation/hooks/use-stick-to-bottom.ts": "2254836f70966103fd9c82e8abc56f3e",
-  "src/pages/model-usage/components/UsageChart.tsx": "a4c3fdecf9dc52a463878e344ede6773",
+  "src/pages/model-usage/components/UsageChart.tsx": "b8d46ae4f04aebac94d8d8a6e22c8d41",
   "src/pages/model-usage/lib/usage-series.ts": "aa57a522be1d276ed01ae3c35d9b144a",
   "src/domains/external-endpoint/components/ModelRouteEditor.tsx": "3439d47dc12c74f08827304066dd226f",
   "src/domains/external-endpoint/lib/get-upstream-model-mappings.ts": "83f08a26ea8f3d5293820a5dd138306e",
@@ -475,8 +475,8 @@
   "src/domains/endpoint/components/ServedModelName.tsx": "814999d25440001ff2f249b531381a54",
   "src/pages/model-usage/lib/usage-scope.ts": "2ddc29f1117a142635dc77080860fc86",
   "src/pages/model-usage/components/UsageOverview.tsx": "fc4b6f362aa953e87e6eea2b713bfedd",
-  "src/pages/model-usage/components/UsageScopePanel.tsx": "611b136a884c88610a98c5f583214b37",
-  "src/pages/model-usage/components/UsageTables.tsx": "5bb89dd04f11c2cf761816d086417a47",
+  "src/pages/model-usage/components/UsageScopePanel.tsx": "807565e659f0a74962f3b2369de12f66",
+  "src/pages/model-usage/components/UsageTables.tsx": "832bf6ebf27710a6745f75bd1363f3d8",
   "src/domains/api-key/hooks/use-usage-rpc.ts": "75ebd95ca14ce19227769121c787dcbd",
   "src/pages/model-usage/lib/use-scope-usage.ts": "3b84ccaa2f10afc067c3c0e77e05e7b2",
   "src/pages/model-usage/components/ScopeBreadcrumb.tsx": "3e869178d0ee89e7b8905247d0f9ed0a",
@@ -725,5 +725,8 @@
   "src/domains/identity-source/lib/identity-source-display-sync.ts": "70413d71beaddde37ac70c9c334db849",
   "src/domains/engine/lib/engine-display-list.ts": "7b452982e89fbe8ff7b550e4df55283c",
   "src/domains/engine/lib/engine-display-show.ts": "a7046b473d9d646223e06d7699cc67ae",
-  "src/domains/engine/testing/visual-fixtures.ts": "fcc2bb5a9125fd7e728bdc9968dc618d"
+  "src/domains/engine/testing/visual-fixtures.ts": "fcc2bb5a9125fd7e728bdc9968dc618d",
+  "src/domains/model-usage/lib/model-usage-display-date.ts": "668e640765219c8b313a6b86c564fb1b",
+  "src/domains/model-usage/lib/model-usage-display-detail.ts": "45e6e24cc7b3e8e10277659a27e000c1",
+  "src/domains/model-usage/lib/model-usage-display-scope.ts": "b46c4b33f7247760f1c39569a20e3a67"
 }

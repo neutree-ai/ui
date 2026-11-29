@@ -32,20 +32,6 @@
 	"src/pages/log-sinks/show.tsx": {
 		"record.metadata.name": 1
 	},
-	"src/pages/model-usage/components/UsageScopePanel.tsx": {
-		"team.metadata.name": 1
-	},
-	"src/pages/model-usage/components/UsageTables.tsx": {
-		"r.date": 2,
-		"r.endpoint_name": 2,
-		"r.model_name": 2
-	},
-	"src/pages/model-usage/list.tsx": {
-		"a.date": 1,
-		"a.usage": 1,
-		"b.date": 1,
-		"b.usage": 1
-	},
 	"src/pages/workspaces/show.tsx": {
 		"record.metadata.name": 1
 	}

@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { sortUsageDetails } from "@/domains/model-usage/lib/model-usage-display-detail";
 import {
   useOrgTree,
   useReadableUsageTeams,
@@ -450,11 +451,7 @@ export const ModelUsageList = () => {
   const keyCoverageShort = !!scope && !loading && keyTotal < totals.total;
 
   const detailRows = useMemo(
-    () =>
-      [...(detailByKey ? keyFacts : facts)].sort(
-        (a, b) =>
-          b.date.localeCompare(a.date) || (b.usage ?? 0) - (a.usage ?? 0),
-      ),
+    () => sortUsageDetails(detailByKey ? keyFacts : facts),
     [detailByKey, keyFacts, facts],
   );
 
