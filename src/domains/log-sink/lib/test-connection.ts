@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import {
   type LogSinkFormValues,
   toLogSinkSpec,
@@ -56,4 +57,22 @@ export function readTestConnectionError(
     }
   }
   return message;
+}
+
+/**
+ * What the inline result shows: nothing before a run, success, or the failure
+ * with the server's message (unknown error when it sent none).
+ */
+export function testConnectionResultView(
+  result: TestConnectionResult | null,
+  t: TFunction,
+) {
+  if (!result) return { state: "none" as const, failedText: "" };
+  if (result.ok) return { state: "ok" as const, failedText: "" };
+  return {
+    state: "failed" as const,
+    failedText: t("log_sinks.testConnection.failed", {
+      message: result.message || t("common.errors.unknown"),
+    }),
+  };
 }

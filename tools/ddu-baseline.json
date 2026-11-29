@@ -10,11 +10,6 @@
 	"src/domains/dashboard/hooks/use-quick-start.ts": {
 		"e.metadata.name": 1
 	},
-	"src/domains/log-sink/components/TestConnectionButton.tsx": {
-		"result.message": 1,
-		"result.ok": 2,
-		"result?.ok": 1
-	},
 	"src/pages/clusters/show.tsx": {
 		"record.status?.phase": 1
 	},
@@ -24,13 +19,6 @@
 	"src/pages/external-endpoints/show.tsx": {
 		"record.status?.phase": 1,
 		"route.model": 1
-	},
-	"src/pages/log-sinks/list.tsx": {
-		"(original as LogSink).metadata.name": 1,
-		"(row.original as LogSink).spec?.type": 1
-	},
-	"src/pages/log-sinks/show.tsx": {
-		"record.metadata.name": 1
 	},
 	"src/pages/workspaces/show.tsx": {
 		"record.metadata.name": 1

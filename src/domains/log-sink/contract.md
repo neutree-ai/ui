@@ -60,8 +60,8 @@ array carries a `mergekey`; `extra_fields` is a map without masked values.
   empty marker, the last test through `role/ConnectionTestResult`. Omitted settings show their default with `log_sinks.values.defaultSuffix` or a `*Default` text.
 - Local formatters (not shared roles): `formatEventCount` (list columns; `en-US` grouping, absent = 0);
   `bytesToGib` / `gibToBytes` (GiB in the form, bytes on the wire; show `log_sinks.values.bufferGib`, absent
-  `bufferDefault`); `isLogSinkEnabled` (only explicit `false` is off); `formatLogSinkDestination`; `toAuthType`
-  (anything but basic/bearer is none).
+  `bufferDefault`); `isLogSinkEnabled` (only explicit `false` is off); `formatLogSinkDestination`; `logSinkTypeLabel` (list column and
+  show field, `log_sinks.types.<type>`); `toAuthType` (anything but basic/bearer is none).
 - Secret input: `<Input type="password" autoComplete="new-password">`, hint `common.messages.leaveEmptyToKeepValue`;
   blank means keep (own mechanism, Overrides).
 
@@ -93,9 +93,9 @@ array carries a `mergekey`; `extra_fields` is a map without masked values.
 - Test connection (`useLogSinkTestConnection`, `buildTestConnectionRequest`): create `{spec}`, edit `{id, spec}` (the
   spec the submit would save; blank secrets filled by `backfillLogSinkSecrets` / `backfillS3Keys` only when type and
   VictoriaLogs auth type are unchanged), stored `{id}`. Route permission create / update / read. Result inline only
-  (`TestConnectionButton`); HTTP errors read from the body's `error` (`readTestConnectionError`).
+  (`TestConnectionButton`, `testConnectionResultView`: success, or the message with unknown error as fallback); HTTP errors read from the body's `error` (`readTestConnectionError`).
 - Delete: Foundation "Soft delete and force"; typed-name confirmation, `allowForceDelete: false`
-  (`useLogSinkDeleteConfirmation`); the controller has no force-annotation handling.
+  (`logSinkDeleteConfirmation` in `lib/log-sink-display.ts`, via `useLogSinkDeleteConfirmation`); the controller has no force-annotation handling.
 - YAML: kind not in `EXPORTABLE_RESOURCES`; import path not checked (no log-sink code under `domains/log-sink`).
 
 ## Descriptions

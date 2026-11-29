@@ -37,7 +37,7 @@ export const LogSinksShow = () => {
   return (
     <ShowPage
       record={record}
-      deleteConfirmation={deleteConfirmation(record.metadata.name)}
+      deleteConfirmation={deleteConfirmation(record)}
       extraActions={() => <LogSinkEnableAction sink={record} />}
     >
       <ShowPage.ObjectHeader
