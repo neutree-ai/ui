@@ -86,7 +86,8 @@ when asked, or when a visible change is easier to check by eye than to describe.
 - `setup.viewport`: page width in px (default 1280), for responsive changes such as a breakpoint.
 - `setup.hover`: a selector to hover first, for tooltips; highlight the tooltip itself, for example
   `role=tooltip`.
-- `setup.click`: a selector to click first, for something collapsed.
+- `setup.click`: a selector to click first, for something collapsed, or a list of selectors clicked
+  in order (a tab, then a row in it). After the clicks the capture waits for every highlight.
 
 A highlight that matches on only one side is reported as "not present" on the other; that is how an
 added or removed element looks. A highlight that matches on neither fails the run.

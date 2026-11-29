@@ -699,5 +699,9 @@
   "src/domains/group-policy/lib/group-policy-display-user.ts": "00a7ada1f113eab67659a985c68ca30c",
   "src/domains/group-policy/lib/group-policy-reads.ts": "50c006a1707b8bf94a99a637b328bf21",
   "src/domains/organization/lib/organization-display-members.ts": "e36cd812c4844f759f0a736f86d7bc05",
-  "src/domains/service-account/lib/account-state.ts": "0b117c3c379887b9e90a6fa5a1eec253"
+  "src/domains/service-account/lib/account-state.ts": "0b117c3c379887b9e90a6fa5a1eec253",
+  "src/domains/organization/testing/visual-fixtures.ts": "acd290194d6faae4628f927cc3eaf9e3",
+  "src/domains/group-policy/testing/visual-fixtures.ts": "1d3dde4964cc0928cac0a542f7d5c09f",
+  "src/domains/service-account/testing/visual-fixtures.ts": "b0163df19be3eb72d881b04022f16584",
+  "src/domains/role-assignment/testing/visual-fixtures.ts": "04be7285dad6cf5660b6501e6586ac8b"
 }

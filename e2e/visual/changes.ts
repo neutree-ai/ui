@@ -15,8 +15,11 @@ export type Change = {
     viewport?: number;
     /** Selector to hover before capturing, for tooltips. */
     hover?: string;
-    /** Selector to click before capturing, for something collapsed. */
-    click?: string;
+    /**
+     * Selector to click before capturing, for something collapsed; a list is
+     * clicked in order, e.g. a tab and then a row in it.
+     */
+    click?: string | string[];
   };
 };
 
