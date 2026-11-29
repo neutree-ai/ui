@@ -1,4 +1,6 @@
 import { useCustom, useList } from "@refinedev/core";
+import { disabledPatch } from "@/domains/service-account/lib/account-state";
+import { usesDefaultPermissions } from "@/domains/service-account/lib/application-permissions";
 import { ServiceAccountGoneError } from "@/domains/service-account/lib/errors";
 import type {
   ServiceAccount,
@@ -57,11 +59,8 @@ export const useServiceAccountWrites = () => {
         spec: { description: values.description, disabled: false },
         team_id: teamId,
       }),
-    // A composite PATCH nulls the fields it leaves out, so spec goes whole.
     setDisabled: (account: ServiceAccount, disabled: boolean) =>
-      run(byId(account.id), "patch", {
-        spec: { description: account.spec?.description ?? "", disabled },
-      }),
+      run(byId(account.id), "patch", disabledPatch(account, disabled)),
     // No controller: the row goes at once. The server refuses while keys remain.
     remove: (account: ServiceAccount) => run(byId(account.id), "delete"),
     isPending,
@@ -103,7 +102,7 @@ export const useTeamApplicationPermissionsWrites = (teamId: number) => {
       current: TeamApplicationPermissions,
       next: { roles: string[]; workspaces: string[] | null },
     ) =>
-      current.is_default
+      usesDefaultPermissions(current)
         ? call("/team_application_permissions", "post", {
             team_id: teamId,
             ...next,

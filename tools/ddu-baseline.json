@@ -51,25 +51,6 @@
 		"result.ok": 2,
 		"result?.ok": 1
 	},
-	"src/domains/service-account/components/TeamApplicationPermissionsCard.tsx": {
-		"appPermissions.is_default": 2,
-		"role.metadata.name": 1,
-		"workspace.metadata.deletion_timestamp": 1,
-		"workspace.metadata.name": 1
-	},
-	"src/domains/service-account/components/TeamServiceAccounts.tsx": {
-		"account.metadata.name": 3,
-		"account.spec.description": 1,
-		"account.spec?.description": 1,
-		"account.spec?.disabled": 2,
-		"selected.spec.description": 1,
-		"selected.spec?.description": 1,
-		"selected.spec?.disabled": 1
-	},
-	"src/domains/service-account/hooks/use-service-accounts.ts": {
-		"account.spec?.description": 1,
-		"current.is_default": 1
-	},
 	"src/pages/clusters/show.tsx": {
 		"record.status?.phase": 1
 	},

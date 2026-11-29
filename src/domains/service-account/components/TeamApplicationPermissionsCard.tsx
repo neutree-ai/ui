@@ -18,7 +18,12 @@ import {
   useTeamApplicationPermissions,
   useTeamApplicationPermissionsWrites,
 } from "@/domains/service-account/hooks/use-service-accounts";
-import { isManagementRole } from "@/domains/service-account/lib/application-permissions";
+import {
+  appPermissionRoleChoices,
+  appPermissionsInput,
+  appPermissionsView,
+  appPermissionWorkspaceChoices,
+} from "@/domains/service-account/lib/application-permissions";
 import { serviceAccountErrorMessage } from "@/domains/service-account/lib/errors";
 import type { TeamApplicationPermissions } from "@/domains/service-account/types";
 import { useTranslation } from "@/foundation/lib/i18n";
@@ -106,14 +111,15 @@ function AppPermissionsSummary({
   project: boolean;
 }) {
   const { t } = useTranslation();
+  const view = appPermissionsView(appPermissions);
   return (
     <dl className="grid gap-2 text-sm sm:grid-cols-[8rem_1fr]">
       <dt className="text-muted-foreground">
         {t("service_accounts.appPermissions.roles")}
       </dt>
       <dd className="flex flex-wrap gap-1" data-testid="app-permissions-roles">
-        {appPermissions.roles.length ? (
-          appPermissions.roles.map((role) => (
+        {view.roles.length ? (
+          view.roles.map((role) => (
             <Badge key={role} variant="outline">
               {role}
             </Badge>
@@ -135,10 +141,10 @@ function AppPermissionsSummary({
         className="flex flex-wrap gap-1"
         data-testid="app-permissions-workspaces"
       >
-        {appPermissions.workspaces === null ? (
+        {view.allWorkspaces ? (
           <span>{t("service_accounts.appPermissions.allWorkspaces")}</span>
-        ) : appPermissions.workspaces.length ? (
-          appPermissions.workspaces.map((workspace) => (
+        ) : view.workspaces.length ? (
+          view.workspaces.map((workspace) => (
             <Badge key={workspace} variant="outline">
               {workspace}
             </Badge>
@@ -149,7 +155,7 @@ function AppPermissionsSummary({
           </span>
         )}
       </dd>
-      {appPermissions.is_default && (
+      {view.isDefault && (
         <dd className="text-xs text-muted-foreground sm:col-start-2">
           {t("service_accounts.appPermissions.isDefault")}
         </dd>
@@ -176,11 +182,10 @@ function AppPermissionsDialog({
 }) {
   const { t } = useTranslation();
   const writes = useTeamApplicationPermissionsWrites(teamId);
-  const [roles, setRoles] = useState(appPermissions.roles);
-  const [allWorkspaces, setAllWorkspaces] = useState(
-    appPermissions.workspaces === null,
-  );
-  const [workspaces, setWorkspaces] = useState(appPermissions.workspaces ?? []);
+  const initial = appPermissionsView(appPermissions);
+  const [roles, setRoles] = useState(initial.roles);
+  const [allWorkspaces, setAllWorkspaces] = useState(initial.allWorkspaces);
+  const [workspaces, setWorkspaces] = useState(initial.workspaces);
   const [error, setError] = useState<string>();
 
   const roleList = useList<{
@@ -194,22 +199,14 @@ function AppPermissionsDialog({
     resource: "workspaces",
     pagination: { mode: "off" },
   });
-  const roleNames = [
-    ...new Set([
-      ...(roleList.data?.data ?? [])
-        .filter((role) => !isManagementRole(role.spec?.permissions))
-        .map((role) => role.metadata.name),
-      ...appPermissions.roles,
-    ]),
-  ].sort();
-  const workspaceNames = [
-    ...new Set([
-      ...(workspaceList.data?.data ?? [])
-        .filter((workspace) => !workspace.metadata.deletion_timestamp)
-        .map((workspace) => workspace.metadata.name),
-      ...(appPermissions.workspaces ?? []),
-    ]),
-  ].sort();
+  const roleNames = appPermissionRoleChoices(
+    roleList.data?.data ?? [],
+    initial.roles,
+  );
+  const workspaceNames = appPermissionWorkspaceChoices(
+    workspaceList.data?.data ?? [],
+    initial.workspaces,
+  );
 
   const attempt = async (action: () => Promise<unknown>) => {
     setError(undefined);
@@ -308,7 +305,7 @@ function AppPermissionsDialog({
         <DialogFooter className="gap-2 sm:justify-between">
           <Button
             variant="ghost"
-            disabled={appPermissions.is_default || writes.isPending}
+            disabled={initial.isDefault || writes.isPending}
             onClick={() => attempt(writes.reset)}
           >
             {t("service_accounts.appPermissions.reset")}
@@ -321,10 +318,10 @@ function AppPermissionsDialog({
               disabled={writes.isPending}
               onClick={() =>
                 attempt(() =>
-                  writes.save(appPermissions, {
-                    roles,
-                    workspaces: allWorkspaces ? null : workspaces,
-                  }),
+                  writes.save(
+                    appPermissions,
+                    appPermissionsInput({ roles, allWorkspaces, workspaces }),
+                  ),
                 )
               }
               data-testid="team-application-permissions-save"

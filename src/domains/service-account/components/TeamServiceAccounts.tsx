@@ -28,12 +28,15 @@ import {
   useServiceAccountWrites,
 } from "@/domains/service-account/hooks/use-service-accounts";
 import { serviceAccountErrorMessage } from "@/domains/service-account/lib/errors";
+import { serviceAccountView } from "@/domains/service-account/lib/service-account-display-list";
+import {
+  createAccountValues,
+  createNameErrorKey,
+} from "@/domains/service-account/lib/service-account-form-create";
 import type { ServiceAccount } from "@/domains/service-account/types";
 import { Loader } from "@/foundation/components/Loader";
 import { useTranslation } from "@/foundation/lib/i18n";
-import { displayName } from "@/foundation/role/display-name";
 import Timestamp from "@/foundation/role/Timestamp";
-import { isValidResourceName } from "@/foundation/role/validate";
 import { DeleteConfirmDialog } from "@/foundation/scene/DeleteConfirmDialog";
 import { EmptyState } from "@/foundation/scene/EmptyState";
 import { ShowPage } from "@/foundation/scene/ShowPage";
@@ -97,7 +100,7 @@ export function TeamServiceAccounts({
   };
 
   const actions = (account: ServiceAccount) => {
-    const disabled = !!account.spec?.disabled;
+    const { name, disabled, testId } = serviceAccountView(account);
     return (
       <div className="flex justify-end gap-1">
         {permissions.canUpdate && (
@@ -116,7 +119,7 @@ export function TeamServiceAccounts({
                 ? t("service_accounts.actions.enable")
                 : t("service_accounts.actions.disable")
             }
-            data-testid={`service-account-toggle-${account.metadata.name}`}
+            data-testid={`service-account-toggle-${testId}`}
             onClick={(event) => {
               event.stopPropagation();
               void attempt(() => writes.setDisabled(account, !disabled));
@@ -134,9 +137,7 @@ export function TeamServiceAccounts({
             allowForceDelete={false}
             open={deleting?.id === account.id}
             onOpenChange={(next) => setDeleting(next ? account : undefined)}
-            title={t("service_accounts.deleteTitle", {
-              name: displayName(account.metadata),
-            })}
+            title={t("service_accounts.deleteTitle", { name })}
             description={t("service_accounts.deleteHint")}
             loading={writes.isPending}
             onConfirm={async () => {
@@ -153,7 +154,7 @@ export function TeamServiceAccounts({
               className="h-7 w-7 text-destructive"
               title={t("buttons.delete")}
               aria-label={t("buttons.delete")}
-              data-testid={`service-account-delete-${account.metadata.name}`}
+              data-testid={`service-account-delete-${testId}`}
               onClick={(event) => event.stopPropagation()}
             >
               <Trash2 className="h-4 w-4" />
@@ -164,8 +165,8 @@ export function TeamServiceAccounts({
     );
   };
 
-  const status = (account: ServiceAccount) =>
-    account.spec?.disabled ? (
+  const status = (disabled: boolean) =>
+    disabled ? (
       <Badge variant="destructive">
         {t("service_accounts.status.disabled")}
       </Badge>
@@ -180,6 +181,7 @@ export function TeamServiceAccounts({
   );
 
   if (selected) {
+    const view = serviceAccountView(selected);
     return (
       <div className="space-y-3" data-testid="service-account-detail">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -193,19 +195,15 @@ export function TeamServiceAccounts({
               <ArrowLeft className="mr-1 h-4 w-4" />
               {t("service_accounts.back")}
             </Button>
-            <span className="truncate font-semibold">
-              {displayName(selected.metadata)}
-            </span>
-            {status(selected)}
+            <span className="truncate font-semibold">{view.name}</span>
+            {status(view.disabled)}
           </div>
           {actions(selected)}
         </div>
-        {selected.spec?.description && (
-          <p className="text-sm text-muted-foreground">
-            {selected.spec.description}
-          </p>
+        {view.description && (
+          <p className="text-sm text-muted-foreground">{view.description}</p>
         )}
-        {selected.spec?.disabled && (
+        {view.disabled && (
           <Alert>
             <AlertDescription>
               {t("service_accounts.disabledHint")}
@@ -284,36 +282,39 @@ export function TeamServiceAccounts({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.map((account) => (
-                <TableRow
-                  key={account.id}
-                  className="cursor-pointer"
-                  onClick={() => setSelectedId(account.id)}
-                  data-testid={`service-account-${account.metadata.name}`}
-                >
-                  <TableCell>
-                    <div className="font-medium text-primary">
-                      {displayName(account.metadata)}
-                    </div>
-                    {account.spec?.description && (
-                      <div className="text-xs text-muted-foreground">
-                        {account.spec.description}
+              {rows.map((account) => {
+                const view = serviceAccountView(account);
+                return (
+                  <TableRow
+                    key={account.id}
+                    className="cursor-pointer"
+                    onClick={() => setSelectedId(account.id)}
+                    data-testid={`service-account-${view.testId}`}
+                  >
+                    <TableCell>
+                      <div className="font-medium text-primary">
+                        {view.name}
                       </div>
+                      {view.description && (
+                        <div className="text-xs text-muted-foreground">
+                          {view.description}
+                        </div>
+                      )}
+                    </TableCell>
+                    <TableCell>{status(view.disabled)}</TableCell>
+                    <TableCell>
+                      <Timestamp
+                        timestamp={account.metadata.creation_timestamp}
+                        relative
+                      />
+                    </TableCell>
+                    {extraColumn && (
+                      <TableCell>{extraColumn.render(account)}</TableCell>
                     )}
-                  </TableCell>
-                  <TableCell>{status(account)}</TableCell>
-                  <TableCell>
-                    <Timestamp
-                      timestamp={account.metadata.creation_timestamp}
-                      relative
-                    />
-                  </TableCell>
-                  {extraColumn && (
-                    <TableCell>{extraColumn.render(account)}</TableCell>
-                  )}
-                  <TableCell>{actions(account)}</TableCell>
-                </TableRow>
-              ))}
+                    <TableCell>{actions(account)}</TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         )}
@@ -352,23 +353,18 @@ function CreateServiceAccountDialog({
   const [description, setDescription] = useState("");
   const [touched, setTouched] = useState(false);
   const [error, setError] = useState<string>();
-  const trimmed = name.trim();
-  const nameError = !trimmed
-    ? t("service_accounts.validation.nameRequired")
-    : trimmed.length > 63 || !isValidResourceName(trimmed)
-      ? t("service_accounts.validation.nameFormat")
-      : undefined;
+  const nameErrorKey = createNameErrorKey(name);
+  const nameError = nameErrorKey && t(nameErrorKey);
 
   const submit = async () => {
     setTouched(true);
     if (nameError) return;
     setError(undefined);
     try {
-      const account = await writes.create(teamId, {
-        name: trimmed,
-        displayName: displayName.trim() || trimmed,
-        description: description.trim(),
-      });
+      const account = await writes.create(
+        teamId,
+        createAccountValues({ name, displayName, description }),
+      );
       onCreated(account);
     } catch (cause) {
       setError(
