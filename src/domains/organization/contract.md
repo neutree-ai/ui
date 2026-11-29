@@ -59,9 +59,10 @@ mark missing directory objects Inactive rather than deleting them.
 - `teamSource`, `isManualTeam`, `isProjectTeam`, `teamScope`: `lib/team.ts`; tests beside it.
   `TeamSourceLabel` uses the source name or Manual. Project means label `neutree.ai/team-kind: project`.
 - `MemberTable`: user, email, optional department/source, time and injected quota; display-name order,
-  missing values `EmptyValue`, relative `Timestamp`.
-- Member picker: `profileDisplayName`, `profileIdentitySourceName`, `lib/member-tree.ts` (tests beside it).
-  Memberships store UUIDs; group pickers store technical names.
+  missing values `EmptyValue`, relative `Timestamp`. Rows, cells and sources: `lib/organization-display-members.ts`.
+- Member picker: `profileDisplayName`, `profileIdentitySourceName`, `lib/member-tree.ts`, and
+  `filterPickerUsers` / `pickerUserDetail` in `lib/organization-display-members.ts` (tests beside them).
+  Memberships store UUIDs; group pickers store technical names (`manualTeamOptions` for `ManualTeamsField`).
 
 ## Scenes
 
@@ -73,17 +74,19 @@ mark missing directory objects Inactive rather than deleting them.
   follows the filtered selection. Synced Team mutations are hidden; scenario actions use scenario wording.
 - Usage picker (`useReadableUsageTeams`): POST `{}` to `get_readable_usage_teams` (`136`); returns identity/status
   without spec, under global workspace-usage or readable-Team usage rights.
-- URL selections: `useOrganizationView`; tests in `lib/organization-view.test.ts`. Filters stay local.
+- URL selections: `useOrganizationView`; groups are named by `groupViewName` / `findViewGroup`; tests in
+  `lib/organization-view.test.ts`. Filters stay local.
 - Create (`TeamFormDialog`, `useTeamWrites.create`): name/display name trimmed, project false unless scenario preset;
   POST headers are `api_version:"v1"`, `kind:"Team"`; metadata has name/display_name/labels,
   spec is `{identity_source:null,external_id:null}`. Creation resets filters that would hide the new Team.
-- Edit (`TeamFormDialog`, `useTeamWrites.update`): prefill from Team; lock name; trim display name; unchanged saves
-  disabled. PATCH by numeric id sends only `{metadata}` with the loaded metadata and updated display name/labels.
+- Edit (`TeamFormDialog`, `useTeamWrites.update`): prefill from Team (`teamFormDefaults`); lock name; trim display
+  name; unchanged saves disabled (`isTeamFormUnchanged`). PATCH by numeric id sends only `{metadata}` with the loaded metadata and updated display name/labels.
 - Delete (`useTeamWrites.remove`): immediate DELETE by numeric id, no force; members cascade (`120`). The backend
   `api.teams_before_delete` (`131`) checks all live assignment references before all service accounts.
 - Pre-check (`src/pages/organization/use-team-delete-check.ts:useTeamDeleteCheck`): global assignment read enables
-  Team-subject queries; deleted assignments excluded. Global policy read enables a removable-policy warning.
-  Loading or counted assignments disable confirmation; unreadable references do not block locally.
+  Team-subject queries; deleted assignments excluded (`liveAssignmentCount`). Global policy read enables a
+  removable-policy warning. Loading or counted assignments disable confirmation (`teamDeleteState`); unreadable
+  references do not block locally.
 - Member add/remove (`useTeamMemberWrites`): POST array `{team_id,user_id}`; DELETE by both keys, no move/PATCH.
   Picker offers readable local/external users, skips existing members and supports department-subtree filtering.
 - `UserDepartmentSection`: external profiles and synced memberships are locked by `orgUnitAssignmentMode`.
@@ -148,7 +151,7 @@ Team-delete code: `api.service_accounts_before_write` (`131`) and `api.create_se
    Users can confirm a deletion that then fails inline, even with permission to read all references. Ticket: TBD
 2. Inactive Teams still offer application and key creation.
    UI: `src/pages/organization/team-detail-tabs.tsx:TeamDetailTabs` gates creation by permission and account disabled
-   state, without checking Team phase. API: `api.service_accounts_before_write` (`131`) and
+   state (`service-account/lib/account-state.ts:acceptsNewKeys`), without checking Team phase. API: `api.service_accounts_before_write` (`131`) and
    `api.create_service_account_api_key` (`132_service_account_api_keys`) require Active Team (10317).
    Users can fill creation forms for an Inactive Team and receive a server error on save. Ticket: TBD
 3. User detail hides Teams from Team-scoped readers.

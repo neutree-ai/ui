@@ -55,3 +55,16 @@ export const writeOrganizationView = (
   }
   return next;
 };
+
+type NamedGroup = { metadata: { name: string } };
+
+/** The name the view stores for a department or Team. */
+export const groupViewName = (group: NamedGroup | undefined) =>
+  group?.metadata.name;
+
+/** The group the view names, if it is among `groups`. */
+export const findViewGroup = <G extends NamedGroup>(
+  groups: G[],
+  name: string | undefined,
+): G | undefined =>
+  name ? groups.find((group) => group.metadata.name === name) : undefined;

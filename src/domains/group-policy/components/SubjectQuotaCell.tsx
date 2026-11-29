@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { TokenPoolSummary } from "@/domains/group-policy/components/GroupModelAccess";
 import { SubjectPolicyDialog } from "@/domains/group-policy/components/SubjectPolicyDialog";
 import type { GroupPolicyWrites } from "@/domains/group-policy/hooks/use-group-policies";
+import { subjectQuotaView } from "@/domains/group-policy/lib/group-policy-display-pool";
 import { groupPolicyErrorText } from "@/domains/group-policy/lib/group-policy-errors";
 import { hasRules } from "@/domains/group-policy/lib/model-entries";
 import {
@@ -17,7 +18,6 @@ import type {
 } from "@/domains/group-policy/types";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { DeleteConfirmDialog } from "@/foundation/scene/DeleteConfirmDialog";
-import { formatTokenQuota } from "@/foundation/token-quota/token-quota";
 import type { LabeledScope } from "@/foundation/types/group-scope";
 
 type ScopePolicyAccess = {
@@ -51,9 +51,7 @@ export function SubjectQuotaCell({
   const [dialogError, setDialogError] = useState<string>();
   const [actionError, setActionError] = useState<string>();
 
-  const id = row?.id ?? null;
-  const allowedCount = row?.allowed_models?.length ?? 0;
-  const effective = row?.effective_remaining ?? null;
+  const { id, allowedCount, allowedNames, effective } = subjectQuotaView(row);
   const editLabel = t(
     id === null ? "group_policies.subject.set" : "group_policies.subject.edit",
   );
@@ -77,11 +75,7 @@ export function SubjectQuotaCell({
         ) : (
           <>
             {allowedCount > 0 && (
-              <div
-                title={row?.allowed_models
-                  ?.map((entry) => entry.model)
-                  .join(", ")}
-              >
+              <div title={allowedNames}>
                 {t("group_policies.subject.modelsAllowed", {
                   count: allowedCount,
                 })}
@@ -98,9 +92,9 @@ export function SubjectQuotaCell({
             data-testid="subject-quota-effective"
           >
             {t("group_policies.subject.effectiveRemaining", {
-              remaining: formatTokenQuota(Math.max(effective, 0)),
+              remaining: effective.remaining,
             })}
-            {effective <= 0 && (
+            {effective.exhausted && (
               <Badge variant="destructive" className="px-1.5 py-0 font-normal">
                 {t("group_policies.pool.exhausted")}
               </Badge>

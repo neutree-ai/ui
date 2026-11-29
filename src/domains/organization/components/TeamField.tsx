@@ -50,7 +50,7 @@ export const TeamField = forwardRef<HTMLDivElement, TeamFieldProps>(
                 "flex min-w-0 flex-1 items-center gap-2",
                 isInactive(team) && "text-muted-foreground",
               )}
-              data-testid={`team-option-${team.metadata.name}`}
+              data-testid={`team-option-${option.value}`}
             >
               <span className="truncate">{option.label}</span>
               {isProjectTeam(team) && <ProjectBadge />}

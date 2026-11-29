@@ -13,50 +13,6 @@
 	"src/domains/engine/components/EngineVersionSummary.tsx": {
 		"item.version": 1
 	},
-	"src/domains/group-policy/components/ApiKeyGroupPolicyHint.tsx": {
-		"own.in_scope": 1
-	},
-	"src/domains/group-policy/components/GroupModelAccess.tsx": {
-		"pool.remaining": 2,
-		"quota.period": 1
-	},
-	"src/domains/group-policy/components/ModelEntryList.tsx": {
-		"entry.model": 1,
-		"entry.workspace": 1
-	},
-	"src/domains/group-policy/components/SubjectPolicyDialog.tsx": {
-		"policy?.policy_name": 1,
-		"pool.kind": 1,
-		"pool.name": 1,
-		"pool.scope_kind": 1,
-		"pool.scope_name": 1,
-		"subject.kind": 2
-	},
-	"src/domains/group-policy/components/SubjectQuotaCell.tsx": {
-		"entry.model": 1,
-		"row?.effective_remaining": 1
-	},
-	"src/domains/group-policy/components/UserGroupModelAccess.tsx": {
-		"entry.workspace": 2,
-		"group.active": 1,
-		"group.kind": 4,
-		"group.name": 2,
-		"policy.in_scope": 1,
-		"policy.name": 1,
-		"pool.kind": 2,
-		"pool.name": 2,
-		"pool.scope_kind": 1,
-		"pool.scope_name": 2
-	},
-	"src/domains/group-policy/hooks/use-group-policies.ts": {
-		"row.subject_kind": 1,
-		"row.subject_name": 1,
-		"target.scope_kind": 1,
-		"target.subject_kind": 2
-	},
-	"src/domains/group-policy/hooks/use-subject-quota-column.tsx": {
-		"subject.kind": 1
-	},
 	"src/domains/identity-source/components/IdentitySourceEnabledSwitch.tsx": {
 		"record.metadata.deletion_timestamp": 1,
 		"record.metadata.name": 1,
@@ -139,49 +95,6 @@
 		"row.version.creation_time": 1,
 		"row.version.name": 2,
 		"row.version.size": 1
-	},
-	"src/domains/organization/components/AddTeamMembersDialog.tsx": {
-		"row.org_unit_id": 1,
-		"row.user_id": 1,
-		"unitOfUser.get(user.id)?.unit.path": 1,
-		"user.metadata.display_name": 1,
-		"user.metadata.name": 2,
-		"user.spec?.email": 2
-	},
-	"src/domains/organization/components/AddTeamMembersTree.tsx": {
-		"user.metadata.name": 1
-	},
-	"src/domains/organization/components/DepartmentsPanel.tsx": {
-		"m.identity_source": 1,
-		"m.org_unit_id": 1,
-		"m.org_units?.metadata.display_name": 1,
-		"nodesById.get(nodeId)?.unit.metadata.name": 1,
-		"selectedUnit.path": 1
-	},
-	"src/domains/organization/components/ManualTeamsField.tsx": {
-		"team.metadata.name": 4
-	},
-	"src/domains/organization/components/MemberTable.tsx": {
-		"row.profile.metadata.display_name": 1,
-		"row.profile.metadata.name": 1,
-		"row.profile?.spec?.email": 1
-	},
-	"src/domains/organization/components/TeamField.tsx": {
-		"team.metadata.name": 1
-	},
-	"src/domains/organization/components/TeamFormDialog.tsx": {
-		"team.metadata.display_name": 1
-	},
-	"src/domains/organization/components/TeamsPanel.tsx": {
-		"created.metadata.name": 1,
-		"deleteCheck?.hasPolicy": 1,
-		"deleteCheck?.isLoading": 2,
-		"deleteCheck?.roleAssignments": 1,
-		"m.user_id": 1,
-		"team.metadata.name": 2
-	},
-	"src/domains/organization/components/UserOrganization.tsx": {
-		"membership.identity_source": 1
 	},
 	"src/domains/role-assignment/components/RoleAssignmentScopeLabel.tsx": {
 		"spec.workspace": 2
@@ -295,12 +208,6 @@
 		"a.usage": 1,
 		"b.date": 1,
 		"b.usage": 1
-	},
-	"src/pages/organization/team-detail-tabs.tsx": {
-		"account.spec?.disabled": 1
-	},
-	"src/pages/organization/use-team-delete-check.ts": {
-		"ra.metadata.deletion_timestamp": 1
 	},
 	"src/pages/role-assignments/show.tsx": {
 		"record.metadata.name": 1

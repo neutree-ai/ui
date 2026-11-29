@@ -215,6 +215,7 @@ function UserRow({
         <span className="min-w-0 flex-1 truncate">
           {profileDisplayName(user.metadata)}
           <span className="ml-2 text-xs text-muted-foreground">
+            {/* ddu-override: the technical name is shown as stored beside the display name */}
             {user.metadata.name}
           </span>
         </span>

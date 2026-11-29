@@ -25,7 +25,11 @@ import {
   useOrgTree,
 } from "@/domains/organization/hooks/use-organization";
 import { buildMemberTree } from "@/domains/organization/lib/member-tree";
-import type { OrgTreeNode } from "@/domains/organization/lib/org-tree";
+import {
+  filterPickerUsers,
+  pickerUserDetail,
+  unitOfUserMap,
+} from "@/domains/organization/lib/organization-display-members";
 import { Loader } from "@/foundation/components/Loader";
 import { useTranslation } from "@/foundation/lib/i18n";
 import {
@@ -68,38 +72,23 @@ export function AddTeamMembersDialog({
   const { roots: unitRoots, byId: unitsById } = useOrgTree();
   const memberships = useAllOrgUnitMembers(true);
   const unitNodes = useMemo(() => [...unitsById.values()], [unitsById]);
-  const unitOfUser = useMemo(() => {
-    const map = new Map<string, OrgTreeNode>();
-    for (const row of memberships.data?.data ?? []) {
-      const node = unitsById.get(row.org_unit_id);
-      if (node) map.set(row.user_id, node);
-    }
-    return map;
-  }, [unitsById, memberships.data]);
+  const unitOfUser = useMemo(
+    () => unitOfUserMap(memberships.data?.data ?? [], unitsById),
+    [unitsById, memberships.data],
+  );
 
-  const rows = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    const filterId = unitFilter === ALL_UNITS ? undefined : Number(unitFilter);
-    return (users.data?.data ?? [])
-      .filter(
-        (user) =>
-          !needle ||
-          [user.metadata.name, user.metadata.display_name, user.spec?.email]
-            .filter(Boolean)
-            .some((text) => String(text).toLowerCase().includes(needle)),
-      )
-      .filter((user) => {
-        if (filterId === undefined) return true;
-        // The subtree: the user's department path runs through the filter.
-        const path = unitOfUser.get(user.id)?.unit.path ?? "";
-        return path.split("/").filter(Boolean).map(Number).includes(filterId);
-      })
-      .sort((a, b) =>
-        profileDisplayName(a.metadata).localeCompare(
-          profileDisplayName(b.metadata),
-        ),
-      );
-  }, [users.data, query, unitFilter, unitOfUser]);
+  const rows = useMemo(
+    () =>
+      filterPickerUsers(
+        users.data?.data ?? [],
+        {
+          query,
+          unitId: unitFilter === ALL_UNITS ? undefined : Number(unitFilter),
+        },
+        unitOfUser,
+      ),
+    [users.data, query, unitFilter, unitOfUser],
+  );
 
   const tree = useMemo(() => {
     if (view !== "tree") return undefined;
@@ -216,9 +205,7 @@ export function AddTeamMembersDialog({
                           {profileDisplayName(user.metadata)}
                         </span>
                         <span className="truncate text-xs text-muted-foreground">
-                          {[user.metadata.name, user.spec?.email]
-                            .filter(Boolean)
-                            .join(" · ")}
+                          {pickerUserDetail(user)}
                         </span>
                         {unitPath && (
                           <span

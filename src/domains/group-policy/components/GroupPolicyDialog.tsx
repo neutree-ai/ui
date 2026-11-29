@@ -15,6 +15,7 @@ import { TokenQuotaFields } from "@/domains/group-policy/components/TokenQuotaFi
 import { useTokenQuotaInput } from "@/domains/group-policy/hooks/use-token-quota-input";
 import {
   addEntries,
+  groupPolicyRules,
   removeEntry,
 } from "@/domains/group-policy/lib/model-entries";
 import type {
@@ -46,9 +47,10 @@ export function GroupPolicyDialog({
   ) => void;
 }) {
   const { t } = useTranslation();
-  const [allowed, setAllowed] = useState(policy?.spec.allowed_models ?? []);
-  const [denied, setDenied] = useState(policy?.spec.denied_models ?? []);
-  const quota = useTokenQuotaInput(policy?.spec.token_quota);
+  const initial = groupPolicyRules(policy);
+  const [allowed, setAllowed] = useState(initial.allowed);
+  const [denied, setDenied] = useState(initial.denied);
+  const quota = useTokenQuotaInput(initial.tokenQuota);
 
   const list = (
     id: "allowed" | "denied",

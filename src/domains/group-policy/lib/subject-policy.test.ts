@@ -138,7 +138,7 @@ describe("otherPolicyRules", () => {
           own({ name: "elsewhere", scope_name: "ops", in_scope: false }),
         ],
       },
-      "user-u1-team-sre",
+      { policy_name: "user-u1-team-sre" },
     );
     expect(rules.map((rule) => [rule.key, rule.applies])).toEqual([
       // An inactive group's policy still applies; a policy whose subject

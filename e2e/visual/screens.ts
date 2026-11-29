@@ -24,6 +24,17 @@ import {
   routedExternalEndpoint,
 } from "../../src/domains/external-endpoint/testing/visual-fixtures";
 import {
+  averyPolicy,
+  pilotPolicy,
+  pilotPool,
+  platformPolicy,
+  platformPool,
+  platformSubjects,
+  researchPolicy,
+  researchPool,
+  researchSubjects,
+} from "../../src/domains/group-policy/testing/visual-fixtures";
+import {
   ldapSource,
   oidcSource,
   untestedOidcSource,
@@ -38,6 +49,27 @@ import {
   healthySink,
   s3Sink,
 } from "../../src/domains/log-sink/testing/visual-fixtures";
+import {
+  allOrgUnitMembers,
+  averyMembership,
+  averyProfile,
+  averyTeams,
+  memberProfiles,
+  orgUnits,
+  pilotTeam,
+  platformMembers,
+  platformSubtreeMembers,
+  researchTeam,
+  sreTeam,
+  teamMembersOf,
+  teams,
+} from "../../src/domains/organization/testing/visual-fixtures";
+import { researchAssignments } from "../../src/domains/role-assignment/testing/visual-fixtures";
+import {
+  defaultAppPermissions,
+  disabledApp,
+  reportBot,
+} from "../../src/domains/service-account/testing/visual-fixtures";
 import { VISUAL_WORKSPACE } from "../../src/foundation/testing/visual-fixtures";
 import type { MockData } from "./mock-backend";
 
@@ -116,6 +148,39 @@ const externalEndpoint = (
   ready: page === "show" ? row.metadata.name : "Configuration: chat",
 });
 
+// A member's email shows once the members, and with them the page, have loaded.
+const MEMBERS_READY = averyProfile.spec?.email ?? "";
+
+/** The Teams tab with `team` selected, its members, policy and applications. */
+const organizationTeam = (
+  id: string,
+  team: typeof researchTeam,
+  extra: { policy?: unknown; pool?: unknown; assignments?: unknown[] },
+): Screen => ({
+  id: `organization-team-${id}`,
+  route: `/organization?tab=teams&team=${team.metadata.name}`,
+  data: {
+    tables: {
+      teams,
+      team_members: teamMembersOf(team),
+      user_profiles: memberProfiles,
+      org_units: orgUnits,
+      org_unit_members: allOrgUnitMembers,
+      group_policies: extra.policy ? [extra.policy] : [],
+      role_assignments: extra.assignments ?? [],
+      service_accounts: [reportBot, disabledApp],
+      api_keys: [],
+    },
+    rpc: {
+      get_scope_subject_policies: researchSubjects,
+      get_group_token_pools: extra.pool ? [extra.pool] : [],
+      get_user_group_policy: averyPolicy,
+      get_team_application_permissions: [defaultAppPermissions],
+    },
+  },
+  ready: MEMBERS_READY,
+});
+
 /** Every page the visual diff screenshots; add one entry per screen. */
 export const screens: Screen[] = [
   license("active", activeLicense, "Example Corp"),
@@ -189,4 +254,58 @@ export const screens: Screen[] = [
   externalEndpoint("legacy", legacyExternalEndpoint, "show"),
   externalEndpoint("edit", routedExternalEndpoint, "edit"),
   externalEndpoint("edit-legacy", legacyExternalEndpoint, "edit"),
+
+  {
+    id: "organization-departments",
+    route: "/organization?department=eng-platform",
+    data: {
+      tables: {
+        teams,
+        org_units: orgUnits,
+        org_unit_members: platformMembers,
+        user_profiles: memberProfiles,
+        group_policies: [platformPolicy],
+        role_assignments: [],
+      },
+      rpc: {
+        org_unit_subtree_members: platformSubtreeMembers,
+        get_scope_subject_policies: platformSubjects,
+        get_group_token_pools: [platformPool],
+        get_user_group_policy: averyPolicy,
+      },
+    },
+    ready: MEMBERS_READY,
+  },
+  organizationTeam("manual", researchTeam, {
+    policy: researchPolicy,
+    pool: researchPool,
+    assignments: researchAssignments,
+  }),
+  organizationTeam("project", pilotTeam, {
+    policy: pilotPolicy,
+    pool: pilotPool,
+  }),
+  organizationTeam("synced", sreTeam, {}),
+  {
+    id: "user-organization-access",
+    route: `/user-profiles/show/${averyProfile.metadata.name}`,
+    data: {
+      tables: {
+        user_profiles: [
+          { ...averyProfile, api_version: "v1", kind: "UserProfile" },
+        ],
+        org_units: orgUnits,
+        org_unit_members: [averyMembership],
+        teams,
+        team_members: averyTeams,
+        role_assignments: [],
+      },
+      rpc: {
+        get_user_group_policy: averyPolicy,
+        get_user_effective_role_assignments: [],
+      },
+    },
+    // The department path needs the membership and the department tree.
+    ready: "Engineering / Platform",
+  },
 ];
