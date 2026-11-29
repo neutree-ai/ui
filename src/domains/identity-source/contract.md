@@ -47,19 +47,22 @@ GET/POST/PATCH. RPCs: `request_identity_source_sync`, `list_login_identity_sourc
 ## Roles
 
 - `IdentitySourceStatus` (own chip, tone from `lib/phases.ts` `identitySourcePhases`): Connected positive, Failed serious, Pending notice, Deleted neutral;
-  `identity_sources.phases.<phase>`, missing `-`, unknown no tone.
-- `IdentitySourceSyncResult` → `STATUS_TONE`: ok positive, failed serious, pending notice; `syncResultOf` prefers
-  pending request, else finished outcome. `IdentitySourceLastSync` adds relative finish time.
+  `identity_sources.phases.<phase>`, missing `-`, unknown no tone. Hover from `identitySourceStatusView`
+  (`lib/identity-source-display-show.ts`): trimmed error, last timed test, test message unless it repeats the error.
+- `IdentitySourceSyncResult` → `STATUS_TONE`: ok positive, failed serious, pending notice; `syncResultOf`
+  (`lib/identity-source-display-sync.ts`) prefers pending request, else finished outcome. `IdentitySourceLastSync`
+  adds relative finish time (`lastSyncView`).
 - Shared `Timestamp`, `MetadataTimestampMeta`, `useMetadataColumns`, `EmptyValue`, `displayName`;
   list fallback `display_name || name`; password inputs; lists `StringListInput`.
 
 ## Scenes
 
-- List (`IdentitySourcesList`): name/display name/type/enabled/status/last sync/created/actions; name search,
+- List (`IdentitySourcesList`): name/display name/type/enabled/status/last sync/created/actions
+  (`identitySourceRowView`: `displayName`, type or `-`); name search,
   created descending (`defaultSorters`), filters/sorting, edit/delete, no batch actions; poll 10s.
 - Show (`IdentitySourcesShow`): `DetailFields` over `lib/detail-fields.tsx` (header name/type; state: enable
   switch, connection result via `role/ConnectionTestResult`, message = `status.error_message` or else the test message; LDAP or OIDC settings),
-  plus LDAP sync; no secrets or attribute/claim mappings. Values go through `FieldValue` (Foundation "Detail
+  plus LDAP sync (`identitySourceSettings`: only the chosen protocol; `syncSectionView`); no secrets or attribute/claim mappings. Values go through `FieldValue` (Foundation "Detail
   fields"): TLS switches yes / no (unset = no), scopes and allowed redirects comma-joined, absent values the empty
   marker; CA is `caConfigured` or `systemTrust`. Tests: `lib/detail-fields.test.ts`. Pending poll 3s, else 10s.
 - Forms (`useIdentitySourceForm`): `mode:"all"`; `select` → `toFormValues` fills nulls/defaults, both protocols,
@@ -67,9 +70,10 @@ GET/POST/PATCH. RPCs: `request_identity_source_sync`, `list_login_identity_sourc
 - Create `{api_version:"v1",kind:"IdentitySource",metadata:{name,display_name},spec}`; edit `{metadata,spec}`.
   Trim create name, display name/URLs/CA/lists/sync text; numeric fields; whole edit metadata.
 - LDAP always sends sync/settings, even disabled, preserving request time or null; OIDC omits sync (Y retains it).
-- `IdentitySourceEnabledSwitch`: PATCH `{spec:{...record.spec,enabled:checked}}`; disabled saving/deleting.
+- `IdentitySourceEnabledSwitch`: PATCH `{spec:{...record.spec,enabled:checked}}` (`enabledToggleValues`); disabled
+  saving/deleting (`enabledSwitchState`).
   `IdentitySourceSyncNowButton`: RPC POST `{p_name:name}`, invalidate list/detail; global update permission.
-- Sync now disabled unless enabled LDAP sync and not deleted/pending/loading. Controller `syncDue` also handles
+- Sync now (`syncNowState`) disabled unless enabled LDAP sync and not deleted/pending/loading. Controller `syncDue` also handles
   first sync, spec/secrets changes and intervals; tests via `testDue`.
 - Delete: `src/foundation/contract.md` “Soft delete and force”; no pre-check/force handling (`syncDeletion`).
 - YAML: `src/foundation/contract.md` “YAML import and export”; generic pluralization; no export option.
@@ -80,7 +84,7 @@ GET/POST/PATCH. RPCs: `request_identity_source_sync`, `list_login_identity_sourc
 Required fields: `validation.required`; edit secrets: `hints.keepSecret`.
 `lib/identity-source-values.ts`: DNS label, LDAP prefix, HTTP URL, redirects, username placeholder, openid, PEM marker,
 interval integer >=60, page size integer >=0; timeout blank/null or integer >=0. StartTLS/ldaps rejected.
-Sync requires either base DN. Placeholders: page size 500, user filter with username replaced by `*`; blanks sent.
+Sync requires either base DN. Placeholders: page size 500, user filter with username replaced by `*` (`userListFilterPlaceholder`); blanks sent.
 
 ## Overrides
 

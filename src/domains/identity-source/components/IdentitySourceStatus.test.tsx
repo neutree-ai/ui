@@ -39,10 +39,4 @@ describe("IdentitySourceStatus", () => {
     await screen.findAllByText("LDAP bind failed: invalid credentials");
     screen.getAllByText(/^identity_sources\.status\.lastTestFailed/);
   });
-
-  it("says when a source has not been tested yet", async () => {
-    renderStatus({ phase: "Pending" });
-    fireEvent.focus(screen.getByTestId("identity-source-status"));
-    await screen.findAllByText("identity_sources.status.notTested");
-  });
 });

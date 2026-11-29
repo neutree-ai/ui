@@ -55,6 +55,10 @@ export const isAllowedRedirectUrl = (value: string): boolean => {
 export const hasUsernamePlaceholder = (filter: string): boolean =>
   filter.includes(LDAP_USERNAME_PLACEHOLDER);
 
+/** The sync user list filter's placeholder: the login filter matching every user. */
+export const userListFilterPlaceholder = (userFilter?: string | null): string =>
+  (userFilter ?? "").replaceAll(LDAP_USERNAME_PLACEHOLDER, "*");
+
 /** Empty means "use the defaults", which include openid. */
 export const scopesIncludeOpenid = (scopes: string[]): boolean => {
   const cleaned = cleanList(scopes);

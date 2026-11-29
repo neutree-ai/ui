@@ -13,39 +13,6 @@
 	"src/domains/engine/components/EngineVersionSummary.tsx": {
 		"item.version": 1
 	},
-	"src/domains/identity-source/components/IdentitySourceEnabledSwitch.tsx": {
-		"record.metadata.deletion_timestamp": 1,
-		"record.metadata.name": 1,
-		"record.spec?.enabled": 1
-	},
-	"src/domains/identity-source/components/IdentitySourceStatus.tsx": {
-		"status?.error_message": 1,
-		"test.ok": 1,
-		"test?.message": 1,
-		"test?.time": 1
-	},
-	"src/domains/identity-source/components/IdentitySourceSyncNowButton.tsx": {
-		"record.metadata.deletion_timestamp": 1
-	},
-	"src/domains/identity-source/components/IdentitySourceSyncResult.tsx": {
-		"last.ok": 1,
-		"last?.finished_at": 1
-	},
-	"src/domains/identity-source/components/IdentitySourceSyncSection.tsx": {
-		"last.finished_at": 1,
-		"last.message": 1,
-		"last.started_at": 1,
-		"last?.last_success_time": 1,
-		"last?.started_at": 1,
-		"record.spec.sync?.requested_at": 1
-	},
-	"src/domains/identity-source/hooks/use-identity-source-form.tsx": {
-		"spec.enabled": 1,
-		"spec.ldap.insecure_skip_verify": 1,
-		"spec.ldap.start_tls": 1,
-		"spec.ldap.user_filter": 1,
-		"spec.sync.enabled": 1
-	},
 	"src/domains/log-sink/components/TestConnectionButton.tsx": {
 		"result.message": 1,
 		"result.ok": 2,

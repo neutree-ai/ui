@@ -3,6 +3,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { identitySourceStatusView } from "@/domains/identity-source/lib/identity-source-display-show";
 import { identitySourcePhases } from "@/domains/identity-source/lib/phases";
 import type { IdentitySourceStatus as IdentitySourceStatusType } from "@/domains/identity-source/types";
 import { useTranslation } from "@/foundation/lib/i18n";
@@ -21,15 +22,13 @@ export function IdentitySourceStatus({
   status?: IdentitySourceStatusType | null;
 }) {
   const { t } = useTranslation();
-  const phase = status?.phase;
+  const view = identitySourceStatusView(status);
 
-  if (!phase) {
+  if (!view) {
     return <span data-testid="identity-source-status">-</span>;
   }
 
-  const test = status?.last_connection_test;
-  const errorMessage = status?.error_message?.trim();
-  const testMessage = test?.message?.trim();
+  const { phase, errorMessage, test, testMessage } = view;
 
   return (
     <Tooltip>
@@ -51,7 +50,7 @@ export function IdentitySourceStatus({
               {errorMessage}
             </pre>
           )}
-          {test?.time ? (
+          {test ? (
             <div>
               {t(
                 test.ok
@@ -63,7 +62,7 @@ export function IdentitySourceStatus({
           ) : (
             <div>{t("identity_sources.status.notTested")}</div>
           )}
-          {testMessage && testMessage !== errorMessage && (
+          {testMessage && (
             <div className="whitespace-pre-wrap break-words">{testMessage}</div>
           )}
         </div>
