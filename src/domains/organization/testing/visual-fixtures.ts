@@ -82,6 +82,14 @@ const emeryProfile = profile(
   { email: "emery@example.com" },
 );
 
+/** The signed-in administrator of the mock backend, as user_profiles reads it. */
+export const adminProfile = profile(
+  "00000000-0000-4000-8000-000000000001",
+  "admin",
+  {},
+  { email: "admin@example.com" },
+);
+
 export const memberProfiles: MemberProfile[] = [
   averyProfile,
   blakeProfile,

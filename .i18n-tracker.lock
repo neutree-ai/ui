@@ -700,10 +700,10 @@
   "src/domains/group-policy/lib/group-policy-reads.ts": "50c006a1707b8bf94a99a637b328bf21",
   "src/domains/organization/lib/organization-display-members.ts": "e36cd812c4844f759f0a736f86d7bc05",
   "src/domains/service-account/lib/account-state.ts": "c5e62f7e40025e5b289884cd8d7214b1",
-  "src/domains/organization/testing/visual-fixtures.ts": "acd290194d6faae4628f927cc3eaf9e3",
+  "src/domains/organization/testing/visual-fixtures.ts": "bef3ee6df73e4b6d48720ce9a6428b8c",
   "src/domains/group-policy/testing/visual-fixtures.ts": "1d3dde4964cc0928cac0a542f7d5c09f",
-  "src/domains/service-account/testing/visual-fixtures.ts": "b0163df19be3eb72d881b04022f16584",
-  "src/domains/role-assignment/testing/visual-fixtures.ts": "04be7285dad6cf5660b6501e6586ac8b",
+  "src/domains/service-account/testing/visual-fixtures.ts": "b1034b4d994df988fd52051c032691dd",
+  "src/domains/role-assignment/testing/visual-fixtures.ts": "15c1ca24694a4fb2bf776549967da13e",
   "src/domains/model-registry/lib/model-registry-display-models.ts": "7c5189f011eecd3d1a6a8fd496ddb418",
   "src/domains/model-registry/lib/model-registry-display-status.ts": "411e5b5ae48169ff99335677acb3ed07",
   "src/domains/model-registry/lib/model-registry-model-edit.ts": "9603b5d8dc2da5e9e4e197dd03ceece4",
@@ -718,5 +718,7 @@
   "src/domains/role-assignment/lib/role-assignment-display.ts": "9a8e2ebd6ed524c695bc6c28fc6b05ea",
   "src/domains/role-assignment/lib/role-assignment-form.ts": "0d7dc83f7c4febab23d7f52dab550530",
   "src/domains/service-account/lib/service-account-display-list.ts": "8ff0a761cd0f3cbf5ba4ac8a535771b2",
-  "src/domains/service-account/lib/service-account-form-create.ts": "c03a4d587aa1b00cefbb4fb07575d2d2"
+  "src/domains/service-account/lib/service-account-form-create.ts": "c03a4d587aa1b00cefbb4fb07575d2d2",
+  "src/domains/role/testing/visual-fixtures.ts": "817a901c8772dc493d07caa01ca733a2",
+  "src/domains/workspace/testing/visual-fixtures.ts": "b035c49c4c17503a1c57eb4e79cf4b3c"
 }

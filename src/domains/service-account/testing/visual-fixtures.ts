@@ -35,3 +35,20 @@ export const defaultAppPermissions: TeamApplicationPermissions = {
   workspaces: null,
   is_default: true,
 };
+
+/**
+ * A Team's own application permissions, in a list of workspaces: a role that
+ * manages access and a workspace being deleted were granted before.
+ */
+export const storedAppPermissions: TeamApplicationPermissions = {
+  roles: ["model-invoker", "access-manager"],
+  workspaces: ["staging", "archive"],
+  is_default: false,
+};
+
+/** A Team's own application permissions that grant nothing. */
+export const emptyAppPermissions: TeamApplicationPermissions = {
+  roles: [],
+  workspaces: [],
+  is_default: false,
+};
