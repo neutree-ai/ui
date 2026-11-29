@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   type CatalogModelSlot,
+  engineVersionOptions,
+  namedSlotRegistry,
   readCatalogEngine,
   readCatalogImageSlots,
   readCatalogModelSlots,
   slotKey,
+  slotModelView,
   writeCatalogEngineVersion,
   writeCatalogImageSlot,
   writeCatalogModelSlot,
@@ -364,5 +367,45 @@ describe("writeCatalogImageSlot", () => {
   it("returns the document untouched when there is no such feature", () => {
     expect(writeCatalogImageSlot(flex, 5, "x")).toBe(flex);
     expect(writeCatalogImageSlot(plain, 0, "x")).toBe(plain);
+  });
+});
+
+describe("engineVersionOptions", () => {
+  it("offers the versions the named engine declares", () => {
+    const engines = [
+      { metadata: { name: "llama" }, spec: { versions: [{ version: "1" }] } },
+      { metadata: { name: "vllm" }, spec: { versions: [{ version: "0.24" }] } },
+    ];
+    expect(engineVersionOptions(engines, "vllm")).toEqual([
+      { label: "0.24", value: "0.24" },
+    ]);
+    expect(engineVersionOptions(engines, "sglang")).toEqual([]);
+  });
+});
+
+describe("namedSlotRegistry", () => {
+  const slots = readCatalogModelSlots(recipe);
+
+  it.each([
+    [[{ metadata: { name: "huggingface" } }], "huggingface"],
+    [[{ metadata: { name: "local" } }], ""],
+    [undefined, ""],
+  ])("with registries %j starts on %j", (registries, expected) => {
+    expect(namedSlotRegistry(slots, registries)).toBe(expected);
+  });
+});
+
+describe("slotModelView", () => {
+  it.each([
+    [{ registry: "hf", name: "m" }, { registry: "hf", name: "m" }, "m"],
+    [{ registry: "", name: "" }, { registry: null, name: null }, ""],
+    [null, null, ""],
+  ])("shows model %j as %j selecting %j", (model, current, selected) => {
+    expect(
+      slotModelView({ kind: "catalog", model } as CatalogModelSlot),
+    ).toEqual({
+      current,
+      selected,
+    });
   });
 });

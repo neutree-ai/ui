@@ -4,10 +4,13 @@ import { Combobox } from "@/components/ui/combobox";
 import { Input } from "@/components/ui/input";
 import {
   type CatalogModelSlot,
+  engineVersionOptions,
+  namedSlotRegistry,
   readCatalogEngine,
   readCatalogImageSlots,
   readCatalogModelSlots,
   slotKey,
+  slotModelView,
   writeCatalogEngineVersion,
   writeCatalogImageSlot,
   writeCatalogModelSlot,
@@ -134,16 +137,10 @@ function EngineVersionRow({
     meta: { workspace, workspaced: true },
   });
 
-  const options = useMemo(() => {
-    const declared = (engines.query.data?.data ?? []).find(
-      (row) => row.metadata.name === engine.engine,
-    );
-
-    return (declared?.spec.versions ?? []).map(({ version }) => ({
-      label: version,
-      value: version,
-    }));
-  }, [engines.query.data, engine.engine]);
+  const options = useMemo(
+    () => engineVersionOptions(engines.query.data?.data ?? [], engine.engine),
+    [engines.query.data, engine.engine],
+  );
 
   return (
     <div data-testid="catalog-engine-version" className={SLOT_ROW}>
@@ -206,12 +203,7 @@ function ModelSlotRows({
   // Start on the registry the catalog already names, so the models listed are
   // the ones being replaced rather than an unrelated first row. Derived rather
   // than seeded into state, so there is no render where the picker is empty.
-  const named = slots.find((slot) => slot.model?.registry)?.model?.registry;
-  const registry =
-    chosenRegistry ??
-    (named && registryRows?.some((row) => row.metadata.name === named)
-      ? named
-      : "");
+  const registry = chosenRegistry ?? namedSlotRegistry(slots, registryRows);
 
   const models = useRegistryModels({
     workspace,
@@ -317,41 +309,44 @@ function ModelSlotRows({
       </div>
 
       <div className="space-y-2">
-        {slots.map((slot) => (
-          <div
-            key={slotKey(slot)}
-            data-testid={`catalog-model-slot-${slotKey(slot)}`}
-            className={SLOT_ROW}
-          >
-            <div className="min-w-0">
-              <div className="truncate text-sm">
-                {slot.kind === "catalog"
-                  ? t("model_catalogs.models.catalogModel")
-                  : slot.key}
+        {slots.map((slot) => {
+          const { current, selected } = slotModelView(slot);
+          return (
+            <div
+              key={slotKey(slot)}
+              data-testid={`catalog-model-slot-${slotKey(slot)}`}
+              className={SLOT_ROW}
+            >
+              <div className="min-w-0">
+                <div className="truncate text-sm">
+                  {slot.kind === "catalog"
+                    ? t("model_catalogs.models.catalogModel")
+                    : slot.key}
+                </div>
+                <div className="truncate text-xs text-muted-foreground">
+                  {current ? (
+                    <>
+                      {current.registry ?? <EmptyValue />} /{" "}
+                      {current.name ?? <EmptyValue />}
+                    </>
+                  ) : (
+                    t("model_catalogs.models.unset")
+                  )}
+                </div>
               </div>
-              <div className="truncate text-xs text-muted-foreground">
-                {slot.model ? (
-                  <>
-                    {slot.model.registry || <EmptyValue />} /{" "}
-                    {slot.model.name || <EmptyValue />}
-                  </>
-                ) : (
-                  t("model_catalogs.models.unset")
-                )}
-              </div>
+              <Combobox
+                asField={false}
+                value={selected}
+                placeholder={t("model_catalogs.models.selectModel")}
+                disabled={!registry}
+                shouldFilter={false}
+                onSearchChange={setSearch}
+                onChange={(value) => handlePick(slot, value)}
+                options={modelOptions}
+              />
             </div>
-            <Combobox
-              asField={false}
-              value={slot.model?.name ?? ""}
-              placeholder={t("model_catalogs.models.selectModel")}
-              disabled={!registry}
-              shouldFilter={false}
-              onSearchChange={setSearch}
-              onChange={(value) => handlePick(slot, value)}
-              options={modelOptions}
-            />
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {models.error && (

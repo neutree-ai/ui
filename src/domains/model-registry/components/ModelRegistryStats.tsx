@@ -1,6 +1,6 @@
+import { registryStatsView } from "@/domains/model-registry/lib/model-registry-display-status";
 import type { ModelRegistry } from "@/domains/model-registry/types";
 import { useTranslation } from "@/foundation/lib/i18n";
-import { registryContentsAreMeasured } from "@/foundation/model-reference/model-registry-visibility";
 import { formatTimestamp } from "@/foundation/role/Timestamp";
 import { formatBytes } from "@/foundation/role/unit";
 
@@ -67,20 +67,20 @@ export const ModelRegistryModelCount = ({
 }: {
   registry: ModelRegistry;
 }) => {
-  if (!registryContentsAreMeasured(registry.visibility)) {
+  const stats = registryStatsView(registry);
+
+  if (stats.state === "notCounted") {
     return <NotCounted />;
   }
 
-  const stats = registry.status?.stats;
-
-  if (!stats) {
+  if (stats.state === "collecting") {
     return <Collecting />;
   }
 
   return (
     <div data-testid="registry-model-count">
-      <div>{stats.model_count}</div>
-      <UpdatedAt at={stats.stats_updated_at} />
+      <div>{stats.modelCount}</div>
+      <UpdatedAt at={stats.updatedAt} />
     </div>
   );
 };
@@ -90,20 +90,20 @@ export const ModelRegistryStorage = ({
 }: {
   registry: ModelRegistry;
 }) => {
-  if (!registryContentsAreMeasured(registry.visibility)) {
+  const stats = registryStatsView(registry);
+
+  if (stats.state === "notCounted") {
     return <NotCounted />;
   }
 
-  const stats = registry.status?.stats;
-
-  if (!stats) {
+  if (stats.state === "collecting") {
     return <Collecting />;
   }
 
   return (
     <div data-testid="registry-storage">
-      <div>{formatBytes(stats.storage_bytes)}</div>
-      <UpdatedAt at={stats.stats_updated_at} />
+      <div>{formatBytes(stats.storageBytes)}</div>
+      <UpdatedAt at={stats.updatedAt} />
     </div>
   );
 };

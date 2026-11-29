@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import {
   Table,
   TableBody,
@@ -7,9 +6,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { variantRows } from "@/domains/model-catalog/lib/model-catalog-display-variants";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { cn } from "@/foundation/lib/utils";
-import { DEFAULT_VARIANT } from "@/foundation/recipe/normalize";
 import type { RecipeVariant } from "@/foundation/recipe/types";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
 
@@ -19,25 +18,14 @@ type Props = {
   onSelect: (variant: string) => void;
 };
 
-const resourceSummary = (
-  r: RecipeVariant["resources"] | null | undefined,
-): ReactNode => {
-  if (!r) return <EmptyValue />;
-  const parts: string[] = [];
-  if (r.gpu != null) parts.push(`${r.gpu} GPU`);
-  if (r.cpu != null) parts.push(`${r.cpu} CPU`);
-  if (r.memory != null) parts.push(`${r.memory} GiB`);
-  return parts.length ? parts.join(" · ") : <EmptyValue />;
-};
-
 export const VariantTable = ({
   variants,
   selectedVariant,
   onSelect,
 }: Props) => {
   const { t } = useTranslation();
-  const entries = Object.entries(variants);
-  if (entries.length === 0) return null;
+  const rows = variantRows(variants);
+  if (rows.length === 0) return null;
 
   return (
     <div className="overflow-hidden rounded-[var(--nt-radius-card)] border border-[var(--nt-stroke-neutral-trans-2)]">
@@ -56,7 +44,8 @@ export const VariantTable = ({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {entries.map(([key, variant]) => {
+          {rows.map((row) => {
+            const { key } = row;
             const isSelected = key === selectedVariant;
             return (
               <TableRow
@@ -81,7 +70,7 @@ export const VariantTable = ({
                 <TableCell className="font-medium">
                   <span className="inline-flex items-center gap-1.5">
                     {key}
-                    {key === DEFAULT_VARIANT ? (
+                    {row.isDefault ? (
                       <span
                         aria-hidden="true"
                         title={t(
@@ -96,20 +85,16 @@ export const VariantTable = ({
                   </span>
                 </TableCell>
                 <TableCell className="max-w-[360px] text-muted-foreground">
-                  {variant.description || <EmptyValue />}
+                  {row.description ?? <EmptyValue />}
                 </TableCell>
-                <TableCell>{resourceSummary(variant.resources)}</TableCell>
+                <TableCell>{row.resources ?? <EmptyValue />}</TableCell>
                 <TableCell
                   className={cn(
                     "whitespace-nowrap",
-                    variant.vram_minimum_gb != null && "font-medium",
+                    row.vramMinimum && "font-medium",
                   )}
                 >
-                  {variant.vram_minimum_gb != null ? (
-                    `≥${variant.vram_minimum_gb} GB`
-                  ) : (
-                    <EmptyValue />
-                  )}
+                  {row.vramMinimum ?? <EmptyValue />}
                 </TableCell>
               </TableRow>
             );

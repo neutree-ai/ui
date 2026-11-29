@@ -56,8 +56,10 @@ Paths are relative to `src/domains/model-catalog/` unless prefixed.
 - Status: `lib/phases.ts` `modelCatalogPhases` (Foundation "Status tone"); Ready positive, Failed serious, Pending notice,
   Deleted neutral; `status.phases.catalog.<phase>`. Missing uses `EmptyValue`; unknown has no tone.
 - Time: `MetadataTimestampMeta`. Engine/model/task: `EndpointEngine`, `EndpointModel`, `ModelTask`.
-  Model info: `ModelInfoBadges`, `formatModelInfoNumber`; their tests own formatting.
-- Model/image/version selections: `CatalogModelSlots`, `lib/catalog-model-slots.ts`; tests beside both.
+  Model info: `ModelInfoBadges` over `modelInfoView`, `formatModelInfoNumber` (`lib/model-info-display.ts`), which
+  own labels, order and formatting.
+- Model/image/version selections: `CatalogModelSlots`, `lib/catalog-model-slots.ts` (also its version options,
+  starting registry and slot labels: `engineVersionOptions`, `namedSlotRegistry`, `slotModelView`); tests beside both.
   Advanced argument aggregation: `modelCatalogEngineParameters`, tested in `lib/advanced-parameters.test.ts`.
 - Recipe detection/composition: shared `isRecipeShape`, `foundation/recipe`; tests beside those helpers.
 - YAML transforms: `src/foundation/contract.md`, “YAML import and export”.
@@ -65,11 +67,13 @@ Paths are relative to `src/domains/model-catalog/` unless prefixed.
 ## Scenes
 
 - List (`src/pages/model-catalogs/list.tsx:ModelCatalogsList`): cards; no explicit sort, paging or batch actions;
-  polls with `LIST_POLL_QUERY_OPTIONS`. Local trimmed/lowercase search checks technical name and top-level model
-  name, otherwise the first variant model name. Row actions: show, deploy, edit, delete.
-- Card (`ModelCatalogCard`): model prefers named top-level, default variant, then first model; shows task/info,
-  engine/status/variant count. Links/delete use record workspace and name; deploy query uses numeric id.
-- Show (`ModelCatalogsShow`): selected variant, default, then first; model/resources fall back to top-level.
+  polls with `LIST_POLL_QUERY_OPTIONS`. Local trimmed/lowercase search checks technical name and the card's model
+  name (`matchesCatalogSearch`, `lib/model-catalog-display-list.ts`). Row actions: show, deploy, edit, delete.
+- Card (`ModelCatalogCard` over `modelCatalogCardView`): `representativeModel` prefers named top-level, default
+  variant, then first model; shows task/info, engine/status/variant count (above one). Links/delete use record
+  workspace and name; deploy query uses numeric id.
+- Show (`ModelCatalogsShow` over `modelCatalogShowView`, `lib/model-catalog-display-show.ts`): selected variant,
+  default, then first; model/resources fall back to top-level.
   Engine, model and task (header and serving profile) and the model file (profile, only when set) are
   `servingProfileFields` in `lib/detail-fields.ts` over `{catalog, model}`; the page supplies the endpoint-domain
   renderers.
@@ -81,7 +85,7 @@ Paths are relative to `src/domains/model-catalog/` unless prefixed.
 - Re-import (`runCatalogImport`): read workspace/name; create absent records, else merge metadata under incoming
   metadata and replace spec (`buildCatalogUpdateValues`). Confirm ordinary/recipe type changes before any write.
   Lookup errors fail that document; write failures do not stop later documents; results retain document order.
-- Edit (`ModelCatalogsEdit`): export helpers seed full YAML without status/id/timestamps; `parseCatalogSpecYaml`
+- Edit (`ModelCatalogsEdit`): shows `catalogEditIdentity`; export helpers seed full YAML without status/id/timestamps; `parseCatalogSpecYaml`
   accepts a bare spec or matching document. Save sends loaded record with replaced spec and merged editable metadata;
   loaded headers/id/status/timestamps remain. Reopen payloads are pinned in `edit.test.tsx`.
 - Delete: `src/foundation/contract.md`, “Soft delete and force”. Card uses simple confirmation without force;
@@ -99,7 +103,8 @@ Paths are relative to `src/domains/model-catalog/` unless prefixed.
   absent maps become `{}`, non-string entries disappear. Other metadata edits are ignored.
 - Model panel selects workspace registries/models and engine versions; engine name stays fixed in the panel,
   but YAML can change it. Model-independent engines use workload image defaults (`engineNeedsModelSpec`).
-- `VariantTable` appends GPU, CPU, GiB and minimum VRAM GB. `KeyConfigCard` highlights engine arguments;
+- `VariantTable` rows come from `variantRows` (`lib/model-catalog-display-variants.ts`): GPU, CPU, GiB and
+  minimum VRAM GB. `KeyConfigCard` highlights engine arguments;
   `FeaturesList` summarizes features. Supplied model names, descriptions and hardware labels are untranslated.
 
 ## Overrides
@@ -125,7 +130,7 @@ Codes: 10223 malformed typed payload, 10224 invalid recipe or explicit null spec
 ## Known deviations
 
 1. Human display names are ignored by catalog surfaces and edit saves.
-   UI: `ModelCatalogCard`, `ModelCatalogsShow`, `ModelCatalogsList` read technical names;
+   UI: `modelCatalogCardView`, `ModelCatalogsShow`, `matchesCatalogSearch` read technical names;
    `parseCatalogSpecYaml` returns only labels/annotations. API: `Metadata.DisplayName`
    (`api/v1/basic_types.go`) survives `update_metadata_update_timestamp_column` (`019_annotations`).
    Users cannot see/search human catalog names or change them through edit YAML. Ticket: TBD

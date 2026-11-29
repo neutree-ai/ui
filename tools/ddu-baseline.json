@@ -51,51 +51,6 @@
 		"result.ok": 2,
 		"result?.ok": 1
 	},
-	"src/domains/model-catalog/components/CatalogModelSlots.tsx": {
-		"row.metadata.name": 2,
-		"slot.model.name": 1,
-		"slot.model.registry": 1,
-		"slot.model?.name": 1,
-		"slot.model?.registry": 1
-	},
-	"src/domains/model-catalog/components/ModelInfoBadges.tsx": {
-		"info.context_length": 1,
-		"info.parameter_count": 1,
-		"info.quantization": 1
-	},
-	"src/domains/model-registry/components/ModelDeleteDialog.tsx": {
-		"reference.kind": 2,
-		"reference.name": 2,
-		"reference.phase": 4,
-		"reference.variant": 2,
-		"reference.workspace": 2
-	},
-	"src/domains/model-registry/components/ModelDetailDrawer.tsx": {
-		"model.alias": 1,
-		"model.creation_time": 1,
-		"model.name": 1,
-		"model.size": 2,
-		"registry.metadata.name": 1,
-		"registry.visibility": 3
-	},
-	"src/domains/model-registry/components/ModelEditDialog.tsx": {
-		"info.is_moe": 2,
-		"info?.is_moe": 1,
-		"value.version": 1
-	},
-	"src/domains/model-registry/components/ModelRegistryStats.tsx": {
-		"stats.model_count": 1
-	},
-	"src/domains/model-registry/components/RegistryAvailabilityNotice.tsx": {
-		"registry.status.error_message": 1,
-		"registry.status?.error_message": 1
-	},
-	"src/domains/model-registry/components/RegistryModelsTable.tsx": {
-		"row.version.alias": 1,
-		"row.version.creation_time": 1,
-		"row.version.name": 2,
-		"row.version.size": 1
-	},
 	"src/domains/role-assignment/components/RoleAssignmentScopeLabel.tsx": {
 		"spec.workspace": 2
 	},
@@ -173,27 +128,6 @@
 	},
 	"src/pages/log-sinks/show.tsx": {
 		"record.metadata.name": 1
-	},
-	"src/pages/model-catalogs/components/ModelCatalogCard.tsx": {
-		"catalog.metadata.workspace": 1,
-		"model.name": 1,
-		"model?.task": 1,
-		"spec.model?.name": 1
-	},
-	"src/pages/model-catalogs/components/VariantTable.tsx": {
-		"r.cpu": 2,
-		"r.gpu": 2,
-		"r.memory": 2
-	},
-	"src/pages/model-catalogs/edit.tsx": {
-		"record.metadata.name": 1,
-		"record.metadata.workspace": 2,
-		"record?.metadata.name": 1
-	},
-	"src/pages/model-catalogs/list.tsx": {
-		"Object.values(c.spec.variants ?? {})[0]?.model?.name": 1,
-		"c.metadata.name": 1,
-		"c.spec.model?.name": 1
 	},
 	"src/pages/model-usage/components/UsageScopePanel.tsx": {
 		"team.metadata.name": 1

@@ -3,6 +3,7 @@ import { Download, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { matchesCatalogSearch } from "@/domains/model-catalog/lib/model-catalog-display-list";
 import type { ModelCatalog } from "@/domains/model-catalog/types";
 import { Loader } from "@/foundation/components/Loader";
 import { ALL_WORKSPACES } from "@/foundation/hooks/use-workspace";
@@ -38,20 +39,10 @@ export const ModelCatalogsList = () => {
     },
   });
 
-  const catalogs = useMemo(() => {
-    const all = data?.data ?? [];
-    const q = search.trim().toLowerCase();
-    if (!q) return all;
-    return all.filter((c) => {
-      const name = c.metadata.name?.toLowerCase() ?? "";
-      const modelName = (
-        c.spec.model?.name ??
-        Object.values(c.spec.variants ?? {})[0]?.model?.name ??
-        ""
-      ).toLowerCase();
-      return name.includes(q) || modelName.includes(q);
-    });
-  }, [data?.data, search]);
+  const catalogs = useMemo(
+    () => (data?.data ?? []).filter((c) => matchesCatalogSearch(c, search)),
+    [data?.data, search],
+  );
 
   return (
     <ListPage

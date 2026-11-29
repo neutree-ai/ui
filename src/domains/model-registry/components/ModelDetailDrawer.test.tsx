@@ -108,15 +108,6 @@ describe("ModelDetailDrawer", () => {
     });
   });
 
-  it("omits alias for a public registry", () => {
-    renderDrawer({ ...registry, visibility: "public" });
-
-    expect(
-      screen.queryByText("model_registries.models.fields.alias"),
-    ).toBeNull();
-    expect(screen.queryByText("production-model")).toBeNull();
-  });
-
   it("keeps writable management actions in the overflow menu", async () => {
     renderDrawer();
 
