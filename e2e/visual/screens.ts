@@ -50,6 +50,24 @@ import {
   s3Sink,
 } from "../../src/domains/log-sink/testing/visual-fixtures";
 import {
+  catalogEngines,
+  modelCatalogs,
+  plainCatalog,
+  recipeCatalog,
+} from "../../src/domains/model-catalog/testing/visual-fixtures";
+import {
+  chatModelReferences,
+  chatModelV1,
+  chatModelV2,
+  measuredRegistry,
+  modelRegistries,
+  privateRegistryModels,
+  publicRegistry,
+  publicRegistryModels,
+  tinyChatMain,
+  unreachableRegistry,
+} from "../../src/domains/model-registry/testing/visual-fixtures";
+import {
   allOrgUnitMembers,
   averyMembership,
   averyProfile,
@@ -181,6 +199,68 @@ const organizationTeam = (
   ready: MEMBERS_READY,
 });
 
+/** The models sub-API path of a registry, relative to the API root. */
+const registryModelsPath = (row: typeof measuredRegistry) =>
+  `workspaces/${VISUAL_WORKSPACE}/model_registries/${row.metadata.name}/models`;
+
+const MEASURED_MODELS = registryModelsPath(measuredRegistry);
+const PUBLIC_MODELS = registryModelsPath(publicRegistry);
+
+/**
+ * The measured registry's page: its listing is served as a table so it carries
+ * a total, a version's detail by query, and the readme, delete and save of the
+ * model drawer are refused the way the server refuses them.
+ */
+const measuredRegistryData: MockData = {
+  tables: {
+    model_registries: [measuredRegistry],
+    [MEASURED_MODELS]: privateRegistryModels,
+  },
+  custom: {
+    [`${MEASURED_MODELS}/chat-model?version=v2`]: chatModelV2,
+    [`${MEASURED_MODELS}/chat-model?version=v1`]: chatModelV1,
+  },
+  errors: {
+    [`GET ${MEASURED_MODELS}/chat-model/readme`]: {
+      status: 404,
+      body: { message: "no model card", reason: "not_found" },
+    },
+    [`DELETE ${MEASURED_MODELS}/chat-model?version=v2`]: {
+      status: 409,
+      body: {
+        message: "model is referenced",
+        code: "10131",
+        references: chatModelReferences,
+      },
+    },
+    [`PATCH ${MEASURED_MODELS}/chat-model?version=v1`]: {
+      status: 409,
+      body: {
+        message: "alias already in use",
+        conflict: { kind: "Model", name: "chat-model", version: "v2" },
+      },
+    },
+  },
+};
+
+const modelCatalog = (
+  id: string,
+  row: typeof recipeCatalog,
+  page: "show" | "edit",
+): Screen => ({
+  id: `model-catalog-${id}`,
+  route: `/${VISUAL_WORKSPACE}/model-catalogs/${page}/${row.metadata.name}`,
+  data: {
+    tables: {
+      model_catalogs: [row],
+      engines: catalogEngines,
+      model_registries: [measuredRegistry],
+      [MEASURED_MODELS]: privateRegistryModels,
+    },
+  },
+  ready: row.metadata.name,
+});
+
 /** Every page the visual diff screenshots; add one entry per screen. */
 export const screens: Screen[] = [
   license("active", activeLicense, "Example Corp"),
@@ -308,4 +388,54 @@ export const screens: Screen[] = [
     // The department path needs the membership and the department tree.
     ready: "Engineering / Platform",
   },
+
+  {
+    id: "model-registry-list",
+    route: `/${VISUAL_WORKSPACE}/model-registries`,
+    data: { tables: { model_registries: modelRegistries } },
+    ready: unreachableRegistry.metadata.name,
+  },
+  {
+    id: "model-registry-show",
+    route: `/${VISUAL_WORKSPACE}/model-registries/show/${measuredRegistry.metadata.name}`,
+    data: measuredRegistryData,
+    // A model name shows once the models sub-API has answered.
+    ready: "embed-model",
+  },
+  {
+    id: "model-registry-show-public",
+    route: `/${VISUAL_WORKSPACE}/model-registries/show/${publicRegistry.metadata.name}`,
+    data: {
+      tables: { model_registries: [publicRegistry] },
+      custom: {
+        [PUBLIC_MODELS]: publicRegistryModels,
+        [`${PUBLIC_MODELS}/tiny-chat?version=main`]: tinyChatMain,
+      },
+      errors: {
+        [`GET ${PUBLIC_MODELS}/tiny-chat/readme`]: {
+          status: 400,
+          body: { message: "no model cards", reason: "not_supported" },
+        },
+      },
+    },
+    ready: "tiny-chat",
+  },
+  {
+    id: "model-registry-show-unreachable",
+    route: `/${VISUAL_WORKSPACE}/model-registries/show/${unreachableRegistry.metadata.name}`,
+    data: { tables: { model_registries: [unreachableRegistry] } },
+    ready: unreachableRegistry.status?.error_message ?? "",
+  },
+
+  {
+    id: "model-catalog-list",
+    route: `/${VISUAL_WORKSPACE}/model-catalogs`,
+    data: {
+      tables: { model_catalogs: modelCatalogs, engines: catalogEngines },
+    },
+    ready: modelCatalogs[modelCatalogs.length - 1].metadata.name,
+  },
+  modelCatalog("show-recipe", recipeCatalog, "show"),
+  modelCatalog("show-plain", plainCatalog, "show"),
+  modelCatalog("edit", recipeCatalog, "edit"),
 ];

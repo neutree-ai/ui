@@ -88,8 +88,12 @@ async function capture(page: Page, baseURL: string, change: Change) {
   for (const selector of clicks) {
     await page.locator(selector).first().click();
   }
-  if (clicks.length > 0) {
-    // What a click opens may read more data: wait for every highlight, then
+  const fills = [setup.fill ?? []].flat();
+  for (const { selector, value } of fills) {
+    await page.locator(selector).first().fill(value);
+  }
+  if (clicks.length > 0 || fills.length > 0) {
+    // What a click or a search opens may read more data: wait for every highlight, then
     // let the page settle and grow the viewport to it again.
     for (const selector of change.highlight) {
       await page

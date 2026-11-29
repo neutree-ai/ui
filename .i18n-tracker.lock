@@ -710,5 +710,7 @@
   "src/domains/model-catalog/lib/model-catalog-display-edit.ts": "192bd4dae331da5488596d30f05210d3",
   "src/domains/model-catalog/lib/model-catalog-display-list.ts": "7175b22e1d2823de781872ea375e1db4",
   "src/domains/model-catalog/lib/model-catalog-display-show.ts": "9dd29802a9fe74be9126dc23109106cd",
-  "src/domains/model-catalog/lib/model-catalog-display-variants.ts": "f35d8f908fba6d59b8c5cdab56cefc31"
+  "src/domains/model-catalog/lib/model-catalog-display-variants.ts": "f35d8f908fba6d59b8c5cdab56cefc31",
+  "src/domains/model-registry/testing/visual-fixtures.ts": "9d38a251d76dc99d49db203040436596",
+  "src/domains/model-catalog/testing/visual-fixtures.ts": "dd440ecb68531bf5c43b5172876e0102"
 }

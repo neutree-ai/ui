@@ -10,6 +10,11 @@ export type MockData = {
   custom?: Record<string, unknown>;
   /** Results by function name, for `rpc/<name>` calls. */
   rpc?: Record<string, unknown>;
+  /**
+   * Failed answers by "METHOD path" (a key with a query string wins for that
+   * exact query), for a page that shows what the server refused.
+   */
+  errors?: Record<string, { status: number; body: unknown }>;
 };
 
 const API_PREFIX = "/api/v1/";
@@ -143,6 +148,18 @@ export async function installMockBackend(
 
     if (path === "auth/user") return json(route, USER);
     if (path.startsWith("auth/")) return json(route, visualSession());
+
+    const method = request.method();
+    const failure =
+      data.errors?.[`${method} ${path}${url.search}`] ??
+      data.errors?.[`${method} ${path}`];
+    if (failure) {
+      return route.fulfill({
+        status: failure.status,
+        contentType: "application/json",
+        body: JSON.stringify(failure.body),
+      });
+    }
 
     if (path.startsWith("rpc/")) {
       const name = path.slice("rpc/".length);
