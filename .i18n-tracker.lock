@@ -724,5 +724,6 @@
   "src/domains/identity-source/lib/identity-source-display-show.ts": "b0130c00a5dc93a3a7084f8982d51a8c",
   "src/domains/identity-source/lib/identity-source-display-sync.ts": "70413d71beaddde37ac70c9c334db849",
   "src/domains/engine/lib/engine-display-list.ts": "7b452982e89fbe8ff7b550e4df55283c",
-  "src/domains/engine/lib/engine-display-show.ts": "a7046b473d9d646223e06d7699cc67ae"
+  "src/domains/engine/lib/engine-display-show.ts": "a7046b473d9d646223e06d7699cc67ae",
+  "src/domains/engine/testing/visual-fixtures.ts": "fcc2bb5a9125fd7e728bdc9968dc618d"
 }
