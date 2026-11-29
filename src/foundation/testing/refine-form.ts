@@ -33,7 +33,7 @@ export function useForm(options: Record<string, unknown> = {}) {
       query:
         refineForm.queryData === undefined
           ? undefined
-          : { data: { data: refineForm.queryData } },
+          : { data: { data: refineForm.queryData }, isFetchedAfterMount: true },
     },
   };
 }

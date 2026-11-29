@@ -6,7 +6,7 @@ import {
   within,
 } from "@testing-library/react";
 import React from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@refinedev/core", () => ({
   useSelect: vi.fn(),
@@ -494,6 +494,8 @@ type Lists = {
   clusters?: EndpointClusterRef[];
   registries?: unknown[];
   engines?: unknown[];
+  /** False while the lists are only the cached copy from an earlier visit. */
+  fetchedAfterMount?: boolean;
 };
 
 function mockLists({
@@ -501,6 +503,7 @@ function mockLists({
   clusters = [],
   registries = [],
   engines = [],
+  fetchedAfterMount = true,
 }: Lists = {}) {
   const lists: Record<string, unknown[]> = {
     model_catalogs: catalogs,
@@ -509,7 +512,11 @@ function mockLists({
     engines,
   };
   vi.mocked(useSelect).mockImplementation(((opts: { resource: string }) => ({
-    query: { data: { data: lists[opts.resource] ?? [] }, isLoading: false },
+    query: {
+      data: { data: lists[opts.resource] ?? [] },
+      isLoading: false,
+      isFetchedAfterMount: fetchedAfterMount,
+    },
   })) as unknown as typeof useSelect);
 }
 
@@ -1492,6 +1499,32 @@ describe("catalog selection", () => {
         engine: { engine: "llama-cpp" },
       }),
     );
+  });
+
+  describe("deployed from a catalog card", () => {
+    beforeEach(() => {
+      window.location.hash = "#/default/endpoints/create?model_catalog=1";
+    });
+    afterEach(() => {
+      window.location.hash = "";
+    });
+
+    it("preselects the catalog as this visit fetched it, not the cached copy", () => {
+      const saved = (num: number) => ({
+        ...catalogA,
+        spec: { ...catalogA.spec, replicas: { num } },
+      });
+      const { result } = renderEndpointForm("create", {
+        catalogs: [saved(2)],
+        fetchedAfterMount: false,
+      });
+      expect(fieldValue(result, "spec.replicas.num")).toBe(1);
+
+      mockLists({ catalogs: [saved(3)] });
+      setValues(result, { "metadata.workspace": "default" });
+
+      expect(fieldValue(result, "spec.replicas.num")).toBe(3);
+    });
   });
 });
 
