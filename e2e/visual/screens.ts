@@ -59,8 +59,11 @@ import {
   unlimitedLicense,
 } from "../../src/domains/license/testing/visual-fixtures";
 import {
+  connectionTestAnswers,
   failingSink,
   healthySink,
+  logSinks,
+  pendingS3Sink,
   s3Sink,
 } from "../../src/domains/log-sink/testing/visual-fixtures";
 import {
@@ -697,5 +700,23 @@ export const screens: Screen[] = [
     `team=${pilotTeam.metadata.name}`,
     [],
     "Chatbot Pilot",
+  ),
+  {
+    id: "log-sink-list",
+    route: "/log-forwarding",
+    data: { tables: { log_sinks: logSinks } },
+    ready: pendingS3Sink.metadata.name,
+  },
+  // The test route is a POST; `errors` answers it with each outcome's status.
+  ...(["ok", "refused", "forbidden"] as const).map(
+    (outcome): Screen => ({
+      ...logSink(`test-${outcome}`, healthySink),
+      data: {
+        ...record("log_sinks", healthySink),
+        errors: {
+          "POST log_sinks/test_connection": connectionTestAnswers[outcome],
+        },
+      },
+    }),
   ),
 ];
