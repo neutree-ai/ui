@@ -63,39 +63,6 @@
 		"info.parameter_count": 1,
 		"info.quantization": 1
 	},
-	"src/domains/model-registry/components/ModelDeleteDialog.tsx": {
-		"reference.kind": 2,
-		"reference.name": 2,
-		"reference.phase": 4,
-		"reference.variant": 2,
-		"reference.workspace": 2
-	},
-	"src/domains/model-registry/components/ModelDetailDrawer.tsx": {
-		"model.alias": 1,
-		"model.creation_time": 1,
-		"model.name": 1,
-		"model.size": 2,
-		"registry.metadata.name": 1,
-		"registry.visibility": 3
-	},
-	"src/domains/model-registry/components/ModelEditDialog.tsx": {
-		"info.is_moe": 2,
-		"info?.is_moe": 1,
-		"value.version": 1
-	},
-	"src/domains/model-registry/components/ModelRegistryStats.tsx": {
-		"stats.model_count": 1
-	},
-	"src/domains/model-registry/components/RegistryAvailabilityNotice.tsx": {
-		"registry.status.error_message": 1,
-		"registry.status?.error_message": 1
-	},
-	"src/domains/model-registry/components/RegistryModelsTable.tsx": {
-		"row.version.alias": 1,
-		"row.version.creation_time": 1,
-		"row.version.name": 2,
-		"row.version.size": 1
-	},
 	"src/domains/role-assignment/components/RoleAssignmentScopeLabel.tsx": {
 		"spec.workspace": 2
 	},
