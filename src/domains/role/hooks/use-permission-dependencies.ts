@@ -42,6 +42,8 @@ const ALL_RULES: PermissionDependencyRule[] = [
   // The key form and key list need the workspace, so a role that only calls
   // models still reads it.
   { action: "model:invoke", deps: ["workspace:read"] },
+  // Prices are set per workspace, picked from the workspace selector.
+  { action: "billing:manage", deps: ["workspace:read"] },
   // Assigning goes through PostgREST, which reads the member row first and so
   // needs the org_unit:read policy too.
   { action: "org_unit:assign-member", deps: ["org_unit:read"] },

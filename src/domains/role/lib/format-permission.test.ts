@@ -22,9 +22,13 @@ describe("formatPermission", () => {
     );
   });
 
-  it("labels the Team-level resources", () => {
-    expect(formatPermission(t, "service_account:create")).toBe(
+  it.each([
+    [
+      "service_account:create",
       "permissions.resources.service_account:permissions.create",
-    );
+    ],
+    ["billing:manage", "permissions.resources.billing:permissions.manage"],
+  ])("labels %s by its group name", (permission, label) => {
+    expect(formatPermission(t, permission)).toBe(label);
   });
 });

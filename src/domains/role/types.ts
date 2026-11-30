@@ -91,4 +91,5 @@ export const ALL_PERMISSIONS = [
   "group_policy:create",
   "group_policy:update",
   "group_policy:delete",
+  "billing:manage",
 ];

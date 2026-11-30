@@ -5,6 +5,10 @@ import {
   usedApiKey,
 } from "../../src/domains/api-key/testing/visual-fixtures";
 import {
+  billingTargets,
+  billingVersions,
+} from "../../src/domains/billing/testing/visual-fixtures";
+import {
   bareKubernetesCluster,
   clusterVersions,
   emptySshCluster,
@@ -791,6 +795,21 @@ export const screens: Screen[] = [
           "POST log_sinks/test_connection": connectionTestAnswers[outcome],
         },
       },
+    }),
+  ),
+  // has_permission false: the user reads prices without billing:manage.
+  ...([false, true] as const).map(
+    (manage): Screen => ({
+      id: manage ? "billing-prices" : "billing-prices-readonly",
+      route: `/${VISUAL_WORKSPACE}/billing/prices`,
+      data: {
+        rpc: {
+          has_permission: manage,
+          list_billing_targets: billingTargets,
+          list_price_versions: billingVersions,
+        },
+      },
+      ready: "glm-ep",
     }),
   ),
 ];
