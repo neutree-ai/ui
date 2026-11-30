@@ -466,6 +466,7 @@ export const screens: Screen[] = [
   cluster("ssh-empty", emptySshCluster),
   cluster("kubernetes", kubernetesCluster),
   cluster("kubernetes-bare", bareKubernetesCluster),
+  cluster("no-phase", { ...sshCluster, status: undefined }),
   {
     id: "cluster-gpu",
     route: `/${VISUAL_WORKSPACE}/clusters/show/${gpuCluster.metadata.name}`,
@@ -486,6 +487,15 @@ export const screens: Screen[] = [
     id: "endpoint-engine-unversioned",
     route: `/${VISUAL_WORKSPACE}/endpoints/show/${unversionedEngineEndpoint.metadata.name}`,
     data: record("endpoints", unversionedEngineEndpoint),
+    ready: unversionedEngineEndpoint.metadata.name,
+  },
+  {
+    id: "endpoint-no-phase",
+    route: `/${VISUAL_WORKSPACE}/endpoints/show/${unversionedEngineEndpoint.metadata.name}`,
+    data: record("endpoints", {
+      ...unversionedEngineEndpoint,
+      status: undefined,
+    }),
     ready: unversionedEngineEndpoint.metadata.name,
   },
   {
@@ -519,6 +529,11 @@ export const screens: Screen[] = [
   },
   externalEndpoint("routed", routedExternalEndpoint, "show"),
   externalEndpoint("legacy", legacyExternalEndpoint, "show"),
+  externalEndpoint(
+    "no-phase",
+    { ...routedExternalEndpoint, status: undefined },
+    "show",
+  ),
   externalEndpoint("edit", routedExternalEndpoint, "edit"),
   externalEndpoint("edit-legacy", legacyExternalEndpoint, "edit"),
 

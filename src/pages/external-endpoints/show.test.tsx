@@ -230,11 +230,6 @@ describe("ExternalEndpointsShow", () => {
     expect(screen.getAllByText("common.tabs.monitor")).toHaveLength(1);
   });
 
-  it("drops the status badge when the controller has reported no phase", () => {
-    renderPage({ service_url: "https://gateway.example.com" });
-    expect(screen.queryByTestId("phase-status")).toBeNull();
-  });
-
   it("lists each upstream's model mappings behind the disclosure", () => {
     renderPage({
       phase: "Running",
