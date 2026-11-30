@@ -128,6 +128,29 @@ describe("EndpointPerformanceCard", () => {
     );
   });
 
+  it("shows missing window statistics even when the chart has measurements", () => {
+    useCustomMock.mockReturnValue({
+      data: {
+        data: {
+          status: "ok",
+          start: 90,
+          end: 110,
+          series: [
+            {
+              metric: "ttft_p95_seconds",
+              points: [{ timestamp: 100, value: 0.18 }],
+            },
+            { metric: "l1_hit_rate", points: [{ timestamp: 100, value: 0.5 }] },
+          ],
+        },
+      },
+    });
+    render(<EndpointPerformanceCard workspace="default" name="chat-ep" />);
+
+    expect(screen.getByTestId("perf-ttft-value").textContent).toBe("—");
+    expect(screen.getByTestId("perf-l1-hit-rate").textContent).toBe("—");
+  });
+
   it("passes the API window to the trend axis", () => {
     const end = Date.UTC(2026, 0, 2, 12) / 1000;
     useCustomMock.mockReturnValue({

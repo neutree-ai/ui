@@ -64,15 +64,6 @@ export function EndpointPerformanceCard({
   const throughputLines = useMemo(() => THROUGHPUT_LINES(t), [t]);
   const cacheHitLines = useMemo(() => CACHE_HIT_LINES(t), [t]);
   const cacheIOLines = useMemo(() => CACHE_IO_LINES(t), [t]);
-  const latencySummary = useMemo(
-    () =>
-      summary ??
-      performanceTrendLatestRow(
-        series,
-        latencyLines.map((line) => line.metric),
-      ),
-    [series, summary, latencyLines],
-  );
   const throughputCurrent = useMemo(
     () =>
       performanceTrendLatestRow(
@@ -80,15 +71,6 @@ export function EndpointPerformanceCard({
         throughputLines.map((line) => line.metric),
       ),
     [series, throughputLines],
-  );
-  const cacheHitSummary = useMemo(
-    () =>
-      summary ??
-      performanceTrendLatestRow(
-        series,
-        cacheHitLines.map((line) => line.metric),
-      ),
-    [series, summary, cacheHitLines],
   );
   const cacheIOCurrent = useMemo(
     () =>
@@ -122,14 +104,14 @@ export function EndpointPerformanceCard({
             <div className="grid grid-cols-2 gap-4">
               <LatencyStat
                 label={t("endpoints.performance.ttft")}
-                p95={latencySummary?.ttft_p95_seconds}
-                avg={latencySummary?.ttft_avg_seconds}
+                p95={summary?.ttft_p95_seconds}
+                avg={summary?.ttft_avg_seconds}
                 testId="perf-ttft-value"
               />
               <LatencyStat
                 label={t("endpoints.performance.tpot")}
-                p95={latencySummary?.tpot_p95_seconds}
-                avg={latencySummary?.tpot_avg_seconds}
+                p95={summary?.tpot_p95_seconds}
+                avg={summary?.tpot_avg_seconds}
                 testId="perf-tpot-value"
               />
             </div>
@@ -231,7 +213,7 @@ export function EndpointPerformanceCard({
                       />
                     }
                     testId="perf-l0-hit-rate"
-                    value={formatPercent(cacheHitSummary?.l0_hit_rate)}
+                    value={formatPercent(summary?.l0_hit_rate)}
                   />
                   <MetricStat
                     label={
@@ -241,7 +223,7 @@ export function EndpointPerformanceCard({
                       />
                     }
                     testId="perf-l1-hit-rate"
-                    value={formatPercent(cacheHitSummary?.l1_hit_rate)}
+                    value={formatPercent(summary?.l1_hit_rate)}
                   />
                 </div>
                 <EndpointPerformanceTrendChart
