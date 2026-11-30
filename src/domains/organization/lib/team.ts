@@ -1,4 +1,8 @@
-import type { Team } from "@/domains/organization/types";
+import type {
+  Team,
+  TeamDeleteCheck,
+  TeamFormValues,
+} from "@/domains/organization/types";
 import { displayName } from "@/foundation/role/display-name";
 import { isValidResourceName } from "@/foundation/role/validate";
 import type { LabeledScope } from "@/foundation/types/group-scope";
@@ -60,3 +64,61 @@ export const teamScope = (
   id: team.id,
   label: displayName(team.metadata),
 });
+
+/** The create / edit dialog's starting values: blank, or the Team's own. */
+export const teamFormDefaults = (
+  team: Team | undefined,
+  initialProject: boolean,
+): TeamFormValues => ({
+  name: team?.metadata.name ?? "",
+  displayName: team?.metadata.display_name ?? "",
+  project: team ? isProjectTeam(team) : initialProject,
+});
+
+/** Whether trimmed edits leave a Team's display name and project mark as stored. */
+export const isTeamFormUnchanged = (
+  team: Team,
+  values: Pick<TeamFormValues, "displayName" | "project">,
+): boolean =>
+  values.displayName.trim() === (team.metadata.display_name ?? "").trim() &&
+  values.project === isProjectTeam(team);
+
+type ManualTeamOption = {
+  id: number;
+  /** metadata.name, what the field stores. */
+  name: string;
+  label: string;
+  project: boolean;
+  selected: boolean;
+};
+
+/** The manual Teams a new user can join, marked by the stored selection. */
+export const manualTeamOptions = (
+  teams: Team[],
+  selected: string[],
+): ManualTeamOption[] =>
+  teams.filter(isManualTeam).map((team) => ({
+    id: team.id,
+    name: team.metadata.name,
+    label: displayName(team.metadata),
+    project: isProjectTeam(team),
+    selected: selected.includes(team.metadata.name),
+  }));
+
+/** Role assignments not being deleted; the server ignores the others too. */
+export const liveAssignmentCount = (
+  rows: { metadata: { deletion_timestamp?: string | null } }[],
+): number => rows.filter((row) => !row.metadata.deletion_timestamp).length;
+
+/** What the delete dialog shows for a Team's delete check. */
+export const teamDeleteState = (check: TeamDeleteCheck | undefined) => {
+  const assignments = check?.roleAssignments ?? 0;
+  const checking = !!check?.isLoading;
+  return {
+    assignments,
+    blocked: assignments > 0,
+    checking,
+    /** The Team's model access policy goes with it. */
+    policyHint: !checking && assignments === 0 && !!check?.hasPolicy,
+  };
+};

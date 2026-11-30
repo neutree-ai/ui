@@ -7,11 +7,18 @@ type FormValues = {
   spec: { items: { name: string }[] };
 };
 
+type Props = {
+  queryData?: Record<string, unknown>;
+  /** False while the record is only the cached copy from an earlier visit. */
+  fetched?: boolean;
+};
+
 function renderFieldArray(
   initialQueryData?: Record<string, unknown> | undefined,
+  fetched = true,
 ) {
   return renderHook(
-    ({ queryData }: { queryData?: Record<string, unknown> }) => {
+    ({ queryData, fetched = true }: Props) => {
       const form = useForm<FormValues>({
         defaultValues: { spec: { items: [] } },
       });
@@ -19,18 +26,23 @@ function renderFieldArray(
         control: form.control,
         name: "spec.items",
         refineForm: {
-          refineCore: { query: { data: { data: queryData } } },
+          refineCore: {
+            query: { data: { data: queryData }, isFetchedAfterMount: fetched },
+          },
         },
       });
       return { form, fieldArray };
     },
-    { initialProps: { queryData: initialQueryData } },
+    { initialProps: { queryData: initialQueryData, fetched } as Props },
   );
 }
 
 describe("useRefineFieldArray", () => {
-  it("populates the array from the first query data", () => {
-    const { result, rerender } = renderFieldArray(undefined);
+  it("populates the array from this visit's fetch, not the cached record", () => {
+    const { result, rerender } = renderFieldArray(
+      { spec: { items: [{ name: "cached" }] } },
+      false,
+    );
     expect(result.current.form.getValues("spec.items")).toEqual([]);
 
     rerender({ queryData: { spec: { items: [{ name: "a" }] } } });

@@ -1,12 +1,20 @@
 import type {
+  GroupPolicy,
   GroupPolicyModel,
   GroupPolicySpec,
   GroupTokenQuota,
 } from "@/domains/group-policy/types";
 import type { GroupKind } from "@/foundation/types/group-scope";
 
-export const entryKey = (entry: GroupPolicyModel) =>
+const entryKey = (entry: GroupPolicyModel) =>
   `${entry.workspace ?? ""}/${entry.model}`;
+
+/** An entry's chip: its model and workspace; workspace null: every workspace. */
+export const modelEntryView = (entry: GroupPolicyModel) => ({
+  key: entryKey(entry),
+  model: entry.model,
+  workspace: entry.workspace || null,
+});
 
 /** Append `models` scoped to `workspace` (empty = every workspace), skipping duplicates. */
 export const addEntries = (
@@ -59,3 +67,10 @@ export const hasRules = (
   (spec?.allowed_models?.length ?? 0) > 0 ||
   (spec?.denied_models?.length ?? 0) > 0 ||
   spec?.token_quota != null;
+
+/** A group policy's lists, empty when unset, and its pool; no policy: no rules. */
+export const groupPolicyRules = (policy: GroupPolicy | undefined) => ({
+  allowed: policy?.spec.allowed_models ?? [],
+  denied: policy?.spec.denied_models ?? [],
+  tokenQuota: policy?.spec.token_quota ?? null,
+});

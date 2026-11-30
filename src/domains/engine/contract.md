@@ -56,11 +56,15 @@ Paths: `src/domains/engine/` unless prefixed.
 ## Scenes
 
 - List (`src/pages/engines/list.tsx:EnginesList`): workspace required, all records, local trimmed/lowercased name
-  search; broken engines first; no batch actions.
-- Card (`components/EngineCard.tsx`): name/status/tasks/newest; links use route workspace and `?version=`.
+  search, broken engines first (`engineListOrder` in `lib/engine-display-list.ts`); no batch actions.
+- Card (`src/pages/engines/components/EngineCard.tsx`): name/status/tasks/newest (`engineCardView`); card links use
+  the record workspace (`engineShowPath`), version picks the route workspace and `?version=`. Version hover card
+  (`components/EngineVersionSummary.tsx`): `engineVersionItems`, two or more versions only.
 - Show (`src/pages/engines/show.tsx:EnginesShow`): name/status, version/task counts (`engineHeaderFields` in
-  `lib/detail-fields.ts`, locale numbers), timestamps, tasks/schema. Exact
-  `?version=` wins, else newest; links use record workspace/encoded version; no versions means no schema.
+  `lib/detail-fields.ts`, locale numbers), timestamps, tasks/schema (`engineShowView` in
+  `lib/engine-display-show.ts`). Exact `?version=` wins, else newest; links use record workspace/encoded version;
+  no versions means no schema.
+- Display tests: `lib/engine-display-list.test.ts`, `lib/engine-display-show.test.ts`.
 - Schema: `components/ValueSchemaTable.tsx`; tests: `components/ValueSchemaTable.test.tsx`.
 - Create/Edit/Delete: no UI. `validate_soft_delete` preserves spec/status (`022_soft_delete_permission`);
   `EngineController.sync`: Deleted then delete next reconcile, Failed deletes directly; no force-annotation check.
@@ -75,7 +79,7 @@ No form descriptions; package titles/descriptions, tasks, versions, enums/defaul
 
 - Cards over shared Table: list comment says versions belong on cards; read-only toolbar comment says import-only.
 - Hide Created/absent: `isExceptionalEnginePhase` comment says steady status adds noise (unlike model catalog).
-- Phase priority: `PHASE_PRIORITY` comment says broken engines first.
+- Phase priority: `PHASE_PRIORITY` (`lib/engine-display-list.ts`) comment says broken engines first.
 - Technical name over display-name fallback: `EngineCard` / `EnginesShow`; reason unknown (deviation 1).
 - Browser search/sort without paging: custom grid; reason beyond card-first comment unknown.
 - Top-level tasks only; no version tasks/images/templates/capabilities: reason beyond card-summary comment unknown.
@@ -93,15 +97,15 @@ No Engine code mapping; shared YAML failures. Failed polls retain cards; missing
 ## Known deviations
 
 1. Display name is lost on catalog surfaces/search.
-   - UI: `src/pages/engines/components/EngineCard.tsx` (`name`), `src/pages/engines/show.tsx` (`EnginesShow` header),
-     `src/pages/engines/list.tsx` (`EnginesList` filter) read only `metadata.name`.
+   - UI: `engineCardView`, `engineShowView` and `engineListOrder` (`lib/engine-display-*.ts`) read only
+     `metadata.name` for the card, show header and list search.
    - API: `Metadata.DisplayName` (`api/v1/basic_types.go`), stored in `api.metadata`;
      `set_default_metadata_timestamp_column` (`019_annotations`) preserves it; `RegisterEngineRoutes` /
      `CreateStructProxyHandler` return it unmasked.
    - Effect: API/YAML human names are neither visible nor searchable. Ticket: TBD
 2. API-accepted null spec cannot be displayed.
-   - UI: `EngineCard` reads `engine.spec.versions`, `EnginesShow` reads `record.spec.versions` unguarded; bare-record
-     tests cover `spec: {}`, not null.
+   - UI: `engineCardView` / `engineShowView` read `spec.versions` unguarded; bare-record tests cover `spec: {}`,
+     not null.
    - API: nullable `api.engines.spec` (`003_resources`); no required-spec middleware in `RegisterEngineRoutes`;
      `EngineController.sync` only updates status for missing spec. Code evidence, not exercised against PostgREST.
    - Effect: a record created without spec can throw on list/detail. Ticket: TBD

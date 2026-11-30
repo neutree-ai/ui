@@ -86,7 +86,10 @@ when asked, or when a visible change is easier to check by eye than to describe.
 - `setup.viewport`: page width in px (default 1280), for responsive changes such as a breakpoint.
 - `setup.hover`: a selector to hover first, for tooltips; highlight the tooltip itself, for example
   `role=tooltip`.
-- `setup.click`: a selector to click first, for something collapsed.
+- `setup.click`: a selector to click first, for something collapsed, or a list of selectors clicked
+  in order (a tab, then a row in it). After the clicks the capture waits for every highlight.
+- `setup.fill`: `{ "selector", "value" }`, or a list of them, typed into fields after the clicks,
+  for a search box; the capture then waits for every highlight.
 
 A highlight that matches on only one side is reported as "not present" on the other; that is how an
 added or removed element looks. A highlight that matches on neither fails the run.
@@ -130,6 +133,7 @@ and the head.
 - `tables`: rows by PostgREST table; any read of the table returns them all.
 - `custom`: bodies by path, for routes that are not tables (`license`, `system/info`).
 - `rpc`: results by function name. Permission checks all answer true.
+- `errors`: `{ status, body }` by `"METHOD path"`, for a refusal the page shows (a blocked delete).
 - Anything else gets an empty but valid response; the requests are kept in each capture's `.json`.
 - Requests to other origins are answered empty.
 

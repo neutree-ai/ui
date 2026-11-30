@@ -1,5 +1,6 @@
 import { Info } from "lucide-react";
 import { useUserGroupPolicy } from "@/domains/group-policy/hooks/use-group-policies";
+import { ownerPolicyApplies } from "@/domains/group-policy/lib/group-policy-display-user";
 import { Link } from "@/foundation/components/Link";
 import { useTranslation } from "@/foundation/lib/i18n";
 
@@ -20,12 +21,7 @@ export function ApiKeyGroupPolicyHint({
 }) {
   const { t } = useTranslation();
   const { policy } = useUserGroupPolicy(ownerId, workspace, ownerId !== "");
-  const applies =
-    !!policy &&
-    (policy.groups.length > 0 ||
-      (policy.subject_policies ?? []).some((own) => own.in_scope));
-
-  if (!applies) return null;
+  if (!ownerPolicyApplies(policy)) return null;
 
   return (
     <p

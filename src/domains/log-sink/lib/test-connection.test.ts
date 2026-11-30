@@ -1,9 +1,11 @@
+import type { TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
 import { makeLogSinkFormValues } from "@/domains/log-sink/testing/builders";
 import { toLogSinkSpec } from "./log-sink-form";
 import {
   buildTestConnectionRequest,
   readTestConnectionError,
+  testConnectionResultView,
 } from "./test-connection";
 
 const values = () =>
@@ -60,5 +62,30 @@ describe("readTestConnectionError", () => {
       "network down",
     );
     expect(readTestConnectionError({}, "f")).toBe("f");
+  });
+});
+
+describe("testConnectionResultView", () => {
+  const t = ((key: string, values?: { message?: string }) =>
+    values ? `${key}:${values.message}` : key) as TFunction;
+
+  it("shows nothing before a run and success without text", () => {
+    expect(testConnectionResultView(null, t)).toEqual({
+      state: "none",
+      failedText: "",
+    });
+    expect(testConnectionResultView({ ok: true }, t).state).toBe("ok");
+  });
+
+  it("shows the failure message, or unknown error without one", () => {
+    expect(
+      testConnectionResultView({ ok: false, message: "refused" }, t),
+    ).toEqual({
+      state: "failed",
+      failedText: "log_sinks.testConnection.failed:refused",
+    });
+    expect(testConnectionResultView({ ok: false }, t).failedText).toBe(
+      "log_sinks.testConnection.failed:common.errors.unknown",
+    );
   });
 });

@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { type Locator, type Page, test } from "@playwright/test";
 import type { Capture, Change, ChangeSpec } from "./changes";
-import { openScreen } from "./page";
+import { fitViewportToContent, openScreen } from "./page";
 import { screens } from "./screens";
 
 const outDir = path.resolve(process.env.VISUAL_OUT_DIR ?? "visual-out");
@@ -15,6 +15,7 @@ const PAD = 24;
 const MIN_WIDTH = 640;
 const MIN_HEIGHT = 120;
 const MAX_MATCHES = 12;
+const DEFAULT_WIDTH = 1280;
 
 type Box = { x: number; y: number; width: number; height: number };
 
@@ -83,7 +84,27 @@ async function capture(page: Page, baseURL: string, change: Change) {
   const setup = change.setup ?? {};
   const unmocked = await openScreen(page, baseURL, screen, setup.viewport);
 
-  if (setup.click) await page.locator(setup.click).first().click();
+  const clicks = [setup.click ?? []].flat();
+  for (const selector of clicks) {
+    await page.locator(selector).first().click();
+  }
+  const fills = [setup.fill ?? []].flat();
+  for (const { selector, value } of fills) {
+    await page.locator(selector).first().fill(value);
+  }
+  if (clicks.length > 0 || fills.length > 0) {
+    // What a click or a search opens may read more data: wait for every highlight, then
+    // let the page settle and grow the viewport to it again.
+    for (const selector of change.highlight) {
+      await page
+        .locator(selector)
+        .first()
+        .waitFor({ timeout: 5000 })
+        .catch(() => {});
+    }
+    await page.waitForLoadState("networkidle");
+    await fitViewportToContent(page, setup.viewport ?? DEFAULT_WIDTH);
+  }
   if (setup.hover) {
     await page.locator(setup.hover).first().hover();
     // A tooltip opens after a delay; wait for the first highlight if it is one.
@@ -113,7 +134,7 @@ async function capture(page: Page, baseURL: string, change: Change) {
   }
   if (around.length === 0) {
     // Nothing to highlight on this side: show where it would be.
-    const target = setup.hover ?? setup.click;
+    const target = setup.hover ?? clicks.at(-1);
     if (target) around = await boxesOf(page.locator(target));
   }
   const viewport = page.viewportSize() ?? { width: 1280, height: 800 };

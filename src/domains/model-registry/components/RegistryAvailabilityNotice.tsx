@@ -3,6 +3,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { LoadingIcon } from "@/components/ui/loading";
 import { useRetryRegistryConnection } from "@/domains/model-registry/hooks/use-retry-registry-connection";
+import { registryOutageView } from "@/domains/model-registry/lib/model-registry-display-status";
 import type { ModelRegistry } from "@/domains/model-registry/types";
 import { useTranslation } from "@/foundation/lib/i18n";
 import {
@@ -51,7 +52,7 @@ export const RegistryAvailabilityNotice = ({ workspace, registry }: Props) => {
     return null;
   }
 
-  const lastChecked = registry.status?.last_checked_at;
+  const { errorMessage, lastCheckedAt } = registryOutageView(registry);
 
   const onRetry = () => {
     retry.mutate(
@@ -85,16 +86,16 @@ export const RegistryAvailabilityNotice = ({ workspace, registry }: Props) => {
       <AlertTitle>{t("model_registries.availability.unreachable")}</AlertTitle>
       <AlertDescription>
         <div className="space-y-2">
-          {registry.status?.error_message && (
+          {errorMessage && (
             <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words text-xs">
-              {registry.status.error_message}
+              {errorMessage}
             </pre>
           )}
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-xs">
-              {lastChecked
+              {lastCheckedAt
                 ? t("model_registries.availability.lastChecked", {
-                    time: formatTimestamp(lastChecked),
+                    time: formatTimestamp(lastCheckedAt),
                   })
                 : t("model_registries.availability.lastCheckedUnknown")}
             </span>

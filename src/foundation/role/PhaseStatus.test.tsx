@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { PhaseStatus } from "@/foundation/role/PhaseStatus";
 import { phases } from "@/foundation/role/phases";
@@ -24,5 +24,22 @@ describe("PhaseStatus", () => {
     );
 
     screen.getByText("status.phases.externalEndpointUpstream.Ready");
+  });
+
+  it("renders an absent phase as an empty value, or nothing when asked to hide it", () => {
+    const { container, unmount } = render(
+      <TooltipProvider>
+        <PhaseStatus status={{}} phases={upstreamPhases} />
+      </TooltipProvider>,
+    );
+    screen.getByText("-");
+    unmount();
+
+    render(
+      <TooltipProvider>
+        <PhaseStatus status={null} phases={upstreamPhases} hideWhenAbsent />
+      </TooltipProvider>,
+    );
+    expect(container.textContent).toBe("");
   });
 });

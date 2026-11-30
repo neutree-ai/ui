@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { chartCategoryMark } from "@/foundation/role/chart-palette";
 import {
   DayTooltip,
-  formatTick,
   shortLabel,
   TrendTooltip,
 } from "@/pages/model-usage/components/UsageChart";
@@ -27,13 +26,6 @@ const meta = new Map([
   ["key-2", series("key-2", "Key two")],
   ["__other", series("__other", "Other 7 API keys")],
 ]);
-
-describe("formatTick", () => {
-  it("formats a date as M/D and leaves other labels alone", () => {
-    expect(formatTick("2026-09-07")).toBe("9/7");
-    expect(formatTick("Other 7 (total)")).toBe("Other 7 (total)");
-  });
-});
 
 describe("shortLabel", () => {
   it("shortens a long axis label but leaves a short one alone", () => {

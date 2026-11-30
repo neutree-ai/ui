@@ -20,12 +20,37 @@ import {
   unversionedEngineEndpoint,
 } from "../../src/domains/endpoint/testing/visual-fixtures";
 import {
+  deletedEngine,
+  engines,
+  failedEngine,
+  pendingEngine,
+  vllmEngine,
+} from "../../src/domains/engine/testing/visual-fixtures";
+import {
   legacyExternalEndpoint,
   routedExternalEndpoint,
 } from "../../src/domains/external-endpoint/testing/visual-fixtures";
 import {
+  averyPolicy,
+  pilotPolicy,
+  pilotPool,
+  platformPolicy,
+  platformPool,
+  platformSubjects,
+  researchPolicy,
+  researchPool,
+  researchSubjects,
+} from "../../src/domains/group-policy/testing/visual-fixtures";
+import {
+  deletingLdapSource,
+  failedSyncLdapSource,
+  identitySources,
   ldapSource,
   oidcSource,
+  pausedLdapSource,
+  syncedLdapSource,
+  syncingLdapSource,
+  unsyncedLdapSource,
   untestedOidcSource,
 } from "../../src/domains/identity-source/testing/visual-fixtures";
 import {
@@ -34,10 +59,72 @@ import {
   unlimitedLicense,
 } from "../../src/domains/license/testing/visual-fixtures";
 import {
+  connectionTestAnswers,
   failingSink,
   healthySink,
+  logSinks,
+  pendingS3Sink,
   s3Sink,
 } from "../../src/domains/log-sink/testing/visual-fixtures";
+import {
+  catalogEngines,
+  modelCatalogs,
+  plainCatalog,
+  recipeCatalog,
+} from "../../src/domains/model-catalog/testing/visual-fixtures";
+import {
+  chatModelReferences,
+  chatModelV1,
+  chatModelV2,
+  measuredRegistry,
+  modelRegistries,
+  privateRegistryModels,
+  publicRegistry,
+  publicRegistryModels,
+  tinyChatMain,
+  unreachableRegistry,
+} from "../../src/domains/model-registry/testing/visual-fixtures";
+import {
+  applicationUsageRows,
+  keyUsageRows,
+  USAGE_RANGE,
+  userUsageRows,
+} from "../../src/domains/model-usage/testing/visual-fixtures";
+import {
+  adminProfile,
+  allOrgUnitMembers,
+  averyMembership,
+  averyProfile,
+  averyTeams,
+  memberProfiles,
+  orgUnits,
+  pilotTeam,
+  platformMembers,
+  platformSubtreeMembers,
+  researchTeam,
+  sreTeam,
+  teamMembersOf,
+  teams,
+} from "../../src/domains/organization/testing/visual-fixtures";
+import { roles } from "../../src/domains/role/testing/visual-fixtures";
+import {
+  adminGlobalAssignment,
+  averyEffectiveAssignments,
+  blakeWorkspaceAssignment,
+  platformSubtreeAssignment,
+  researchAssignments,
+  researchTeamAdminAssignment,
+  roleAssignments,
+} from "../../src/domains/role-assignment/testing/visual-fixtures";
+import {
+  defaultAppPermissions,
+  disabledApp,
+  emptyAppPermissions,
+  reportBot,
+  storedAppPermissions,
+} from "../../src/domains/service-account/testing/visual-fixtures";
+import type { TeamApplicationPermissions } from "../../src/domains/service-account/types";
+import { workspaces } from "../../src/domains/workspace/testing/visual-fixtures";
 import { VISUAL_WORKSPACE } from "../../src/foundation/testing/visual-fixtures";
 import type { MockData } from "./mock-backend";
 
@@ -116,7 +203,220 @@ const externalEndpoint = (
   ready: page === "show" ? row.metadata.name : "Configuration: chat",
 });
 
+// A member's email shows once the members, and with them the page, have loaded.
+const MEMBERS_READY = averyProfile.spec?.email ?? "";
+
+/** The Teams tab with `team` selected, its members, policy and applications. */
+const organizationTeam = (
+  id: string,
+  team: typeof researchTeam,
+  extra: {
+    policy?: unknown;
+    pool?: unknown;
+    assignments?: unknown[];
+    appPermissions?: TeamApplicationPermissions;
+  },
+): Screen => ({
+  id: `organization-team-${id}`,
+  route: `/organization?tab=teams&team=${team.metadata.name}`,
+  data: {
+    tables: {
+      teams,
+      team_members: teamMembersOf(team),
+      user_profiles: memberProfiles,
+      org_units: orgUnits,
+      org_unit_members: allOrgUnitMembers,
+      group_policies: extra.policy ? [extra.policy] : [],
+      role_assignments: extra.assignments ?? [],
+      service_accounts: [reportBot, disabledApp],
+      api_keys: [],
+      // The choices of the application permissions dialog.
+      roles,
+      workspaces,
+    },
+    rpc: {
+      get_scope_subject_policies: researchSubjects,
+      get_group_token_pools: extra.pool ? [extra.pool] : [],
+      get_user_group_policy: averyPolicy,
+      get_team_application_permissions: [
+        extra.appPermissions ?? defaultAppPermissions,
+      ],
+    },
+  },
+  ready: MEMBERS_READY,
+});
+
+const userProfiles = [adminProfile, ...memberProfiles];
+
+// A user cell reads its one profile by id; the table alone would answer every
+// id with the first profile.
+const userCells = Object.fromEntries(
+  userProfiles.map((row) => [
+    `user_profiles?select=*&offset=0&limit=10&id=eq.${row.id}`,
+    [row],
+  ]),
+);
+
+/** What the role assignment pages read: subjects, scopes and roles. */
+const roleAssignmentData = (rows: unknown[]): MockData => ({
+  tables: {
+    role_assignments: rows,
+    user_profiles: userProfiles,
+    teams,
+    org_units: orgUnits,
+    roles,
+    workspaces,
+  },
+  // A multi-workspace license: the workspace scope is offered.
+  custom: { license: activeLicense, ...userCells },
+});
+
+const roleAssignmentShow = (
+  id: string,
+  row: typeof adminGlobalAssignment,
+): Screen => ({
+  id: `role-assignment-show-${id}`,
+  route: `/role-assignments/show/${row.metadata.name}`,
+  data: roleAssignmentData([row]),
+  ready: row.metadata.name,
+});
+
+const roleAssignmentEdit = (
+  id: string,
+  row: typeof adminGlobalAssignment,
+  ready: string,
+): Screen => ({
+  id: `role-assignment-edit-${id}`,
+  route: `/role-assignments/edit/${row.metadata.name}`,
+  data: roleAssignmentData([row]),
+  ready,
+});
+
+// The form's labels render before its data; the capture then waits for the
+// network to settle, which loads the options and the license.
+const FORM_READY = "Policy Scope";
+
+/** The user page, with what its organization and role sections read. */
+const userAccessData = (effective: unknown[]): MockData => ({
+  tables: {
+    user_profiles: [
+      { ...averyProfile, api_version: "v1", kind: "UserProfile" },
+    ],
+    org_units: orgUnits,
+    org_unit_members: [averyMembership],
+    teams,
+    team_members: averyTeams,
+    role_assignments: [],
+  },
+  rpc: {
+    get_user_group_policy: averyPolicy,
+    get_user_effective_role_assignments: effective,
+  },
+});
+
+/** The models sub-API path of a registry, relative to the API root. */
+const registryModelsPath = (row: typeof measuredRegistry) =>
+  `workspaces/${VISUAL_WORKSPACE}/model_registries/${row.metadata.name}/models`;
+
+const MEASURED_MODELS = registryModelsPath(measuredRegistry);
+const PUBLIC_MODELS = registryModelsPath(publicRegistry);
+
+/**
+ * The measured registry's page: its listing is served as a table so it carries
+ * a total, a version's detail by query, and the readme, delete and save of the
+ * model drawer are refused the way the server refuses them.
+ */
+const measuredRegistryData: MockData = {
+  tables: {
+    model_registries: [measuredRegistry],
+    [MEASURED_MODELS]: privateRegistryModels,
+  },
+  custom: {
+    [`${MEASURED_MODELS}/chat-model?version=v2`]: chatModelV2,
+    [`${MEASURED_MODELS}/chat-model?version=v1`]: chatModelV1,
+  },
+  errors: {
+    [`GET ${MEASURED_MODELS}/chat-model/readme`]: {
+      status: 404,
+      body: { message: "no model card", reason: "not_found" },
+    },
+    [`DELETE ${MEASURED_MODELS}/chat-model?version=v2`]: {
+      status: 409,
+      body: {
+        message: "model is referenced",
+        code: "10131",
+        references: chatModelReferences,
+      },
+    },
+    [`PATCH ${MEASURED_MODELS}/chat-model?version=v1`]: {
+      status: 409,
+      body: {
+        message: "alias already in use",
+        conflict: { kind: "Model", name: "chat-model", version: "v2" },
+      },
+    },
+  },
+};
+
+const modelCatalog = (
+  id: string,
+  row: typeof recipeCatalog,
+  page: "show" | "edit",
+): Screen => ({
+  id: `model-catalog-${id}`,
+  route: `/${VISUAL_WORKSPACE}/model-catalogs/${page}/${row.metadata.name}`,
+  data: {
+    tables: {
+      model_catalogs: [row],
+      engines: catalogEngines,
+      model_registries: [measuredRegistry],
+      [MEASURED_MODELS]: privateRegistryModels,
+    },
+  },
+  ready: row.metadata.name,
+});
+
+const engineShow = (
+  id: string,
+  row: (typeof engines)[number],
+  query = "",
+): Screen => ({
+  id: `engine-show-${id}`,
+  route: `/${VISUAL_WORKSPACE}/engines/show/${row.metadata.name}${query}`,
+  data: { tables: { engines: [row] } },
+  ready: row.metadata.name,
+});
+
 /** Every page the visual diff screenshots; add one entry per screen. */
+/**
+ * The model usage page over the fixture week: `query` picks the scope and tab,
+ * `groupRows` answers every get_usage_by_group call (the mock keys RPCs by
+ * name only, so a screen reads one kind of group).
+ */
+const modelUsage = (
+  id: string,
+  query: string,
+  groupRows: unknown[],
+  ready: string,
+): Screen => ({
+  id: `model-usage-${id}`,
+  route: `/${VISUAL_WORKSPACE}/model-usage?${query}&from=${USAGE_RANGE.from}&to=${USAGE_RANGE.to}`,
+  data: {
+    tables: {
+      org_units: orgUnits,
+      teams,
+      service_accounts: [reportBot, disabledApp],
+      team_members: teamMembersOf(researchTeam),
+    },
+    rpc: {
+      get_readable_usage_teams: teams,
+      get_usage_by_dimension: keyUsageRows,
+      get_usage_by_group: groupRows,
+    },
+  },
+  ready,
+});
+
 export const screens: Screen[] = [
   license("active", activeLicense, "Example Corp"),
   license("unlimited", unlimitedLicense, "Perpetual"),
@@ -129,11 +429,44 @@ export const screens: Screen[] = [
   identitySource("oidc", oidcSource, "Corporate SSO"),
   identitySource("ldap", ldapSource, "office-ldap"),
   identitySource("untested", untestedOidcSource, "staging-sso"),
+  identitySource("synced", syncedLdapSource, "HQ Directory"),
+  identitySource("unsynced", unsyncedLdapSource, "branch-ldap"),
+  identitySource("syncing", syncingLdapSource, "lab-ldap"),
+  identitySource("sync-failed", failedSyncLdapSource, "west-ldap"),
+  identitySource("paused", pausedLdapSource, "Legacy Directory"),
+  identitySource("deleting", deletingLdapSource, "retired-ldap"),
+  {
+    id: "identity-source-list",
+    route: "/identity-sources",
+    data: { tables: { identity_sources: identitySources } },
+    ready: deletingLdapSource.metadata.name,
+  },
+  {
+    id: "identity-source-create",
+    route: "/identity-sources/create",
+    data: { tables: { identity_sources: [] } },
+    ready: "Service Account",
+  },
+  {
+    // The sync fields show once the stored source has loaded.
+    id: "identity-source-edit-ldap",
+    route: `/identity-sources/edit/${syncedLdapSource.metadata.name}`,
+    data: record("identity_sources", syncedLdapSource),
+    ready: "Sync Interval (seconds)",
+  },
+  {
+    // The OIDC fields show once the stored source has loaded.
+    id: "identity-source-edit-oidc",
+    route: `/identity-sources/edit/${oidcSource.metadata.name}`,
+    data: record("identity_sources", oidcSource),
+    ready: "Redirects",
+  },
 
   cluster("ssh", sshCluster),
   cluster("ssh-empty", emptySshCluster),
   cluster("kubernetes", kubernetesCluster),
   cluster("kubernetes-bare", bareKubernetesCluster),
+  cluster("no-phase", { ...sshCluster, status: undefined }),
   {
     id: "cluster-gpu",
     route: `/${VISUAL_WORKSPACE}/clusters/show/${gpuCluster.metadata.name}`,
@@ -154,6 +487,15 @@ export const screens: Screen[] = [
     id: "endpoint-engine-unversioned",
     route: `/${VISUAL_WORKSPACE}/endpoints/show/${unversionedEngineEndpoint.metadata.name}`,
     data: record("endpoints", unversionedEngineEndpoint),
+    ready: unversionedEngineEndpoint.metadata.name,
+  },
+  {
+    id: "endpoint-no-phase",
+    route: `/${VISUAL_WORKSPACE}/endpoints/show/${unversionedEngineEndpoint.metadata.name}`,
+    data: record("endpoints", {
+      ...unversionedEngineEndpoint,
+      status: undefined,
+    }),
     ready: unversionedEngineEndpoint.metadata.name,
   },
   {
@@ -187,6 +529,209 @@ export const screens: Screen[] = [
   },
   externalEndpoint("routed", routedExternalEndpoint, "show"),
   externalEndpoint("legacy", legacyExternalEndpoint, "show"),
+  externalEndpoint(
+    "no-phase",
+    { ...routedExternalEndpoint, status: undefined },
+    "show",
+  ),
   externalEndpoint("edit", routedExternalEndpoint, "edit"),
   externalEndpoint("edit-legacy", legacyExternalEndpoint, "edit"),
+
+  {
+    id: "organization-departments",
+    route: "/organization?department=eng-platform",
+    data: {
+      tables: {
+        teams,
+        org_units: orgUnits,
+        org_unit_members: platformMembers,
+        user_profiles: memberProfiles,
+        group_policies: [platformPolicy],
+        role_assignments: [],
+      },
+      rpc: {
+        org_unit_subtree_members: platformSubtreeMembers,
+        get_scope_subject_policies: platformSubjects,
+        get_group_token_pools: [platformPool],
+        get_user_group_policy: averyPolicy,
+      },
+    },
+    ready: MEMBERS_READY,
+  },
+  organizationTeam("manual", researchTeam, {
+    policy: researchPolicy,
+    pool: researchPool,
+    assignments: researchAssignments,
+  }),
+  organizationTeam("project", pilotTeam, {
+    policy: pilotPolicy,
+    pool: pilotPool,
+  }),
+  organizationTeam("synced", sreTeam, {}),
+  organizationTeam("app-stored", researchTeam, {
+    policy: researchPolicy,
+    pool: researchPool,
+    assignments: researchAssignments,
+    appPermissions: storedAppPermissions,
+  }),
+  organizationTeam("app-none", pilotTeam, {
+    policy: pilotPolicy,
+    pool: pilotPool,
+    appPermissions: emptyAppPermissions,
+  }),
+  {
+    id: "user-organization-access",
+    route: `/user-profiles/show/${averyProfile.metadata.name}`,
+    data: userAccessData([]),
+    // The department path needs the membership and the department tree.
+    ready: "Engineering / Platform",
+  },
+  {
+    id: "user-role-assignments",
+    route: `/user-profiles/show/${averyProfile.metadata.name}`,
+    data: userAccessData(averyEffectiveAssignments),
+    // A policy name shows once the effective assignments have loaded.
+    ready: averyEffectiveAssignments[0].name,
+  },
+
+  {
+    id: "role-assignment-list",
+    route: "/role-assignments",
+    data: roleAssignmentData(roleAssignments),
+    ready: roleAssignments[roleAssignments.length - 1].metadata.name,
+  },
+  roleAssignmentShow("protected", adminGlobalAssignment),
+  roleAssignmentShow("workspace", blakeWorkspaceAssignment),
+  roleAssignmentShow("department", platformSubtreeAssignment),
+  roleAssignmentShow("team", researchTeamAdminAssignment),
+  {
+    id: "role-assignment-create",
+    route: "/role-assignments/create",
+    data: roleAssignmentData([]),
+    ready: FORM_READY,
+  },
+  {
+    // Role assignment granted on a department only: a delegated administrator.
+    id: "role-assignment-create-delegated",
+    route: "/role-assignments/create",
+    data: { ...roleAssignmentData([]), rpc: { has_permission: false } },
+    ready: FORM_READY,
+  },
+  // The picked user, Team or department shows once the options have loaded.
+  roleAssignmentEdit("user", blakeWorkspaceAssignment, "blake"),
+  roleAssignmentEdit(
+    "department",
+    platformSubtreeAssignment,
+    "Engineering / Platform",
+  ),
+  roleAssignmentEdit("team", researchTeamAdminAssignment, "Research Lab"),
+
+  {
+    id: "model-registry-list",
+    route: `/${VISUAL_WORKSPACE}/model-registries`,
+    data: { tables: { model_registries: modelRegistries } },
+    ready: unreachableRegistry.metadata.name,
+  },
+  {
+    id: "model-registry-show",
+    route: `/${VISUAL_WORKSPACE}/model-registries/show/${measuredRegistry.metadata.name}`,
+    data: measuredRegistryData,
+    // A model name shows once the models sub-API has answered.
+    ready: "embed-model",
+  },
+  {
+    id: "model-registry-show-public",
+    route: `/${VISUAL_WORKSPACE}/model-registries/show/${publicRegistry.metadata.name}`,
+    data: {
+      tables: { model_registries: [publicRegistry] },
+      custom: {
+        [PUBLIC_MODELS]: publicRegistryModels,
+        [`${PUBLIC_MODELS}/tiny-chat?version=main`]: tinyChatMain,
+      },
+      errors: {
+        [`GET ${PUBLIC_MODELS}/tiny-chat/readme`]: {
+          status: 400,
+          body: { message: "no model cards", reason: "not_supported" },
+        },
+      },
+    },
+    ready: "tiny-chat",
+  },
+  {
+    id: "model-registry-show-unreachable",
+    route: `/${VISUAL_WORKSPACE}/model-registries/show/${unreachableRegistry.metadata.name}`,
+    data: { tables: { model_registries: [unreachableRegistry] } },
+    ready: unreachableRegistry.status?.error_message ?? "",
+  },
+
+  {
+    id: "model-catalog-list",
+    route: `/${VISUAL_WORKSPACE}/model-catalogs`,
+    data: {
+      tables: { model_catalogs: modelCatalogs, engines: catalogEngines },
+    },
+    ready: modelCatalogs[modelCatalogs.length - 1].metadata.name,
+  },
+  modelCatalog("show-recipe", recipeCatalog, "show"),
+  modelCatalog("show-plain", plainCatalog, "show"),
+  modelCatalog("edit", recipeCatalog, "edit"),
+
+  {
+    id: "engine-list",
+    route: `/${VISUAL_WORKSPACE}/engines`,
+    data: { tables: { engines } },
+    ready: vllmEngine.metadata.name,
+  },
+  engineShow("newest", vllmEngine),
+  engineShow("picked", vllmEngine, "?version=v0.8.5"),
+  engineShow("unknown-version", vllmEngine, "?version=v9.9.9"),
+  engineShow("failed-single", failedEngine),
+  engineShow("pending-bare", pendingEngine),
+  engineShow("deleted", deletedEngine),
+
+  modelUsage("keys", "scope=keys", [], "CI pipeline"),
+  modelUsage("keys-detail", "scope=keys&tab=detail", [], "Endpoint type"),
+  modelUsage(
+    "keys-model",
+    "scope=keys&tab=detail&model=gpt-4o-mini",
+    [],
+    "Endpoint type",
+  ),
+  modelUsage(
+    "applications-detail",
+    "scope=applications&tab=detail",
+    applicationUsageRows,
+    "report-bot",
+  ),
+  modelUsage(
+    "user-detail",
+    `user=${averyProfile.id}&userName=Avery%20Chen&tab=detail`,
+    userUsageRows(averyProfile.id, "Avery Chen"),
+    "Endpoint type",
+  ),
+  modelUsage("team", `team=${researchTeam.metadata.name}`, [], "Research Lab"),
+  modelUsage(
+    "scenario",
+    `team=${pilotTeam.metadata.name}`,
+    [],
+    "Chatbot Pilot",
+  ),
+  {
+    id: "log-sink-list",
+    route: "/log-forwarding",
+    data: { tables: { log_sinks: logSinks } },
+    ready: pendingS3Sink.metadata.name,
+  },
+  // The test route is a POST; `errors` answers it with each outcome's status.
+  ...(["ok", "refused", "forbidden"] as const).map(
+    (outcome): Screen => ({
+      ...logSink(`test-${outcome}`, healthySink),
+      data: {
+        ...record("log_sinks", healthySink),
+        errors: {
+          "POST log_sinks/test_connection": connectionTestAnswers[outcome],
+        },
+      },
+    }),
+  ),
 ];

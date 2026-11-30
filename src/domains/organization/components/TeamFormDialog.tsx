@@ -13,8 +13,9 @@ import { Label } from "@/components/ui/label";
 import { LoadingIcon } from "@/components/ui/loading";
 import { Switch } from "@/components/ui/switch";
 import {
-  isProjectTeam,
+  isTeamFormUnchanged,
   type TeamNameError,
+  teamFormDefaults,
   validateTeamName,
 } from "@/domains/organization/lib/team";
 import type { Team, TeamFormValues } from "@/domains/organization/types";
@@ -51,13 +52,10 @@ export function TeamFormDialog({
   onSave,
 }: TeamFormDialogProps) {
   const { t } = useTranslation();
-  const [name, setName] = useState(team?.metadata.name ?? "");
-  const [displayName, setDisplayName] = useState(
-    team?.metadata.display_name ?? "",
-  );
-  const [project, setProject] = useState(
-    team ? isProjectTeam(team) : initialProject,
-  );
+  const [defaults] = useState(() => teamFormDefaults(team, initialProject));
+  const [name, setName] = useState(defaults.name);
+  const [displayName, setDisplayName] = useState(defaults.displayName);
+  const [project, setProject] = useState(defaults.project);
   // Blur marks the name touched only once edited: opening the dialog may move
   // focus through the field before the user types.
   const [dirty, setDirty] = useState(false);
@@ -65,9 +63,7 @@ export function TeamFormDialog({
 
   const nameError = team ? undefined : validateTeamName(name.trim());
   const unchanged =
-    !!team &&
-    displayName.trim() === (team.metadata.display_name ?? "").trim() &&
-    project === isProjectTeam(team);
+    !!team && isTeamFormUnchanged(team, { displayName, project });
 
   const submit = () => {
     setTouched(true);

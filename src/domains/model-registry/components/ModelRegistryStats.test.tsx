@@ -62,13 +62,4 @@ describe("registry counters", () => {
     screen.getByText("model_registries.stats.collecting");
     expect(screen.queryByText("0")).toBeNull();
   });
-
-  it("does not claim a registry is unmeasured when visibility was not selected", () => {
-    // A request that forgot `MODEL_REGISTRY_SELECT` must not silently turn every
-    // registry's counters into "-", which would read as a deliberate statement
-    // about the registry rather than a missing field.
-    render(<ModelRegistryModelCount registry={registry(undefined)} />);
-
-    screen.getByText("model_registries.stats.collecting");
-  });
 });

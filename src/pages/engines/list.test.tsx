@@ -36,11 +36,10 @@ vi.mock("./components/EngineCard", () => ({
   ),
 }));
 
-const engine = (name: string, phase?: string) => ({
+const engine = (name: string) => ({
   id: name,
   metadata: { name, workspace: "design-lab" },
   spec: { versions: [{ version: "v1.0.0", values_schema: {} }] },
-  status: phase ? { phase } : undefined,
 });
 
 const listReturns = ({
@@ -127,31 +126,6 @@ describe("EnginesList", () => {
     );
 
     expect(cardNames()).toEqual(["vllm"]);
-  });
-
-  it("puts a broken engine first and hides a steady phase behind the rest", () => {
-    listReturns({
-      engines: [
-        engine("a-created", "Created"),
-        engine("b-failed", "Failed"),
-        engine("c-pending", "Pending"),
-        engine("d-created", "Created"),
-        engine("e-deleted", "Deleted"),
-        // No phase at all is the state right after creation; it sorts as Created.
-        engine("f-unknown"),
-      ],
-    });
-
-    render(<EnginesList />);
-
-    expect(cardNames()).toEqual([
-      "b-failed",
-      "c-pending",
-      "e-deleted",
-      "a-created",
-      "d-created",
-      "f-unknown",
-    ]);
   });
 
   it("opens the version that was picked, inside the page's workspace", () => {

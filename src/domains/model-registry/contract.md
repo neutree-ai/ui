@@ -10,7 +10,9 @@ guard requires it to change a built-in registry's credentials). Refine resource 
 `idColumnName: "metadata->name"`. Shared mechanics: `src/foundation/contract.md`.
 
 Scope: the registry record. Models inside a registry (`RegistryModelsTable`, `ModelDetailDrawer`, `ModelEditDialog`,
-...) are a sub-API under `foundation/model-reference/registry-models.ts`, not covered.
+...) are a sub-API under `foundation/model-reference/registry-models.ts`, not covered. Their display rules are in
+`lib/model-registry-display-models.ts` (rows, drawer view, delete references, alias conflict) and the edit dialog's form
+in `lib/model-registry-model-edit.ts`.
 
 ## Type
 
@@ -46,8 +48,8 @@ Masked: `spec.credentials`, one flat string inside the `spec` composite (Foundat
   `registryModelDelivery`, `registryPagesFromOffset`); reachability in `foundation/model-reference/model-registry-availability`
   (`registryIsUnreachable`, `registryIsDisabled`).
 - Provisioned: `registryIsProvisioned` (`lib/provisioning.ts`) reads `neutree.ai/builtin` (Go `v1.IsBuiltin`).
-- Stats: `ModelRegistryModelCount` / `ModelRegistryStorage` (`formatBytes`): number, "not counted" (public),
-  "collecting" (absent).
+- Stats: `ModelRegistryModelCount` / `ModelRegistryStorage` (`formatBytes`) render `registryStatsView`
+  (`lib/model-registry-display-status.ts`): number, "not counted" (public), "collecting" (absent).
 - URL: `RegistryUrl`. Secret input: `<Input type="password">`, `omitEmptyUntouched`.
 
 ## Scenes
@@ -57,8 +59,8 @@ Masked: `spec.credentials`, one flat string inside the `spec` composite (Foundat
   for a provisioned registry. Batch delete is on and not limited to non-provisioned rows (deviation 2).
 - Show: `ShowPage canEdit/canDelete = !registryIsProvisioned`; selects `MODEL_REGISTRY_SELECT`; header type,
   visibility and URL are `modelRegistryHeaderFields` in `lib/detail-fields.tsx`;
-  `RegistryAvailabilityNotice` (disabled / unreachable, last-checked time, retry via the connection check route); models
-  table and drawer (`model`, `version` params). Workspace comes from the route, not the record. A provisioned registry's
+  `RegistryAvailabilityNotice` (disabled / unreachable; error message and last-checked time from `registryOutageView`;
+  retry via the connection check route); models table and drawer (`model`, `version` params). Workspace comes from the route, not the record. A provisioned registry's
   edit route is not linked but not blocked.
 - Create (`use-model-registry-form.tsx`): `mode: "all"`; payload `{api_version:"v1", kind:"ModelRegistry",
   metadata:{name,workspace}, spec:{type,url,credentials}}`, credentials `""` when untouched

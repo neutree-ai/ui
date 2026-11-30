@@ -16,26 +16,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import EndpointEngine from "@/domains/endpoint/components/EndpointEngine";
 import ModelTask from "@/domains/endpoint/components/ModelTask";
 import { ModelInfoBadges } from "@/domains/model-catalog/components/ModelInfoBadges";
+import { modelCatalogCardView } from "@/domains/model-catalog/lib/model-catalog-display-list";
 import { modelCatalogPhases } from "@/domains/model-catalog/lib/phases";
 import type { ModelCatalog } from "@/domains/model-catalog/types";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { PhaseStatus } from "@/foundation/role/PhaseStatus";
 import { useDeleteHelper } from "@/foundation/scene/use-delete-helper";
-import type { ModelSpec } from "@/foundation/types/serving-types";
-
-// pickRepresentativeModel returns the model a card uses for its headline fields.
-// Recipe MCs carry the model per variant (no top-level spec.model), so fall
-// back to the default variant (or the first one) — a card only needs one
-// representative checkpoint to summarize.
-function pickRepresentativeModel(spec: ModelCatalog["spec"]): ModelSpec | null {
-  if (spec.model?.name) return spec.model;
-  const variants = spec.variants ?? {};
-  if (variants.default?.model) return variants.default.model;
-  for (const v of Object.values(variants)) {
-    if (v?.model) return v.model;
-  }
-  return null;
-}
 
 type Props = {
   catalog: ModelCatalog;
@@ -47,14 +33,12 @@ export const ModelCatalogCard = ({ catalog, showWorkspace }: Props) => {
   const go = useGo();
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  const id = String(catalog.id);
-  const model = pickRepresentativeModel(catalog.spec);
-  const name = catalog.metadata.name;
-  const variantCount = Object.keys(catalog.spec.variants ?? {}).length;
-  // Navigate with the record's own workspace, not the current list filter:
-  // under the "All workspaces" view the filter is `_all_`, which is not a
-  // routable workspace and 404s the show/deploy pages.
-  const recordWorkspace = catalog.metadata.workspace;
+  const {
+    id,
+    name,
+    workspace: recordWorkspace,
+    ...view
+  } = modelCatalogCardView(catalog);
 
   // model_catalogs is keyed by metadata->name (idColumnName), so the delete key
   // is the catalog name, not the numeric id — passing id soft-deletes nothing.
@@ -106,24 +90,24 @@ export const ModelCatalogCard = ({ catalog, showWorkspace }: Props) => {
           </div>
         </div>
 
-        {model ? (
+        {view.modelName != null ? (
           <div className="text-xs font-mono text-muted-foreground break-all">
-            {model.name}
+            {view.modelName}
           </div>
         ) : null}
 
         <div className="flex flex-wrap items-center gap-1.5">
-          {model?.task ? <ModelTask task={model.task} /> : null}
-          {variantCount > 1 ? (
+          {view.task ? <ModelTask task={view.task} /> : null}
+          {view.variantCount ? (
             <span className="text-xs text-muted-foreground">
               {t("model_catalogs.card.variantCount", "{{count}} variants", {
-                count: variantCount,
+                count: view.variantCount,
               })}
             </span>
           ) : null}
         </div>
 
-        <ModelInfoBadges info={model?.info} />
+        <ModelInfoBadges info={view.info} />
 
         <div className="text-xs text-muted-foreground mt-auto">
           <EndpointEngine spec={catalog.spec} metadata={catalog.metadata} />
@@ -131,8 +115,7 @@ export const ModelCatalogCard = ({ catalog, showWorkspace }: Props) => {
 
         {showWorkspace ? (
           <div className="text-xs text-muted-foreground">
-            {t("common.fields.workspace", "Workspace")}:{" "}
-            {catalog.metadata.workspace}
+            {t("common.fields.workspace", "Workspace")}: {recordWorkspace}
           </div>
         ) : null}
       </CardContent>

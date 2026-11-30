@@ -65,15 +65,12 @@ export const ExternalEndpointsShow = () => {
       >
         <ShowPage.ObjectHeader
           title={record.metadata.name}
-          // No phase, no badge: the identity line reads as "name, dash"
-          // otherwise, and the dash carries no information there.
           status={
-            record.status?.phase ? (
-              <PhaseStatus
-                status={record.status}
-                phases={externalEndpointPhases}
-              />
-            ) : undefined
+            <PhaseStatus
+              status={record.status}
+              phases={externalEndpointPhases}
+              hideWhenAbsent
+            />
           }
           description={
             <span className="inline-flex flex-wrap items-center gap-x-4 gap-y-1">

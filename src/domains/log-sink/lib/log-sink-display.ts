@@ -1,11 +1,29 @@
+import type { TFunction } from "i18next";
 import { S3_DEFAULT_KEY_PREFIX } from "@/domains/log-sink/lib/log-sink-form";
-import type { LogSinkSpec } from "@/domains/log-sink/types";
+import type { LogSink, LogSinkSpec } from "@/domains/log-sink/types";
+import type { DeleteConfirmation } from "@/foundation/scene/DeleteConfirmDialog";
 
 const countFormatter = new Intl.NumberFormat("en-US");
 
 /** The API omits zero counters, so absent reads as 0. */
 export const formatEventCount = (value: number | null | undefined): string =>
   countFormatter.format(value ?? 0);
+
+/** The sink type's label. */
+export const logSinkTypeLabel = (
+  spec: LogSinkSpec | null | undefined,
+  t: TFunction,
+): string => t(`log_sinks.types.${spec?.type}`);
+
+/** Deleting asks for the sink's name typed back; there is no force path. */
+export const logSinkDeleteConfirmation = (
+  sink: LogSink,
+  description: string,
+): DeleteConfirmation => ({
+  description,
+  confirmName: sink.metadata.name,
+  allowForceDelete: false,
+});
 
 /**
  * The list's Destination cell:

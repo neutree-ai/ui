@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,132 +20,25 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useUpdateRegistryModelVersion } from "@/domains/model-registry/hooks/use-registry-model-version";
+import { aliasConflictMessage } from "@/domains/model-registry/lib/model-registry-display-models";
+import {
+  MODEL_INFO_NUMBER_FIELDS,
+  MODEL_INFO_TEXT_FIELDS,
+  MOE_UNSET,
+  modelEditInitialState,
+  modelEditPatch,
+  modelInfoPlaceholder,
+} from "@/domains/model-registry/lib/model-registry-model-edit";
 import { useTranslation } from "@/foundation/lib/i18n";
-import type {
-  PatchRegistryModelBody,
-  RegistryModelRef,
-} from "@/foundation/model-reference/registry-models";
+import type { RegistryModelRef } from "@/foundation/model-reference/registry-models";
 import { RegistryModelError } from "@/foundation/model-reference/registry-models";
 import type { ModelAliasConflict } from "@/foundation/types/model-types";
-import { modelFieldSource } from "@/foundation/types/model-types";
 import type { ModelInfo } from "@/foundation/types/serving-types";
 
 /**
  * Edits the two things about a model a user owns: its display alias and the
- * info fields they fill in by hand.
- *
- * Only hand-filled values are loaded into the form. A value the server parsed
- * out of the checkpoint stays out of it — echoing it back would have the server
- * record it as hand-filled, turning a measured value into a claimed one for no
- * reason other than that the dialog was opened. Parsed values are shown as
- * placeholders instead, which is context rather than input.
+ * info fields they fill in by hand (`lib/model-registry-model-edit`).
  */
-
-type TextFieldKey =
-  | "parameter_count"
-  | "architecture"
-  | "parameter_dtype"
-  | "quantization"
-  | "context_length";
-
-type NumberFieldKey =
-  | "quantization_bits"
-  | "max_position_embeddings"
-  | "num_hidden_layers"
-  | "num_attention_heads"
-  | "num_key_value_heads"
-  | "head_dim"
-  | "num_experts"
-  | "num_experts_per_token";
-
-const TEXT_FIELDS: { key: TextFieldKey; labelKey: string }[] = [
-  { key: "parameter_count", labelKey: "parameterCount" },
-  { key: "architecture", labelKey: "architecture" },
-  { key: "parameter_dtype", labelKey: "parameterDtype" },
-  { key: "quantization", labelKey: "quantization" },
-  { key: "context_length", labelKey: "contextLength" },
-];
-
-const NUMBER_FIELDS: { key: NumberFieldKey; labelKey: string }[] = [
-  { key: "quantization_bits", labelKey: "quantizationBits" },
-  { key: "max_position_embeddings", labelKey: "maxPositionEmbeddings" },
-  { key: "num_hidden_layers", labelKey: "numHiddenLayers" },
-  { key: "num_attention_heads", labelKey: "numAttentionHeads" },
-  { key: "num_key_value_heads", labelKey: "numKeyValueHeads" },
-  { key: "head_dim", labelKey: "headDim" },
-  { key: "num_experts", labelKey: "numExperts" },
-  { key: "num_experts_per_token", labelKey: "numExpertsPerToken" },
-];
-
-const MOE_UNSET = "unset";
-
-type FormState = {
-  alias: string;
-  fields: Record<string, string>;
-  isMoe: string;
-};
-
-/** Loads the form from the values the server attributes to a person. */
-const initialState = (info: ModelInfo | null | undefined): FormState => {
-  const fields: Record<string, string> = {};
-
-  for (const { key } of [...TEXT_FIELDS, ...NUMBER_FIELDS]) {
-    const value = info?.[key];
-
-    if (modelFieldSource(info, key) === "manual" && value != null) {
-      fields[key] = String(value);
-    } else {
-      fields[key] = "";
-    }
-  }
-
-  const isMoe =
-    modelFieldSource(info, "is_moe") === "manual" && info?.is_moe != null
-      ? String(info.is_moe)
-      : MOE_UNSET;
-
-  return { alias: "", fields, isMoe };
-};
-
-/** What the current value of a field is, whoever established it — shown as a
- * placeholder so the user can see what they would be overriding. */
-const effectiveValue = (
-  info: ModelInfo | null | undefined,
-  key: TextFieldKey | NumberFieldKey,
-): string => {
-  const value = info?.[key];
-
-  return value == null || value === "" ? "" : String(value);
-};
-
-const buildInfo = (state: FormState): ModelInfo => {
-  const info: ModelInfo = {};
-
-  for (const { key } of TEXT_FIELDS) {
-    const value = state.fields[key]?.trim();
-
-    if (value) {
-      info[key] = value;
-    }
-  }
-
-  for (const { key } of NUMBER_FIELDS) {
-    const value = state.fields[key]?.trim();
-
-    if (value && !Number.isNaN(Number(value))) {
-      info[key] = Number(value);
-    }
-  }
-
-  if (state.isMoe !== MOE_UNSET) {
-    info.is_moe = state.isMoe === "true";
-  }
-
-  return info;
-};
-
-const sameInfo = (a: ModelInfo, b: ModelInfo) =>
-  JSON.stringify(a) === JSON.stringify(b);
 
 type Props = {
   open: boolean;
@@ -168,11 +61,7 @@ export const ModelEditDialog = ({
   const { t } = useTranslation();
   const update = useUpdateRegistryModelVersion();
 
-  const baseline = useMemo(() => initialState(info), [info]);
-  const [state, setState] = useState<FormState>(() => ({
-    ...baseline,
-    alias: alias ?? "",
-  }));
+  const [state, setState] = useState(() => modelEditInitialState(info, alias));
   const [conflict, setConflict] = useState<ModelAliasConflict | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
 
@@ -180,7 +69,7 @@ export const ModelEditDialog = ({
   // edited elsewhere since this dialog was last closed.
   const reset = (nextOpen: boolean) => {
     if (nextOpen) {
-      setState({ ...initialState(info), alias: alias ?? "" });
+      setState(modelEditInitialState(info, alias));
       setConflict(null);
       setFailure(null);
     }
@@ -195,17 +84,7 @@ export const ModelEditDialog = ({
     }));
 
   const submit = () => {
-    const body: PatchRegistryModelBody = {};
-    const nextInfo = buildInfo(state);
-    const currentAlias = alias ?? "";
-
-    if (state.alias.trim() !== currentAlias) {
-      body.alias = state.alias.trim();
-    }
-
-    if (!sameInfo(nextInfo, buildInfo(baseline))) {
-      body.info = nextInfo;
-    }
+    const body = modelEditPatch(state, info, alias);
 
     if (Object.keys(body).length === 0) {
       reset(false);
@@ -242,16 +121,6 @@ export const ModelEditDialog = ({
       },
     );
   };
-
-  const conflictMessage = (value: ModelAliasConflict) =>
-    value.version
-      ? t("model_registries.models.edit.conflictModel", {
-          name: value.name,
-          version: value.version,
-        })
-      : t("model_registries.models.edit.conflictModelName", {
-          name: value.name,
-        });
 
   return (
     <Dialog open={open} onOpenChange={reset}>
@@ -292,7 +161,7 @@ export const ModelEditDialog = ({
                 className="text-sm text-destructive"
                 data-testid="model-alias-conflict"
               >
-                {conflictMessage(conflict)}
+                {aliasConflictMessage(conflict, t)}
               </p>
             ) : null}
           </div>
@@ -303,7 +172,7 @@ export const ModelEditDialog = ({
               {t("model_registries.models.edit.manualHint")}
             </p>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {TEXT_FIELDS.map((field) => (
+              {MODEL_INFO_TEXT_FIELDS.map((field) => (
                 <div key={field.key} className="space-y-1">
                   <Label
                     htmlFor={`model-info-${field.key}`}
@@ -314,14 +183,14 @@ export const ModelEditDialog = ({
                   <Input
                     id={`model-info-${field.key}`}
                     value={state.fields[field.key] ?? ""}
-                    placeholder={effectiveValue(info, field.key)}
+                    placeholder={modelInfoPlaceholder(info, field.key)}
                     onChange={(event) =>
                       setField(field.key, event.target.value)
                     }
                   />
                 </div>
               ))}
-              {NUMBER_FIELDS.map((field) => (
+              {MODEL_INFO_NUMBER_FIELDS.map((field) => (
                 <div key={field.key} className="space-y-1">
                   <Label
                     htmlFor={`model-info-${field.key}`}
@@ -333,7 +202,7 @@ export const ModelEditDialog = ({
                     id={`model-info-${field.key}`}
                     type="number"
                     value={state.fields[field.key] ?? ""}
-                    placeholder={effectiveValue(info, field.key)}
+                    placeholder={modelInfoPlaceholder(info, field.key)}
                     onChange={(event) =>
                       setField(field.key, event.target.value)
                     }

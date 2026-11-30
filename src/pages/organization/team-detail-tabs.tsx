@@ -12,6 +12,7 @@ import { useSubjectQuotaColumn } from "@/domains/group-policy/hooks/use-subject-
 import { isProjectTeam, teamScope } from "@/domains/organization/lib/team";
 import type { Team } from "@/domains/organization/types";
 import { TeamServiceAccounts } from "@/domains/service-account/components/TeamServiceAccounts";
+import { acceptsNewKeys } from "@/domains/service-account/lib/account-state";
 import type { ServiceAccount } from "@/domains/service-account/types";
 import {
   useHasGlobalPermission,
@@ -97,7 +98,7 @@ export function TeamDetailTabs({
               <ServiceAccountApiKeys
                 serviceAccountId={account.id}
                 serviceAccountName={displayName(account.metadata)}
-                canCreate={canCreate && !account.spec?.disabled}
+                canCreate={canCreate && acceptsNewKeys(account)}
                 canUpdate={canUpdate}
                 canDelete={canDelete}
               />

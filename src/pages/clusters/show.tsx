@@ -192,12 +192,12 @@ export const ClustersShow = () => {
                 <MetadataTimestampMeta metadata={record.metadata} />
               </span>
             }
-            // No phase, no badge: the identity line reads as "name, dash"
-            // otherwise, and the dash carries no information there.
             status={
-              record.status?.phase ? (
-                <PhaseStatus status={record.status} phases={clusterPhases} />
-              ) : undefined
+              <PhaseStatus
+                status={record.status}
+                phases={clusterPhases}
+                hideWhenAbsent
+              />
             }
           />
           <TabsList className={detailTabsListClassName}>

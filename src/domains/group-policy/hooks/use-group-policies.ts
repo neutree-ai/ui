@@ -6,11 +6,19 @@ import {
 } from "@refinedev/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { GroupPolicyGoneError } from "@/domains/group-policy/lib/group-policy-errors";
+import {
+  GROUP_POOLS_URL,
+  indexScopeSubjects,
+  isGroupPolicyTarget,
+  type PolicyTarget,
+  policyReadAffected,
+  SCOPE_POLICIES_URL,
+  USER_POLICY_URL,
+} from "@/domains/group-policy/lib/group-policy-reads";
 import type {
   GroupPolicy,
   GroupPolicySpec,
   GroupTokenPool,
-  PrincipalKind,
   ScopeSubjectPolicy,
   UserGroupPolicy,
 } from "@/domains/group-policy/types";
@@ -20,11 +28,7 @@ import {
 } from "@/foundation/hooks/use-has-permission";
 import { isPermissionDenied } from "@/foundation/scene/api-error-code";
 import { useRowWrite } from "@/foundation/scene/use-row-write";
-import {
-  type GroupKind,
-  isGroupKind,
-  type LabeledScope,
-} from "@/foundation/types/group-scope";
+import type { GroupKind, LabeledScope } from "@/foundation/types/group-scope";
 
 /** The policy of one group; a group has at most one. Subject policies never match. */
 export const useGroupPolicy = (
@@ -48,51 +52,6 @@ export const useGroupPolicy = (
   };
 };
 
-const USER_POLICY_URL = "/rpc/get_user_group_policy";
-const SCOPE_POLICIES_URL = "/rpc/get_scope_subject_policies";
-/** Every read derived from group policies. */
-const POLICY_READ_URLS = [
-  "/rpc/get_group_token_pools",
-  USER_POLICY_URL,
-  SCOPE_POLICIES_URL,
-];
-
-// refine keys a custom query by its url and its payload, in a legacy and a
-// new key shape; both serialize them as plain JSON fields.
-const readsCustom = (
-  key: readonly unknown[],
-  url: string,
-  payload: Record<string, unknown> = {},
-) => {
-  const text = JSON.stringify(key);
-  return (
-    text.includes(JSON.stringify(url)) &&
-    Object.entries(payload).every(([field, value]) =>
-      text.includes(`${JSON.stringify(field)}:${JSON.stringify(value)}`),
-    )
-  );
-};
-
-type PolicyTarget = Pick<
-  GroupPolicySpec,
-  "subject_kind" | "subject_name" | "scope_kind" | "scope_name"
->;
-
-/**
- * The reads a write to `target` changes. A group policy reaches every member,
- * so every derived read; a user's or application's own one only its merged
- * policy and the scope it was set in.
- */
-const affectedBy = (target: PolicyTarget) => (key: readonly unknown[]) =>
-  isGroupKind(target.subject_kind)
-    ? POLICY_READ_URLS.some((url) => readsCustom(key, url))
-    : readsCustom(key, USER_POLICY_URL, { p_user_id: target.subject_name }) ||
-      (!!target.scope_kind &&
-        readsCustom(key, SCOPE_POLICIES_URL, {
-          p_scope_kind: target.scope_kind,
-          p_scope_name: target.scope_name,
-        }));
-
 export const useGroupPolicyWrites = () => {
   const queryClient = useQueryClient();
   const invalidate = useInvalidate();
@@ -111,14 +70,14 @@ export const useGroupPolicyWrites = () => {
   ) => {
     const rows = await run(url, method, values);
     await Promise.all([
-      isGroupKind(target.subject_kind) &&
+      isGroupPolicyTarget(target) &&
         invalidate({
           resource: "group_policies",
           invalidates: ["list"],
           invalidationOptions: { cancelRefetch: true },
         }),
       queryClient.invalidateQueries(
-        { predicate: (query) => affectedBy(target)(query.queryKey) },
+        { predicate: (query) => policyReadAffected(target)(query.queryKey) },
         { cancelRefetch: true },
       ),
     ]);
@@ -183,7 +142,7 @@ export const useGroupTokenPool = (
   enabled: boolean,
 ) => {
   const query = useCustom<GroupTokenPool[]>({
-    url: "/rpc/get_group_token_pools",
+    url: GROUP_POOLS_URL,
     method: "post",
     config: { payload: { p_kind: kind, p_name: name } },
     queryOptions: { enabled: enabled && name !== "", retry: false },
@@ -198,19 +157,10 @@ export const useGroupTokenPool = (
   };
 };
 
-export const subjectKey = (kind: PrincipalKind, id: string) => `${kind}/${id}`;
-
 // Module-level so the query keeps its memoized result across renders.
 const indexBySubject = (response: CustomResponse<ScopeSubjectPolicy[]>) => ({
   ...response,
-  data: {
-    bySubject: new Map(
-      response.data.map((row) => [
-        subjectKey(row.subject_kind, row.subject_name),
-        row,
-      ]),
-    ),
-  },
+  data: { bySubject: indexScopeSubjects(response.data) },
 });
 
 /**

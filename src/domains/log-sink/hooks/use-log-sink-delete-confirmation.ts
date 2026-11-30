@@ -1,12 +1,10 @@
+import { logSinkDeleteConfirmation } from "@/domains/log-sink/lib/log-sink-display";
+import type { LogSink } from "@/domains/log-sink/types";
 import { useTranslation } from "@/foundation/lib/i18n";
-import type { DeleteConfirmation } from "@/foundation/scene/DeleteConfirmDialog";
 
-/** Typed-name confirmation with the impact stated; no force path. */
+/** The sink's delete confirmation, with the impact stated. */
 export const useLogSinkDeleteConfirmation = () => {
   const { t } = useTranslation();
-  return (name: string): DeleteConfirmation => ({
-    description: t("log_sinks.delete.description"),
-    confirmName: name,
-    allowForceDelete: false,
-  });
+  return (sink: LogSink) =>
+    logSinkDeleteConfirmation(sink, t("log_sinks.delete.description"));
 };

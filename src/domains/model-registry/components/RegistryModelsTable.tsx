@@ -10,6 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { registryModelRows } from "@/domains/model-registry/lib/model-registry-display-models";
 import type { ModelRegistry } from "@/domains/model-registry/types";
 import { Loader } from "@/foundation/components/Loader";
 import { useTranslation } from "@/foundation/lib/i18n";
@@ -22,7 +23,6 @@ import { useRegistryModels } from "@/foundation/model-reference/use-registry-mod
 import Timestamp, { formatTimestamp } from "@/foundation/role/Timestamp";
 import { EmptyState } from "@/foundation/scene/EmptyState";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
-import type { RegistryModelVersion } from "@/foundation/types/model-types";
 
 /**
  * The models of one registry, paged against the server.
@@ -68,13 +68,6 @@ const PAGE_SIZE = 20;
  * search box is — which the UI says rather than quietly capping.
  */
 const MAX_WINDOW = PAGE_SIZE * 10;
-
-type Row = {
-  model: string;
-  version: RegistryModelVersion;
-};
-
-const rowKey = (row: Row) => `${row.model}:${row.version.name}`;
 
 /**
  * Whether there is a next page to ask for.
@@ -175,9 +168,7 @@ export const RegistryModelsTable = ({
   const pagesFromOffset =
     !offsetRefused && registryPagesFromOffset(page) === true;
 
-  const rows: Row[] = models.flatMap((model) =>
-    model.versions.map((version) => ({ model: model.name, version })),
-  );
+  const rows = registryModelRows(models);
 
   const hasNextPage = canPageForward(total, offset, windowSize);
   // Widening is a different action from paging, so it needs its own end signal:
@@ -286,29 +277,29 @@ export const RegistryModelsTable = ({
 
     return rows.map((row) => (
       <TableRow
-        key={rowKey(row)}
+        key={row.key}
         className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         tabIndex={0}
-        onClick={() => onModelSelect(row.model, row.version.name)}
+        onClick={() => onModelSelect(row.model, row.version)}
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
-            onModelSelect(row.model, row.version.name);
+            onModelSelect(row.model, row.version);
           }
         }}
-        data-testid={`registry-model-row-${rowKey(row)}`}
+        data-testid={`registry-model-row-${row.key}`}
       >
         <TableCell className="font-medium text-foreground">
           {row.model}
         </TableCell>
-        <TableCell>{row.version.alias || <EmptyValue />}</TableCell>
+        <TableCell>{row.alias ?? <EmptyValue />}</TableCell>
         <TableCell>
           <span className="font-mono text-xs font-normal text-[var(--nt-text-neutral-tertiary)]">
-            {row.version.name}
+            {row.version}
           </span>
         </TableCell>
         <TableCell>
-          {row.version.size || (
+          {row.size ?? (
             <span className="text-muted-foreground">
               {t("model_registries.models.values.unknown")}
             </span>
@@ -317,8 +308,8 @@ export const RegistryModelsTable = ({
         <TableCell>
           {/* Empty, not absent, when the registry does not know — see the same
               treatment on the detail page. */}
-          {row.version.creation_time ? (
-            <Timestamp timestamp={row.version.creation_time} />
+          {row.createdAt ? (
+            <Timestamp timestamp={row.createdAt} />
           ) : (
             <span className="text-muted-foreground">
               {t("model_registries.models.values.unknown")}

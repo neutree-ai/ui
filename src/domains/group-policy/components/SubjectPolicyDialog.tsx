@@ -16,13 +16,14 @@ import { PolicySourceLabel } from "@/domains/group-policy/components/PolicySourc
 import { TokenQuotaFields } from "@/domains/group-policy/components/TokenQuotaFields";
 import { useUserGroupPolicy } from "@/domains/group-policy/hooks/use-group-policies";
 import { useTokenQuotaInput } from "@/domains/group-policy/hooks/use-token-quota-input";
+import { tokenPoolRows } from "@/domains/group-policy/lib/group-policy-display-pool";
 import {
   addEntries,
   removeEntry,
 } from "@/domains/group-policy/lib/model-entries";
 import {
   otherPolicyRules,
-  tokenPoolSource,
+  subjectPolicyHintKeys,
 } from "@/domains/group-policy/lib/subject-policy";
 import type {
   GroupPolicyModel,
@@ -65,6 +66,7 @@ export function SubjectPolicyDialog({
   const { t } = useTranslation();
   const [allowed, setAllowed] = useState(policy?.allowed_models ?? []);
   const quota = useTokenQuotaInput(policy?.token_quota);
+  const hints = subjectPolicyHintKeys(subject);
 
   return (
     <Dialog open onOpenChange={onOpenChange}>
@@ -79,9 +81,7 @@ export function SubjectPolicyDialog({
         </DialogHeader>
         <div className="space-y-5">
           <div className="space-y-2">
-            <LabelWithHint
-              hint={t(`group_policies.subject.allowedHint.${subject.kind}`)}
-            >
+            <LabelWithHint hint={t(hints.allowed)}>
               {t("group_policies.fields.allowed")}
             </LabelWithHint>
             <ModelEntryList
@@ -99,7 +99,7 @@ export function SubjectPolicyDialog({
           <div className="space-y-2">
             <LabelWithHint
               htmlFor="subject-policy-quota-amount"
-              hint={t(`group_policies.subject.quotaHint.${subject.kind}`)}
+              hint={t(hints.quota)}
             >
               {t("group_policies.subject.quota")}
             </LabelWithHint>
@@ -113,7 +113,7 @@ export function SubjectPolicyDialog({
           <EffectiveLimits
             subjectId={subject.id}
             scope={scope}
-            policyName={policy?.policy_name ?? null}
+            editing={policy}
           />
           {error && (
             <Alert variant="destructive" data-testid="subject-policy-error">
@@ -151,11 +151,11 @@ export function SubjectPolicyDialog({
 function EffectiveLimits({
   subjectId,
   scope,
-  policyName,
+  editing,
 }: {
   subjectId: string;
   scope: LabeledScope;
-  policyName: string | null;
+  editing: ScopeSubjectPolicy | undefined;
 }) {
   const { t } = useTranslation();
   const { policy, isLoading, denied } = useUserGroupPolicy(
@@ -165,8 +165,8 @@ function EffectiveLimits({
   );
   if (denied) return null;
 
-  const pools = policy?.token_pools ?? [];
-  const rules = policy ? otherPolicyRules(policy, policyName) : [];
+  const pools = tokenPoolRows(policy?.token_pools, scope);
+  const rules = policy ? otherPolicyRules(policy, editing) : [];
 
   return (
     <div
@@ -184,33 +184,23 @@ function EffectiveLimits({
         </p>
       ) : (
         <ul className="space-y-2 text-sm">
-          {pools.map((pool) => {
-            const source = tokenPoolSource(pool);
-            const own =
-              source.owner === "subject" &&
-              source.scopeKind === scope.kind &&
-              source.scopeName === scope.name;
-            return (
-              <li
-                key={`pool/${pool.kind}/${pool.name}/${pool.scope_kind ?? ""}/${pool.scope_name ?? ""}`}
-                className="flex flex-wrap items-start gap-x-3 gap-y-1"
-                data-testid="subject-effective-pool"
-              >
-                <span className="min-w-40 font-medium">
-                  <PolicySourceLabel source={source} />
-                  {own && (
-                    <span className="ml-1 text-xs text-muted-foreground">
-                      {t("group_policies.subject.thisScope")}
-                    </span>
-                  )}
-                </span>
-                <TokenPoolSummary
-                  quota={{ limit: pool.token_limit, period: pool.period }}
-                  pool={pool}
-                />
-              </li>
-            );
-          })}
+          {pools.map((row) => (
+            <li
+              key={`pool/${row.key}`}
+              className="flex flex-wrap items-start gap-x-3 gap-y-1"
+              data-testid="subject-effective-pool"
+            >
+              <span className="min-w-40 font-medium">
+                <PolicySourceLabel source={row.source} />
+                {row.thisScope && (
+                  <span className="ml-1 text-xs text-muted-foreground">
+                    {t("group_policies.subject.thisScope")}
+                  </span>
+                )}
+              </span>
+              <TokenPoolSummary quota={row.quota} pool={row.pool} />
+            </li>
+          ))}
           {rules.map((rule) => (
             <li
               key={`rule/${rule.key}`}

@@ -51,6 +51,18 @@ Whether a stale `status` (e.g. `ModelRegistryStatus.stats`) is harmful was not t
 kinds on the shared edit flow, except Log Sink (`{spec}`) and Identity Source (`{metadata, spec}`), whose
 `onFinish` overrides construct their payloads explicitly.
 
+## Form seeding
+
+React Query keeps an unmounted query's data for five minutes (library defaults; `App.tsx` sets none), and a mutation's
+invalidation refetches only mounted queries, marking the rest stale. A remounted page therefore renders the cached
+copy first and refetches it. Rendered data follows the refetch; a value copied into form state once does not.
+`foundation/scene/use-seed-once.ts:useSeedOnce` runs such a one-time copy only after the query has fetched since
+mount (`isFetchedAfterMount`, also true after a failed refetch, which then seeds from the cached copy). Used by
+`useRefineFieldArray` (edit-form arrays) and the Endpoint create seeds (catalog preselect, registry-model prefill,
+default engine). Edit forms' scalar fields are not seeded once: Refine's `useForm` rewrites every registered field on
+each query data change, so a refetch replaces unsaved edits (Cluster edit turns off focus and reconnect refetch for
+this reason). Tests: `scene/use-seed-once.test.ts`, `scene/use-refine-field-array.test.ts`.
+
 ## Backfill preconditions
 
 `handlePatchWithBackfill` fetches the stored row from the query-string filters and requires exactly one match; a PATCH
@@ -78,10 +90,11 @@ are listed in its contract.
 
 Import (`foundation/scene/use-yaml-import.ts`) creates a record only when `getOne` finds none; an existing name is
 skipped, never updated. Export (`foundation/scene/use-yaml-export.ts`) offers `EXPORTABLE_RESOURCES`; options default
-to removing status, ids and timestamps. Only `CREDENTIAL_RESOURCES` (clusters, image registries, model registries) are
-fetched through `/credentials/<type>` (needs `<kind>:read-credentials`) so their secrets are included. External
-endpoints are exportable but carry no credential (the credentials route does not serve them); log sinks are not in
-the exportable set. Tests: `use-yaml-import.test.ts`, `use-yaml-export.test.ts`.
+to removing status, ids and timestamps, and each option acts alone: "ids" drops only the top-level `id` (metadata
+holds no generated ids), so timestamps stay unless their own option is on. Only `CREDENTIAL_RESOURCES` (clusters,
+image registries, model registries) are fetched through `/credentials/<type>` (needs `<kind>:read-credentials`) so
+their secrets are included. External endpoints are exportable but carry no credential (the credentials route does not
+serve them); log sinks are not in the exportable set. Tests: `use-yaml-import.test.ts`, `use-yaml-export.test.ts`.
 
 `serializeToYaml` drops null/undefined values recursively for every exported kind; explicit null entries in JSON maps
 therefore disappear. Model Catalog also seeds its editor through this serializer (see its contract).
@@ -101,7 +114,9 @@ A kind declares its status phases once, in `domains/<kind>/lib/phases.ts`:
 (`<prefix>.<phase>`, or the lowercased phase with `lowercase`) and the tone each phase reads as. `check-i18n-keys`
 verifies every listed phase's label. `foundation/role/PhaseStatus` renders a status with its table: `BaseStatus`
 draws the chip, the error message and last transition time on hover, and `EmptyValue` for an absent phase. A phase
-missing from the table takes `fallback`, or no tone when unset.
+missing from the table takes `fallback`, or no tone when unset. With `hideWhenAbsent` an absent phase renders nothing:
+the cluster, endpoint and external endpoint show headers use it, so the identity line carries no lone dash before the
+controller reports a phase.
 
 Tones are the five class strings of `foundation/role/status-tone.ts` (`STATUS_TONE`: positive, serious, notice,
 outstanding, neutral; `--nt-stroke|fill|text-*` tokens of `variables.css`). Components that draw their own chip

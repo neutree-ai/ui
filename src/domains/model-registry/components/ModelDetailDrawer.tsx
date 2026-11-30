@@ -17,6 +17,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { modelDrawerView } from "@/domains/model-registry/lib/model-registry-display-models";
 import { Loader } from "@/foundation/components/Loader";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { registryAcceptsWrites } from "@/foundation/model-reference/model-registry-visibility";
@@ -76,6 +77,7 @@ export const ModelDetailDrawer = ({
   const { model, isLoading, error, refetch } =
     useRegistryModelVersion(modelRef);
   const canWrite = registryAcceptsWrites(registry.visibility);
+  const view = modelDrawerView(registry, model);
 
   const deploy = () => {
     if (!selection || !model) return;
@@ -99,7 +101,7 @@ export const ModelDetailDrawer = ({
       >
         <SheetHeader className="border-b px-6 py-5 pr-14">
           <SheetDescription className="mb-1 break-all text-xs leading-5">
-            {registry.metadata.name}
+            {view.registryName}
           </SheetDescription>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <SheetTitle className="min-w-0 flex-1 break-words text-xl leading-8">
@@ -143,13 +145,13 @@ export const ModelDetailDrawer = ({
               </div>
             ) : null}
           </div>
-          {selection && model ? (
+          {selection && view.version ? (
             <div className="mt-1 flex flex-wrap items-center gap-x-2 font-mono text-xs leading-5 text-muted-foreground">
-              <span>{model.name}</span>
-              {model.size ? (
+              <span>{view.version.name}</span>
+              {view.version.size ? (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span>{model.size}</span>
+                  <span>{view.version.size}</span>
                 </>
               ) : null}
             </div>
@@ -173,24 +175,24 @@ export const ModelDetailDrawer = ({
                 {t("buttons.refresh")}
               </Button>
             </EmptyState>
-          ) : model && selection ? (
+          ) : model && view.version && selection ? (
             <>
               <div className="flex flex-wrap gap-x-6 gap-y-1 border-b bg-[var(--nt-fill-neutral-trans-1)] px-6 py-3">
-                {registry.visibility !== "public" ? (
+                {view.showsAlias ? (
                   <SummaryItem
                     label={t("model_registries.models.fields.alias")}
                   >
-                    {model.alias || <EmptyValue />}
+                    {view.version.alias ?? <EmptyValue />}
                   </SummaryItem>
                 ) : null}
                 <SummaryItem label={t("model_registries.fields.visibility")}>
-                  {registry.visibility
-                    ? t(`model_registries.visibility.${registry.visibility}`)
+                  {view.visibility
+                    ? t(`model_registries.visibility.${view.visibility}`)
                     : t("model_registries.models.values.unknown")}
                 </SummaryItem>
                 <SummaryItem label={t("common.fields.createdAt")}>
-                  {model.creation_time ? (
-                    <Timestamp timestamp={model.creation_time} relative />
+                  {view.version.createdAt ? (
+                    <Timestamp timestamp={view.version.createdAt} relative />
                   ) : (
                     <span className="text-[var(--nt-text-neutral-quaternary)]">
                       {t("model_registries.models.values.unknown")}

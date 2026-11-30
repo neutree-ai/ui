@@ -225,3 +225,13 @@ export const teamIndex = (teams: Team[]): TeamIndex => {
   }
   return index;
 };
+
+/** The ids of an OrgUnit's ancestors along its path, top down, without itself. */
+export const ancestorUnitIds = (unit: Pick<OrgUnit, "id" | "path">): number[] =>
+  pathIds(unit.path).filter((id) => id !== unit.id);
+
+/** Whether an OrgUnit is the given department or lies below it. */
+export const isInUnitSubtree = (
+  unit: Pick<OrgUnit, "path"> | undefined,
+  unitId: number,
+): boolean => pathIds(unit?.path ?? "").includes(unitId);

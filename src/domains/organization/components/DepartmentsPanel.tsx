@@ -8,10 +8,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import {
-  type MemberRow,
-  MemberTable,
-} from "@/domains/organization/components/MemberTable";
+import { MemberTable } from "@/domains/organization/components/MemberTable";
 import { OrganizationToolbar } from "@/domains/organization/components/OrganizationToolbar";
 import { OrgUnitTree } from "@/domains/organization/components/OrgUnitTree";
 import {
@@ -20,11 +17,17 @@ import {
 } from "@/domains/organization/hooks/use-organization";
 import { useOrganizationView } from "@/domains/organization/hooks/use-organization-view";
 import {
+  ancestorUnitIds,
   expandableIds,
   filterOrgTree,
   groupByIdentitySource,
 } from "@/domains/organization/lib/org-tree";
+import {
+  type MemberRow,
+  orgUnitMemberRows,
+} from "@/domains/organization/lib/organization-display-members";
 import { ORGANIZATION_ERROR_KEYS } from "@/domains/organization/lib/organization-errors";
+import { groupViewName } from "@/domains/organization/lib/organization-view";
 import { Loader } from "@/foundation/components/Loader";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { InactiveBadge } from "@/foundation/role/InactiveBadge";
@@ -115,13 +118,7 @@ export function DepartmentsPanel({
     // A link to a deep department opens the way down to it.
     const selectedUnit =
       selectedId === undefined ? undefined : nodesById.get(selectedId)?.unit;
-    const ancestors = selectedUnit
-      ? selectedUnit.path
-          .split("/")
-          .filter(Boolean)
-          .map(Number)
-          .filter((id) => id !== selectedUnit.id)
-      : [];
+    const ancestors = selectedUnit ? ancestorUnitIds(selectedUnit) : [];
     return new Set([...ids, ...ancestors]);
   }, [expanded, visibleGroups, searching, selectedId, nodesById]);
 
@@ -136,7 +133,7 @@ export function DepartmentsPanel({
     updateView(
       {
         expanded: [...next]
-          .map((nodeId) => nodesById.get(nodeId)?.unit.metadata.name)
+          .map((nodeId) => groupViewName(nodesById.get(nodeId)?.unit))
           .filter((name): name is string => !!name)
           .sort(),
       },
@@ -144,7 +141,7 @@ export function DepartmentsPanel({
     );
   };
   const onSelect = (id: number) =>
-    updateView({ department: nodesById.get(id)?.unit.metadata.name });
+    updateView({ department: groupViewName(nodesById.get(id)?.unit) });
 
   const selected =
     selectedId === undefined ? undefined : nodesById.get(selectedId);
@@ -157,18 +154,13 @@ export function DepartmentsPanel({
       label: selected.label,
     },
   );
-  const memberRows = useMemo<MemberRow[]>(
+  const memberRows = useMemo(
     () =>
-      members.members.map((m) => ({
-        key: m.user_id,
-        profile: m.user_profiles,
-        department:
-          nodesById.get(m.org_unit_id)?.pathLabel ??
-          m.org_units?.metadata.display_name ??
-          undefined,
-        source: m.identity_source ?? t("organization.values.manual"),
-        since: m.assigned_at,
-      })),
+      orgUnitMemberRows(
+        members.members,
+        nodesById,
+        t("organization.values.manual"),
+      ),
     [members.members, nodesById, t],
   );
 

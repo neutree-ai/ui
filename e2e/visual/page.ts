@@ -13,7 +13,7 @@ const FREEZE = `
 
 // The app scrolls inside its layout rather than the document, so the viewport
 // is grown until nothing is hidden, and a clip of the page shows all of it.
-async function fitViewportToContent(page: Page, width: number) {
+export async function fitViewportToContent(page: Page, width: number) {
   for (let pass = 0; pass < 3; pass++) {
     const extra = await page.evaluate(() => {
       let hidden = document.documentElement.scrollHeight - window.innerHeight;

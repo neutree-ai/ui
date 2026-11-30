@@ -15,6 +15,7 @@ import {
 } from "recharts";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { formatTick } from "@/domains/model-usage/lib/model-usage-display-date";
 import { Loader } from "@/foundation/components/Loader";
 import { useTranslation } from "@/foundation/lib/i18n";
 import {
@@ -107,12 +108,6 @@ const TREND_TITLE_KEYS: Record<TrendMetric, string> = {
 
 const formatMetric = (metric: TrendMetric, value: number) =>
   metric === "requests" ? value.toLocaleString() : formatTokens(value);
-
-// Converts a YYYY-MM-DD date into a compact M/D axis tick.
-export function formatTick(date: string): string {
-  const parts = date.split("-");
-  return parts.length === 3 ? `${Number(parts[1])}/${Number(parts[2])}` : date;
-}
 
 // Recharts paints the trend hover highlight itself, and its default is a
 // hardcoded opaque `#ccc` that ignores the theme: a heavy grey slab on the card

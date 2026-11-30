@@ -16,10 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { AddTeamMembersDialog } from "@/domains/organization/components/AddTeamMembersDialog";
-import {
-  type MemberRow,
-  MemberTable,
-} from "@/domains/organization/components/MemberTable";
+import { MemberTable } from "@/domains/organization/components/MemberTable";
 import { OrganizationToolbar } from "@/domains/organization/components/OrganizationToolbar";
 import { ProjectBadge } from "@/domains/organization/components/ProjectBadge";
 import { TeamFormDialog } from "@/domains/organization/components/TeamFormDialog";
@@ -33,12 +30,23 @@ import {
 } from "@/domains/organization/hooks/use-organization";
 import { useOrganizationView } from "@/domains/organization/hooks/use-organization-view";
 import { filterTeams, isInactive } from "@/domains/organization/lib/org-tree";
+import {
+  type MemberRow,
+  memberRowLabel,
+  memberUserIds,
+  teamMemberRows,
+} from "@/domains/organization/lib/organization-display-members";
 import { ORGANIZATION_ERROR_KEYS } from "@/domains/organization/lib/organization-errors";
+import {
+  findViewGroup,
+  groupViewName,
+} from "@/domains/organization/lib/organization-view";
 import {
   isManualTeam,
   isProjectTeam,
   matchesTeamKind,
   type TeamKindFilter,
+  teamDeleteState,
   teamScope,
   teamSource,
 } from "@/domains/organization/lib/team";
@@ -150,9 +158,7 @@ export function TeamsPanel({
   );
   // A Team the filters hide is not selected: the detail panel would show a
   // Team the list does not.
-  const selected = view.team
-    ? teams.find((team) => team.metadata.name === view.team)
-    : undefined;
+  const selected = findViewGroup(teams, view.team);
   const selectedId = selected?.id;
   // A team admin holds it on the Team only.
   const canAssign =
@@ -163,12 +169,12 @@ export function TeamsPanel({
     selected?.metadata.name ?? "",
     !!selected && dialog?.kind === "delete",
   );
-  const deleteBlocked = !!deleteCheck?.roleAssignments;
+  const deleteState = teamDeleteState(deleteCheck);
   const teamWrites = useTeamWrites();
   const memberWrites = useTeamMemberWrites(selected?.id);
   const manual = !!selected && isManualTeam(selected);
   const memberIds = useMemo(
-    () => new Set(members.members.map((m) => m.user_id)),
+    () => memberUserIds(members.members),
     [members.members],
   );
 
@@ -272,13 +278,13 @@ export function TeamsPanel({
                     { team: displayName(selected.metadata) },
                   )}
                   description={
-                    deleteBlocked
+                    deleteState.blocked
                       ? t(
                           project
                             ? "organization.teams.deleteBlockedProject"
                             : "organization.teams.deleteBlocked",
                           {
-                            count: deleteCheck?.roleAssignments,
+                            count: deleteState.assignments,
                           },
                         )
                       : t(
@@ -291,7 +297,7 @@ export function TeamsPanel({
                         )
                   }
                   extraContent={
-                    deleteCheck?.isLoading ? (
+                    deleteState.checking ? (
                       <p
                         className="text-sm text-muted-foreground"
                         data-testid="team-delete-checking"
@@ -303,8 +309,7 @@ export function TeamsPanel({
                         )}
                       </p>
                     ) : (
-                      !deleteBlocked &&
-                      deleteCheck?.hasPolicy && (
+                      deleteState.policyHint && (
                         <p
                           className="text-sm text-muted-foreground"
                           data-testid="team-delete-policy"
@@ -314,7 +319,7 @@ export function TeamsPanel({
                       )
                     )
                   }
-                  okDisabled={deleteBlocked || !!deleteCheck?.isLoading}
+                  okDisabled={deleteState.blocked || deleteState.checking}
                   loading={teamWrites.isPending}
                   onConfirm={() =>
                     attempt(
@@ -343,11 +348,7 @@ export function TeamsPanel({
       >
         {selected ? (
           <MemberTable
-            rows={members.members.map((m) => ({
-              key: m.user_id,
-              profile: m.user_profiles,
-              since: m.created_at,
-            }))}
+            rows={teamMemberRows(members.members)}
             isLoading={members.isLoading}
             error={errorText(members.error)}
             sinceLabel={t("organization.fields.joinedAt")}
@@ -371,9 +372,7 @@ export function TeamsPanel({
                       }
                       title={t("organization.teams.removeMemberTitle")}
                       description={t("organization.teams.removeMemberHint", {
-                        user: row.profile
-                          ? displayName(row.profile.metadata)
-                          : row.key,
+                        user: memberRowLabel(row),
                         team: displayName(selected.metadata),
                       })}
                       okText={removeMemberText}
@@ -514,7 +513,7 @@ export function TeamsPanel({
                         : "hover:bg-muted",
                       isInactive(team) && "text-muted-foreground",
                     )}
-                    onClick={() => select(team.metadata.name)}
+                    onClick={() => select(groupViewName(team))}
                     data-testid={`team-${team.id}`}
                   >
                     <span className="truncate">
@@ -557,7 +556,7 @@ export function TeamsPanel({
                     setQuery("");
                     setShowInactive(false);
                   }
-                  select(created.metadata.name);
+                  select(groupViewName(created));
                 }
               },
               { creating: true },

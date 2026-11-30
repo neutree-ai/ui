@@ -47,12 +47,14 @@ No row means model-invoker everywhere; explicit empty roles or workspaces grants
 - Names: shared `displayName` (tests beside it); `ServiceAccountLabel` falls back to the UUID for unreadable accounts.
 - Scenario wording: `TeamServiceAccounts` forwards `project` to create/permission dialogs; storage remains
   ServiceAccount with the same team_id. `TeamDetailTabs` supplies `isProjectTeam`.
-- Enabled state: `spec.disabled` truthiness; `TeamServiceAccounts` badges use
-  `service_accounts.status.enabled|disabled`.
+- Enabled state: `spec.disabled` truthiness; a disabled application takes no new keys (`lib/account-state.ts:acceptsNewKeys`,
+  used by the Team detail tabs); `TeamServiceAccounts` badges use
+  `service_accounts.status.enabled|disabled`. Row and detail header view:
+  `lib/service-account-display-list.ts:serviceAccountView` (name, description, disabled, test id).
   No `STATUS_TONE` mapping applies.
 - Created time: relative `Timestamp`. Empty descriptions are omitted.
 - Permission summaries: technical names; null scope All workspaces, empty arrays No roles/No workspaces,
-  `is_default` marks default origin.
+  `is_default` marks default origin (`lib/application-permissions.ts:appPermissionsView`, `usesDefaultPermissions`).
 
 ## Scenes
 
@@ -63,14 +65,16 @@ No row means model-invoker everywhere; explicit empty roles or workspaces grants
 - Show: name/state/description, keys, read-only Team permissions, injected usage; no standalone account route.
   Quotas: `src/domains/group-policy/contract.md`; usage belongs to API Key.
 - Create (`CreateServiceAccountDialog`, `useServiceAccountWrites.create`): trim all inputs; display name falls back
-  to name. POST `{api_version:"v1",kind:"ServiceAccount",metadata:{name,display_name},
+  to name (`lib/service-account-form-create.ts:createAccountValues`). POST `{api_version:"v1",kind:"ServiceAccount",metadata:{name,display_name},
   spec:{description,disabled:false},team_id}`.
 - Edit: no general form. `useServiceAccountWrites.setDisabled` PATCHes by UUID with only
-  `{spec:{description:account.spec?.description ?? "",disabled}}`; metadata, creator and Team are absent.
+  `{spec:{description:account.spec?.description ?? "",disabled}}` (`lib/account-state.ts:disabledPatch`);
+  metadata, creator and Team are absent.
 - Permissions (`components/TeamApplicationPermissionsCard.tsx:AppPermissionsDialog`): prefill RPC arrays; options
-  combine loaded names and readable choices, sorted; newly offered choices exclude management roles/deleted workspaces.
+  combine loaded names and readable choices, sorted; newly offered choices exclude management roles/deleted workspaces
+  (`lib/application-permissions.ts:appPermissionRoleChoices`, `appPermissionWorkspaceChoices`).
 - `useTeamApplicationPermissionsWrites.save`: default POST `{team_id,roles,workspaces}`, explicit PATCH
-  `{roles,workspaces}` by Team id; all-workspaces sends null, no selection `[]`. Reset DELETEs without a body;
+  `{roles,workspaces}` by Team id; all-workspaces sends null, no selection `[]` (`appPermissionsInput`). Reset DELETEs without a body;
   the card refetches the RPC after writes.
 - Delete (`useServiceAccountWrites.remove`): immediate DELETE by UUID without a body or force option.
   `api.service_accounts_before_delete` (`132_service_account_api_keys`) refuses remaining keys, including
@@ -82,12 +86,12 @@ No row means model-invoker everywhere; explicit empty roles or workspaces grants
 
 `CreateServiceAccountDialog`: name placeholder `my-app`; errors after submit for trimmed blank
 (`validation.nameRequired`),
-over 63 or failed `isValidResourceName` (`validation.nameFormat`). Display name and description have no validation.
+over 63 or failed `isValidResourceName` (`validation.nameFormat`); `lib/service-account-form-create.ts:createNameErrorKey`. Display name and description have no validation.
 Permission descriptions: `service_accounts.appPermissions.*`; no minimum selection.
 
 ## Overrides
 
-- Enable/disable resends the entire two-field spec because composite PATCH replaces it (kept hook comment).
+- Enable/disable resends the entire two-field spec because composite PATCH replaces it (`disabledPatch` comment).
 - `isManagementRole` (`lib/application-permissions.ts`) must match `api.is_management_role` (kept comment).
   Tests beside it.
 - Reset accepts empty results after concurrent reset (kept hook comment); account empty writes raise gone.

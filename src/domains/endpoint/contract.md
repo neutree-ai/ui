@@ -86,7 +86,9 @@ Per-card memory has a physical ceiling; placement capacity is left to scheduling
 - Create/Edit: `EndpointDeploymentForm` / `useEndpointForm`; on-touch validation and final global validation. Replicas
   belong to the resources step, including review and server-error navigation; no catalog reapplication on edit.
 - Create: manual unless model_catalog hash query; registry-model links prefill identity. Ordinary catalogs merge
-  defaults; recipes compose variant/features. Cluster stays independent.
+  defaults; recipes compose variant/features. Cluster stays independent. The catalog preselect, the registry-model
+  prefill and the default engine are seeded once from this visit's fetch (`src/foundation/contract.md`, "Form
+  seeding"), so a catalog saved minutes earlier is not prefilled from the cached list.
 - Edit: `normalizeEndpointRecordForForm` prefills; name/workspace/cluster locked; other loaded fields retained.
   `endpointReviewChanges` blocks unchanged Save.
 - Pause/resume: `EndpointPauseAction` whole-record PATCH changes only replicas/labels; pause stores old count and

@@ -6,12 +6,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { syncNowState } from "@/domains/identity-source/lib/identity-source-display-sync";
 import { identitySourceErrorMessage } from "@/domains/identity-source/lib/identity-source-errors";
-import {
-  isSyncEnabled,
-  isSyncPaused,
-  isSyncRequestPending,
-} from "@/domains/identity-source/lib/identity-source-sync";
 import type { IdentitySource } from "@/domains/identity-source/types";
 import { useHasGlobalPermission } from "@/foundation/hooks/use-has-permission";
 import { useTranslation } from "@/foundation/lib/i18n";
@@ -36,15 +32,14 @@ export function IdentitySourceSyncNowButton({
   if (allowed !== true) return null;
 
   const name = displayName(record.metadata);
-  const enabled = isSyncEnabled(record) && !record.metadata.deletion_timestamp;
-  const pending = isSyncRequestPending(record);
+  const { available, pending, hintKey } = syncNowState(record);
 
   const button = (
     <Button
       variant="outline"
       size="sm"
       data-testid="identity-source-sync-now"
-      disabled={!enabled || pending || isLoading}
+      disabled={!available || pending || isLoading}
       onClick={() =>
         mutate(
           {
@@ -85,7 +80,7 @@ export function IdentitySourceSyncNowButton({
     </Button>
   );
 
-  if (enabled) return button;
+  if (available) return button;
 
   // A disabled button gets no pointer events; the wrapper carries the tooltip.
   return (
@@ -93,13 +88,7 @@ export function IdentitySourceSyncNowButton({
       <TooltipTrigger asChild>
         <span className="inline-flex">{button}</span>
       </TooltipTrigger>
-      <TooltipContent>
-        {t(
-          isSyncPaused(record)
-            ? "identity_sources.hints.syncNowPaused"
-            : "identity_sources.hints.syncNowDisabled",
-        )}
-      </TooltipContent>
+      <TooltipContent>{t(hintKey)}</TooltipContent>
     </Tooltip>
   );
 }

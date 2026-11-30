@@ -10,12 +10,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ApiKeyLabel } from "@/domains/api-key/components/ApiKeyLabel";
+import { usageDetailRow } from "@/domains/model-usage/lib/model-usage-display-detail";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { MetricBar } from "@/foundation/role/MetricBar";
 import { formatTokens } from "@/foundation/role/unit";
 import { PaginationControls } from "@/foundation/scene/PaginationControls";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
-import { formatTick } from "@/pages/model-usage/components/UsageChart";
 import type { UsageFact } from "@/pages/model-usage/lib/usage-scope";
 import {
   formatShare,
@@ -284,41 +284,40 @@ export function DetailTable({
           {rows.length === 0 ? (
             <EmptyRow colSpan={showRequests ? 9 : 8} />
           ) : (
-            pagedRows.map((r, i) => (
-              <TableRow
-                key={`${r.date}-${r.who.key}-${r.endpoint_name}-${r.model_name}-${i}`}
-              >
-                <TableCell className="font-mono text-xs">
-                  {formatTick(r.date)}
-                </TableCell>
-                <TableCell className="max-w-[160px] text-sm">
-                  <UsageKeyLabel row={r.who} />
-                </TableCell>
-                <TableCell>
-                  <EndpointTypeBadge type={r.endpoint_type} />
-                </TableCell>
-                <TableCell className="max-w-[200px] truncate text-sm">
-                  {r.endpoint_name || <EmptyValue />}
-                </TableCell>
-                <TableCell className="max-w-[200px] truncate text-sm">
-                  {r.model_name || <EmptyValue />}
-                </TableCell>
-                {showRequests ? (
-                  <TableCell className="text-right font-mono text-xs">
-                    {(r.requests ?? 0).toLocaleString()}
+            pagedRows.map((fact, i) => {
+              const r = usageDetailRow(fact, i);
+              return (
+                <TableRow key={r.key}>
+                  <TableCell className="font-mono text-xs">{r.day}</TableCell>
+                  <TableCell className="max-w-[160px] text-sm">
+                    <UsageKeyLabel row={r.who} />
                   </TableCell>
-                ) : null}
-                <TableCell className="text-right font-mono text-xs">
-                  {formatTokens(r.prompt_tokens ?? 0)}
-                </TableCell>
-                <TableCell className="text-right font-mono text-xs">
-                  {formatTokens(r.completion_tokens ?? 0)}
-                </TableCell>
-                <TableCell className="text-right font-mono text-xs font-medium">
-                  {formatTokens(r.usage ?? 0)}
-                </TableCell>
-              </TableRow>
-            ))
+                  <TableCell>
+                    <EndpointTypeBadge kind={r.endpointKind} />
+                  </TableCell>
+                  <TableCell className="max-w-[200px] truncate text-sm">
+                    {r.endpoint ?? <EmptyValue />}
+                  </TableCell>
+                  <TableCell className="max-w-[200px] truncate text-sm">
+                    {r.model ?? <EmptyValue />}
+                  </TableCell>
+                  {showRequests ? (
+                    <TableCell className="text-right font-mono text-xs">
+                      {r.requests.toLocaleString()}
+                    </TableCell>
+                  ) : null}
+                  <TableCell className="text-right font-mono text-xs">
+                    {formatTokens(r.prompt)}
+                  </TableCell>
+                  <TableCell className="text-right font-mono text-xs">
+                    {formatTokens(r.completion)}
+                  </TableCell>
+                  <TableCell className="text-right font-mono text-xs font-medium">
+                    {formatTokens(r.total)}
+                  </TableCell>
+                </TableRow>
+              );
+            })
           )}
         </TableBody>
       </Table>
@@ -333,12 +332,16 @@ export function DetailTable({
   );
 }
 
-const EndpointTypeBadge = ({ type }: { type: string | null }) => {
+const EndpointTypeBadge = ({
+  kind,
+}: {
+  kind: "external" | "internal" | null;
+}) => {
   const { t } = useTranslation();
-  if (type === "external-endpoint") {
+  if (kind === "external") {
     return <Badge variant="outline">{t("model_usage.detail.external")}</Badge>;
   }
-  if (type === "endpoint") {
+  if (kind === "internal") {
     return (
       <Badge variant="secondary">{t("model_usage.detail.internal")}</Badge>
     );

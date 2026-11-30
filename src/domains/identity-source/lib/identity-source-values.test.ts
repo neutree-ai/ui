@@ -16,6 +16,7 @@ import {
   scopesIncludeOpenid,
   toFormValues,
   toIdentitySourcePayload,
+  userListFilterPlaceholder,
 } from "./identity-source-values";
 
 const REST = "https://neutree.example.org/api/v1";
@@ -204,6 +205,13 @@ describe("validators mirror the server rules", () => {
   it("the user filter must contain {username}", () => {
     expect(hasUsernamePlaceholder("(uid={username})")).toBe(true);
     expect(hasUsernamePlaceholder("(uid=*)")).toBe(false);
+  });
+
+  it("the user list filter placeholder matches every user of the login filter", () => {
+    expect(
+      userListFilterPlaceholder("(&(uid={username})(mail={username}))"),
+    ).toBe("(&(uid=*)(mail=*))");
+    expect(userListFilterPlaceholder(null)).toBe("");
   });
 
   it("scopes must include openid unless left empty", () => {

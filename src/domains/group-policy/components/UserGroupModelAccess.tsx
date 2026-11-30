@@ -24,16 +24,16 @@ import {
   plainLabel,
 } from "@/domains/group-policy/components/PolicySourceLabel";
 import { useUserGroupPolicy } from "@/domains/group-policy/hooks/use-group-policies";
+import { tokenPoolRows } from "@/domains/group-policy/lib/group-policy-display-pool";
 import {
-  subjectPolicySource,
-  tokenPoolSource,
-} from "@/domains/group-policy/lib/subject-policy";
-import type { GroupPolicyModel } from "@/domains/group-policy/types";
+  mergedModelsView,
+  modelAccessWorkspace,
+  userPolicyRows,
+} from "@/domains/group-policy/lib/group-policy-display-user";
 import { Loader } from "@/foundation/components/Loader";
 import { useHasPermission } from "@/foundation/hooks/use-has-permission";
 import { useWorkspaceOptions } from "@/foundation/hooks/use-workspace";
 import { useTranslation } from "@/foundation/lib/i18n";
-import { GroupKindIcon } from "@/foundation/role/GroupKindIcon";
 import { InactiveBadge } from "@/foundation/role/InactiveBadge";
 import { getErrorMessage } from "@/foundation/scene/error-message";
 import { InfoHint } from "@/foundation/scene/InfoHint";
@@ -48,15 +48,6 @@ export const USER_MODEL_ACCESS_WORKSPACE_PARAM = "model_access_workspace";
 /** This section on a user's page, with `workspace` preselected. */
 export const userModelAccessHref = (profileName: string, workspace: string) =>
   `/user-profiles/show/${encodeURIComponent(profileName)}?${USER_MODEL_ACCESS_WORKSPACE_PARAM}=${encodeURIComponent(workspace)}#${USER_MODEL_ACCESS_ANCHOR}`;
-
-const inWorkspace = (
-  entries: GroupPolicyModel[] | null,
-  workspace: string | null,
-) =>
-  (entries ?? []).filter(
-    (entry) =>
-      workspace === null || !entry.workspace || entry.workspace === workspace,
-  );
 
 const Names = ({
   names,
@@ -107,10 +98,7 @@ export function UserGroupModelAccess({
   const { workspaces, isLoading: workspacesLoading } = useWorkspaceOptions();
   const names = workspaces.map((ws) => ws.metadata.name as string);
   const [picked, setPicked] = useState(initialWorkspace ?? "");
-  const noWorkspace = !workspacesLoading && names.length === 0;
-  const workspace: string | null = noWorkspace
-    ? null
-    : picked || names[0] || "";
+  const workspace = modelAccessWorkspace(picked, names, workspacesLoading);
   const { policy, isLoading, denied, error } = useUserGroupPolicy(
     userId,
     workspace,
@@ -127,9 +115,9 @@ export function UserGroupModelAccess({
 
   if (!shown) return null;
 
-  const groups = policy?.groups ?? [];
-  const own = policy?.subject_policies ?? [];
-  const pools = policy?.token_pools ?? [];
+  const merged = policy && mergedModelsView(policy);
+  const rows = policy ? userPolicyRows(policy, workspace) : [];
+  const pools = tokenPoolRows(policy?.token_pools);
 
   return (
     <div id={USER_MODEL_ACCESS_ANCHOR} ref={ref}>
@@ -164,7 +152,7 @@ export function UserGroupModelAccess({
           <p className="text-sm text-destructive">
             {getErrorMessage(error, t("common.errors.unknown"))}
           </p>
-        ) : policy ? (
+        ) : merged ? (
           <div className="space-y-4">
             {workspace === null ? (
               <p
@@ -180,7 +168,7 @@ export function UserGroupModelAccess({
                     {t("group_policies.effective.allowed")}
                   </dt>
                   <dd>
-                    {policy.allowed_models === null ? (
+                    {merged.allowed === null ? (
                       <span
                         className="text-sm text-muted-foreground"
                         data-testid="user-model-access-allowed"
@@ -189,7 +177,7 @@ export function UserGroupModelAccess({
                       </span>
                     ) : (
                       <Names
-                        names={policy.allowed_models}
+                        names={merged.allowed}
                         emptyText={t("group_policies.effective.noneAllowed")}
                         testId="user-model-access-allowed"
                       />
@@ -202,7 +190,7 @@ export function UserGroupModelAccess({
                   </dt>
                   <dd>
                     <Names
-                      names={policy.denied_models ?? []}
+                      names={merged.denied}
                       emptyText={t("group_policies.effective.noneDenied")}
                       testId="user-model-access-denied"
                     />
@@ -210,7 +198,7 @@ export function UserGroupModelAccess({
                 </div>
               </dl>
             )}
-            {groups.length === 0 && own.length === 0 ? (
+            {rows.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 {t("group_policies.effective.noGroups")}
               </p>
@@ -224,82 +212,32 @@ export function UserGroupModelAccess({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {groups.map((group) => {
-                    return (
-                      <TableRow
-                        key={`${group.kind}/${group.name}`}
-                        data-testid={`user-model-access-group-${group.kind}-${group.name}`}
-                      >
-                        <TableCell>
-                          <span className="inline-flex items-center gap-1.5">
-                            <GroupKindIcon
-                              kind={group.kind}
-                              label={t(`group_policies.kinds.${group.kind}`)}
-                            />
-                            {group.kind === "Team"
-                              ? renderTeam(group.name, group.display_name)
-                              : renderOrgUnit(group.name, group.display_name)}
-                            {!group.active && (
-                              <InactiveBadge
-                                title={t(
-                                  "group_policies.effective.inactiveHint",
-                                )}
-                              />
-                            )}
-                          </span>
-                        </TableCell>
-                        <TableCell>
-                          <ModelEntryList
-                            entries={inWorkspace(
-                              group.allowed_models,
-                              workspace,
-                            )}
-                            emptyText={EMPTY_VALUE}
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <ModelEntryList
-                            entries={inWorkspace(
-                              group.denied_models,
-                              workspace,
-                            )}
-                            emptyText={EMPTY_VALUE}
-                          />
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                  {own.map((policy) => (
+                  {rows.map((row) => (
                     <TableRow
-                      key={policy.name}
-                      data-testid={`user-model-access-own-${policy.name}`}
+                      key={row.key}
+                      data-testid={`user-model-access-${row.testId}`}
                     >
                       <TableCell>
                         <span className="inline-flex items-center gap-1.5">
                           <PolicySourceLabel
-                            source={subjectPolicySource(policy)}
+                            source={row.source}
                             renderTeam={renderTeam}
                             renderOrgUnit={renderOrgUnit}
                           />
-                          {!policy.in_scope && (
-                            <InactiveBadge
-                              title={t("group_policies.subject.notInScope")}
-                            />
+                          {row.inactiveHint && (
+                            <InactiveBadge title={t(row.inactiveHint)} />
                           )}
                         </span>
                       </TableCell>
                       <TableCell>
                         <ModelEntryList
-                          entries={inWorkspace(
-                            policy.allowed_models,
-                            workspace,
-                          )}
+                          entries={row.allowed}
                           emptyText={EMPTY_VALUE}
                         />
                       </TableCell>
                       <TableCell>
                         <ModelEntryList
-                          entries={inWorkspace(policy.denied_models, workspace)}
+                          entries={row.denied}
                           emptyText={EMPTY_VALUE}
                         />
                       </TableCell>
@@ -315,23 +253,20 @@ export function UserGroupModelAccess({
                   <InfoHint label={t("group_policies.pool.userHint")} />
                 </div>
                 <ul className="space-y-2 text-sm">
-                  {pools.map((pool) => (
+                  {pools.map((row) => (
                     <li
-                      key={`${pool.kind}/${pool.name}/${pool.scope_kind ?? ""}/${pool.scope_name ?? ""}`}
+                      key={row.key}
                       className="flex flex-wrap items-start gap-x-3 gap-y-1"
-                      data-testid={`user-token-pool-${pool.kind}-${pool.scope_name ?? pool.name}`}
+                      data-testid={`user-token-pool-${row.testId}`}
                     >
                       <span className="min-w-32 font-medium">
                         <PolicySourceLabel
-                          source={tokenPoolSource(pool)}
+                          source={row.source}
                           renderTeam={renderTeam}
                           renderOrgUnit={renderOrgUnit}
                         />
                       </span>
-                      <TokenPoolSummary
-                        quota={{ limit: pool.token_limit, period: pool.period }}
-                        pool={pool}
-                      />
+                      <TokenPoolSummary quota={row.quota} pool={row.pool} />
                     </li>
                   ))}
                 </ul>

@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { LoadingIcon } from "@/components/ui/loading";
 import { useDeleteRegistryModelVersion } from "@/domains/model-registry/hooks/use-registry-model-version";
+import { modelReferenceItems } from "@/domains/model-registry/lib/model-registry-display-models";
 import { useTranslation } from "@/foundation/lib/i18n";
 import type { RegistryModelRef } from "@/foundation/model-reference/registry-models";
 import {
@@ -29,19 +30,8 @@ import type { ModelReference } from "@/foundation/types/model-types";
  * traffic" and the server distinguishes the two.
  */
 
-/**
- * The one phase in which an endpoint is serving traffic. Everything else —
- * coming up, paused, failed, on its way out — is marked, and marking is decided
- * by what a phase is *not*, so a phase added on the server shows up as worth a
- * second look rather than silently reading as "in service".
- *
- * Nothing here interprets what the other phases mean; the server's own word for
- * the phase is what gets rendered.
- */
-const SERVING_PHASE = "Running";
-
-const referencePhaseClassName = (phase: string) =>
-  phase === SERVING_PHASE
+const referencePhaseClassName = (serving: boolean) =>
+  serving
     ? "ml-2 text-muted-foreground"
     : "ml-2 text-amber-600 dark:text-amber-500";
 
@@ -54,31 +44,29 @@ export const ReferenceList = ({
 
   return (
     <ul className="mt-2 space-y-2" data-testid="model-delete-references">
-      {references.map((reference) => (
+      {modelReferenceItems(references).map((item) => (
         <li
-          key={`${reference.kind}/${reference.workspace}/${reference.name}/${
-            reference.variant ?? ""
-          }`}
+          key={item.key}
           className="rounded-[var(--nt-radius-input)] bg-[var(--nt-fill-neutral-opaque-1)] px-3 py-2 text-sm"
         >
-          <span className="font-medium">{reference.kind}</span>
+          <span className="font-medium">{item.kind}</span>
           <span className="mx-1 text-muted-foreground">/</span>
-          <span>{reference.workspace}</span>
+          <span>{item.workspace}</span>
           <span className="mx-1 text-muted-foreground">/</span>
-          <span>{reference.name}</span>
-          {reference.variant ? (
+          <span>{item.name}</span>
+          {item.variant ? (
             <span className="ml-2 text-muted-foreground">
               {t("model_registries.models.delete.variant", {
-                variant: reference.variant,
+                variant: item.variant,
               })}
             </span>
           ) : null}
-          {reference.phase ? (
+          {item.phase ? (
             <span
-              className={referencePhaseClassName(reference.phase)}
-              data-testid={`model-delete-reference-phase-${reference.phase}`}
+              className={referencePhaseClassName(item.serving)}
+              data-testid={`model-delete-reference-phase-${item.phase}`}
             >
-              {reference.phase}
+              {item.phase}
             </span>
           ) : null}
         </li>

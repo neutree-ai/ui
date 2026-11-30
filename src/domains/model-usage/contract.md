@@ -4,7 +4,8 @@ Backend: SQL rows; no Go resource. `api.get_usage_by_dimension` (`138_usage_by_k
 `api.get_usage_by_group`, `api.get_readable_usage_teams` (`136_usage_center`). Tables: `api.api_daily_usage`,
 `api.group_daily_usage`; no analytics view. POST `/api/v1/rpc/` serves reads.
 Backend: `origin/main@062192f6`; migrations below are in `db/migrations/`.
-UI paths: `src/pages/model-usage/`; RPC hooks/types: `src/domains/api-key/`.
+UI paths: `src/pages/model-usage/`, display rules in `src/domains/model-usage/lib/`; RPC hooks/types:
+`src/domains/api-key/`.
 
 ## Type
 
@@ -99,8 +100,10 @@ departments return no rows, unknown Teams can fail permission. `get_usage_by_dim
   name kept as `technicalName`), or a deleted-key label with eight UUID characters; `ApiKeyLabel` displays it in
   the tables, clipped with the full text on a tooltip. Chart legend entries cap their width and clip, with the full
   text on the native title.
-- Null model groups use `EMPTY_VALUE` through `modelOf`; detail missing model/endpoint/type uses `EmptyValue`. Null
-  splits count as zero; ticks use M/D (`formatTick`), ranges use `formatRangeLabel`.
+- Null model groups use `EMPTY_VALUE` through `modelOf`. Detail rows come from `lib/model-usage-display-detail.ts:
+  usageDetailRow`: endpoint type `external-endpoint`/`endpoint` maps to an external/internal badge, missing
+  model/endpoint/type use `EmptyValue`, null splits count as zero. Ticks use M/D (`lib/model-usage-display-date.ts:
+  formatTick`), ranges use `formatRangeLabel`.
 - Empty: `model_usage.empty`, zero totals; first load has a loader; comparison failures hide change.
   `useApplicationTeams` labels current readable Team/scenario membership; unreadable Teams use the kind fallback. No
   status role.
@@ -111,10 +114,11 @@ departments return no rows, unknown Teams can fail permission. `get_usage_by_dim
   Platform defaults to overview; others use their first allowed tab. Headings distinguish Teams/scenarios. Detail shows
   date, identity, endpoint/model, requests and tokens; scopes with a key tab can switch to key detail. Detail grouping
   stays local; switching resets its page. No writes or export.
-- Scope panel (`UsageScopePanel`): departments, Teams and scenarios, including Inactive Teams for past usage.
+- Scope panel (`UsageScopePanel`): departments, Teams and scenarios, including Inactive Teams for past usage. A Team
+  opens `lib/model-usage-display-scope.ts:teamScope` (technical name, display-name label).
 - URL (`readUsageView`, `writeUsageView`): scope, group, owner UUID/label, model, tab, from/to. Reload restores it.
   Absent scope uses the permission default; rejected choices use Visible keys. Tests beside `usage-view.ts`.
-- Tables rank descending tokens; details sort descending date then usage. Paging is local, 10 ranking or 50 detail
+- Tables rank descending tokens; details sort descending date then usage (`sortUsageDetails`). Paging is local, 10 ranking or 50 detail
   rows. Team shares are hidden for overlap. Key shares use the key total; a lower key total gets a coverage warning.
 
 `UsageScopeOverview` ranks departments, Teams and scenarios separately against the Platform total, eight rows per block

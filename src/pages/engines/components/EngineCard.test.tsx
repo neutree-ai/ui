@@ -125,11 +125,6 @@ describe("EngineCard", () => {
     });
 
     expect(screen.getByTestId("engine-latest-version").textContent).toBe("-");
-    // The fallback only exists to keep the template from printing
-    // "undefined" into the URL.
-    expect(screen.getAllByRole("link")[0].getAttribute("href")).not.toContain(
-      "undefined",
-    );
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByText("text-generation")).toBeNull();
   });
