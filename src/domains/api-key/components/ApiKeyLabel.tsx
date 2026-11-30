@@ -47,6 +47,9 @@ function ClippedLine({
       tabIndex={focusable ? 0 : undefined}
       className={cn(
         "truncate",
+        // A select's value container turns pointer events off for everything
+        // inside it, which would leave the tooltip unreachable by hover.
+        tipped && "pointer-events-auto",
         focusable &&
           "focus-visible:outline-none focus-visible:[box-shadow:var(--nt-outline-active-focus)]",
         className,
