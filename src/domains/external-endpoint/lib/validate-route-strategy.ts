@@ -1,6 +1,6 @@
 import type { ModelRoute } from "../types";
 
-export const INT32_MAX = 2147483647;
+const INT32_MAX = 2147483647;
 // Shared by inline feedback, save availability, and the submission guard.
 // Concurrency limits are checked where the editor offers them: every strategy
 // but weighted, where an empty or 0 limit means unlimited.

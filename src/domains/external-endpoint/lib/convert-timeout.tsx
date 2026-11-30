@@ -1,5 +1,3 @@
-import { INT32_MAX } from "@/domains/external-endpoint/lib/validate-route-strategy";
-
 export type TimeoutUnit = "s" | "min";
 
 export function msToDisplayValue(ms: number, unit: TimeoutUnit): number {
@@ -14,16 +12,19 @@ export function displayValueToMs(value: number, unit: TimeoutUnit): number {
 
 export const DEFAULT_TIMEOUT_MS = 300000;
 
-/** nil means "use the default"; a set value must be within 1..INT32_MAX. */
+/** The gateway's read_timeout upper bound (2^31 - 2). */
+const MAX_TIMEOUT_MS = 2147483646;
+
+/** nil means "use the default"; a set value must be within 1..MAX_TIMEOUT_MS. */
 export function getTimeoutError(
   ms: number | null | undefined,
 ): { key: string; values?: { value: string } } | null {
   if (ms == null) return null;
   if (!(ms >= 1)) return { key: "external_endpoints.validation.timeout_min" };
-  if (ms > INT32_MAX)
+  if (ms > MAX_TIMEOUT_MS)
     return {
       key: "external_endpoints.validation.timeout_max",
-      values: { value: String(Math.floor(INT32_MAX / 1000)) },
+      values: { value: String(Math.floor(MAX_TIMEOUT_MS / 1000)) },
     };
   return null;
 }

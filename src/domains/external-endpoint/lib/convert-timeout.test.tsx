@@ -58,7 +58,7 @@ describe("formatTimeout", () => {
 });
 
 describe("getTimeoutError", () => {
-  it.each([null, undefined, 1, DEFAULT_TIMEOUT_MS, 2147483647])(
+  it.each([null, undefined, 1, DEFAULT_TIMEOUT_MS, 2147483646])(
     "accepts %s",
     (ms) => {
       expect(getTimeoutError(ms)).toBeNull();
@@ -72,7 +72,7 @@ describe("getTimeoutError", () => {
   });
 
   it("rejects values above the int32 limit", () => {
-    expect(getTimeoutError(2147483648)).toEqual({
+    expect(getTimeoutError(2147483647)).toEqual({
       key: "external_endpoints.validation.timeout_max",
       values: { value: "2147483" },
     });

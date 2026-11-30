@@ -17,7 +17,7 @@ UI type: `src/domains/external-endpoint/types.ts`. Owner is user unless noted; "
 |---|---|---|---|---|---|
 | `metadata.name` | string | yes; `""` | no | no | `validateExternalEndpointName` -> `v1.ValidateResourceName` (`^[a-z0-9](?:[a-z0-9._-]{0,61}[a-z0-9])?$`, <= 63, no surrounding whitespace) 10232; PATCH judged only when it sends `metadata.name` |
 | `metadata.workspace` | string | yes; current if valid | no | no | `validate_metadata_workspace` |
-| `spec.timeout` | int ms, nullable | no; `DEFAULT_TIMEOUT_MS` (form) | no | yes | nil = default; set value must be 1..2147483647 ms (backend rejects others with 4xx); gateway default `DEFAULT_TIMEOUT_MS` (300000 ms) |
+| `spec.timeout` | int ms, nullable | no; `DEFAULT_TIMEOUT_MS` (form) | no | yes | nil = default; set value must be 1..2147483646 ms (backend rejects others with 4xx); gateway default `DEFAULT_TIMEOUT_MS` (300000 ms) |
 | `spec.route_type` | string | UI-only; `/v1/chat/completions` | no | - | not in `ExternalEndpointSpec` / `api.external_endpoint_spec`; deviation 3 |
 | `spec.upstreams[]` | array | yes (may be empty); `[]` | no | yes | `mergekey:"upstream.url,endpoint_ref"` (identity for secret backfill); no other rule |
 | `...upstreams[].name` | string | optional in Go, UI always sets `provider-N`, unique | no | yes | gateway `compileExternalEndpointModelRoutes` errors on duplicate when `model_routes` is set |
@@ -114,7 +114,7 @@ deviations 1, 2).
 ## Descriptions
 
 - `metadata.name`: only `required` (`validation.nameRequired`). `metadata.workspace`: required, `isValidWorkspace`.
-- `spec.timeout`: `NumberInput`, unit s / min, empty = nil (default); validated 1..2147483647 ms (`getTimeoutError`). `upstreams[].name`: unique at submit only. `upstream.url`: required
+- `spec.timeout`: `NumberInput`, unit s / min, empty = nil (default); validated 1..2147483646 ms (`getTimeoutError`). `upstreams[].name`: unique at submit only. `upstream.url`: required
   (`validation.upstreamUrlRequired`). `endpoint_ref`: `EndpointRefSelect` over `useSelect("endpoints")`
   via `endpointRefOptions` (Running first; phase shown only when reported).
 - Routes: `getRouteStrategyError` (weight integer 0-100 summing to 100; on fixed and priority routes a set
