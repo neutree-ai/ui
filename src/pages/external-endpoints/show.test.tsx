@@ -219,7 +219,9 @@ describe("ExternalEndpointsShow", () => {
     });
     screen.getByText("model-lb");
     screen.getByTestId("phase-status");
-    screen.getByText("external_endpoints.fields.timeout: 30s");
+    expect(screen.getByText("30s").parentElement?.textContent).toBe(
+      "external_endpoints.fields.timeout: 30s",
+    );
     expect(screen.getByTestId("access-summary").textContent).toBe(
       "https://gateway.example.com",
     );
