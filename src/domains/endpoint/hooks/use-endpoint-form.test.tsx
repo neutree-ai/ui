@@ -1692,7 +1692,7 @@ describe("catalog accelerator compatibility", () => {
   const catalogWithAccelerator = {
     ...catalogA,
     id: 4,
-    metadata: { name: "t4-catalog" },
+    metadata: { name: "h100-catalog" },
     spec: {
       ...catalogA.spec,
       resources: {
@@ -1702,27 +1702,25 @@ describe("catalog accelerator compatibility", () => {
     },
   };
 
-  it("clears an incompatible catalog accelerator and warns after the user chooses another model", async () => {
+  it("clears a catalog accelerator the cluster lacks and warns once another is chosen", async () => {
     const { result } = renderEndpointForm("create", {
       catalogs: [catalogWithAccelerator],
       clusters: [plainGpuCluster()],
     });
-    selectCatalog("t4-catalog");
+    selectCatalog("h100-catalog");
     setValues(result, { "spec.cluster": "plain-gpu" });
 
     await waitFor(() =>
       expect(fieldValue(result, "spec.resources.accelerator")).toBeNull(),
     );
     expect(
-      screen.queryByTestId("endpoint-catalog-accelerator-unverified"),
+      screen.queryByText(
+        "endpoints.messages.catalogAcceleratorCompatibilityUnverified",
+      ),
     ).toBeNull();
 
     openCombobox("spec.resources.accelerator");
-    fireEvent.click(
-      screen.getByRole("option", {
-        name: /Tesla-T4/,
-      }),
-    );
+    fireEvent.click(screen.getByRole("option", { name: /Tesla-T4/ }));
 
     await screen.findByText(
       "endpoints.messages.catalogAcceleratorCompatibilityUnverified",

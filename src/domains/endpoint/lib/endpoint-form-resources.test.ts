@@ -110,22 +110,15 @@ describe("reconcileAccelerator", () => {
     ).toEqual({ type: "nvidia_gpu", product: "H100" });
   });
 
-  it("clears an unavailable selection instead of mapping to the only option", () => {
-    expect(
-      reconciled({ ...L4, virtualization: { memory_mib: 1024 } }, [T4]),
-    ).toBe(null);
-  });
-
-  it("clears an accelerator the cluster does not offer when several remain", () => {
-    expect(reconciled({ type: "amd_gpu", product: "MI300" }, [T4, L4])).toBe(
-      null,
-    );
-  });
-
-  it.each([{ options: [T4] }, { options: [T4, L4] }])(
-    "leaves an unset accelerator for the user among %o",
-    ({ options }) => {
-      expect(reconciled(null, options)).toBe(null);
+  it.each([
+    { current: { ...L4, virtualization: { memory_mib: 1024 } }, options: [T4] },
+    { current: { type: "amd_gpu", product: "MI300" }, options: [T4, L4] },
+    { current: null, options: [T4] },
+    { current: null, options: [T4, L4] },
+  ])(
+    "leaves $current.product unset among $options.length offered option(s)",
+    ({ current, options }) => {
+      expect(reconciled(current, options)).toBe(null);
     },
   );
 
@@ -135,21 +128,15 @@ describe("reconcileAccelerator", () => {
 });
 
 describe("catalogAcceleratorMismatch", () => {
+  const H100 = { type: "nvidia_gpu", product: "H100" };
+
   it.each([
-    [null, { type: "nvidia_gpu", product: "H100" }, false],
+    [null, H100, false],
     [T4, null, false],
     [T4, { type: "nvidia_gpu", product: "T4" }, false],
-    [T4, { type: "nvidia_gpu", product: "H100" }, true],
+    [T4, H100, true],
     [T4, { type: "amd_gpu", product: "Tesla-T4" }, true],
-  ])(
-    "selected %o against catalog %o -> %s",
-    (selected, reference, expected) => {
-      expect(
-        catalogAcceleratorMismatch(
-          selected as Parameters<typeof catalogAcceleratorMismatch>[0],
-          reference as Parameters<typeof catalogAcceleratorMismatch>[1],
-        ),
-      ).toBe(expected);
-    },
-  );
+  ])("selected %o against catalog %o -> %s", (selected, reference, expected) => {
+    expect(catalogAcceleratorMismatch(selected, reference)).toBe(expected);
+  });
 });
