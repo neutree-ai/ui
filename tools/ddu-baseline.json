@@ -10,14 +10,7 @@
 	"src/domains/dashboard/hooks/use-quick-start.ts": {
 		"e.metadata.name": 1
 	},
-	"src/pages/clusters/show.tsx": {
-		"record.status?.phase": 1
-	},
-	"src/pages/endpoints/show.tsx": {
-		"record.status?.phase": 1
-	},
 	"src/pages/external-endpoints/show.tsx": {
-		"record.status?.phase": 1,
 		"route.model": 1
 	},
 	"src/pages/workspaces/show.tsx": {

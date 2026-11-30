@@ -290,12 +290,12 @@ export const EndpointsShow: React.FC<IResourceComponentsProps> = () => {
                 <MetadataTimestampMeta metadata={record.metadata} />
               </span>
             }
-            // No phase, no badge: the identity line reads as "name, dash"
-            // otherwise, and the dash carries no information there.
             status={
-              record.status?.phase ? (
-                <PhaseStatus status={record.status} phases={endpointPhases} />
-              ) : undefined
+              <PhaseStatus
+                status={record.status}
+                phases={endpointPhases}
+                hideWhenAbsent
+              />
             }
           />
           <TabsList className={detailTabsListClassName}>

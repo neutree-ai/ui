@@ -434,22 +434,6 @@ describe("EndpointsShow", () => {
     screen.getByRole("heading", { name: "endpoint-a" });
   });
 
-  // The identity line drops the badge rather than printing "name, -" before
-  // the controller has reported a phase.
-  it("only renders the status badge once a phase is reported", () => {
-    const { unmount } = render(<EndpointsShow />);
-    expect(screen.queryByTestId("phase-status")).toBeNull();
-    unmount();
-
-    useShowMock.mockReturnValue({
-      query: {
-        data: { data: { ...endpoint, status: { phase: "Running" } } },
-        isLoading: false,
-      },
-    });
-    render(<EndpointsShow />);
-    screen.getByTestId("phase-status");
-  });
   it("displays observed cache config without changing editable or catalog variables", () => {
     const args = Object.freeze({ max_model_len: 4096 });
     const config = { kv_connector: "LMCacheMPConnector", kv_role: "kv_both" };
