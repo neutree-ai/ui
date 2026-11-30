@@ -136,7 +136,10 @@ describe("catalogAcceleratorMismatch", () => {
     [T4, { type: "nvidia_gpu", product: "T4" }, false],
     [T4, H100, true],
     [T4, { type: "amd_gpu", product: "Tesla-T4" }, true],
-  ])("selected %o against catalog %o -> %s", (selected, reference, expected) => {
-    expect(catalogAcceleratorMismatch(selected, reference)).toBe(expected);
-  });
+  ])(
+    "selected %o against catalog %o -> %s",
+    (selected, reference, expected) => {
+      expect(catalogAcceleratorMismatch(selected, reference)).toBe(expected);
+    },
+  );
 });
