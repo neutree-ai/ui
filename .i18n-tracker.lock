@@ -288,7 +288,7 @@
   "src/domains/api-key/lib/create-api-key-error.ts": "0ec0c37c647820bc67bb70a1ee8c7b7e",
   "src/domains/api-key/hooks/use-api-key-project-groups.ts": "ea25e396a339f2c9356bdde173120454",
   "src/domains/api-key/hooks/use-api-key-projects.ts": "cfef148cad7902f1de0e4ea87f66adbb",
-  "src/domains/api-key/components/ApiKeyLabel.tsx": "6de9df3c069764843070153b5b8b7e51",
+  "src/domains/api-key/components/ApiKeyLabel.tsx": "564ea0e332793d027e1a0d94c9f4f308",
   "src/domains/api-key/components/ProjectPicker.tsx": "28287390abe90440af27b216a9cab6ce",
   "src/domains/model-registry/lib/model-card-html.ts": "c122c65d212a4fd311ef8abe86dcadd6",
   "src/domains/endpoint/components/WorkloadImageInput.tsx": "bbd6d7e119197e1df4a31227dc035491",
