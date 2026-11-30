@@ -4,7 +4,10 @@ Backend: SQL tables and RPCs; no Go resource, controller or status. `api.billing
 `api.billing_price_versions`, reached only through `api.list_billing_targets`, `api.set_target_metering`,
 `api.add_price_version`, `api.list_price_versions` (migration `billing_config`). POST `/api/v1/rpc/<name>`.
 Permission: `billing:manage` per workspace for writes; reads accept it or any usage read permission.
-UI paths: `src/pages/billing/prices.tsx` (route `/:workspace/billing/prices`, menu Billing › Model Prices);
+Costs: api-server `GET /api/v1/billing/cost` (summary), `/cost/detail` (paged), `/cost/export` (CSV); the
+usage the caller reads in Model Usage, priced on the server.
+UI paths: `src/pages/billing/prices.tsx` (route `/:workspace/billing/prices`, menu Billing › Model Prices),
+`src/pages/billing/cost.tsx` (route `/:workspace/billing/cost`, menu Billing › Cost);
 domain code below is relative to `src/domains/billing/`.
 
 ## Type
@@ -61,3 +64,33 @@ The menu entry has no permission gate, like Model Usage; a reader without rights
 10354 currency, 10355 target, 10356 missing value, 10359 effective date too early → `billing_prices.errors.*`, without the server hint (it names RPC
 arguments); other codes keep the server text.
 Errors show inline (list, history, drawer) or as a toast (metering switch).
+
+## Cost
+
+`types.ts` `Cost*`. Query `from`, `to` (inclusive), `workspace` (left out for `_all_`: every readable workspace),
+`dimension` (model, endpoint, user, application, team, department, date), `within_dim` + `within_key` (one key;
+`within_key` may be empty), `endpoint_type`/`endpoint_name`/`model` filters; detail adds `limit` and `cursor`.
+
+| route | fields | rule |
+|---|---|---|
+| `cost` | `total`, `rows[]` (`key`, `label`, totals), `last_usage_date` | amounts per currency, 8-decimal strings, never converted; rows most tokens first; `last_usage_date` only when the range has no usage |
+| `cost/detail` | `rows[]` per day × target (× key), `next_cursor`; `total` on the first page only | token split, price version (`seq`, mode, prices, `effective_from`), amount parts for split prices, `status`, `degraded_rows` |
+| `cost/export` | CSV, `Content-Disposition` filename | same query as the detail, no paging |
+
+Keys: `_none` no member/application/Team/department, `_app` department of application usage, endpoint `type/name`,
+user and application ids; `label` is the server's name, absent for those groups and deleted ones
+(`lib/cost-display.ts:costKeyLabel`).
+
+- View (`lib/cost-query.ts`): range, dimension and drill-down live in the URL (`from`, `to`, `dim`, `within_dim`,
+  `within_key`, `within_label`); the default range is the 30 days to `billing_today`. A drill-down is a history entry,
+  splits by model (by endpoint inside a model), one level deep. Only model, endpoint and date are offered without
+  group or Team usage read (`visibleDimensions`).
+- Row detail narrows to the drill key and the row key (`costQuery`): one goes in `within_dim`, the other must be a
+  model, endpoint or date filter; two subject keys have no detail of their own.
+- Amounts (`lib/cost-amount.ts`): rounded half away from zero on the digits to 2 decimals; a positive amount below
+  0.01 shows `<0.01` with the full value in a tooltip; one column per currency; shares within a currency, none for
+  Teams (they overlap).
+- Cards: total by currency, unpriced tokens (links to prices `?unpriced=1`), degraded rows, not-metered tokens.
+- Detail pages of 100 rows append on "Load more". Export fetches with the session's Authorization header and saves
+  the blob, like the access log export.
+- Errors: 10357 bad query, 10358 query failed → `billing_cost.errors.*` without the hint.

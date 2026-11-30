@@ -33,6 +33,7 @@ import {
   LayoutDashboard,
   LayoutTemplate,
   Network,
+  Receipt,
   ScrollText,
   Server,
   Settings,
@@ -79,6 +80,11 @@ const ModelUsageList = lazy(() =>
 const BillingPricesList = lazy(() =>
   import("./pages/billing/prices").then((m) => ({
     default: m.BillingPricesList,
+  })),
+);
+const BillingCostList = lazy(() =>
+  import("./pages/billing/cost").then((m) => ({
+    default: m.BillingCostList,
   })),
 );
 const ApiKeysShow = lazy(() =>
@@ -463,6 +469,15 @@ export const resources: ResourceProps[] = [
     },
   },
   {
+    name: "billing_cost",
+    list: "/:workspace/billing/cost",
+    meta: {
+      icon: <Receipt />,
+      workspaced: true,
+      parent: "billing",
+    },
+  },
+  {
     name: "access_control",
   },
   {
@@ -759,6 +774,9 @@ function App({ i18nProvider }: { i18nProvider: I18nProvider }) {
                 </Route>
                 <Route path="/:workspace/billing/prices">
                   <Route index element={<BillingPricesList />} />
+                </Route>
+                <Route path="/:workspace/billing/cost">
+                  <Route index element={<BillingCostList />} />
                 </Route>
                 <Route
                   path="/organization"

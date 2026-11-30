@@ -376,12 +376,14 @@ describe("usePermissionDependencies", () => {
 
       // Workspaced views with no permission_action entries (API keys and the
       // observability pages) are not RBAC resources — exclude from comparison.
-      // billing_prices is guarded by billing:manage, not a billing_price resource.
+      // The billing pages are guarded by billing:manage and usage reads, not
+      // billing_price or billing_cost resources.
       const permissionless = new Set([
         "api_key",
         "ai_trace",
         "model_usage",
         "billing_price",
+        "billing_cost",
       ]);
       const filtered = workspacedFromApp.filter((r) => !permissionless.has(r));
 

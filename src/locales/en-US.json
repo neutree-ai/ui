@@ -2774,6 +2774,129 @@
 			"effectiveDate": "The effective date is too early. A new version takes effect today or later, and only the first price of a target can take effect from its first day of usage. Refresh the list and try again."
 		}
 	},
+	"billing_cost": {
+		"title": "Cost",
+		"hint": "Cost of metered usage with a price in force, by dimension. Amounts are never converted between currencies.",
+		"refresh": "Refresh",
+		"retry": "Retry",
+		"loadFailed": "Failed to load cost",
+		"dimension": "Dimension",
+		"dimensions": {
+			"model": "Model",
+			"endpoint": "Endpoint",
+			"user": "Member",
+			"application": "Application",
+			"team": "Team",
+			"department": "Department",
+			"date": "Date"
+		},
+		"amountNote": "Amounts are rounded to the cent; an amount below 0.01 shows as <0.01.",
+		"degradedHint": "The upstream reported no cache hits, or more than the input tokens, so all input tokens of these rows are charged at the input price.",
+		"errors": {
+			"badQuery": "The query is not valid. Check the date range and dimension, then try again.",
+			"queryFailed": "The cost query failed. Try again later."
+		},
+		"keys": {
+			"noModel": "(no model name)",
+			"none": {
+				"user": "No member",
+				"application": "No application",
+				"team": "No Team",
+				"department": "No department"
+			},
+			"applications": "Applications (no department)",
+			"deleted": "{{key}} (deleted)"
+		},
+		"amount": {
+			"belowCent": "Less than 0.01: {{amount}} {{currency}}"
+		},
+		"summary": {
+			"total": "Total cost",
+			"pricedTokens": "{{tokens}} priced tokens",
+			"unpriced": "Unpriced",
+			"tokens": "{{tokens}} tokens",
+			"setPrices": "Set prices",
+			"unpricedHint": "Metered, no price in force",
+			"degraded": "Cache degraded",
+			"rows": "{{rows}} rows",
+			"degradedHint": "Input charged without the cache price",
+			"notMetered": "Not metered",
+			"notMeteredHint": "Metering off, no cost counted"
+		},
+		"scope": {
+			"title": "How totals add up",
+			"department": "Department: the top-level departments, \"No department\" and \"Applications (no department)\" together add up to the total.",
+			"team": "Team: a member can be in several Teams, and the same usage counts in each of them, so Teams overlap and add up to more than the total.",
+			"overlap": "Teams and departments overlap; do not add them together.",
+			"user": "Member: usage of applications has no member and counts as \"No member\". Application: usage of members counts as \"No application\".",
+			"additive": "Date, model and endpoint each add up to the total.",
+			"ledger": "Only usage recorded per API key is priced. Earlier usage without an API key is not, so the total can be lower than in Model Usage."
+		},
+		"detail": {
+			"title": "Detail",
+			"columns": {
+				"date": "Date",
+				"workspace": "Workspace",
+				"target": "Endpoint / Model",
+				"tokens": "Tokens",
+				"inputTokens": "Input (uncached)",
+				"cacheTokens": "Cache hits",
+				"outputTokens": "Output",
+				"price": "Price used",
+				"inputAmount": "Input amount",
+				"cacheAmount": "Cache amount",
+				"outputAmount": "Output amount",
+				"amount": "Amount",
+				"status": "Status"
+			},
+			"failed": "Failed to load the detail",
+			"empty": "No detail rows",
+			"priceVersion": "v{{seq}} · from {{date}}",
+			"degraded": "Cache degraded: {{rows}} rows",
+			"loaded": "{{n}} rows loaded",
+			"loadMore": "Load more",
+			"allLoaded": "All rows loaded"
+		},
+		"export": {
+			"button": "Export CSV",
+			"exporting": "Exporting...",
+			"failed": "Export failed"
+		},
+		"table": {
+			"title": "By {{dimension}}",
+			"drill": "Split this key",
+			"amount": "Cost",
+			"amountIn": "Cost ({{currency}})",
+			"share": "Share",
+			"tokens": "Tokens",
+			"ledgerRows": "Ledger rows",
+			"flags": "Flags",
+			"unpriced": "Unpriced {{tokens}}",
+			"degraded": "Cache degraded {{rows}}",
+			"notMetered": "Includes not metered",
+			"detail": "Detail",
+			"hideDetail": "Hide detail",
+			"noDetail": "This combination has no detail of its own; view the detail one level up.",
+			"allDetail": "View all detail",
+			"hideAllDetail": "Hide all detail"
+		},
+		"empty": {
+			"title": "No usage in the selected range",
+			"lastUsage": "Last usage in the ledger: {{date}}",
+			"noUsage": "The ledger has no usage yet",
+			"showLast": "Show 30 days to {{date}}"
+		},
+		"drill": {
+			"trail": "Drill-down",
+			"back": "Cost by {{dimension}}",
+			"current": "{{dimension}}: {{key}}",
+			"hint": "This {{dimension}}, split by {{by}}"
+		},
+		"banner": {
+			"unpriced": "{{tokens}} tokens are metered but have no price in force, and are not counted in the cost.",
+			"degraded": "{{rows}} rows are cache degraded: input charged without the cache price."
+		}
+	},
 	"access_control": {
 		"title": "Access Control"
 	},

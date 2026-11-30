@@ -7,6 +7,10 @@ import {
 import {
   billingTargets,
   billingVersions,
+  costByModel,
+  costDetailPage,
+  costDrill,
+  costEmpty,
 } from "../../src/domains/billing/testing/visual-fixtures";
 import {
   bareKubernetesCluster,
@@ -834,6 +838,35 @@ export const screens: Screen[] = [
         },
       },
       ready: "glm-ep",
+    }),
+  ),
+  // The cost page on its frozen today; the detail opens behind a click.
+  ...(
+    [
+      ["billing-cost", "", costByModel, "qwen3-32b"],
+      [
+        "billing-cost-drill",
+        "?dim=model&within_dim=department&within_key=rd&within_label=R%26D",
+        costDrill,
+        "qwen3-32b",
+      ],
+      ["billing-cost-empty", "", costEmpty, "No usage in the selected range"],
+    ] as const
+  ).map(
+    ([id, search, summary, ready]): Screen => ({
+      id,
+      route: `/${VISUAL_WORKSPACE}/billing/cost${search}`,
+      data: {
+        rpc: {
+          billing_today: "2026-06-01",
+          get_readable_usage_teams: [],
+        },
+        custom: {
+          "billing/cost": summary,
+          "billing/cost/detail": costDetailPage,
+        },
+      },
+      ready,
     }),
   ),
 ];

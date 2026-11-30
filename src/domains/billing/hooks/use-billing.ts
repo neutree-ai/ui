@@ -111,12 +111,12 @@ export const useBillingWrites = () => {
 };
 
 /**
- * The server's today, the bound of a new version's date. The browser's day
- * stands in while it loads or if it fails; the server refuses an earlier date
- * (10359) anyway.
+ * The server's today, which dates are clamped to and cost ranges end on.
+ * The browser's day stands in while it loads or if it fails; `isLoading`
+ * lets a caller wait for it instead.
  */
-export const useBillingToday = (): string => {
-  const { data } = useCustom({
+export const useServerToday = () => {
+  const { data, isLoading } = useCustom({
     url: TODAY_URL,
     method: "get",
     queryOptions: { retry: false, staleTime: 60_000 },
@@ -124,8 +124,14 @@ export const useBillingToday = (): string => {
     errorNotification: false,
   });
   // The RPC answers with a bare date string, read back through `unknown`.
-  return resolveToday(data?.data as unknown, localToday());
+  return {
+    today: resolveToday(data?.data as unknown, localToday()),
+    isLoading,
+  };
 };
+
+/** The server's today; the browser's day while it loads or if it fails. */
+export const useBillingToday = (): string => useServerToday().today;
 
 /** A date input that follows today until the user picks a date. */
 export const useDefaultDate = (today: string) => {
