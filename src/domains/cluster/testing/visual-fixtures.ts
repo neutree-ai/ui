@@ -162,3 +162,32 @@ export const clusterVersions = {
     available_versions: ["v1.0.0"],
   },
 };
+
+/** A running GPU cluster whose node-a has six H100 cards, GPU-0..5. */
+export const gpuObservedCluster: Cluster = makeCluster(
+  "cluster-g",
+  sshCluster.spec,
+  {
+    ...runningStatus,
+    accelerator_type: "nvidia_gpu",
+    resource_info: {
+      allocatable: null,
+      available: null,
+      accelerator_metadata: null,
+      node_resources: {
+        "node-a": {
+          allocatable: null,
+          available: null,
+          devices: Array.from({ length: 6 }, (_, index) => ({
+            uuid: `GPU-${index}`,
+            order: index,
+            product: "NVIDIA-H100-80GB-HBM3",
+            health: true,
+            allocatable: { memory_mib: 80 * 1024, core_units: 100 },
+            available: { memory_mib: 16 * 1024, core_units: 100 },
+          })),
+        },
+      },
+    },
+  } as Cluster["status"],
+);

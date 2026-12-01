@@ -9,6 +9,7 @@ import {
   clusterVersions,
   emptySshCluster,
   gpuCluster,
+  gpuObservedCluster,
   kubernetesCluster,
   sshCluster,
   upgradingCluster,
@@ -17,6 +18,9 @@ import {
   chatEndpoint,
   endpointFormCustom,
   endpointFormTables,
+  gpuDeviceSamples,
+  gpuEndpoints,
+  gpuReplicaSamples,
   unversionedEngineEndpoint,
 } from "../../src/domains/endpoint/testing/visual-fixtures";
 import {
@@ -142,6 +146,44 @@ export type Screen = {
 const record = (table: string, row: { metadata: { name: string } }) => ({
   tables: { [table]: [row] },
 });
+
+const observations = (
+  resource: "clusters" | "endpoints",
+  name: string,
+  samples: unknown[],
+) => ({
+  [`${resource}/${VISUAL_WORKSPACE}/${name}/accelerator-observations`]: {
+    status: "ok",
+    samples,
+  },
+});
+
+const clusterGpuObservations = observations(
+  "clusters",
+  gpuObservedCluster.metadata.name,
+  [...gpuDeviceSamples, ...gpuReplicaSamples],
+);
+
+/** An Endpoint on cluster-g with its replica readings, one per utilization scope. */
+const gpuEndpointScreen = (endpoint: (typeof gpuEndpoints)[number]): Screen => {
+  const name = endpoint.metadata.name;
+  return {
+    id: `endpoint-${name}`,
+    route: `/${VISUAL_WORKSPACE}/endpoints/show/${name}`,
+    data: {
+      tables: { endpoints: [endpoint], clusters: [gpuObservedCluster] },
+      custom: {
+        ...observations(
+          "endpoints",
+          name,
+          gpuReplicaSamples.filter((sample) => sample.labels.endpoint === name),
+        ),
+        ...clusterGpuObservations,
+      },
+    },
+    ready: name,
+  };
+};
 
 const license = (id: string, body: unknown, ready: string): Screen => ({
   id: `license-${id}`,
@@ -473,6 +515,16 @@ export const screens: Screen[] = [
     data: { ...record("clusters", gpuCluster), custom: clusterVersions },
     ready: gpuCluster.metadata.name,
   },
+  {
+    id: "cluster-gpu-observed",
+    route: `/${VISUAL_WORKSPACE}/clusters/show/${gpuObservedCluster.metadata.name}`,
+    data: {
+      tables: { clusters: [gpuObservedCluster], endpoints: gpuEndpoints },
+      custom: { ...clusterVersions, ...clusterGpuObservations },
+    },
+    ready: gpuObservedCluster.metadata.name,
+  },
+  ...gpuEndpoints.map(gpuEndpointScreen),
   {
     id: "cluster-list-versions",
     route: `/${VISUAL_WORKSPACE}/clusters`,
