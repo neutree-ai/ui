@@ -13,6 +13,10 @@ import {
   requestedCorePercent,
 } from "@/domains/endpoint/lib/endpoint-display-show";
 import {
+  cardReplicaUtilization,
+  utilizationAcrossGpus,
+} from "@/domains/endpoint/lib/replica-usage";
+import {
   type EndpointGpuResourceAllocation,
   type EndpointGpuResourceGroup,
   type EndpointReplicaResourceGroup,
@@ -140,20 +144,27 @@ const nodeGroups = (devices: EndpointGpuResourceGroup[]): NodeGroup[] => {
   return Array.from(groups.values());
 };
 
-function formatObservedUtilization(
+const deviceUtilization = (
+  device: EndpointGpuResourceGroup,
+  samples: AcceleratorSample[],
+  identity: Identity,
+) =>
+  cardReplicaUtilization(
+    device.allocations.map((allocation) => toAllocation(allocation, identity)),
+    samples,
+  );
+
+function formatUtilizationAcrossGpus(
   devices: EndpointGpuResourceGroup[],
   samples: AcceleratorSample[],
   identity: Identity,
 ): string {
-  const values = devices.map((device) =>
-    endpointUtilization(device, samples, identity),
+  const across = utilizationAcrossGpus(
+    devices.map((device) => deviceUtilization(device, samples, identity).value),
   );
-  if (!values.every((value) => value != null)) return "—";
-  const percentages = values.map((value) => Number(value) * 100);
-  const average =
-    percentages.reduce((sum, value) => sum + value, 0) / percentages.length;
-  const peak = Math.max(...percentages);
-  return `${average.toFixed(0)}% · ${peak.toFixed(0)}% peak`;
+  return across
+    ? `${across.average.toFixed(0)}% / ${across.peak.toFixed(0)}%`
+    : "—";
 }
 
 function measuredEndpointMemory(
@@ -178,21 +189,6 @@ function endpointMemoryUsage(
     samples,
     device.allocations.map((allocation) => toAllocation(allocation, identity)),
   ).memoryUsedMiB;
-}
-
-function endpointUtilization(
-  device: EndpointGpuResourceGroup,
-  samples: AcceleratorSample[],
-  identity: Identity,
-): number | null {
-  return (
-    allocationFallbackReadings(
-      samples,
-      device.allocations.map((allocation) =>
-        toAllocation(allocation, identity),
-      ),
-    ).utilization?.value ?? null
-  );
 }
 
 function AggregateStat({ label, value }: { label: string; value: ReactNode }) {
@@ -1238,11 +1234,6 @@ function GpuResourceCard({
     onDetailsOpenChange?.(open);
   };
   const physicalMiB = device.physicalMemoryMiB;
-  const endpointUtilizationValue = endpointUtilization(
-    device,
-    samples,
-    identity,
-  );
   const reservedMiB = device.allocations.reduce(
     (sum, allocation) => sum + allocation.memoryMiB,
     0,
@@ -1250,6 +1241,7 @@ function GpuResourceCard({
   const endpointAllocations = device.allocations.map((allocation) =>
     toAllocation(allocation, identity),
   );
+  const utilization = deviceUtilization(device, samples, identity);
   const allocations = gpuAllocations.filter(
     (allocation) =>
       allocation.node === device.nodeId && allocation.uuid === device.uuid,
@@ -1411,32 +1403,7 @@ function GpuResourceCard({
             </strong>
           </div>
         )}
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="shrink-0 text-muted-foreground">
-            {t("observations.utilization")}
-          </span>
-          <MetricBar
-            aria-label={t("observations.utilization")}
-            className="min-w-10 flex-1"
-            series="teal"
-            size="sm"
-            track={
-              endpointUtilizationValue != null ? "outlined" : "unavailable"
-            }
-            value={
-              endpointUtilizationValue != null
-                ? endpointUtilizationValue * 100
-                : null
-            }
-          />
-          <strong className="min-w-8 text-right font-semibold tabular-nums">
-            {endpointUtilizationValue != null ? (
-              `${(endpointUtilizationValue * 100).toFixed(0)}%`
-            ) : (
-              <EmptyValue />
-            )}
-          </strong>
-        </div>
+        <CardUtilization device={device} utilization={utilization} />
       </div>
 
       <GpuDetailsSheet
@@ -1450,6 +1417,82 @@ function GpuResourceCard({
         tflopsOverrides={tflopsOverrides}
       />
     </section>
+  );
+}
+
+/** This Endpoint's utilization on one card. A card shared by several replicas
+ * shows its busiest one under a peak label, with each replica's reading in a
+ * tooltip. */
+function CardUtilization({
+  device,
+  utilization,
+}: {
+  device: EndpointGpuResourceGroup;
+  utilization: ReturnType<typeof cardReplicaUtilization>;
+}) {
+  const { t } = useTranslation();
+  const label = t(
+    utilization.shared
+      ? "observations.peakReplicaUtilization"
+      : "observations.replicaUtilization",
+  );
+  const percent = (value: number | null) =>
+    value != null ? `${value.toFixed(0)}%` : <EmptyValue />;
+
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      {utilization.shared ? (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              className="relative z-10 shrink-0 cursor-help border-0 bg-transparent p-0 text-muted-foreground underline decoration-dotted underline-offset-2"
+              onClick={(event) => event.stopPropagation()}
+              onPointerDown={(event) => event.stopPropagation()}
+            >
+              {label}
+            </button>
+          </TooltipTrigger>
+          <TooltipContent className="p-3" side="top" sideOffset={8}>
+            <p className="text-xs font-semibold">
+              {t("observations.utilizationByReplica")}
+            </p>
+            <dl className="mt-2 grid grid-cols-[auto_auto] gap-x-4 gap-y-1 text-[11px]">
+              {device.allocations.map((allocation, index) => (
+                <div
+                  className="contents"
+                  key={`${allocation.replicaKey}\u0000${allocation.vdeviceIndex ?? ""}`}
+                >
+                  <dt className="text-muted-foreground">
+                    {t("observations.replicaLabel")}{" "}
+                    {replicaCode(allocation.replicaIndex)}
+                    {allocation.vdeviceIndex != null
+                      ? ` · ${t("observations.vgpuLabel")} ${allocation.vdeviceIndex}`
+                      : ""}
+                  </dt>
+                  <dd className="text-right font-semibold tabular-nums">
+                    {percent(utilization.replicas[index])}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </TooltipContent>
+        </Tooltip>
+      ) : (
+        <span className="shrink-0 text-muted-foreground">{label}</span>
+      )}
+      <MetricBar
+        aria-label={label}
+        className="min-w-10 flex-1"
+        series="teal"
+        size="sm"
+        track={utilization.value != null ? "outlined" : "unavailable"}
+        value={utilization.value}
+      />
+      <strong className="min-w-8 text-right font-semibold tabular-nums">
+        {percent(utilization.value)}
+      </strong>
+    </div>
   );
 }
 
@@ -1624,8 +1667,12 @@ export default function EndpointRuntimeResourcesCard({
                   )}
                 />
                 <AggregateStat
-                  label={t("observations.utilization")}
-                  value={formatObservedUtilization(devices, samples, identity)}
+                  label={t("observations.utilizationAcrossGpus")}
+                  value={formatUtilizationAcrossGpus(
+                    devices,
+                    samples,
+                    identity,
+                  )}
                 />
                 {replicaGroups.some(
                   (group) => group.kvCacheCapacityMiB != null,

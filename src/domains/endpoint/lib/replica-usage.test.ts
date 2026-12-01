@@ -4,15 +4,19 @@ import type {
   GpuAllocation,
 } from "@/foundation/accelerator/accelerator-observations";
 import { makeAcceleratorSample } from "@/foundation/testing/resource-builders";
-import { replicaGroupUsage } from "./replica-usage";
+import {
+  cardReplicaUtilization,
+  replicaGroupUsage,
+  utilizationAcrossGpus,
+} from "./replica-usage";
 
-const allocation = (uuid: string): GpuAllocation => ({
+const allocation = (uuid: string, replica = "ep-0"): GpuAllocation => ({
   endpoint: "ep",
   workspace: "default",
   model: "m",
   node: "node-a",
   uuid,
-  replica: "ep-0",
+  replica,
   instance: "ep",
   memoryMiB: 8192,
 });
@@ -21,13 +25,14 @@ const samplesFor = (
   uuid: string,
   memoryGiB: number | null,
   utilization: number | null,
+  replica = "ep-0",
 ): AcceleratorSample[] => {
   const labels = {
     node: "node-a",
     accelerator_uuid: uuid,
     endpoint: "ep",
     instance_id: "ep",
-    replica: "ep-0",
+    replica,
   };
   return [
     ...(memoryGiB == null
@@ -102,11 +107,51 @@ describe("replicaGroupUsage", () => {
     const uuids = readings.map((_, index) => `GPU-${index}`);
     expect(
       replicaGroupUsage(
-        uuids.map(allocation),
+        uuids.map((uuid) => allocation(uuid)),
         readings.flatMap(([memory, util], index) =>
           samplesFor(uuids[index], memory, util),
         ),
       ),
     ).toEqual(expected);
+  });
+});
+
+describe("cardReplicaUtilization", () => {
+  it.each([
+    {
+      name: "one replica keeps its own reading",
+      readings: [0.75],
+      expected: { value: 75, shared: false, replicas: [75] },
+    },
+    {
+      name: "shared card shows the busiest replica",
+      readings: [0.5, 0.75, 0.25, 0.1],
+      expected: { value: 75, shared: true, replicas: [50, 75, 25, 10] },
+    },
+    {
+      name: "an unsampled replica leaves no card figure",
+      readings: [0.5, null],
+      expected: { value: null, shared: true, replicas: [50, null] },
+    },
+  ])("$name", ({ readings, expected }) => {
+    const replicas = readings.map((_, index) => `ep-${index}`);
+    expect(
+      cardReplicaUtilization(
+        replicas.map((replica) => allocation("GPU-0", replica)),
+        readings.flatMap((util, index) =>
+          samplesFor("GPU-0", null, util, replicas[index]),
+        ),
+      ),
+    ).toEqual(expected);
+  });
+});
+
+describe("utilizationAcrossGpus", () => {
+  it.each([
+    { cards: [50, 75], expected: { average: 62.5, peak: 75 } },
+    { cards: [50, null], expected: null },
+    { cards: [], expected: null },
+  ])("$cards -> $expected", ({ cards, expected }) => {
+    expect(utilizationAcrossGpus(cards)).toEqual(expected);
   });
 });

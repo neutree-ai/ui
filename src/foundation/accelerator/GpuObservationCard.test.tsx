@@ -59,7 +59,7 @@ describe("GPU observation row", () => {
     screen.getByText("observations.vramAllocation");
     screen.getByText("observations.actualVramUsage");
     screen.getByText("observations.computeShare");
-    screen.getByText("observations.utilization");
+    screen.getByText("observations.deviceUtilization");
   });
 
   it("keeps inventory table readings aligned with the cards", () => {
@@ -91,7 +91,7 @@ describe("GPU observation row", () => {
       name: "observations.computeAllocation",
     });
     within(row).getByRole("progressbar", {
-      name: "observations.utilization",
+      name: "observations.deviceUtilization",
     });
   });
 
@@ -391,7 +391,7 @@ describe("GPU observation row", () => {
     expect(
       within(cardElement).queryByText("observations.actualMemory"),
     ).toBeNull();
-    within(cardElement).getByText("observations.utilization");
+    within(cardElement).getByText("observations.deviceUtilization");
     expect(
       within(cardElement).queryByText("observations.endpoints"),
     ).toBeNull();
@@ -470,7 +470,7 @@ describe("GPU observation row", () => {
       name: "observations.computeAllocation",
     });
     within(cardElement).getByRole("progressbar", {
-      name: "observations.utilization",
+      name: "observations.deviceUtilization",
     });
   });
 

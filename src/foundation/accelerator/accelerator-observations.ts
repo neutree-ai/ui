@@ -229,10 +229,17 @@ export function allocationFallbackReadings(
   allocations: GpuAllocation[],
 ): {
   memoryUsedMiB: number | null;
+  /** The busiest allocation, present only when every allocation has a reading. */
   utilization: AcceleratorSample | undefined;
+  /** Each allocation's own utilization reading, in allocation order. */
+  utilizationByAllocation: Array<AcceleratorSample | undefined>;
 } {
   if (allocations.length === 0) {
-    return { memoryUsedMiB: null, utilization: undefined };
+    return {
+      memoryUsedMiB: null,
+      utilization: undefined,
+      utilizationByAllocation: [],
+    };
   }
 
   const memorySamples = allocations.map((allocation) =>
@@ -277,6 +284,7 @@ export function allocationFallbackReadings(
     utilization: busiest
       ? { ...busiest, observed_at: latestObservedAt }
       : undefined,
+    utilizationByAllocation: utilizationSamples,
   };
 }
 
