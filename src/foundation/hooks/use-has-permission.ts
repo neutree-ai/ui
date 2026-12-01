@@ -117,6 +117,23 @@ export const useHasGlobalPermission = (permission?: string): PermissionState =>
   usePermissionRpc("/rpc/has_permission", permission, { workspace: null });
 
 /**
+ * Whether the signed-in user holds a permission in one workspace, as the
+ * workspace-scoped API routes check it (has_permission with that workspace).
+ * An empty workspace skips the check and reports not allowed.
+ */
+export const useHasWorkspacePermission = (
+  permission: string,
+  workspace: string,
+): PermissionState => {
+  const state = usePermissionRpc(
+    "/rpc/has_permission",
+    workspace ? permission : undefined,
+    { workspace },
+  );
+  return workspace ? state : { allowed: false, isLoading: false };
+};
+
+/**
  * Whether the signed-in user holds a permission on one Team, through a global
  * or a Team-scoped role assignment (has_permission_on_team). Undefined teamId
  * skips the check and reports not allowed.

@@ -17,6 +17,7 @@ import {
   useHasAnyPermission,
   useHasGlobalPermission,
   useHasPermission,
+  useHasWorkspacePermission,
 } from "./use-has-permission";
 
 const identity = (id?: string, isLoading = false) =>
@@ -114,6 +115,25 @@ describe("useHasGlobalPermission", () => {
         },
       },
     });
+  });
+
+  it("asks has_permission in the given workspace, and nothing without one", () => {
+    identity("u-1");
+    rpc({ data: true });
+    const { result } = renderHook(() =>
+      useHasWorkspacePermission("model:push", "team-a"),
+    );
+    expect(result.current).toEqual({ allowed: true, isLoading: false });
+    expect(vi.mocked(useCustom).mock.calls[0][0]).toMatchObject({
+      url: "/rpc/has_permission",
+      config: {
+        payload: { required_permission: "model:push", workspace: "team-a" },
+      },
+    });
+    expect(
+      renderHook(() => useHasWorkspacePermission("model:push", "")).result
+        .current.allowed,
+    ).toBe(false);
   });
 });
 
