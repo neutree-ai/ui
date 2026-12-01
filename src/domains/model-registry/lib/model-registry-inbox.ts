@@ -131,6 +131,38 @@ export function inboxProblemLabelKey(code: string): string | null {
     : null;
 }
 
+// The file a problem code is about by definition, so its path says nothing new.
+const INHERENT_PATHS: Record<string, string> = {
+  config_invalid: "config.json",
+  config_missing: "config.json",
+  model_yaml_invalid: "model.yaml",
+  hf_cache_layout: "snapshots",
+};
+
+/**
+ * The path to show after a problem's text, or null when it adds nothing:
+ * the shown text (localized label, or the server message for an unknown
+ * code) already names it or its base name, or it is the file the code is
+ * inherently about.
+ */
+export function inboxProblemPath(
+  problem: RegistryProblem,
+  shownText: string,
+): string | null {
+  const path = problem.path?.trim();
+
+  if (!path) return null;
+
+  const base = path.replace(/\/+$/, "").split("/").pop() ?? path;
+
+  if (INHERENT_PATHS[problem.code] === path) return null;
+  if (shownText.includes(path) || (base && shownText.includes(base))) {
+    return null;
+  }
+
+  return path;
+}
+
 const KNOWN_FORMATS = new Set(["safetensors", "gguf", "bin", "unknown"]);
 
 /** The translation key naming a model format, or null to show the raw value. */

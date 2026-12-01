@@ -9,6 +9,7 @@ import {
   inboxFailure,
   inboxPaths,
   inboxProblemLabelKey,
+  inboxProblemPath,
   inboxRowView,
 } from "@/domains/model-registry/lib/model-registry-inbox";
 import type { ModelRegistry } from "@/domains/model-registry/types";
@@ -261,5 +262,74 @@ describe("inboxFailure", () => {
       inboxFailure(new RegistryModelError(500, { message: "x" })),
     ).toMatchObject({ kind: "other", detail: "x" });
     expect(inboxFailure(new Error("network")).kind).toBe("other");
+  });
+});
+
+describe("inboxProblemPath", () => {
+  const withPath = (code: string, path: string) => ({
+    ...problem(code),
+    path,
+  });
+
+  it.each([
+    {
+      label: "label names the path",
+      code: "index_invalid",
+      path: "model.safetensors.index.json",
+      text: "model.safetensors.index.json cannot be parsed",
+      shown: null,
+    },
+    {
+      label: "message names the base name",
+      code: "unknown_code",
+      path: "sub/a.bin",
+      text: "a.bin is odd",
+      shown: null,
+    },
+    {
+      label: "inherent config.json",
+      code: "config_invalid",
+      path: "config.json",
+      text: "config.json cannot be parsed",
+      shown: null,
+    },
+    {
+      label: "inherent config.json, localized label",
+      code: "config_missing",
+      path: "config.json",
+      text: "缺少配置",
+      shown: null,
+    },
+    {
+      label: "inherent model.yaml",
+      code: "model_yaml_invalid",
+      path: "model.yaml",
+      text: "无法解析",
+      shown: null,
+    },
+    {
+      label: "inherent snapshots",
+      code: "hf_cache_layout",
+      path: "snapshots",
+      text: "cache layout",
+      shown: null,
+    },
+    {
+      label: "missing shard name",
+      code: "shard_missing",
+      path: "model-00003-of-00005.safetensors",
+      text: "A shard named in the index is missing",
+      shown: "model-00003-of-00005.safetensors",
+    },
+    {
+      label: "symlink path",
+      code: "symlink",
+      path: "alias.gguf",
+      text: "Contains symlinks",
+      shown: "alias.gguf",
+    },
+    { label: "no path", code: "empty", path: "", text: "empty", shown: null },
+  ])("$label", ({ code, path, text, shown }) => {
+    expect(inboxProblemPath(withPath(code, path), text)).toBe(shown);
   });
 });

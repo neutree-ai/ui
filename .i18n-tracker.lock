@@ -730,10 +730,10 @@
   "src/domains/model-usage/lib/model-usage-display-detail.ts": "45e6e24cc7b3e8e10277659a27e000c1",
   "src/domains/model-usage/lib/model-usage-display-scope.ts": "b46c4b33f7247760f1c39569a20e3a67",
   "src/domains/model-usage/testing/visual-fixtures.ts": "0d9675204b07d744dd6ffc36b1ca2c74",
-  "src/domains/model-registry/lib/model-registry-inbox.ts": "28ec073dbf596db9f7479b6303200a12",
+  "src/domains/model-registry/lib/model-registry-inbox.ts": "ae778d923f1670f66c276f256b7499be",
   "src/domains/model-registry/hooks/use-registry-inbox.ts": "fe319621abf1df36fae284387c4458ed",
   "src/domains/model-registry/components/InboxImportDialog.tsx": "83967ba47889ce1a770ef2d30d58eeb4",
   "src/domains/model-registry/components/InboxImportEntry.tsx": "abe89d7aa7df33df724d3cd1286ad5cf",
   "src/domains/model-registry/components/InboxImportPanel.tsx": "d6360267e924c94c52ae8b93da44f71d",
-  "src/domains/model-registry/components/InboxProblemList.tsx": "d5d15d21dfeb1296f436507713402970"
+  "src/domains/model-registry/components/InboxProblemList.tsx": "8b771ff17848f8a09b03d423be29162b"
 }
