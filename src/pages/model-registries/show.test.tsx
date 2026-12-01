@@ -48,6 +48,10 @@ vi.mock("@/foundation/scene/ShowPage", () => {
   return { ShowPage };
 });
 
+vi.mock("@/domains/model-registry/components/InboxImportEntry", () => ({
+  InboxImportAction: () => null,
+  InboxUnavailableNotice: () => null,
+}));
 vi.mock("@/domains/model-registry/components/RegistryModelsTable", () => ({
   RegistryModelsTable: ({
     onModelSelect,

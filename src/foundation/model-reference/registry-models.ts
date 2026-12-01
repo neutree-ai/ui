@@ -89,7 +89,22 @@ type RegistryModelErrorReason =
   | "not_found"
   | "registry_unauthorized"
   | "rate_limited"
-  | "unavailable";
+  | "unavailable"
+  | "invalid_argument"
+  | "import_in_progress"
+  | "already_exists"
+  | "in_use"
+  | "check_failed"
+  | "storage_permission_denied";
+
+/** One finding of the server's structure check on a model directory. `code` is
+ * part of the API; `message` is the server's English wording of it. */
+export type RegistryProblem = {
+  severity: "error" | "warning";
+  code: string;
+  message: string;
+  path?: string;
+};
 
 /** The error bodies these routes answer with. Every field is optional: which
  * ones arrive depends on why the call failed. */
@@ -113,6 +128,8 @@ type RegistryModelErrorBody = {
   references?: ModelReference[];
   /** What already holds the alias, on a 409. */
   conflict?: ModelAliasConflict;
+  /** What the structure check found, on a refused import. */
+  problems?: RegistryProblem[];
 };
 
 /** Picks the sentence to show for a failure, preferring whatever the server
