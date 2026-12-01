@@ -75,16 +75,6 @@ describe("EndpointPerformanceCard", () => {
               unit: "ratio",
               points: [{ timestamp: 100, value: 0.5 }],
             },
-            {
-              metric: "l1_read_bytes_per_second",
-              unit: "bytes_per_second",
-              points: [{ timestamp: 100, value: 536870912 }],
-            },
-            {
-              metric: "l1_write_bytes_per_second",
-              unit: "bytes_per_second",
-              points: [{ timestamp: 100, value: 134217728 }],
-            },
           ],
         },
       },
@@ -182,25 +172,6 @@ describe("EndpointPerformanceCard", () => {
     });
     within(chart).getByText("11:00");
     within(chart).getAllByText("11:30");
-  });
-
-  it("switches KV cache between hit rate and read/write trends", () => {
-    render(<EndpointPerformanceCard workspace="default" name="chat-ep" />);
-
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: "endpoints.performance.readWriteMetric",
-      }),
-    );
-
-    screen.getByText("512.0 MiB/s");
-    screen.getByText("128.0 MiB/s");
-    expect(screen.getAllByText("endpoints.performance.current")).toHaveLength(
-      5,
-    );
-    screen.getByRole("img", {
-      name: "endpoints.performance.trendAriaLabel:endpoints.performance.readWriteMetric",
-    });
   });
 
   it("fetches a manually selected absolute time range", () => {

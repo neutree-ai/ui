@@ -12,9 +12,7 @@ import {
 import { cn } from "@/foundation/lib/utils";
 import { ObservationStatus } from "@/foundation/role/ObservationStatus";
 import { Section } from "@/foundation/scene/Section";
-import { SegmentedControl } from "@/foundation/type/SegmentedControl";
 import {
-  formatBandwidth,
   formatLatency,
   formatLatencyAxis,
   formatPercent,
@@ -42,9 +40,6 @@ export function EndpointPerformanceCard({
     kind: "preset",
     window: "5m",
   });
-  const [cacheMetric, setCacheMetric] = useState<"hitRate" | "throughput">(
-    "hitRate",
-  );
   const trends = useEndpointPerformanceTrends(
     workspace,
     name,
@@ -63,7 +58,6 @@ export function EndpointPerformanceCard({
   const latencyLines = useMemo(() => LATENCY_LINES(t), [t]);
   const throughputLines = useMemo(() => THROUGHPUT_LINES(t), [t]);
   const cacheHitLines = useMemo(() => CACHE_HIT_LINES(t), [t]);
-  const cacheIOLines = useMemo(() => CACHE_IO_LINES(t), [t]);
   const throughputCurrent = useMemo(
     () =>
       performanceTrendLatestRow(
@@ -71,14 +65,6 @@ export function EndpointPerformanceCard({
         throughputLines.map((line) => line.metric),
       ),
     [series, throughputLines],
-  );
-  const cacheIOCurrent = useMemo(
-    () =>
-      performanceTrendLatestRow(
-        series,
-        cacheIOLines.map((line) => line.metric),
-      ),
-    [series, cacheIOLines],
   );
 
   return (
@@ -183,94 +169,38 @@ export function EndpointPerformanceCard({
             className="lg:col-span-2 xl:col-span-1"
             icon={Database}
             title={t("endpoints.performance.kvCache")}
-            actions={
-              <SegmentedControl
-                ariaLabel={t("endpoints.performance.kvCache")}
-                size="sm"
-                value={cacheMetric}
-                onValueChange={setCacheMetric}
-                items={[
-                  {
-                    value: "hitRate",
-                    label: t("endpoints.performance.hitRateMetric"),
-                  },
-                  {
-                    value: "throughput",
-                    label: t("endpoints.performance.readWriteMetric"),
-                  },
-                ]}
-              />
-            }
           >
-            {cacheMetric === "hitRate" ? (
-              <div className="mt-3 space-y-2.5">
-                <div className="grid grid-cols-2 gap-3">
-                  <MetricStat
-                    label={
-                      <PerformanceMetricLabel
-                        label={t("endpoints.performance.l0HitRate")}
-                        statistic={t("endpoints.performance.avg")}
-                      />
-                    }
-                    testId="perf-l0-hit-rate"
-                    value={formatPercent(summary?.l0_hit_rate)}
-                  />
-                  <MetricStat
-                    label={
-                      <PerformanceMetricLabel
-                        label={t("endpoints.performance.l1HitRate")}
-                        statistic={t("endpoints.performance.avg")}
-                      />
-                    }
-                    testId="perf-l1-hit-rate"
-                    value={formatPercent(summary?.l1_hit_rate)}
-                  />
-                </div>
-                <EndpointPerformanceTrendChart
-                  ariaLabel={t("endpoints.performance.trendAriaLabel", {
-                    metric: t("endpoints.performance.hitRateMetric"),
-                  })}
-                  lines={cacheHitLines}
-                  {...trendProps}
+            <div className="mt-3 space-y-2.5">
+              <div className="grid grid-cols-2 gap-3">
+                <MetricStat
+                  label={
+                    <PerformanceMetricLabel
+                      label={t("endpoints.performance.l0HitRate")}
+                      statistic={t("endpoints.performance.avg")}
+                    />
+                  }
+                  testId="perf-l0-hit-rate"
+                  value={formatPercent(summary?.l0_hit_rate)}
+                />
+                <MetricStat
+                  label={
+                    <PerformanceMetricLabel
+                      label={t("endpoints.performance.l1HitRate")}
+                      statistic={t("endpoints.performance.avg")}
+                    />
+                  }
+                  testId="perf-l1-hit-rate"
+                  value={formatPercent(summary?.l1_hit_rate)}
                 />
               </div>
-            ) : (
-              <div className="mt-3 space-y-2.5">
-                <div className="grid grid-cols-2 gap-3">
-                  <MetricStat
-                    label={
-                      <PerformanceMetricLabel
-                        label={t("endpoints.performance.l1ReadSpeed")}
-                        statistic={t("endpoints.performance.current")}
-                      />
-                    }
-                    testId="perf-l1-read-speed"
-                    value={formatBandwidth(
-                      cacheIOCurrent?.l1_read_bytes_per_second,
-                    )}
-                  />
-                  <MetricStat
-                    label={
-                      <PerformanceMetricLabel
-                        label={t("endpoints.performance.l1WriteSpeed")}
-                        statistic={t("endpoints.performance.current")}
-                      />
-                    }
-                    testId="perf-l1-write-speed"
-                    value={formatBandwidth(
-                      cacheIOCurrent?.l1_write_bytes_per_second,
-                    )}
-                  />
-                </div>
-                <EndpointPerformanceTrendChart
-                  ariaLabel={t("endpoints.performance.trendAriaLabel", {
-                    metric: t("endpoints.performance.readWriteMetric"),
-                  })}
-                  lines={cacheIOLines}
-                  {...trendProps}
-                />
-              </div>
-            )}
+              <EndpointPerformanceTrendChart
+                ariaLabel={t("endpoints.performance.trendAriaLabel", {
+                  metric: t("endpoints.performance.hitRateMetric"),
+                })}
+                lines={cacheHitLines}
+                {...trendProps}
+              />
+            </div>
           </MetricTile>
         )}
       </div>
@@ -281,13 +211,11 @@ export function EndpointPerformanceCard({
 function MetricTile({
   icon: Icon,
   title,
-  actions,
   className,
   children,
 }: {
   icon: LucideIcon;
   title: string;
-  actions?: ReactNode;
   className?: string;
   children: ReactNode;
 }) {
@@ -298,12 +226,9 @@ function MetricTile({
         className,
       )}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Icon className="h-4 w-4 text-primary" />
-          <span className="text-sm font-semibold text-foreground">{title}</span>
-        </div>
-        {actions}
+      <div className="flex items-center gap-2">
+        <Icon className="h-4 w-4 text-primary" />
+        <span className="text-sm font-semibold text-foreground">{title}</span>
       </div>
       {children}
     </div>
@@ -491,18 +416,5 @@ const CACHE_HIT_LINES = (
     metric: "l1_hit_rate",
     label: t("endpoints.performance.l1HitRate"),
     formatValue: formatPercent,
-  },
-];
-
-const CACHE_IO_LINES = (t: (key: string) => string): PerformanceTrendLine[] => [
-  {
-    metric: "l1_read_bytes_per_second",
-    label: t("endpoints.performance.l1ReadSpeed"),
-    formatValue: formatBandwidth,
-  },
-  {
-    metric: "l1_write_bytes_per_second",
-    label: t("endpoints.performance.l1WriteSpeed"),
-    formatValue: formatBandwidth,
   },
 ];

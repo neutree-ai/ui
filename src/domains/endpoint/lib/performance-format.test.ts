@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  formatBandwidth,
   formatLatency,
   formatLatencyAxis,
   formatPercent,
@@ -13,7 +12,6 @@ describe.each([
   { name: "formatLatency", format: formatLatency },
   { name: "formatTokenRate", format: formatTokenRate },
   { name: "formatPercent", format: formatPercent },
-  { name: "formatBandwidth", format: formatBandwidth },
 ])("$name", ({ format }) => {
   it.each(notMeasured)("renders %s as a dash", (value) => {
     expect(format(value)).toBe("—");
@@ -51,14 +49,4 @@ it.each([
   [1.2, "100.0%"],
 ])("formatPercent(%s) -> %s", (ratio, text) => {
   expect(formatPercent(ratio)).toBe(text);
-});
-
-it.each([
-  [0, "0 B/s"],
-  [512, "512 B/s"],
-  [1536, "1.5 KiB/s"],
-  [512 * 1024 ** 2, "512.0 MiB/s"],
-  [2 * 1024 ** 3, "2.00 GiB/s"],
-])("formatBandwidth(%s) -> %s", (bytes, text) => {
-  expect(formatBandwidth(bytes)).toBe(text);
 });
