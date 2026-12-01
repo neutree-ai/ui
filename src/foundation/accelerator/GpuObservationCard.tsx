@@ -115,12 +115,12 @@ export function GpuObservationTableHeader({
           t("observations.vramAllocation"),
           t("observations.actualVramUsage"),
           t("observations.computeShare"),
-          t("observations.utilization"),
+          t("observations.deviceUtilization"),
         ]
       : [
           t("observations.deviceAndHealth"),
           t("observations.vramInUse"),
-          t("observations.utilization"),
+          t("observations.deviceUtilization"),
           t("observations.computeShare"),
         ];
 
@@ -1047,7 +1047,7 @@ function Utilization({
         series="teal"
         value={reading ? reading.value * 100 : null}
         track={reading ? "outlined" : "unavailable"}
-        aria-label={t("observations.utilization")}
+        aria-label={t("observations.deviceUtilization")}
         className={inline ? "min-w-16 flex-1" : undefined}
       />
     </div>
@@ -1166,11 +1166,11 @@ function CompactUtilization({
     >
       {showLabel && (
         <span className="shrink-0 text-muted-foreground">
-          {t("observations.utilization")}
+          {t("observations.deviceUtilization")}
         </span>
       )}
       <MetricBar
-        aria-label={t("observations.utilization")}
+        aria-label={t("observations.deviceUtilization")}
         className="min-w-10 flex-1"
         series="teal"
         size="sm"

@@ -64,6 +64,11 @@ Per-card memory has a physical ceiling; placement capacity is left to scheduling
   Tests: `lib/endpoint-form-helpers.test.ts`, `lib/vgpu.test.ts`.
 - Structured arguments: `parseStructuredArgument` serves submit and `EndpointAdvancedParameters`; colocated tests.
 - Runtime allocations: `lib/resource-status.ts`, `EndpointRuntimeResourcesCard`; their tests.
+- Runtime utilization (`lib/replica-usage.ts`): a card shows this Endpoint's replica reading
+  (`neutree_endpoint_replica_accelerator_utilization_ratio`), not the device's. `cardReplicaUtilization` takes the
+  busiest replica on a shared card, labelled as a peak with each replica's reading in a tooltip; one replica keeps a
+  neutral replica label. `utilizationAcrossGpus` gives the multi-card average / peak. Both stay empty unless every
+  replica or card has a reading.
 - Performance trends: `lib/performance-trends.ts`, `lib/performance-format.ts`; colocated tests.
   `EndpointPerformanceTrendChart` uses its existing local `TrendPlot` for single and split latency series.
 - Playground: `usePlaygroundModels`, `lib/chat-helpers.ts`, `lib/rerank-helpers.ts`; serve-proxy path

@@ -808,7 +808,10 @@ describe("EndpointRuntimeResourcesCard", () => {
     expect(card.textContent).toContain(
       "observations.reservedOfPhysical:64.0,80.0",
     );
-    expect(card.textContent).toContain("observations.utilization");
+    expect(card.textContent).toContain("observations.replicaUtilization");
+    expect(card.textContent).not.toContain(
+      "observations.peakReplicaUtilization",
+    );
     expect(card.textContent).toContain("80%");
     expect(card.textContent).not.toContain("2.0 / 80.0");
     expect(card.textContent).not.toContain("3%");
@@ -871,10 +874,11 @@ describe("EndpointRuntimeResourcesCard", () => {
     const summary = screen.getByTestId("runtime-summary");
     within(summary).getByText("32.0 GiB");
     within(summary).getByText("20.0 GiB");
-    within(summary).getByText("63% · 75% peak");
+    within(summary).getByText("observations.utilizationAcrossGpus");
+    within(summary).getByText("63% / 75%");
   });
 
-  it("sums Endpoint Replica readings when multiple replicas share one GPU", () => {
+  it("sums Endpoint Replica readings when multiple replicas share one GPU", async () => {
     render(
       <EndpointRuntimeResourcesCard
         endpointName="endpoint-abc"
@@ -935,6 +939,16 @@ describe("EndpointRuntimeResourcesCard", () => {
     );
     expect(gpuCard.textContent).not.toContain("12.0");
     expect(gpuCard.textContent).toContain("75%");
+
+    const peak = within(gpuCard).getByRole("button", {
+      name: "observations.peakReplicaUtilization",
+    });
+    fireEvent.focus(peak);
+    const tooltip = await screen.findByRole("tooltip");
+    within(tooltip).getByText("observations.utilizationByReplica");
+    expect(tooltip.textContent).toContain("observations.replicaLabel R050%");
+    expect(tooltip.textContent).toContain("observations.replicaLabel R175%");
+    fireEvent.blur(peak);
 
     fireEvent.click(
       screen.getByRole("button", {

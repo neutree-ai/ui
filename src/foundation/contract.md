@@ -217,5 +217,8 @@ allocatable values; unknown nodes/devices gain nothing. Full-card availability u
 `actualUsageMarkerState` hides zero/negative actual VRAM, marks known reservation excess serious and otherwise uses the
 neutral marker. Missing readings stay empty; zero remains a numeric reading. The GPU details sheet labels the live
 reading as actual usage (observed VRAM / physical) and keeps the allocation reading (allocated / physical) separate.
+`GpuObservationCard` and the details sheet label utilization as the device's; the Endpoint card's replica-scoped
+labels are in the endpoint contract. Where `deviceReadings` falls back to the Endpoint readings (no device gauge, or the
+Endpoints report more memory), the figure is the busiest replica (`allocationFallbackReadings`) under the device label.
 Tests:
 `foundation/accelerator/accelerator-observations.test.ts`, `foundation/accelerator/GpuObservationCard.test.tsx`.
