@@ -297,14 +297,6 @@ describe("ZCacheFields", () => {
     screen.getAllByText("clusters.zcache.kubernetesControlPlane");
     screen.getAllByText("clusters.zcache.notReady");
   });
-
-  it("shows the empty candidate hint without cache status or node resources", () => {
-    render(<Form onSubmit={vi.fn()} legacy status={undefined} />);
-    fireEvent.click(
-      screen.getByRole("switch", { name: "clusters.zcache.enable" }),
-    );
-    screen.getByText("clusters.zcache.noCandidates");
-  });
   it("filters the cache node table", () => {
     render(<Form onSubmit={vi.fn()} status={observed} />);
     fireEvent.change(

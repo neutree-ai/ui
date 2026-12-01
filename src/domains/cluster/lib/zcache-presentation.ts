@@ -48,8 +48,8 @@ export function resolveZCacheCandidates({
   installed?: boolean;
   nodeResources?: Record<string, NodeResourceStatus> | null;
 }): ZCacheCandidate[] {
-  if (candidates?.length) return candidates.map(apiCandidate);
-  if (installed || !nodeResources) return [];
+  if (installed) return (candidates ?? []).map(apiCandidate);
+  if (!nodeResources) return [];
 
   return Object.entries(nodeResources)
     .sort(([left], [right]) => left.localeCompare(right))

@@ -53,6 +53,7 @@ describe("cache presentation", () => {
   it("prefers installed cache candidates over node resources", () => {
     expect(
       resolveZCacheCandidates({
+        installed: true,
         candidates: [{ name: "installed", selectable: true }],
         nodeResources: { fallback: {} as NodeResourceStatus },
       }),
