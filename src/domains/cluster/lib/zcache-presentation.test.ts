@@ -64,6 +64,16 @@ describe("cache presentation", () => {
     expect(resolveZCacheCandidates({ nodeResources: {} })).toEqual([]);
   });
 
+  it("does not fall back to node resources once control plane is installed", () => {
+    expect(
+      resolveZCacheCandidates({
+        installed: true,
+        candidates: [],
+        nodeResources: { fallback: {} as NodeResourceStatus },
+      }),
+    ).toEqual([]);
+  });
+
   it("ignores node ordering but not capacity or membership", () => {
     const spec = { enabled: true, l1_size_gib: 2, target_nodes: ["a", "b"] };
     expect(sameCacheConfig(spec, { ...spec, target_nodes: ["b", "a"] })).toBe(

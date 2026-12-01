@@ -39,6 +39,7 @@ export function zcacheNodeChoices(
   const { selected, saved, guardRemoval, nodeResources } = draft;
   const candidates = resolveZCacheCandidates({
     candidates: status?.candidates,
+    installed: !!status?.control_plane,
     nodeResources,
   });
   const applied = status?.current?.target_nodes ?? saved;

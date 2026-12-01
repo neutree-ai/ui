@@ -41,13 +41,15 @@ function apiCandidate(
 /** Resolve the nodes that can be selected before the cache service reports candidates. */
 export function resolveZCacheCandidates({
   candidates,
+  installed = false,
   nodeResources,
 }: {
   candidates?: ZCacheStatus["candidates"];
+  installed?: boolean;
   nodeResources?: Record<string, NodeResourceStatus> | null;
 }): ZCacheCandidate[] {
   if (candidates?.length) return candidates.map(apiCandidate);
-  if (!nodeResources) return [];
+  if (installed || !nodeResources) return [];
 
   return Object.entries(nodeResources)
     .sort(([left], [right]) => left.localeCompare(right))
