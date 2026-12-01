@@ -17,6 +17,10 @@ import TestConnectivityButton from "@/domains/external-endpoint/components/TestC
 import TimeoutInput from "@/domains/external-endpoint/components/TimeoutInput";
 import { useTestConnectivity } from "@/domains/external-endpoint/hooks/use-test-connectivity";
 import { cleanUpstreamsForSubmit } from "@/domains/external-endpoint/lib/clean-upstreams-for-submit";
+import {
+  DEFAULT_TIMEOUT_MS,
+  getTimeoutError,
+} from "@/domains/external-endpoint/lib/convert-timeout";
 import type { UpstreamType } from "@/domains/external-endpoint/lib/derive-upstream-type";
 import { deriveUpstreamType } from "@/domains/external-endpoint/lib/derive-upstream-type";
 import {
@@ -89,7 +93,7 @@ export const useExternalEndpointForm = ({
       },
       spec: {
         route_type: "/v1/chat/completions",
-        timeout: 300000,
+        timeout: DEFAULT_TIMEOUT_MS,
         upstreams: [],
         model_routes:
           action === "create"
@@ -363,6 +367,12 @@ export const useExternalEndpointForm = ({
             name="spec.timeout"
             className="max-w-xs"
             label={t("external_endpoints.fields.timeout")}
+            rules={{
+              validate: (value?: number) => {
+                const error = getTimeoutError(value);
+                return error ? t(error.key, error.values) : true;
+              },
+            }}
           >
             <TimeoutInput />
           </FormFieldGroup>

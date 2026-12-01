@@ -1,4 +1,7 @@
-import { formatTimeout } from "@/domains/external-endpoint/lib/convert-timeout";
+import {
+  DEFAULT_TIMEOUT_MS,
+  formatTimeout,
+} from "@/domains/external-endpoint/lib/convert-timeout";
 import { getEndpointType } from "@/domains/external-endpoint/lib/get-endpoint-type";
 import { getExposedModels } from "@/domains/external-endpoint/lib/get-exposed-models";
 import type { ExternalEndpoint } from "@/domains/external-endpoint/types";
@@ -19,7 +22,12 @@ export const externalEndpointHeaderFields: DetailField<ExternalEndpoint>[] = [
     "external_endpoints.fields.models",
     (endpoint) => getExposedModels(endpoint.spec).length,
   ),
-  field("external_endpoints.fields.timeout", {
-    render: (endpoint) => formatTimeout(endpoint.spec?.timeout),
-  }),
+  field("external_endpoints.fields.timeout", (endpoint, t) =>
+    formatTimeout(
+      endpoint.spec?.timeout,
+      t("external_endpoints.fields.timeoutDefault", {
+        value: formatTimeout(DEFAULT_TIMEOUT_MS, ""),
+      }),
+    ),
+  ),
 ];

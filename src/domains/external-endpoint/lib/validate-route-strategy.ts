@@ -1,5 +1,6 @@
 import type { ModelRoute } from "../types";
 
+const INT32_MAX = 2147483647;
 // Shared by inline feedback, save availability, and the submission guard.
 // Concurrency limits are checked where the editor offers them: every strategy
 // but weighted, where an empty or 0 limit means unlimited.
@@ -23,7 +24,7 @@ export function getRouteStrategyError(route: ModelRoute) {
     route.targets.some(
       ({ max_inflight_requests: limit }) =>
         limit != null &&
-        (!Number.isInteger(limit) || limit < 0 || limit > 2147483647),
+        (!Number.isInteger(limit) || limit < 0 || limit > INT32_MAX),
     )
   )
     return "external_endpoints.messages.maxInflightRequestsInvalid";
