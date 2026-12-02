@@ -5,7 +5,7 @@ import {
   RefreshCw,
   XCircle,
 } from "lucide-react";
-import { Fragment, useRef, useState } from "react";
+import { Fragment, type ReactNode, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,6 +34,7 @@ import { InboxProblemList } from "@/domains/model-registry/components/InboxProbl
 import { useRegistryInbox } from "@/domains/model-registry/hooks/use-registry-inbox";
 import type { InboxEntry } from "@/domains/model-registry/lib/model-registries";
 import {
+  type InboxRowView,
   inboxFailure,
   inboxFailureKey,
   inboxFormatLabelKey,
@@ -52,15 +53,39 @@ const Code = ({ children }: { children: string }) => (
   </code>
 );
 
+/** A row spanning the whole table, for the loading, error and empty states. */
+const FullWidthRow = ({
+  className,
+  testId,
+  children,
+}: {
+  className?: string;
+  testId?: string;
+  children: ReactNode;
+}) => (
+  <TableRow>
+    <TableCell
+      colSpan={COLUMN_COUNT}
+      className={className}
+      data-testid={testId}
+    >
+      {children}
+    </TableCell>
+  </TableRow>
+);
+
+const PLACEHOLDER_CELL = "py-6 text-center text-sm text-muted-foreground";
+
 const CheckResult = ({
   entry,
+  view,
   onShowNfsGuide,
 }: {
   entry: InboxEntry;
+  view: InboxRowView;
   onShowNfsGuide: () => void;
 }) => {
   const { t } = useTranslation();
-  const view = inboxRowView(entry);
 
   if (!view.checked) {
     return (
@@ -74,11 +99,7 @@ const CheckResult = ({
     );
   }
 
-  const clean =
-    view.errors.length === 0 &&
-    view.warnings.length === 0 &&
-    !view.tempFiles &&
-    view.claimable;
+  const clean = view.canImport && !view.warnings.length && !view.tempFiles;
 
   return (
     <div className="space-y-1">
@@ -97,7 +118,7 @@ const CheckResult = ({
           {t("model_registries.inbox.status.tempFiles")}
         </p>
       ) : null}
-      {!view.claimable ? (
+      {!entry.claimable ? (
         <p
           className="flex flex-wrap items-center gap-x-1.5 text-xs text-destructive"
           data-testid="inbox-unclaimable"
@@ -183,15 +204,10 @@ export const InboxImportDialog = ({
   const body = () => {
     if (inbox.isFetching && !inbox.data) {
       return (
-        <TableRow>
-          <TableCell
-            colSpan={COLUMN_COUNT}
-            className="py-6 text-center text-sm text-muted-foreground"
-          >
-            <LoadingIcon className="mr-2 inline h-4 w-4" />
-            {t("model_registries.inbox.checking")}
-          </TableCell>
-        </TableRow>
+        <FullWidthRow className={PLACEHOLDER_CELL}>
+          <LoadingIcon className="mr-2 inline h-4 w-4" />
+          {t("model_registries.inbox.checking")}
+        </FullWidthRow>
       );
     }
 
@@ -199,30 +215,22 @@ export const InboxImportDialog = ({
       const failure = inboxFailure(inbox.error);
 
       return (
-        <TableRow>
-          <TableCell colSpan={COLUMN_COUNT}>
-            <Alert variant="destructive" data-testid="inbox-list-error">
-              <AlertTitle>{t(inboxFailureKey(failure.kind))}</AlertTitle>
-              <AlertDescription>
-                <p className="break-words text-xs">{failure.detail}</p>
-              </AlertDescription>
-            </Alert>
-          </TableCell>
-        </TableRow>
+        <FullWidthRow>
+          <Alert variant="destructive" data-testid="inbox-list-error">
+            <AlertTitle>{t(inboxFailureKey(failure.kind))}</AlertTitle>
+            <AlertDescription>
+              <p className="break-words text-xs">{failure.detail}</p>
+            </AlertDescription>
+          </Alert>
+        </FullWidthRow>
       );
     }
 
     if (entries.length === 0) {
       return (
-        <TableRow>
-          <TableCell
-            colSpan={COLUMN_COUNT}
-            className="py-6 text-center text-sm text-muted-foreground"
-            data-testid="inbox-empty"
-          >
-            {t("model_registries.inbox.empty")}
-          </TableCell>
-        </TableRow>
+        <FullWidthRow className={PLACEHOLDER_CELL} testId="inbox-empty">
+          {t("model_registries.inbox.empty")}
+        </FullWidthRow>
       );
     }
 
@@ -247,7 +255,11 @@ export const InboxImportDialog = ({
               {entry.file_count}
             </TableCell>
             <TableCell className="min-w-[240px]">
-              <CheckResult entry={entry} onShowNfsGuide={showNfsGuide} />
+              <CheckResult
+                entry={entry}
+                view={view}
+                onShowNfsGuide={showNfsGuide}
+              />
             </TableCell>
             <TableCell className="text-right">
               <Button
@@ -268,6 +280,7 @@ export const InboxImportDialog = ({
                   workspace={workspace}
                   registry={name}
                   entry={entry}
+                  view={view}
                   onClose={() => setSelected(null)}
                   onShowNfsGuide={showNfsGuide}
                 />

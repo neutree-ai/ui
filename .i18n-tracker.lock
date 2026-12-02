@@ -523,7 +523,7 @@
   "src/foundation/role/touched-fields.ts": "77bc626fc7f01389c34cea854ec8c1b6",
   "src/foundation/role/unit.ts": "364e1f56b690042e2823558b0a435817",
   "src/foundation/role/user-identity.ts": "9d6078ecf0846fec3376c312e5bc296f",
-  "src/foundation/role/validate.ts": "317db8c02d8960bf1bac5691816c3f2f",
+  "src/foundation/role/validate.ts": "118984691ef5eaf3803ba24bf234a066",
   "src/foundation/role/version-order.ts": "0f2a257fca124f2ce685cee1ef8fec8d",
   "src/foundation/scene/BatchDeleteBar.tsx": "581b9fe8ba85e7a11f35febeab1009c1",
   "src/foundation/scene/ConfirmDialog.tsx": "1254370916ddd14ad8ce0d18c387a7d9",
@@ -730,10 +730,10 @@
   "src/domains/model-usage/lib/model-usage-display-detail.ts": "45e6e24cc7b3e8e10277659a27e000c1",
   "src/domains/model-usage/lib/model-usage-display-scope.ts": "b46c4b33f7247760f1c39569a20e3a67",
   "src/domains/model-usage/testing/visual-fixtures.ts": "0d9675204b07d744dd6ffc36b1ca2c74",
-  "src/domains/model-registry/lib/model-registry-inbox.ts": "ae778d923f1670f66c276f256b7499be",
-  "src/domains/model-registry/hooks/use-registry-inbox.ts": "fe319621abf1df36fae284387c4458ed",
-  "src/domains/model-registry/components/InboxImportDialog.tsx": "83967ba47889ce1a770ef2d30d58eeb4",
+  "src/domains/model-registry/lib/model-registry-inbox.ts": "7f1dcccc844e305554596aeb214ecf01",
+  "src/domains/model-registry/hooks/use-registry-inbox.ts": "c86b00d06210f79221f04ccd4536be17",
+  "src/domains/model-registry/components/InboxImportDialog.tsx": "7bbdf53333f408d04dd1f8bc9668f0db",
   "src/domains/model-registry/components/InboxImportEntry.tsx": "abe89d7aa7df33df724d3cd1286ad5cf",
-  "src/domains/model-registry/components/InboxImportPanel.tsx": "d6360267e924c94c52ae8b93da44f71d",
-  "src/domains/model-registry/components/InboxProblemList.tsx": "8b771ff17848f8a09b03d423be29162b"
+  "src/domains/model-registry/components/InboxImportPanel.tsx": "e0342ea8f4eafa1d792d042dab2db5db",
+  "src/domains/model-registry/components/InboxProblemList.tsx": "bff549212b02ab25e88e10a50152af9b"
 }

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { InboxImportDialog } from "@/domains/model-registry/components/InboxImportDialog";
 import {
@@ -15,6 +15,7 @@ vi.mock("@/domains/model-registry/hooks/use-registry-inbox", () => ({
 }));
 
 const mutate = vi.fn();
+let importError: unknown = null;
 
 const entry = (name: string, overrides: Partial<InboxEntry> = {}) => ({
   name,
@@ -40,22 +41,31 @@ const renderDialog = (entries: InboxEntry[]) => {
     error: null,
     refetch: vi.fn(),
   } as never);
-  render(
+  const dialog = () => (
     <InboxImportDialog
       open
       onOpenChange={() => {}}
       workspace="default"
       registry={registry}
-    />,
+    />
   );
+  const { rerender } = render(dialog());
+
+  return () => rerender(dialog());
 };
 
 beforeEach(() => {
   mutate.mockReset();
-  vi.mocked(useImportFromRegistryInbox).mockReturnValue({
-    mutate,
-    isLoading: false,
-  } as never);
+  importError = null;
+  vi.mocked(useImportFromRegistryInbox).mockImplementation(
+    () =>
+      ({
+        mutate,
+        isLoading: false,
+        error: importError,
+        reset: vi.fn(),
+      }) as never,
+  );
 });
 
 describe("InboxImportDialog", () => {
@@ -82,7 +92,7 @@ describe("InboxImportDialog", () => {
   });
 
   it("offers an overwrite on already_exists and resends with force", () => {
-    renderDialog([entry("Qwen3")]);
+    const rerender = renderDialog([entry("Qwen3")]);
     fireEvent.click(screen.getByTestId("inbox-import-Qwen3"));
     fireEvent.click(screen.getByTestId("inbox-import-submit"));
 
@@ -90,11 +100,11 @@ describe("InboxImportDialog", () => {
       dir: "Qwen3",
       body: { name: "qwen3" },
     });
-    act(() =>
-      mutate.mock.calls[0][1].onError(
-        new RegistryModelError(409, { reason: "already_exists", message: "x" }),
-      ),
-    );
+    importError = new RegistryModelError(409, {
+      reason: "already_exists",
+      message: "x",
+    });
+    rerender();
 
     fireEvent.click(screen.getByTestId("inbox-overwrite"));
     fireEvent.click(screen.getByTestId("inbox-overwrite-confirm"));

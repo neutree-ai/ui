@@ -22,21 +22,53 @@ import { useImportFromRegistryInbox } from "@/domains/model-registry/hooks/use-r
 import type { InboxEntry } from "@/domains/model-registry/lib/model-registries";
 import {
   defaultImportName,
-  type InboxFailure,
+  type InboxRowView,
   importNameError,
   importRequest,
   importVersionError,
   inboxFailure,
   inboxFailureKey,
-  inboxProblemLabelKey,
-  inboxRowView,
+  inboxProblemText,
 } from "@/domains/model-registry/lib/model-registry-inbox";
 import { useTranslation } from "@/foundation/lib/i18n";
+
+const ImportField = ({
+  id,
+  label,
+  value,
+  placeholder,
+  error,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  placeholder?: string;
+  /** The translated error, or null when the field is valid or not yet shown. */
+  error: string | null;
+  onChange: (value: string) => void;
+}) => (
+  <div className="space-y-1">
+    <Label htmlFor={id}>{label}</Label>
+    <Input
+      id={id}
+      value={value}
+      placeholder={placeholder}
+      onChange={(e) => onChange(e.target.value)}
+      aria-invalid={!!error}
+      data-testid={id}
+    />
+    {error ? <p className="text-xs text-destructive">{error}</p> : null}
+  </div>
+);
+
+type Field = "name" | "version";
 
 type Props = {
   workspace: string;
   registry: string;
   entry: InboxEntry;
+  view: InboxRowView;
   onClose: () => void;
   onShowNfsGuide: () => void;
 };
@@ -47,18 +79,21 @@ export const InboxImportPanel = ({
   workspace,
   registry,
   entry,
+  view,
   onClose,
   onShowNfsGuide,
 }: Props) => {
   const { t } = useTranslation();
   const importDir = useImportFromRegistryInbox();
-  const view = inboxRowView(entry);
-  const [name, setName] = useState(() => defaultImportName(entry.name));
-  const [version, setVersion] = useState("");
+  const [values, setValues] = useState(() => ({
+    name: defaultImportName(entry.name),
+    version: "",
+  }));
   const [showErrors, setShowErrors] = useState({ name: false, version: false });
-  const [failure, setFailure] = useState<InboxFailure | null>(null);
   const [confirmOverwrite, setConfirmOverwrite] = useState(false);
 
+  const { name, version } = values;
+  const failure = importDir.error ? inboxFailure(importDir.error) : null;
   const nameError = importNameError(name);
   const versionError = importVersionError(version);
   const tag = `${name.toLowerCase()}:${
@@ -73,7 +108,6 @@ export const InboxImportPanel = ({
       return;
     }
 
-    setFailure(null);
     importDir.mutate(
       { workspace, registry, dir: entry.name, body },
       {
@@ -86,31 +120,23 @@ export const InboxImportPanel = ({
             warnings.length
               ? {
                   description: warnings
-                    .map((w) => {
-                      const key = inboxProblemLabelKey(w.code);
-                      return key ? t(key) : w.message;
-                    })
+                    .map((w) => inboxProblemText(w, t))
                     .join("; "),
                 }
               : undefined,
           );
           onClose();
         },
-        onError: (error) => setFailure(inboxFailure(error)),
       },
     );
   };
 
-  const changeName = (value: string) => {
-    setName(value);
-    setShowErrors((s) => ({ ...s, name: true }));
-    setFailure(null);
-  };
-
-  const changeVersion = (value: string) => {
-    setVersion(value);
-    setShowErrors((s) => ({ ...s, version: true }));
-    setFailure(null);
+  const change = (field: Field, value: string) => {
+    setValues((v) => ({ ...v, [field]: value }));
+    setShowErrors((s) => ({ ...s, [field]: true }));
+    // Only a settled failure is cleared: resetting a running import would
+    // detach its success and error callbacks.
+    if (importDir.error) importDir.reset();
   };
 
   return (
@@ -140,37 +166,21 @@ export const InboxImportPanel = ({
       ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-1">
-          <Label htmlFor="inbox-import-name">
-            {t("model_registries.inbox.form.name")}
-          </Label>
-          <Input
-            id="inbox-import-name"
-            value={name}
-            onChange={(e) => changeName(e.target.value)}
-            aria-invalid={showErrors.name && !!nameError}
-            data-testid="inbox-import-name"
-          />
-          {showErrors.name && nameError ? (
-            <p className="text-xs text-destructive">{t(nameError)}</p>
-          ) : null}
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="inbox-import-version">
-            {t("model_registries.inbox.form.version")}
-          </Label>
-          <Input
-            id="inbox-import-version"
-            value={version}
-            placeholder={t("model_registries.inbox.form.versionPlaceholder")}
-            onChange={(e) => changeVersion(e.target.value)}
-            aria-invalid={showErrors.version && !!versionError}
-            data-testid="inbox-import-version"
-          />
-          {showErrors.version && versionError ? (
-            <p className="text-xs text-destructive">{t(versionError)}</p>
-          ) : null}
-        </div>
+        <ImportField
+          id="inbox-import-name"
+          label={t("model_registries.inbox.form.name")}
+          value={name}
+          error={showErrors.name && nameError ? t(nameError) : null}
+          onChange={(value) => change("name", value)}
+        />
+        <ImportField
+          id="inbox-import-version"
+          label={t("model_registries.inbox.form.version")}
+          value={version}
+          placeholder={t("model_registries.inbox.form.versionPlaceholder")}
+          error={showErrors.version && versionError ? t(versionError) : null}
+          onChange={(value) => change("version", value)}
+        />
       </div>
 
       <p className="text-xs text-muted-foreground">
