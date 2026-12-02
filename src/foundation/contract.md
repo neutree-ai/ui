@@ -143,7 +143,7 @@ directory it does not name; a module only one kind uses belongs in that kind's d
 - `endpoint-phase/` — endpoint status phases and their tones (Endpoint, Cluster, External Endpoint, model pickers).
 - `grafana/` — Grafana dashboard configuration, URLs and embeds (Dashboard, Cluster, Endpoint, External Endpoint).
 - `license/` — the installed license and its usage limits (License, Workspace Policy). Expired subscriptions
-  show a non-dismissible alert across authenticated pages; it clears after renewal.
+  show a non-dismissible alert across authenticated pages linking to `/license`; it clears after renewal.
 - `model-reference/` — a model as other kinds refer to it: registry models and versions, the workspace's invocable
   models, model source, and the option groups and badge that show them.
 - `oem-config/` — the OEM branding record (OEM Config, login, app shell).
