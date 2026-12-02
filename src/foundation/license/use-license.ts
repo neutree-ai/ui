@@ -54,6 +54,7 @@ export const useLicense = () => {
       {
         url: "/license",
         method: "patch",
+        errorNotification: false,
         values: {
           code,
         },

@@ -68,6 +68,8 @@ Version, usage details and metadata are hidden; the status message and transitio
   A nullish used count reads as zero for every usage entry. Missing entries are omitted.
 - Update (`handleUpdateLicense`): a blank textarea is independent of the fetched `spec.code`; success clears it.
   Only mutation loading disables it, including after a 404 or missing status.
+  Mutation errors disable Refine's automatic notification and show one manual error toast with the server message
+  (or `license.errors.updateFailed` when absent), then invoke the caller's error callback.
 - Create, standalone Edit, Delete and batch actions: no UI. First activation and replacement share the update action.
   No file upload, multipart body or separate activate RPC.
 - YAML: `src/foundation/contract.md`, “YAML import and export”; no License export option or dedicated import.
