@@ -23,6 +23,26 @@ import {
   sumMatchingDeviceAvailableResources,
 } from "./gpu-device-resources";
 
+it("credits each replica's observed CPU and memory without assuming identical reservations", () => {
+  const nodes = {
+    "node-a": {
+      allocatable: makeResourceInfo(16, 64),
+      available: makeResourceInfo(4, 16),
+      devices: [],
+    },
+  };
+  const replicas = [
+    { instance_id: "a", node_id: "node-a", cpu_cores: 1.5, memory_gib: 2 },
+    { instance_id: "b", node_id: "node-a", cpu_cores: 0, memory_gib: 3 },
+    { instance_id: "c", node_id: "node-a" },
+  ];
+  const result = addBackEndpointDeviceAllocationsToNodeResources(nodes, {
+    replicas,
+  });
+  expect(result?.["node-a"].available).toEqual(makeResourceInfo(5.5, 21));
+  expect(nodes["node-a"].available).toEqual(makeResourceInfo(4, 16));
+});
+
 const nodeResources: Record<string, NodeResourceStatus> = {
   "node-a": {
     allocatable: makeResourceInfo(16, 64, {
@@ -861,6 +881,8 @@ describe("gpu device resource helpers", () => {
     const allocation = {
       instance_id: "replica-a",
       node_id: "node-a",
+      cpu_cores: 4,
+      memory_gib: 8,
       devices: [
         {
           node_id: "node-a",
@@ -884,12 +906,7 @@ describe("gpu device resource helpers", () => {
     };
     const before = structuredClone({ nodes, status });
     const derive = () =>
-      addBackEndpointDeviceAllocationsToNodeResources(
-        nodes,
-        status,
-        undefined,
-        { cpuPerReplica: 4, memoryPerReplica: 8 },
-      );
+      addBackEndpointDeviceAllocationsToNodeResources(nodes, status);
     const restored = derive();
     expect(derive()).toEqual(restored);
     expect({ nodes, status }).toEqual(before);
@@ -898,7 +915,7 @@ describe("gpu device resource helpers", () => {
     expect(restored?.["node-a"].devices?.[0].available).toEqual(FULL_T4);
   });
 
-  it("adds back endpoint CPU and memory only for a complete replica layout", () => {
+  it("adds back endpoint CPU and memory for each observed replica node", () => {
     const result = addBackEndpointDeviceAllocationsToNodeResources(
       {
         "node-a": {
@@ -914,12 +931,22 @@ describe("gpu device resource helpers", () => {
       },
       {
         replicas: [
-          { instance_id: "replica-a", node_id: "node-a", devices: [] },
-          { instance_id: "replica-b", node_id: "node-b", devices: [] },
+          {
+            instance_id: "replica-a",
+            node_id: "node-a",
+            cpu_cores: 4,
+            memory_gib: 16,
+            devices: [],
+          },
+          {
+            instance_id: "replica-b",
+            node_id: "node-b",
+            cpu_cores: 4,
+            memory_gib: 16,
+            devices: [],
+          },
         ],
       },
-      undefined,
-      { cpuPerReplica: 4, memoryPerReplica: 16 },
     );
 
     expect(result?.["node-a"]?.available?.cpu).toBe(8);
@@ -939,11 +966,15 @@ describe("gpu device resource helpers", () => {
       },
       {
         replicas: [
-          { instance_id: "replica-a", node_id: "node-a", devices: [] },
+          {
+            instance_id: "replica-a",
+            node_id: "node-a",
+            cpu_cores: 4,
+            memory_gib: 16,
+            devices: [],
+          },
         ],
       },
-      undefined,
-      { cpuPerReplica: 4, memoryPerReplica: 16 },
     );
 
     expect(result?.["node-a"]?.available?.cpu).toBe(8);
@@ -961,12 +992,22 @@ describe("gpu device resource helpers", () => {
       },
       {
         replicas: [
-          { instance_id: "replica-a", node_id: "node-a", devices: [] },
-          { instance_id: "replica-b", node_id: null, devices: [] },
+          {
+            instance_id: "replica-a",
+            node_id: "node-a",
+            cpu_cores: 4,
+            memory_gib: 16,
+            devices: [],
+          },
+          {
+            instance_id: "replica-b",
+            node_id: null,
+            cpu_cores: 4,
+            memory_gib: 16,
+            devices: [],
+          },
         ],
       },
-      undefined,
-      { cpuPerReplica: 4, memoryPerReplica: 16 },
     );
 
     expect(result?.["node-a"]?.available?.cpu).toBe(8);
@@ -986,6 +1027,8 @@ describe("gpu device resource helpers", () => {
         replicas: [
           {
             instance_id: "replica-a",
+            cpu_cores: 4,
+            memory_gib: 16,
             devices: [
               {
                 uuid: "GPU-a",
@@ -998,8 +1041,6 @@ describe("gpu device resource helpers", () => {
           },
         ],
       },
-      undefined,
-      { cpuPerReplica: 4, memoryPerReplica: 16 },
     );
 
     expect(result?.["node-a"]?.available?.cpu).toBe(8);

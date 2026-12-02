@@ -3,6 +3,14 @@ import { Server } from "lucide-react";
 import { type CSSProperties, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
@@ -23,6 +31,7 @@ import {
   getEndpointGpuResourceGroups,
   getEndpointReplicaResourceGroups,
   getEndpointResourceSummaryRows,
+  getEndpointRuntimeResourceRows,
 } from "@/domains/endpoint/lib/resource-status";
 import { otherGpuReservation } from "@/domains/endpoint/lib/shared-gpu";
 import {
@@ -53,11 +62,7 @@ import {
 } from "@/foundation/role/chart-palette";
 import { MetricBar } from "@/foundation/role/MetricBar";
 import { ObservationStatus } from "@/foundation/role/ObservationStatus";
-import {
-  formatMiBAsGiB,
-  formatMiBAsGiBValue,
-  formatToDecimal,
-} from "@/foundation/role/unit";
+import { formatMiBAsGiB, formatMiBAsGiBValue } from "@/foundation/role/unit";
 import { Section } from "@/foundation/scene/Section";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
 import type {
@@ -212,8 +217,15 @@ export function EndpointRuntimeResourcesSummary({
   const { t } = useTranslation();
   const replicaGroups = getEndpointReplicaResourceGroups(resources);
   const allocatedDeviceCount = getEndpointGpuResourceGroups(resources).length;
+  const runtimeRows = getEndpointRuntimeResourceRows(resources);
 
-  if (allocatedDeviceCount === 0) return null;
+  if (allocatedDeviceCount === 0) {
+    return runtimeRows.length > 0 ? (
+      <span className={cn("text-xs text-muted-foreground", className)}>
+        {t("endpoints.fields.replicaCount", { count: runtimeRows.length })}
+      </span>
+    ) : null;
+  }
 
   return (
     <span className={cn("text-xs text-muted-foreground", className)}>
@@ -1615,12 +1627,7 @@ export default function EndpointRuntimeResourcesCard({
   });
   const nodes = nodeGroups(devices);
   const identity = { endpointName, workspace, modelName };
-  const requestedCpu = formatToDecimal(requestedResources?.cpu) ?? (
-    <EmptyValue />
-  );
-  const requestedMemory = formatToDecimal(requestedResources?.memory) ?? (
-    <EmptyValue />
-  );
+  const runtimeRows = getEndpointRuntimeResourceRows(resources);
   const summaryRows = getEndpointResourceSummaryRows(resources);
   const allocatedDeviceCount = devices.length;
   const showAggregate = allocatedDeviceCount > 1;
@@ -1628,7 +1635,7 @@ export default function EndpointRuntimeResourcesCard({
     (group) => group.deviceCount > 1 || group.nodeCount > 1,
   );
 
-  if (summaryRows.length === 0 && replicaGroups.length === 0) return null;
+  if (summaryRows.length === 0 && runtimeRows.length === 0) return null;
 
   return (
     <TooltipProvider delayDuration={120} skipDelayDuration={200}>
@@ -1639,7 +1646,37 @@ export default function EndpointRuntimeResourcesCard({
         title={t("endpoints.sections.runtimeAllocation")}
         actions={<EndpointRuntimeResourcesSummary resources={resources} />}
       >
-        <ObservationStatus status={observationStatus} />
+        {(allocatedDeviceCount > 0 || summaryRows.length > 0) && (
+          <ObservationStatus status={observationStatus} />
+        )}
+        {runtimeRows.length > 0 && (
+          <Table
+            aria-label={t("endpoints.sections.runtimeAllocation")}
+            className="[&_tr>:first-child]:pl-5 [&_tr>:last-child]:pr-5"
+          >
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("observations.replicaLabel")}</TableHead>
+                <TableHead>{t("clusters.fields.nodeName")}</TableHead>
+                <TableHead>
+                  {t("common.fields.cpu")} (
+                  {t("pages.vramCalculator.metrics.cores")})
+                </TableHead>
+                <TableHead>{t("common.fields.memory")} (GiB)</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {runtimeRows.map((row) => (
+                <TableRow key={`${row.instanceId}\u0000${row.replicaId}`}>
+                  <TableCell>{row.replicaId}</TableCell>
+                  <TableCell>{row.nodeId}</TableCell>
+                  <TableCell>{row.cpu}</TableCell>
+                  <TableCell>{row.memory}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
         {replicaGroups.length === 0 ? (
           <div data-testid="runtime-resource-summary">
             {fallbackSummary(resources, t)}
@@ -1719,12 +1756,6 @@ export default function EndpointRuntimeResourcesCard({
                     </span>
                     <span className="text-[11px] leading-5 text-muted-foreground">
                       {node.devices[0]?.product}
-                    </span>
-                  </div>
-                  <div className="mb-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-                    <span>
-                      {t("common.fields.cpu")} {requestedCpu} ·{" "}
-                      {t("common.fields.memory")} {requestedMemory} GiB
                     </span>
                   </div>
                   <div
