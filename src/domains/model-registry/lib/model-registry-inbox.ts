@@ -8,6 +8,7 @@ import {
   RegistryModelError,
   type RegistryProblem,
 } from "@/foundation/model-reference/registry-models";
+import { isNfsProtocol } from "@/foundation/role/validate";
 import type { ModelReference } from "@/foundation/types/model-types";
 
 /**
@@ -23,8 +24,7 @@ import type { ModelReference } from "@/foundation/types/model-types";
  */
 export function registryHasInbox(registry: ModelRegistry): boolean {
   return (
-    registry.spec?.type === "bentoml" &&
-    /^nfs:\/\//i.test(registry.spec.url ?? "")
+    registry.spec?.type === "bentoml" && isNfsProtocol(registry.spec.url ?? "")
   );
 }
 
@@ -70,7 +70,7 @@ export function inboxPaths(registryUrl: string) {
 const CHECK_TIMEOUT = "check_timeout";
 const TEMP_FILES = "temp_files";
 
-type InboxRowView = {
+export type InboxRowView = {
   /** False when the listing timed out before this directory was checked. */
   checked: boolean;
   /** Problems that block the import. `check_timeout` is not one of them: it
@@ -80,28 +80,33 @@ type InboxRowView = {
   /** The `temp_files` warning, kept apart because it means the copy may still
    * be running, and GGUF and `.bin` have no truncation check to catch that. */
   tempFiles: RegistryProblem | null;
-  claimable: boolean;
   canImport: boolean;
 };
 
 export function inboxRowView(entry: InboxEntry): InboxRowView {
   const problems = entry.problems ?? [];
-  const checked = !problems.some((p) => p.code === CHECK_TIMEOUT);
-  const errors = problems.filter(
-    (p) => p.severity === "error" && p.code !== CHECK_TIMEOUT,
-  );
+
+  if (problems.some((p) => p.code === CHECK_TIMEOUT)) {
+    return {
+      checked: false,
+      errors: [],
+      warnings: [],
+      tempFiles: null,
+      canImport: false,
+    };
+  }
+
+  const errors = problems.filter((p) => p.severity === "error");
   const warnings = problems.filter(
     (p) => p.severity !== "error" && p.code !== TEMP_FILES,
   );
-  const tempFiles = problems.find((p) => p.code === TEMP_FILES) ?? null;
 
   return {
-    checked,
-    errors: checked ? errors : [],
-    warnings: checked ? warnings : [],
-    tempFiles: checked ? tempFiles : null,
-    claimable: entry.claimable,
-    canImport: checked && errors.length === 0 && entry.claimable,
+    checked: true,
+    errors,
+    warnings,
+    tempFiles: problems.find((p) => p.code === TEMP_FILES) ?? null,
+    canImport: errors.length === 0 && entry.claimable,
   };
 }
 
@@ -131,36 +136,19 @@ export function inboxProblemLabelKey(code: string): string | null {
     : null;
 }
 
-// The file a problem code is about by definition, so its path says nothing new.
-const INHERENT_PATHS: Record<string, string> = {
-  config_invalid: "config.json",
-  config_missing: "config.json",
-  model_yaml_invalid: "model.yaml",
-  hf_cache_layout: "snapshots",
-};
+/** The path to show after a problem's text, or null when it has none. */
+export function inboxProblemPath(problem: RegistryProblem): string | null {
+  return problem.path?.trim() || null;
+}
 
-/**
- * The path to show after a problem's text, or null when it adds nothing:
- * the shown text (localized label, or the server message for an unknown
- * code) already names it or its base name, or it is the file the code is
- * inherently about.
- */
-export function inboxProblemPath(
+/** A problem in the user's language where the code is known, else the
+ * server's message. */
+export function inboxProblemText(
   problem: RegistryProblem,
-  shownText: string,
-): string | null {
-  const path = problem.path?.trim();
-
-  if (!path) return null;
-
-  const base = path.replace(/\/+$/, "").split("/").pop() ?? path;
-
-  if (INHERENT_PATHS[problem.code] === path) return null;
-  if (shownText.includes(path) || (base && shownText.includes(base))) {
-    return null;
-  }
-
-  return path;
+  t: (key: string) => string,
+): string {
+  const key = inboxProblemLabelKey(problem.code);
+  return key ? t(key) : problem.message;
 }
 
 const KNOWN_FORMATS = new Set(["safetensors", "gguf", "bin", "unknown"]);
@@ -235,26 +223,7 @@ export function importRequest(
   };
 }
 
-export type InboxFailureKind =
-  | "already_exists"
-  | "in_use"
-  | "import_in_progress"
-  | "check_failed"
-  | "storage_permission_denied"
-  | "unavailable"
-  | "not_found"
-  | "not_supported"
-  | "other";
-
-export type InboxFailure = {
-  kind: InboxFailureKind;
-  /** The server's own message, for the detail line. */
-  detail: string;
-  problems: RegistryProblem[];
-  references: ModelReference[];
-};
-
-const FAILURE_KINDS: ReadonlySet<string> = new Set<InboxFailureKind>([
+const FAILURE_KINDS = [
   "already_exists",
   "in_use",
   "import_in_progress",
@@ -263,7 +232,22 @@ const FAILURE_KINDS: ReadonlySet<string> = new Set<InboxFailureKind>([
   "unavailable",
   "not_found",
   "not_supported",
-]);
+] as const;
+
+type InboxFailureKind = (typeof FAILURE_KINDS)[number] | "other";
+
+const isFailureKind = (
+  reason: string,
+): reason is (typeof FAILURE_KINDS)[number] =>
+  (FAILURE_KINDS as readonly string[]).includes(reason);
+
+type InboxFailure = {
+  kind: InboxFailureKind;
+  /** The server's own message, for the detail line. */
+  detail: string;
+  problems: RegistryProblem[];
+  references: ModelReference[];
+};
 
 /** Reads a failed inbox call by the reason the server names. */
 export function inboxFailure(error: unknown): InboxFailure {
@@ -279,7 +263,7 @@ export function inboxFailure(error: unknown): InboxFailure {
   const reason = error.reason ?? "";
 
   return {
-    kind: FAILURE_KINDS.has(reason) ? (reason as InboxFailureKind) : "other",
+    kind: isFailureKind(reason) ? reason : "other",
     detail: error.message,
     problems: (error.body.problems ?? []).filter((p) => p.severity === "error"),
     references: error.body.references ?? [],

@@ -71,8 +71,8 @@ Masked: `spec.credentials`, one flat string inside the `spec` composite (Foundat
   the registry is Failed/Deleted; `status.inbox.ready=false` disables it and `InboxUnavailableNotice` shows the
   message. Rows per `inboxRowView`: errors block, warnings allow, `check_timeout` is "not checked" (not a problem),
   `claimable=false` blocks with the NFS export guide, `temp_files` is a prominent warning. The import sends
-  `importRequest` (name defaults to the lowercased dir name; empty version omitted); success refetches the inbox,
-  the models listing and the registry row.
+  `importRequest` (name defaults to the lowercased dir name; empty version omitted); success drops the directory
+  from the cached inbox listing and refetches the models listing and the registry row.
 - Create (`use-model-registry-form.tsx`): `mode: "all"`; payload `{api_version:"v1", kind:"ModelRegistry",
   metadata:{name,workspace}, spec:{type,url,credentials}}`, credentials `""` when untouched
   (`use-model-registry-form.test.tsx`).

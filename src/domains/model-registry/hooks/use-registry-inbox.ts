@@ -49,9 +49,10 @@ type ImportVariables = {
 };
 
 /**
- * Imports one inbox directory. On success the directory has left the inbox and
- * a version has joined the registry, so both listings and the registry row (its
- * counters) are refetched. The counters themselves move on the control plane's
+ * Imports one inbox directory. On success the directory has left the inbox, so
+ * it is dropped from the cached listing rather than walking NFS again, and a
+ * version has joined the registry, so the models listing and the registry row
+ * (its counters) are refetched. The counters themselves move on the control plane's
  * next measurement, not on this refetch.
  */
 export const useImportFromRegistryInbox = () => {
@@ -61,10 +62,11 @@ export const useImportFromRegistryInbox = () => {
   return useMutation<InboxImportResult, RegistryModelError, ImportVariables>({
     mutationFn: ({ workspace, registry, dir, body }) =>
       importFromRegistryInbox(workspace, registry, dir, body),
-    onSuccess: (_data, { workspace, registry }) => {
-      queryClient.invalidateQueries({
-        queryKey: inboxKey(workspace, registry),
-      });
+    onSuccess: (_data, { workspace, registry, dir }) => {
+      queryClient.setQueryData<InboxEntry[]>(
+        inboxKey(workspace, registry),
+        (list) => list?.filter((e) => e.name !== dir),
+      );
       queryClient.invalidateQueries({
         queryKey: ["registry-models", workspace, registry],
       });
