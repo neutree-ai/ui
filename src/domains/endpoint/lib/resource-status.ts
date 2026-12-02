@@ -2,6 +2,8 @@ import {
   compareDevicesByOrderThenUuid,
   getDeviceOrder,
 } from "@/foundation/accelerator/device-resource-utils";
+import { getReplicaNodeId } from "@/foundation/accelerator/gpu-device-resources";
+import { EMPTY_VALUE } from "@/foundation/type/EmptyValue";
 import type {
   ClusterResourceInfo,
   DeviceAllocation,
@@ -150,6 +152,19 @@ export function getEndpointResourceSummaryRows(
       coreUnits: usage.core_units,
     }))
     .sort((a, b) => a.product.localeCompare(b.product));
+}
+
+export function getEndpointRuntimeResourceRows(
+  resourceStatus: EndpointResourceStatus | null | undefined,
+) {
+  return (resourceStatus?.replicas ?? []).map((replica) => ({
+    instanceId: replica.instance_id,
+    replicaId: replica.replica_id || replica.instance_id,
+    nodeId: getReplicaNodeId(replica) || EMPTY_VALUE,
+    cpu: replica.cpu_cores == null ? EMPTY_VALUE : String(replica.cpu_cores),
+    memory:
+      replica.memory_gib == null ? EMPTY_VALUE : String(replica.memory_gib),
+  }));
 }
 
 export function getEndpointReplicaResourceRows(

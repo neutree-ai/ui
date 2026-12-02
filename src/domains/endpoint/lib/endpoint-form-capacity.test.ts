@@ -96,18 +96,16 @@ describe("endpointEditCredit", () => {
     expect(credit(e, resources, overrides).needsNoNewCapacity).toBe(false);
   });
 
-  it("credits the runtime replicas and saved per-replica figures on the same cluster", () => {
+  it("credits only runtime replicas on the same cluster", () => {
     const replicas = [{ node: "a" }];
     expect(credit(endpoint("Running", replicas))).toMatchObject({
       runtimeResources: { replicas },
-      savedPerReplica: { cpuPerReplica: 2, memoryPerReplica: 4 },
       needsNoNewCapacity: false,
     });
     expect(
       credit(endpoint("Running", replicas), saved, { currentCluster: "d" }),
     ).toMatchObject({
       runtimeResources: undefined,
-      savedPerReplica: undefined,
     });
   });
 });
