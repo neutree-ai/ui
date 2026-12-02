@@ -1,12 +1,11 @@
 import type { NodeL1CacheUsage } from "@/foundation/accelerator/accelerator-observations";
 import { formatToDecimal } from "@/foundation/role/unit";
+import type { NodeResourceStatus } from "@/foundation/types/resource-types";
 import type { ZCacheSpec, ZCacheStatus } from "../types";
+import { resolveZCacheCandidates } from "./zcache-presentation";
 
 type CacheNode = NonNullable<ZCacheStatus["nodes"]>[number];
 type NodeRuntime = "ready" | "notReady" | "eligible" | "unavailable";
-
-const CONTROL_PLANE_REASON =
-  "control-plane nodes are not used for the ZCache runtime by default";
 
 const isReady = (node?: CacheNode) => node?.runtime === "Ready";
 
@@ -30,10 +29,19 @@ export const readyNodeCount = (status?: ZCacheStatus) =>
  */
 export function zcacheNodeChoices(
   status: ZCacheStatus | undefined,
-  draft: { selected: string[]; saved: string[]; guardRemoval: boolean },
+  draft: {
+    selected: string[];
+    saved: string[];
+    guardRemoval: boolean;
+    nodeResources?: Record<string, NodeResourceStatus> | null;
+  },
 ) {
-  const { selected, saved, guardRemoval } = draft;
-  const candidates = status?.candidates ?? [];
+  const { selected, saved, guardRemoval, nodeResources } = draft;
+  const candidates = resolveZCacheCandidates({
+    candidates: status?.candidates,
+    installed: !!status?.control_plane,
+    nodeResources,
+  });
   const applied = status?.current?.target_nodes ?? saved;
   const names = new Set([...candidates.map((node) => node.name), ...selected]);
   return [...names].map((name) => {
@@ -47,15 +55,20 @@ export function zcacheNodeChoices(
       : candidate?.selectable
         ? "eligible"
         : "unavailable";
-    const controlPlane =
-      !node?.reason && candidate?.reason === CONTROL_PLANE_REASON;
+    const reasonKey =
+      !node?.reason && candidate?.reason?.kind === "translation"
+        ? candidate.reason.key
+        : undefined;
+    const reason =
+      node?.reason ||
+      (candidate?.reason?.kind === "message"
+        ? candidate.reason.value
+        : undefined);
     return {
       name,
       runtime,
-      reasonKey: controlPlane
-        ? "clusters.zcache.kubernetesControlPlane"
-        : undefined,
-      reason: controlPlane ? undefined : node?.reason || candidate?.reason,
+      reasonKey,
+      reason,
       capacityGiB: gibLabel(reportedGiB(node), 0),
       selected: selected.includes(name),
       applied: applied.includes(name),
