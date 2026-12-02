@@ -106,6 +106,40 @@ const endpointLabels = (
 });
 
 describe("EndpointRuntimeResourcesCard", () => {
+  it.each([
+    { cpu: 1.5, memory: 2, shownCpu: "1.5", shownMemory: "2" },
+    { cpu: 0, memory: 0, shownCpu: "0", shownMemory: "0" },
+    { cpu: undefined, memory: undefined, shownCpu: "-", shownMemory: "-" },
+  ])(
+    "shows CPU-only runtime reservations $shownCpu / $shownMemory",
+    ({ cpu, memory, shownCpu, shownMemory }) => {
+      render(
+        <EndpointRuntimeResourcesCard
+          requestedResources={{ cpu: 8, memory: 16, gpu: 0, accelerator: null }}
+          resources={withReplicas(
+            makeReplica({
+              instance_id: "cpu-instance",
+              replica_id: "cpu-replica",
+              node_id: "cpu-node",
+              cpu_cores: cpu,
+              memory_gib: memory,
+              devices: [],
+            }),
+          )}
+        />,
+      );
+      const row = screen.getByRole("row", {
+        name: new RegExp(`cpu-replica cpu-node ${shownCpu} ${shownMemory}`),
+      });
+      expect(
+        within(row)
+          .getAllByRole("cell")
+          .map((cell) => cell.textContent),
+      ).toEqual(["cpu-replica", "cpu-node", shownCpu, shownMemory]);
+      expect(screen.queryByTestId("runtime-gpu-card")).toBeNull();
+    },
+  );
+
   beforeEach(() => {
     copyMock.mockClear();
   });
@@ -134,7 +168,7 @@ describe("EndpointRuntimeResourcesCard", () => {
       "endpoints.fields.replicaCount:2 / endpoints.fields.allocatedCardCount:1",
     );
     screen.getByText("endpoints.sections.runtimeAllocation");
-    screen.getByText("gpu-node-01");
+    within(screen.getByTestId("runtime-node")).getByText("gpu-node-01");
   });
 
   it("keeps multi-replica bars reserved-only until hover adds usage and details", async () => {

@@ -201,6 +201,8 @@ checks required text, DNS-style format and length on attached resource triggers,
 
 ## Accelerator resources
 
+Endpoint replica CPU/memory fields are scheduler reservations in cores/GiB. Resource reuse sums observed per-instance values on the recorded nodes; it does not infer missing values from the desired spec. Unknown is distinct from explicit zero.
+
 Cluster and Endpoint share `gpu-device-resources`, `accelerator-observations` and `GpuObservationCard`. Backend
 observations: `observations.RegisterRoutes` / `handler` (`internal/routes/observations/accelerators.go`), `Snapshot` and
 metric samples; read permission follows the resource. Allocation snapshots use `v1.ClusterResources` and
