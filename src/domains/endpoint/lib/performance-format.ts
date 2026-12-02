@@ -1,5 +1,3 @@
-import { formatBytes } from "@/foundation/role/unit";
-
 // Display formats for endpoint performance metrics. A missing, non-finite or
 // negative value is not a measurement and renders as a dash.
 const isMeasurement = (value?: number | null): value is number =>
@@ -28,10 +26,4 @@ export function formatTokenRate(tokensPerSec?: number | null): string {
 export function formatPercent(ratio?: number | null): string {
   if (!isMeasurement(ratio)) return "—";
   return `${(Math.min(1, ratio) * 100).toFixed(1)}%`;
-}
-
-// Rates of a GiB per second and above keep two decimals.
-export function formatBandwidth(bytesPerSec?: number | null): string {
-  if (!isMeasurement(bytesPerSec)) return "—";
-  return `${formatBytes(bytesPerSec, bytesPerSec >= 1024 ** 3 ? 2 : 1)}/s`;
 }

@@ -1886,13 +1886,10 @@
 			"l0HitRate": "L0 Hit Rate",
 			"l1HitRate": "L1 Hit Rate",
 			"hitRateMetric": "Hit Rate",
-			"readWriteMetric": "Read / Write",
 			"viewTrend": "View trend",
 			"trendAriaLabel": "{{metric}} trend for the selected time range",
 			"noTrendData": "No data in this time range.",
-			"trendUnavailable": "Trend data is unavailable.",
-			"l1ReadSpeed": "Hosting-node L1 Read Speed",
-			"l1WriteSpeed": "Hosting-node L1 Write Speed"
+			"trendUnavailable": "Trend data is unavailable."
 		},
 		"loadError": {
 			"notFoundTitle": "Endpoint not found",

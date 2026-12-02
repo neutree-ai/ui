@@ -112,10 +112,9 @@ Per-card memory has a physical ceiling; placement capacity is left to scheduling
 
 `useEndpointPerformanceTrends`: GET `/endpoints/<workspace>/<name>/performance-trends`, preset window or Unix-second
 start/end; 15s preset polling unless paused. `observations.RegisterRoutes` requires endpoint:read.
-`EndpointPerformanceCard` uses optional summary for latency/hit rates, else latest row; rates always use latest. Axes
-use response bounds. Backend `performanceTrendsHandler` / `performanceRange`
-(`internal/routes/observations/performance_trends.go`) return rolling series without summary; custom range maximum 30
-days.
+`EndpointPerformanceCard` reads window latency and hit-rate statistics from `summary`, displaying a dash when absent.
+Current token throughput uses the latest trend row. Axes use the response bounds.
+`performanceTrendsHandler` returns rolling series and a summary evaluated at the selected end. Custom ranges span up to 30 days.
 
 Shared placement/observations: `src/foundation/contract.md`, “Accelerator resources”. The form's request rules live in
 `lib/endpoint-form-capacity.ts`: `endpointFormCluster` (cluster type, vGPU support, node count),

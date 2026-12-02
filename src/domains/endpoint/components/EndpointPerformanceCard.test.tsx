@@ -75,16 +75,6 @@ describe("EndpointPerformanceCard", () => {
               unit: "ratio",
               points: [{ timestamp: 100, value: 0.5 }],
             },
-            {
-              metric: "l1_read_bytes_per_second",
-              unit: "bytes_per_second",
-              points: [{ timestamp: 100, value: 536870912 }],
-            },
-            {
-              metric: "l1_write_bytes_per_second",
-              unit: "bytes_per_second",
-              points: [{ timestamp: 100, value: 134217728 }],
-            },
           ],
         },
       },
@@ -128,6 +118,29 @@ describe("EndpointPerformanceCard", () => {
     );
   });
 
+  it("shows missing window statistics even when the chart has measurements", () => {
+    useCustomMock.mockReturnValue({
+      data: {
+        data: {
+          status: "ok",
+          start: 90,
+          end: 110,
+          series: [
+            {
+              metric: "ttft_p95_seconds",
+              points: [{ timestamp: 100, value: 0.18 }],
+            },
+            { metric: "l1_hit_rate", points: [{ timestamp: 100, value: 0.5 }] },
+          ],
+        },
+      },
+    });
+    render(<EndpointPerformanceCard workspace="default" name="chat-ep" />);
+
+    expect(screen.getByTestId("perf-ttft-value").textContent).toBe("—");
+    expect(screen.getByTestId("perf-l1-hit-rate").textContent).toBe("—");
+  });
+
   it("passes the API window to the trend axis", () => {
     const end = Date.UTC(2026, 0, 2, 12) / 1000;
     useCustomMock.mockReturnValue({
@@ -159,25 +172,6 @@ describe("EndpointPerformanceCard", () => {
     });
     within(chart).getByText("11:00");
     within(chart).getAllByText("11:30");
-  });
-
-  it("switches KV cache between hit rate and read/write trends", () => {
-    render(<EndpointPerformanceCard workspace="default" name="chat-ep" />);
-
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: "endpoints.performance.readWriteMetric",
-      }),
-    );
-
-    screen.getByText("512.0 MiB/s");
-    screen.getByText("128.0 MiB/s");
-    expect(screen.getAllByText("endpoints.performance.current")).toHaveLength(
-      5,
-    );
-    screen.getByRole("img", {
-      name: "endpoints.performance.trendAriaLabel:endpoints.performance.readWriteMetric",
-    });
   });
 
   it("fetches a manually selected absolute time range", () => {
