@@ -1,0 +1,272 @@
+import { AlertTriangle } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { LoadingIcon } from "@/components/ui/loading";
+import { InboxProblemList } from "@/domains/model-registry/components/InboxProblemList";
+import { ReferenceList } from "@/domains/model-registry/components/ModelDeleteDialog";
+import { useImportFromRegistryInbox } from "@/domains/model-registry/hooks/use-registry-inbox";
+import type { InboxEntry } from "@/domains/model-registry/lib/model-registries";
+import {
+  defaultImportName,
+  type InboxRowView,
+  importNameError,
+  importRequest,
+  importVersionError,
+  inboxFailure,
+  inboxFailureKey,
+  inboxProblemText,
+} from "@/domains/model-registry/lib/model-registry-inbox";
+import { useTranslation } from "@/foundation/lib/i18n";
+
+const ImportField = ({
+  id,
+  label,
+  value,
+  placeholder,
+  error,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  placeholder?: string;
+  /** The translated error, or null when the field is valid or not yet shown. */
+  error: string | null;
+  onChange: (value: string) => void;
+}) => (
+  <div className="space-y-1">
+    <Label htmlFor={id}>{label}</Label>
+    <Input
+      id={id}
+      value={value}
+      placeholder={placeholder}
+      onChange={(e) => onChange(e.target.value)}
+      aria-invalid={!!error}
+      data-testid={id}
+    />
+    {error ? <p className="text-xs text-destructive">{error}</p> : null}
+  </div>
+);
+
+type Field = "name" | "version";
+
+type Props = {
+  workspace: string;
+  registry: string;
+  entry: InboxEntry;
+  view: InboxRowView;
+  onClose: () => void;
+  onShowNfsGuide: () => void;
+};
+
+/** The import form under one inbox row: model name, optional version, and
+ * whatever the server answers, including the overwrite offer on a conflict. */
+export const InboxImportPanel = ({
+  workspace,
+  registry,
+  entry,
+  view,
+  onClose,
+  onShowNfsGuide,
+}: Props) => {
+  const { t } = useTranslation();
+  const importDir = useImportFromRegistryInbox();
+  const [values, setValues] = useState(() => ({
+    name: defaultImportName(entry.name),
+    version: "",
+  }));
+  const [showErrors, setShowErrors] = useState({ name: false, version: false });
+  const [confirmOverwrite, setConfirmOverwrite] = useState(false);
+
+  const { name, version } = values;
+  const failure = importDir.error ? inboxFailure(importDir.error) : null;
+  const nameError = importNameError(name);
+  const versionError = importVersionError(version);
+  const tag = `${name.toLowerCase()}:${
+    version.toLowerCase() || t("model_registries.inbox.form.autoVersion")
+  }`;
+
+  const submit = (force: boolean) => {
+    const body = importRequest(name, version, force);
+
+    if (!body) {
+      setShowErrors({ name: true, version: true });
+      return;
+    }
+
+    importDir.mutate(
+      { workspace, registry, dir: entry.name, body },
+      {
+        onSuccess: (result) => {
+          const warnings = result.warnings ?? [];
+          toast.success(
+            t("model_registries.inbox.success", {
+              tag: `${result.name}:${result.version}`,
+            }),
+            warnings.length
+              ? {
+                  description: warnings
+                    .map((w) => inboxProblemText(w, t))
+                    .join("; "),
+                }
+              : undefined,
+          );
+          onClose();
+        },
+      },
+    );
+  };
+
+  const change = (field: Field, value: string) => {
+    setValues((v) => ({ ...v, [field]: value }));
+    setShowErrors((s) => ({ ...s, [field]: true }));
+    // Only a settled failure is cleared: resetting a running import would
+    // detach its success and error callbacks.
+    if (importDir.error) importDir.reset();
+  };
+
+  return (
+    <div className="space-y-3 py-1" data-testid="inbox-import-panel">
+      {view.tempFiles ? (
+        <Alert variant="warning" data-testid="inbox-panel-temp-files">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertTitle>
+            {t("model_registries.inbox.status.tempFiles")}
+          </AlertTitle>
+          <AlertDescription className="text-xs">
+            {t("model_registries.inbox.status.tempFilesHint")}
+            {view.tempFiles.path ? (
+              <span className="ml-1 font-mono">{view.tempFiles.path}</span>
+            ) : null}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      {view.warnings.length ? (
+        <div className="space-y-1">
+          <p className="text-xs text-muted-foreground">
+            {t("model_registries.inbox.form.warnings")}
+          </p>
+          <InboxProblemList problems={view.warnings} tone="warning" />
+        </div>
+      ) : null}
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <ImportField
+          id="inbox-import-name"
+          label={t("model_registries.inbox.form.name")}
+          value={name}
+          error={showErrors.name && nameError ? t(nameError) : null}
+          onChange={(value) => change("name", value)}
+        />
+        <ImportField
+          id="inbox-import-version"
+          label={t("model_registries.inbox.form.version")}
+          value={version}
+          placeholder={t("model_registries.inbox.form.versionPlaceholder")}
+          error={showErrors.version && versionError ? t(versionError) : null}
+          onChange={(value) => change("version", value)}
+        />
+      </div>
+
+      <p className="text-xs text-muted-foreground">
+        {t("model_registries.inbox.form.preview", { tag })}
+        <span className="ml-1">
+          {t("model_registries.inbox.form.deepCheck")}
+        </span>
+      </p>
+
+      {failure ? (
+        <Alert
+          variant={
+            failure.kind === "already_exists" ? "warning" : "destructive"
+          }
+          data-testid={`inbox-import-failure-${failure.kind}`}
+        >
+          <AlertTitle>{t(inboxFailureKey(failure.kind))}</AlertTitle>
+          <AlertDescription>
+            <div className="space-y-2 text-xs">
+              {failure.problems.length ? (
+                <InboxProblemList problems={failure.problems} tone="error" />
+              ) : null}
+              {failure.references.length ? (
+                <ReferenceList references={failure.references} />
+              ) : null}
+              {failure.kind === "storage_permission_denied" ? (
+                <button
+                  type="button"
+                  className="underline underline-offset-2"
+                  onClick={onShowNfsGuide}
+                >
+                  {t("model_registries.inbox.status.seeNfs")}
+                </button>
+              ) : null}
+              <p className="break-words opacity-80">{failure.detail}</p>
+              {failure.kind === "already_exists" ? (
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  onClick={() => setConfirmOverwrite(true)}
+                  data-testid="inbox-overwrite"
+                >
+                  {t("model_registries.inbox.overwrite")}
+                </Button>
+              ) : null}
+            </div>
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      <div className="flex justify-end gap-2">
+        <Button variant="outline" size="sm" onClick={onClose}>
+          {t("buttons.cancel")}
+        </Button>
+        <Button
+          size="sm"
+          onClick={() => submit(false)}
+          disabled={importDir.isLoading}
+          data-testid="inbox-import-submit"
+        >
+          {importDir.isLoading ? <LoadingIcon className="mr-2" /> : null}
+          {t("model_registries.inbox.import")}
+        </Button>
+      </div>
+
+      <AlertDialog open={confirmOverwrite} onOpenChange={setConfirmOverwrite}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {t("model_registries.inbox.overwriteConfirm.title", { tag })}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("model_registries.inbox.overwriteConfirm.description")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("buttons.cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => submit(true)}
+              data-testid="inbox-overwrite-confirm"
+            >
+              {t("model_registries.inbox.overwrite")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+};

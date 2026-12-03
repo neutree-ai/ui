@@ -1,5 +1,9 @@
 import { useParsed, useShow } from "@refinedev/core";
 import { useSearchParams } from "react-router-dom";
+import {
+  InboxImportAction,
+  InboxUnavailableNotice,
+} from "@/domains/model-registry/components/InboxImportEntry";
 import { ModelDetailDrawer } from "@/domains/model-registry/components/ModelDetailDrawer";
 import { RegistryAvailabilityNotice } from "@/domains/model-registry/components/RegistryAvailabilityNotice";
 import { RegistryModelsTable } from "@/domains/model-registry/components/RegistryModelsTable";
@@ -68,6 +72,7 @@ export const ModelRegistriesShow = () => {
         status={
           <PhaseStatus status={record.status} phases={modelRegistryPhases} />
         }
+        actions={<InboxImportAction workspace={workspace} registry={record} />}
         description={
           <span className="inline-flex flex-wrap items-center gap-x-4 gap-y-1">
             <DetailFields
@@ -82,6 +87,9 @@ export const ModelRegistriesShow = () => {
       <div className="mt-4 space-y-3 overflow-auto">
         <div className="empty:hidden">
           <RegistryAvailabilityNotice workspace={workspace} registry={record} />
+        </div>
+        <div className="empty:hidden">
+          <InboxUnavailableNotice workspace={workspace} registry={record} />
         </div>
         <RegistryModelsTable
           workspace={workspace}

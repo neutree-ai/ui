@@ -51,6 +51,12 @@ export type ModelRegistryStatus = BaseStatus<ModelRegistryPhase> & {
    * reports the moment it first connected. "Last checked" is this one.
    */
   last_checked_at?: string | null;
+  /**
+   * Whether the control plane could prepare `inbox/` on the store. Present
+   * only on registries that have an inbox (BentoML over NFS); the registry
+   * stays usable either way, only inbox imports are affected.
+   */
+  inbox?: { ready: boolean; message?: string } | null;
 };
 
 /** Every phase the control plane reports for a registry. Not exported: it exists

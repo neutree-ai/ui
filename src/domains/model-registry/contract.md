@@ -4,8 +4,10 @@ Backend: `v1.ModelRegistry` (`api/v1/model_registry_types.go`), table `api.model
 `api.visibility(api.model_registries)` (`084_model_registry_checked_at_and_visibility`,
 `088_model_registry_visibility_model_scope`). Proxy `/api/v1/model_registries` (`model_registry_proxy.go`:
 `CreateStructProxyHandler` + `builtinModelRegistryGuard` + `DeletionValidation`). Reconciled by
-`internal/model_registry`. Extra route: connection check (`domains/model-registry/lib/model-registries.ts`,
-`retryModelRegistryConnection`). Permissions: `model_registry:read|create|update|delete`, `read-credentials` (`037`; the
+`internal/model_registry`. Extra routes (`domains/model-registry/lib/model-registries.ts`): connection check
+(`retryModelRegistryConnection`); inbox list `GET .../model_registries/:registry/inbox` (`model:read`) and import
+`POST .../inbox/:dir/import` body `{name, version?, force?}` (`model:push`) (`fetchRegistryInbox`,
+`importFromRegistryInbox`). Permissions: `model_registry:read|create|update|delete`, `read-credentials` (`037`; the
 guard requires it to change a built-in registry's credentials). Refine resource `model_registries`: workspaced,
 `idColumnName: "metadata->name"`. Shared mechanics: `src/foundation/contract.md`.
 
@@ -30,6 +32,7 @@ Owner is user unless noted; "edit" = editable after create.
 | `status.phase` | Pending / Connected / Failed / Deleted | server | no | no | controller |
 | `status.{error_message,last_transition_time}` | string | server | no | no | controller |
 | `status.last_checked_at` | timestamptz | server | no | no | `084`; written on a throttle, trails the real check |
+| `status.inbox.{ready,message}` | object | server | no | no | controller; only on BentoML + `nfs://` registries; `ready=false` when `inbox/` could not be created |
 | `status.stats.{model_count,storage_bytes,stats_updated_at}` | jsonb | server | no | no | `081_model_registry_stats`; absent until first measurement, never collected for public registries |
 | `visibility` | `public` / `private` | server (computed) | no | no | `api.visibility`; absent from `select=*`, must be selected (`?select=*,visibility`); Go twin `VisibilityForModelRegistryType` |
 
@@ -62,6 +65,14 @@ Masked: `spec.credentials`, one flat string inside the `spec` composite (Foundat
   `RegistryAvailabilityNotice` (disabled / unreachable; error message and last-checked time from `registryOutageView`;
   retry via the connection check route); models table and drawer (`model`, `version` params). Workspace comes from the route, not the record. A provisioned registry's
   edit route is not linked but not blocked.
+- Inbox import (show page header, `InboxImportAction` / `InboxImportDialog` / `InboxImportPanel`; rules in
+  `lib/model-registry-inbox.ts`): offered by `inboxEntryPoint` when `registryHasInbox` (type `bentoml` and an `nfs://`
+  URL) and the user has `model:push` in the workspace (`useHasWorkspacePermission`, `has_permission`); disabled while
+  the registry is Failed/Deleted; `status.inbox.ready=false` disables it and `InboxUnavailableNotice` shows the
+  message. Rows per `inboxRowView`: errors block, warnings allow, `check_timeout` is "not checked" (not a problem),
+  `claimable=false` blocks with the NFS export guide, `temp_files` is a prominent warning. The import sends
+  `importRequest` (name defaults to the lowercased dir name; empty version omitted); success drops the directory
+  from the cached inbox listing and refetches the models listing and the registry row.
 - Create (`use-model-registry-form.tsx`): `mode: "all"`; payload `{api_version:"v1", kind:"ModelRegistry",
   metadata:{name,workspace}, spec:{type,url,credentials}}`, credentials `""` when untouched
   (`use-model-registry-form.test.tsx`).
@@ -81,6 +92,10 @@ Masked: `spec.credentials`, one flat string inside the `spec` composite (Foundat
 - `spec.type`: options `modelRegistryTypeOptions` (the three server kinds). `spec.url`: required
   (`validation.urlRequired`); for `bentoml` must start with `nfs://` after trimming (`validation.mustUseNfsProtocol`);
   placeholder per type (`modelRegistryUrlPlaceholder`).
+- Inbox import name: `importNameError` mirrors Go `ValidateResourceName` on the lowercased value (the server
+  lowercases first): no surrounding whitespace, required, at most 63, `^[a-z0-9](?:[a-z0-9._-]{0,61}[a-z0-9])?$`.
+  Version: `importVersionError` mirrors `ValidateModelVersion` (empty allowed = server generates; no surrounding
+  whitespace, not `latest` in any case, no `/` `\` `..` `:`, not `.`). Errors show on change or submit only.
 - `spec.credentials`: help `model_registries.descriptions.credentials` on create,
   `common.messages.leaveEmptyToKeepValue` on edit.
 
@@ -96,6 +111,8 @@ Masked: `spec.credentials`, one flat string inside the `spec` composite (Foundat
 - Capability decisions follow server `visibility` and annotations, never `spec.type` (`ModelRegistryType.tsx`,
   `model-registry-visibility.ts` comments); departs from kinds that branch on type.
 - Edit / delete withheld on provisioned registries instead of shown and refused (`ModelRegistryWriteActions` comment).
+- Inbox gate reads `spec.type` and the URL scheme (`registryHasInbox`), not `visibility`: it mirrors the server's own
+  gate for the inbox routes (`isNFSBentoML`); a private `file://` registry has no inbox.
 - Hugging Face icon is fetched remotely; other icons are local because installs can be air-gapped
   (`ModelRegistryType.tsx` comment).
 - Show reads the workspace from the route (nullable record field; `show.tsx` comment).
@@ -105,6 +122,12 @@ Masked: `spec.credentials`, one flat string inside the `spec` composite (Foundat
 No code-specific mapping; Foundation "Error toast path". Codes the form can hit, none attached to a field: name
 validation, 10035, 10119 / 10120, 10128, 10132, 10331, 403 `insufficient permissions` from the guard (credentials of a
 built-in registry). The connection check shows its own toasts in `RegistryAvailabilityNotice`.
+
+Inbox routes answer `{message, reason[, problems | references]}`; `inboxFailure` maps `reason` to a message
+(`model_registries.inbox.failures.<reason>`): `already_exists` (409, offers overwrite = resend with `force: true`
+after a confirm), `in_use` (409, lists `references`), `import_in_progress` (409), `check_failed` (422, lists error
+`problems`), `storage_permission_denied` (500, links the NFS guide), `unavailable` (503), `not_found` (404),
+`not_supported` (400); anything else is `other`. The server message is shown under each.
 
 ## Known deviations
 

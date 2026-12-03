@@ -889,6 +889,109 @@
 			"retryNotRun": "The check could not be run",
 			"disabled": "This registry has been removed",
 			"disabledHint": "It is being torn down and no longer serves models."
+		},
+		"inbox": {
+			"action": "Import from inbox",
+			"registryUnavailable": "The registry is not connected",
+			"unavailable": {
+				"title": "The inbox is not available",
+				"noMessage": "The control plane could not prepare inbox/ on the NFS export.",
+				"hint": "The registry still serves models; only imports from the inbox are affected."
+			},
+			"title": "Import from inbox",
+			"description": "Publish model directories already copied into this registry's inbox. The import moves each directory within the same file system and copies no data.",
+			"inboxPath": "Inbox",
+			"copy": {
+				"title": "Recommended way to copy",
+				"body": "Copy into inbox/.incoming/<dir> first, then move it to inbox/<dir> when the copy is done. A directory under .incoming is not listed, and mv will not merge two copies of the same name.",
+				"mountHint": "$MOUNT is where this export is mounted on your machine."
+			},
+			"nfs": {
+				"title": "NFS export and permissions",
+				"intro": "An import moves the directory from inbox/ to models/. Whether the platform can move it depends on how the export is configured:",
+				"noRootSquash": "Exported with no_root_squash: nothing else to configure.",
+				"rootSquash": "Exported with root_squash (the NFS default): the platform acts as nobody and can only move directories owned by nobody. Recommended: count every write as the same user.",
+				"noChange": "If the export cannot be changed, copy models as root, and make nobody the owner of inbox/ and models/.",
+				"modes": "After copying, check with ls -l that files are at least 644 and directories at least 755. cp -a sets 600 when it cannot keep the owner."
+			},
+			"refresh": "Refresh",
+			"count": "Directories: {{count}}",
+			"checking": "Checking directories. This can take up to 30 seconds.",
+			"empty": "The inbox holds no model directories. Copy one in as described above, then refresh.",
+			"columns": {
+				"directory": "Directory",
+				"format": "Format",
+				"size": "Size",
+				"files": "Files",
+				"check": "Check"
+			},
+			"formats": {
+				"safetensors": "Safetensors",
+				"gguf": "GGUF",
+				"bin": "PyTorch .bin",
+				"unknown": "Unknown"
+			},
+			"status": {
+				"ready": "Ready to import",
+				"timeout": "Check timed out. Refresh to try again.",
+				"unclaimable": "The platform has no permission to move this directory.",
+				"seeNfs": "See NFS export settings",
+				"tempFiles": "Temporary files found. The copy may still be running.",
+				"tempFilesHint": "Import only after the copy has finished. GGUF and .bin files are not checked for truncation, so a half-copied model would be published as is."
+			},
+			"problems": {
+				"empty": "The directory holds no files",
+				"symlink": "Contains symlinks; copy the files themselves",
+				"hf_cache_layout": "Hugging Face cache layout; download with --local-dir and import that directory",
+				"config_invalid": "config.json cannot be parsed",
+				"index_invalid": "model.safetensors.index.json cannot be parsed",
+				"shard_missing": "A shard named in the index is missing",
+				"shard_truncated": "A shard is truncated",
+				"shard_invalid": "A shard header cannot be parsed",
+				"gguf_split_missing": "A part of a split GGUF is missing",
+				"model_yaml_invalid": "model.yaml cannot be parsed",
+				"unreadable": "The directory cannot be read",
+				"temp_files": "Temporary or partial files will be published too",
+				"no_known_weights": "No .safetensors, .gguf or .bin weights found",
+				"config_missing": "config.json is missing",
+				"tokenizer_missing": "No tokenizer file found"
+			},
+			"import": "Import",
+			"form": {
+				"name": "Model name",
+				"version": "Version",
+				"versionPlaceholder": "Leave empty to generate one",
+				"autoVersion": "<generated>",
+				"preview": "Will be published as {{tag}}.",
+				"deepCheck": "Shards are fully checked during the import, which can still refuse it.",
+				"warnings": "The import is allowed with these warnings:"
+			},
+			"validation": {
+				"whitespace": "Must not start or end with whitespace",
+				"nameRequired": "Enter a model name",
+				"nameTooLong": "At most 63 characters",
+				"nameInvalid": "Use lowercase letters, digits, '-', '_' or '.', starting and ending with a letter or digit",
+				"versionLatest": "\"latest\" is reserved; enter a concrete version",
+				"versionPath": "Must not contain '/', '\\' or '..', or be '.'",
+				"versionColon": "Must not contain ':'"
+			},
+			"failures": {
+				"already_exists": "This model version already exists",
+				"in_use": "This version is used by an endpoint and cannot be overwritten",
+				"import_in_progress": "This directory is already being imported. Refresh in a moment.",
+				"check_failed": "The full structure check failed; the directory stays in the inbox",
+				"storage_permission_denied": "The platform could not move the directory on NFS",
+				"unavailable": "The registry's NFS storage is not available",
+				"not_found": "The directory is no longer in the inbox; it may have been imported or moved. Refresh the list.",
+				"not_supported": "This registry has no inbox",
+				"other": "The request failed"
+			},
+			"overwrite": "Overwrite",
+			"overwriteConfirm": {
+				"title": "Overwrite {{tag}}?",
+				"description": "The files of the existing version are replaced by this directory. The import is refused if an endpoint uses that version."
+			},
+			"success": "Imported as {{tag}}"
 		}
 	},
 	"model_catalogs": {
