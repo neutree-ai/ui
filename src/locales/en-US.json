@@ -3465,7 +3465,7 @@
 	"license": {
 		"title": "License",
 		"loading": "Loading license information...",
-		"noLicense": "Enterprise license not activated yet",
+		"noLicense": "License not activated yet",
 		"unlimited": "Unlimited",
 		"permanent": "Permanent",
 		"fields": {
@@ -3504,7 +3504,8 @@
 			"invalid": "Invalid"
 		},
 		"edition": {
-			"enterprise": "Enterprise"
+			"enterprise": "Enterprise",
+			"community": "Community"
 		},
 		"licenseType": {
 			"trial": "Trial",
