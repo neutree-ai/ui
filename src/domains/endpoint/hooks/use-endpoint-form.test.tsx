@@ -1722,30 +1722,32 @@ it("rejects a KV cache timeout outside 0.1 to 60 seconds", async () => {
 });
 
 describe("catalog accelerator compatibility", () => {
-  const catalogWithAccelerator = {
+  const catalogWithAccelerator = (product: string) => ({
     ...catalogA,
     id: 4,
-    metadata: { name: "h100-catalog" },
+    metadata: { name: "catalog-with-accelerator" },
     spec: {
       ...catalogA.spec,
       resources: {
         ...catalogA.spec.resources,
-        accelerator: { type: "nvidia_gpu", product: "H100" },
+        gpu: "2",
+        accelerator: { type: "nvidia_gpu", product },
       },
     },
-  };
+  });
 
   it("clears a catalog accelerator the cluster lacks and warns once another is chosen", async () => {
     const { result } = renderEndpointForm("create", {
-      catalogs: [catalogWithAccelerator],
+      catalogs: [catalogWithAccelerator("H100")],
       clusters: [plainGpuCluster()],
     });
-    selectCatalog("h100-catalog");
+    selectCatalog("catalog-with-accelerator");
     setValues(result, { "spec.cluster": "plain-gpu" });
 
-    await waitFor(() =>
-      expect(fieldValue(result, "spec.resources.accelerator")).toBeNull(),
-    );
+    await waitFor(() => {
+      expect(fieldValue(result, "spec.resources.accelerator")).toBeNull();
+      expect(fieldValue(result, "spec.resources.gpu")).toBe("0");
+    });
     expect(
       screen.queryByText(
         "endpoints.messages.catalogAcceleratorCompatibilityUnverified",
@@ -1762,6 +1764,28 @@ describe("catalog accelerator compatibility", () => {
       type: "nvidia_gpu",
       product: T4,
     });
+  });
+
+  it("canonicalizes a compatible catalog product alias to the cluster option", async () => {
+    const { result } = renderEndpointForm("create", {
+      catalogs: [catalogWithAccelerator("T4")],
+      clusters: [plainGpuCluster()],
+    });
+    selectCatalog("catalog-with-accelerator");
+    setValues(result, { "spec.cluster": "plain-gpu" });
+
+    await waitFor(() =>
+      expect(fieldValue(result, "spec.resources.accelerator")).toEqual({
+        type: "nvidia_gpu",
+        product: T4,
+      }),
+    );
+    expect(fieldValue(result, "spec.resources.gpu")).toBe("2");
+    expect(
+      screen
+        .getByTestId("field-spec.resources.accelerator")
+        .querySelector('button[role="combobox"]')?.textContent,
+    ).toContain(T4);
   });
 });
 

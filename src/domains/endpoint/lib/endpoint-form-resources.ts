@@ -16,6 +16,7 @@ type EndpointForm = Pick<
 type SetLeafValues = (basePath: string, obj: Record<string, unknown>) => void;
 
 const RESOURCES = "spec.resources";
+const GPU = "spec.resources.gpu";
 const ACCELERATOR = "spec.resources.accelerator";
 const VIRTUALIZATION = "spec.resources.accelerator.virtualization";
 
@@ -216,27 +217,54 @@ export function reconcileAccelerator(
   form: EndpointForm,
   options: { type: string; product: string }[],
   engineAcceleratorTypes: string[],
+  vgpuEnabled: boolean,
 ) {
+  if (!form.getValues(RESOURCES)) return;
   const current = form.getValues(ACCELERATOR);
   const compatible = options.filter(
     (option) =>
       engineAcceleratorTypes.length === 0 ||
       engineAcceleratorTypes.includes(option.type),
   );
-  const available = Boolean(
-    current?.type &&
-      current.product &&
-      compatible.some(
-        (option) =>
-          option.type === current.type &&
-          acceleratorProductsMatch(option.product, current.product),
-      ),
-  );
-  if (available) return;
-  if (!current) return;
-  setDerived(form, ACCELERATOR, null);
-  form.clearErrors(`${VIRTUALIZATION}.memory_mib`);
-  form.clearErrors(`${VIRTUALIZATION}.core_percent`);
+  const clear = () => {
+    setDerived(form, ACCELERATOR, null);
+    if (String(form.getValues(GPU) ?? "") !== "0") {
+      form.setValue(
+        GPU,
+        "0",
+        derivedValueOptions(Boolean(form.getFieldState(GPU).error)),
+      );
+    }
+    form.clearErrors(`${VIRTUALIZATION}.memory_mib`);
+    form.clearErrors(`${VIRTUALIZATION}.core_percent`);
+  };
+
+  if (!current) {
+    if (String(form.getValues(GPU) ?? "") !== "0") clear();
+    return;
+  }
+
+  const sameType = compatible.filter((option) => option.type === current.type);
+  const exact = sameType.find((option) => option.product === current.product);
+  const matching = exact
+    ? [exact]
+    : sameType.filter((option) =>
+        acceleratorProductsMatch(option.product, current.product),
+      );
+
+  if (matching.length === 1) {
+    const option = matching[0];
+    if (option.product !== current.product) {
+      setDerived(
+        form,
+        ACCELERATOR,
+        acceleratorForOption(option, current.virtualization, vgpuEnabled),
+      );
+    }
+    return;
+  }
+
+  clear();
 }
 
 /**

@@ -14,10 +14,10 @@ import {
 const T4 = { type: "nvidia_gpu", product: "Tesla-T4" };
 const L4 = { type: "nvidia_gpu", product: "L4" };
 
-const resourcesForm = (accelerator: unknown) =>
+const resourcesForm = (accelerator: unknown, gpu: unknown = "0") =>
   renderHook(() =>
     useForm<FieldValues>({
-      defaultValues: { spec: { resources: { accelerator } } },
+      defaultValues: { spec: { resources: { accelerator, gpu } } },
     }),
   ).result.current;
 
@@ -92,22 +92,62 @@ describe("reconcileAccelerator", () => {
     accelerator: unknown,
     options: (typeof T4)[],
     engineTypes: string[] = [],
+    vgpuEnabled = false,
   ) => {
-    const form = resourcesForm(accelerator);
-    act(() => reconcileAccelerator(form, options, engineTypes));
-    return form.getValues("spec.resources.accelerator");
+    const form = resourcesForm(accelerator, "2");
+    act(() => reconcileAccelerator(form, options, engineTypes, vgpuEnabled));
+    return {
+      accelerator: form.getValues("spec.resources.accelerator"),
+      gpu: form.getValues("spec.resources.gpu"),
+    };
   };
 
   it("keeps an offered accelerator", () => {
-    expect(reconciled(T4, [T4, L4])).toEqual(T4);
+    expect(reconciled(T4, [T4, L4])).toEqual({
+      accelerator: T4,
+      gpu: "2",
+    });
   });
 
-  it("keeps a catalog's bare product name when the cluster reports the full name", () => {
+  it.each([
+    {
+      current: { type: "nvidia_gpu", product: "H100" },
+      option: { type: "nvidia_gpu", product: "NVIDIA-H100-80GB-HBM3" },
+    },
+    {
+      current: { type: "nvidia_gpu", product: "NVIDIA-H100-80GB-HBM3" },
+      option: { type: "nvidia_gpu", product: "H100" },
+    },
+  ])(
+    "canonicalizes $current.product to $option.product",
+    ({ current, option }) => {
+      expect(reconciled(current, [option])).toEqual({
+        accelerator: option,
+        gpu: "2",
+      });
+    },
+  );
+
+  it("keeps virtualization when canonicalizing a vGPU product alias", () => {
     expect(
-      reconciled({ type: "nvidia_gpu", product: "H100" }, [
-        { type: "nvidia_gpu", product: "NVIDIA-H100-80GB-HBM3" },
-      ]),
-    ).toEqual({ type: "nvidia_gpu", product: "H100" });
+      reconciled(
+        {
+          type: "nvidia_gpu",
+          product: "H100",
+          virtualization: { memory_mib: 1024 },
+        },
+        [{ type: "nvidia_gpu", product: "NVIDIA-H100-80GB-HBM3" }],
+        [],
+        true,
+      ),
+    ).toEqual({
+      accelerator: {
+        type: "nvidia_gpu",
+        product: "NVIDIA-H100-80GB-HBM3",
+        virtualization: { memory_mib: 1024 },
+      },
+      gpu: "2",
+    });
   });
 
   it.each([
@@ -118,12 +158,18 @@ describe("reconcileAccelerator", () => {
   ])(
     "leaves $current.product unset among $options.length offered option(s)",
     ({ current, options }) => {
-      expect(reconciled(current, options)).toBe(null);
+      expect(reconciled(current, options)).toEqual({
+        accelerator: null,
+        gpu: "0",
+      });
     },
   );
 
   it("drops an accelerator the engine ships no image for", () => {
-    expect(reconciled(T4, [T4], ["amd_gpu"])).toBe(null);
+    expect(reconciled(T4, [T4], ["amd_gpu"])).toEqual({
+      accelerator: null,
+      gpu: "0",
+    });
   });
 });
 
