@@ -375,6 +375,8 @@ const allocation = (
 ) => ({
   instance_id: `${node}-${uuid ?? "cpu"}`,
   node_id: node,
+  cpu_cores: 4,
+  memory_gib: 8,
   devices: uuid
     ? [{ uuid, product: T4, memory_mib, core_units, node_id: node }]
     : [],
@@ -1329,7 +1331,7 @@ describe("capacity checks", () => {
       screen.getByText("endpoints.messages.vgpuResourcesInsufficient");
     });
 
-    it("restores saved CPU and memory for unchanged replicas before prechecking an edit", () => {
+    it("restores observed CPU and memory before prechecking an edit", () => {
       const cluster = plainGpuCluster({ cpu: [0, 0, 0], memory: [0, 0, 0] });
       for (const node of Object.values(
         cluster.status!.resource_info!.node_resources!,

@@ -110,16 +110,8 @@ export function endpointEditCredit({
   );
   return {
     runtimeResources: reusable ? runtime : undefined,
-    savedPerReplica: reusable
-      ? {
-          cpuPerReplica: savedResources?.cpu,
-          memoryPerReplica: savedResources?.memory,
-        }
-      : undefined,
-    // Static-node clusters report runtime placement only for replicas holding
-    // GPU devices, so a running CPU-only endpoint has no node to credit its own
-    // CPU/memory back to. A request within what it already holds needs no new
-    // capacity, so placement is not checked for it.
+    // Older control planes omit CPU-only placement. Keep unchanged running
+    // requests usable when no runtime replica snapshot is available.
     needsNoNewCapacity: Boolean(
       editing &&
         endpoint?.status?.phase === "Running" &&
@@ -195,8 +187,6 @@ export function endpointRequestCapacity({
   const reusableNodeResources = addBackEndpointDeviceAllocationsToNodeResources(
     nodeResources,
     credit.runtimeResources,
-    undefined,
-    credit.savedPerReplica,
   );
   const matchingDeviceAvailableResources = sumMatchingDeviceAvailableResources(
     reusableNodeResources,

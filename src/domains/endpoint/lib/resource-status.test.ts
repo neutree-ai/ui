@@ -8,9 +8,62 @@ import {
   getEndpointReplicaResourceGroups,
   getEndpointReplicaResourceRows,
   getEndpointResourceSummaryRows,
+  getEndpointRuntimeResourceRows,
 } from "./resource-status";
 
 describe("endpoint resource status helpers", () => {
+  it.each([
+    { allocated: 1.5, total: 16, percent: 9.375 },
+    { allocated: 0, total: 16, percent: 0 },
+    { allocated: undefined, total: 16, percent: null },
+    { allocated: 1.5, total: undefined, percent: null },
+  ])(
+    "shows reservation $allocated against node capacity $total",
+    ({ allocated, total, percent }) => {
+      const rows = getEndpointRuntimeResourceRows(
+        {
+          replicas: [
+            {
+              instance_id: "replica-a",
+              node_id: "node-a",
+              cpu_cores: allocated,
+              memory_gib: 2,
+            },
+          ],
+        },
+        {
+          allocatable: null,
+          available: null,
+          node_resources:
+            total === undefined
+              ? null
+              : {
+                  "node-a": {
+                    allocatable: {
+                      cpu: total,
+                      memory: 64,
+                      accelerator_groups: null,
+                    },
+                    available: null,
+                  },
+                },
+        },
+      );
+      expect(rows[0].cpu).toMatchObject({
+        allocated: allocated ?? null,
+        total: total ?? null,
+        percent,
+      });
+      if (total !== undefined) {
+        expect(rows[0].memory).toMatchObject({
+          allocated: 2,
+          total: 64,
+          percent: 3.125,
+        });
+      }
+    },
+  );
+
   it("builds product summary rows from endpoint resource status", () => {
     const resourceStatus: EndpointResourceStatus = {
       summary: {

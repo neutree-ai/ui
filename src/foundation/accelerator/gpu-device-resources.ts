@@ -429,7 +429,7 @@ const getAllocationNodeId = (
   >[number],
 ) => device.node_id || replica.node_id || "";
 
-const getReplicaNodeId = (
+export const getReplicaNodeId = (
   replica: NonNullable<EndpointResourceStatus["replicas"]>[number],
 ) => {
   if (replica.node_id) return replica.node_id;
@@ -443,25 +443,27 @@ const getReplicaNodeId = (
   return deviceNodeIds.size === 1 ? [...deviceNodeIds][0] : null;
 };
 
-type EndpointResourceAddBackOptions = {
-  cpuPerReplica?: number | null;
-  memoryPerReplica?: number | null;
-};
-
 export function addBackEndpointDeviceAllocationsToNodeResources(
   nodeResources: Record<string, NodeResourceStatus> | null | undefined,
   endpointResources: EndpointResourceStatus | null | undefined,
   selectedAccelerator?: SelectedAccelerator | null,
-  options?: EndpointResourceAddBackOptions,
 ): Record<string, NodeResourceStatus> | null | undefined {
   if (!nodeResources || !endpointResources?.replicas?.length) {
     return nodeResources;
   }
 
   const replicas = endpointResources.replicas;
-  const cpuPerReplica = Math.max(0, Number(options?.cpuPerReplica || 0));
-  const memoryPerReplica = Math.max(0, Number(options?.memoryPerReplica || 0));
-  const replicaNodeIds = replicas.map(getReplicaNodeId);
+  const reservationsByNode = new Map<string, { cpu: number; memory: number }>();
+  for (const replica of replicas) {
+    const nodeId = getReplicaNodeId(replica);
+    if (!nodeId) continue;
+    const current = reservationsByNode.get(nodeId) ?? { cpu: 0, memory: 0 };
+    reservationsByNode.set(nodeId, {
+      cpu: current.cpu + Math.max(0, toFiniteNumber(replica.cpu_cores) ?? 0),
+      memory:
+        current.memory + Math.max(0, toFiniteNumber(replica.memory_gib) ?? 0),
+    });
+  }
 
   const allocationsByDevice = new Map<
     string,
@@ -546,24 +548,22 @@ export function addBackEndpointDeviceAllocationsToNodeResources(
 
       let nextAvailable = nodeStatus.available;
       if (nodeStatus.available) {
-        const replicaCountOnNode = replicaNodeIds.filter(
-          (replicaNodeId) => replicaNodeId === nodeName,
-        ).length;
-        if (replicaCountOnNode > 0) {
+        const reservation = reservationsByNode.get(nodeName);
+        if (reservation) {
           const currentCpu = toFiniteNumber(nodeStatus.available.cpu);
           const currentMemory = toFiniteNumber(nodeStatus.available.memory);
           const nextCpu =
             currentCpu == null
               ? currentCpu
               : capResourceValue(
-                  currentCpu + cpuPerReplica * replicaCountOnNode,
+                  currentCpu + reservation.cpu,
                   nodeStatus.allocatable?.cpu,
                 );
           const nextMemory =
             currentMemory == null
               ? currentMemory
               : capResourceValue(
-                  currentMemory + memoryPerReplica * replicaCountOnNode,
+                  currentMemory + reservation.memory,
                   nodeStatus.allocatable?.memory,
                 );
           if (nextCpu !== currentCpu || nextMemory !== currentMemory) {

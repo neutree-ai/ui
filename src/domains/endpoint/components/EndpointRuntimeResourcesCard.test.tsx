@@ -106,6 +106,55 @@ const endpointLabels = (
 });
 
 describe("EndpointRuntimeResourcesCard", () => {
+  it.each([
+    { cpu: 1.5, memory: 2, shownCpu: "1.5", shownMemory: "2" },
+    { cpu: 0, memory: 0, shownCpu: "0", shownMemory: "0" },
+    { cpu: undefined, memory: undefined, shownCpu: "-", shownMemory: "-" },
+  ])(
+    "shows CPU-only runtime reservations $shownCpu / $shownMemory",
+    ({ cpu, memory, shownCpu, shownMemory }) => {
+      render(
+        <EndpointRuntimeResourcesCard
+          requestedResources={{ cpu: 8, memory: 16, gpu: 0, accelerator: null }}
+          clusterResourceInfo={{
+            allocatable: null,
+            available: null,
+            node_resources: {
+              "cpu-node": {
+                allocatable: { cpu: 16, memory: 64, accelerator_groups: null },
+                available: null,
+              },
+            },
+          }}
+          resources={withReplicas(
+            makeReplica({
+              instance_id: "cpu-instance",
+              replica_id: "cpu-replica",
+              node_id: "cpu-node",
+              cpu_cores: cpu,
+              memory_gib: memory,
+              devices: [],
+            }),
+          )}
+        />,
+      );
+      const card = screen.getByTestId("runtime-host-card");
+      within(card).getByText(/cpu-replica/);
+      within(card).getByText("cpu-node");
+      within(card).getByText(`${shownCpu} / 16`);
+      within(card).getByText(`${shownMemory} / 64`);
+      const bar = within(card).getByRole("progressbar", {
+        name: /common\.fields\.cpu/,
+      });
+      if (cpu === undefined) {
+        expect(bar.hasAttribute("aria-valuenow")).toBe(false);
+      } else {
+        expect(bar.hasAttribute("aria-valuenow")).toBe(true);
+      }
+      expect(screen.queryByTestId("runtime-gpu-card")).toBeNull();
+    },
+  );
+
   beforeEach(() => {
     copyMock.mockClear();
   });
@@ -134,7 +183,7 @@ describe("EndpointRuntimeResourcesCard", () => {
       "endpoints.fields.replicaCount:2 / endpoints.fields.allocatedCardCount:1",
     );
     screen.getByText("endpoints.sections.runtimeAllocation");
-    screen.getByText("gpu-node-01");
+    within(screen.getByTestId("runtime-node")).getByText("gpu-node-01");
   });
 
   it("keeps multi-replica bars reserved-only until hover adds usage and details", async () => {
