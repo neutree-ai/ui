@@ -589,7 +589,7 @@
   "src/foundation/model-reference/registry-model-display.ts": "2e94b8e04015464855423f27d3dc11a4",
   "src/foundation/model-reference/registry-models.ts": "15cae42d9ea0a99ae96673d8cd25dec6",
   "src/foundation/model-reference/use-registry-models.ts": "c1c2e408346634c917eade98ab7250bf",
-  "src/foundation/license/use-license.ts": "266ab20174ac2008b3dd2162d3596e7b",
+  "src/foundation/license/use-license.ts": "0f233339089016bb97e2c10060260c90",
   "src/foundation/grafana/GrafanaDashboardLink.tsx": "1d9e86ca4485d7e3d38d4fb453e58e35",
   "src/foundation/grafana/grafana-dashboard-url.ts": "5301dbc1a951077f4ea0b08b58dd681b",
   "src/foundation/cache-version/use-cache-versions.ts": "b93a591f561aadfffa45f4740337196b",
