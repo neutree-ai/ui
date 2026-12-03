@@ -116,6 +116,16 @@ describe("EndpointRuntimeResourcesCard", () => {
       render(
         <EndpointRuntimeResourcesCard
           requestedResources={{ cpu: 8, memory: 16, gpu: 0, accelerator: null }}
+          clusterResourceInfo={{
+            allocatable: null,
+            available: null,
+            node_resources: {
+              "cpu-node": {
+                allocatable: { cpu: 16, memory: 64, accelerator_groups: null },
+                available: null,
+              },
+            },
+          }}
           resources={withReplicas(
             makeReplica({
               instance_id: "cpu-instance",
@@ -128,14 +138,19 @@ describe("EndpointRuntimeResourcesCard", () => {
           )}
         />,
       );
-      const row = screen.getByRole("row", {
-        name: new RegExp(`cpu-replica cpu-node ${shownCpu} ${shownMemory}`),
+      const card = screen.getByTestId("runtime-host-card");
+      within(card).getByText(/cpu-replica/);
+      within(card).getByText("cpu-node");
+      within(card).getByText(`${shownCpu} / 16`);
+      within(card).getByText(`${shownMemory} / 64`);
+      const bar = within(card).getByRole("progressbar", {
+        name: /common\.fields\.cpu/,
       });
-      expect(
-        within(row)
-          .getAllByRole("cell")
-          .map((cell) => cell.textContent),
-      ).toEqual(["cpu-replica", "cpu-node", shownCpu, shownMemory]);
+      if (cpu === undefined) {
+        expect(bar.hasAttribute("aria-valuenow")).toBe(false);
+      } else {
+        expect(bar.hasAttribute("aria-valuenow")).toBe(true);
+      }
       expect(screen.queryByTestId("runtime-gpu-card")).toBeNull();
     },
   );
