@@ -131,17 +131,37 @@ export function getEndpointResourceSummaryRows(
     .sort((a, b) => a.product.localeCompare(b.product));
 }
 
+const hostReservation = (
+  allocated: number | null | undefined,
+  total: number | null | undefined,
+) => ({
+  allocated: allocated ?? null,
+  total: total ?? null,
+  allocatedLabel: allocated == null ? EMPTY_VALUE : String(allocated),
+  totalLabel: total == null ? EMPTY_VALUE : String(total),
+  percent:
+    allocated != null && total != null && total > 0
+      ? Math.min(100, Math.max(0, (allocated / total) * 100))
+      : null,
+});
+
 export function getEndpointRuntimeResourceRows(
   resourceStatus: EndpointResourceStatus | null | undefined,
+  clusterResourceInfo?: ClusterResourceInfo | null,
 ) {
-  return (resourceStatus?.replicas ?? []).map((replica) => ({
-    instanceId: replica.instance_id,
-    replicaId: replica.replica_id || replica.instance_id,
-    nodeId: getReplicaNodeId(replica) || EMPTY_VALUE,
-    cpu: replica.cpu_cores == null ? EMPTY_VALUE : String(replica.cpu_cores),
-    memory:
-      replica.memory_gib == null ? EMPTY_VALUE : String(replica.memory_gib),
-  }));
+  return (resourceStatus?.replicas ?? []).map((replica) => {
+    const nodeId = getReplicaNodeId(replica);
+    const capacity = nodeId
+      ? clusterResourceInfo?.node_resources?.[nodeId]?.allocatable
+      : undefined;
+    return {
+      instanceId: replica.instance_id,
+      replicaId: replica.replica_id || replica.instance_id,
+      nodeId: nodeId || EMPTY_VALUE,
+      cpu: hostReservation(replica.cpu_cores, capacity?.cpu),
+      memory: hostReservation(replica.memory_gib, capacity?.memory),
+    };
+  });
 }
 
 export function getEndpointReplicaResourceRows(
