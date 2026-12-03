@@ -3,14 +3,6 @@ import { Server } from "lucide-react";
 import { type CSSProperties, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
@@ -203,6 +195,42 @@ function AggregateStat({ label, value }: { label: string; value: ReactNode }) {
       <strong className="mt-0.5 block truncate text-sm font-semibold tabular-nums">
         {value}
       </strong>
+    </div>
+  );
+}
+
+function HostReservationBar({
+  label,
+  unit,
+  metric,
+}: {
+  label: string;
+  unit: string;
+  metric: ReturnType<typeof getEndpointRuntimeResourceRows>[number]["cpu"];
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className="min-w-0">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[11px] leading-4">
+        <span className="font-medium">
+          {label} <span className="text-muted-foreground">{unit}</span>
+        </span>
+        <span className="whitespace-nowrap text-muted-foreground">
+          {t("observations.allocated")}{" "}
+          <strong className="font-semibold tabular-nums text-foreground">
+            {metric.allocatedLabel} / {metric.totalLabel}
+          </strong>
+        </span>
+      </div>
+      <MetricBar
+        aria-label={`${label} (${unit})`}
+        aria-valuenow={metric.percent ?? undefined}
+        aria-valuetext={`${t("observations.allocated")} ${metric.allocatedLabel} / ${metric.totalLabel} ${unit}`}
+        value={metric.percent}
+        track={metric.percent == null ? "unavailable" : "outlined"}
+        shape="square"
+        className="mt-1.5 h-4"
+      />
     </div>
   );
 }
@@ -1627,7 +1655,10 @@ export default function EndpointRuntimeResourcesCard({
   });
   const nodes = nodeGroups(devices);
   const identity = { endpointName, workspace, modelName };
-  const runtimeRows = getEndpointRuntimeResourceRows(resources);
+  const runtimeRows = getEndpointRuntimeResourceRows(
+    resources,
+    clusterResourceInfo,
+  );
   const summaryRows = getEndpointResourceSummaryRows(resources);
   const allocatedDeviceCount = devices.length;
   const showAggregate = allocatedDeviceCount > 1;
@@ -1650,32 +1681,39 @@ export default function EndpointRuntimeResourcesCard({
           <ObservationStatus status={observationStatus} />
         )}
         {runtimeRows.length > 0 && (
-          <Table
-            aria-label={t("endpoints.sections.runtimeAllocation")}
-            className="[&_tr>:first-child]:pl-5 [&_tr>:last-child]:pr-5"
-          >
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("observations.replicaLabel")}</TableHead>
-                <TableHead>{t("clusters.fields.nodeName")}</TableHead>
-                <TableHead>
-                  {t("common.fields.cpu")} (
-                  {t("pages.vramCalculator.metrics.cores")})
-                </TableHead>
-                <TableHead>{t("common.fields.memory")} (GiB)</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {runtimeRows.map((row) => (
-                <TableRow key={`${row.instanceId}\u0000${row.replicaId}`}>
-                  <TableCell>{row.replicaId}</TableCell>
-                  <TableCell>{row.nodeId}</TableCell>
-                  <TableCell>{row.cpu}</TableCell>
-                  <TableCell>{row.memory}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <div className="grid gap-2 p-2">
+            {runtimeRows.map((row) => (
+              <section
+                key={`${row.instanceId}\u0000${row.replicaId}`}
+                data-testid="runtime-host-card"
+                className="min-w-0 rounded-md border border-[var(--nt-stroke-neutral-trans-2)] bg-[var(--nt-fill-neutral-white)] p-3 px-[11px]"
+              >
+                <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+                  <span className="font-semibold">
+                    {t("observations.replicaLabel")} {row.replicaId}
+                  </span>
+                  <span className="inline-flex min-w-0 items-center gap-1.5 text-muted-foreground">
+                    <Server className="size-3.5 shrink-0" />
+                    <span className="truncate" title={row.nodeId}>
+                      {row.nodeId}
+                    </span>
+                  </span>
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <HostReservationBar
+                    label={t("common.fields.cpu")}
+                    unit={t("pages.vramCalculator.metrics.cores")}
+                    metric={row.cpu}
+                  />
+                  <HostReservationBar
+                    label={t("common.fields.memory")}
+                    unit="GiB"
+                    metric={row.memory}
+                  />
+                </div>
+              </section>
+            ))}
+          </div>
         )}
         {replicaGroups.length === 0 ? (
           <div data-testid="runtime-resource-summary">
