@@ -1339,12 +1339,18 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
       return;
     }
 
-    reconcileAccelerator(form, acceleratorOptions, engineAcceleratorTypes);
+    reconcileAccelerator(
+      form,
+      acceleratorOptions,
+      engineAcceleratorTypes,
+      isSelectedClusterVgpuEnabled,
+    );
   }, [
     acceleratorOptions,
     engineAcceleratorTypes,
     currentCluster,
     form,
+    isSelectedClusterVgpuEnabled,
     selectedCluster?.status?.resource_info,
   ]);
 
