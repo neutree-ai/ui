@@ -64,7 +64,7 @@ Per-card memory has a physical ceiling; placement capacity is left to scheduling
 - Resource units: `normalizeEndpointResourcesForForm` and submit share `getVgpuVirtualization` decoding.
   Tests: `lib/endpoint-form-helpers.test.ts`, `lib/vgpu.test.ts`.
 - Structured arguments: `parseStructuredArgument` serves submit and `EndpointAdvancedParameters`; colocated tests.
-- Runtime allocations: `lib/resource-status.ts`, `EndpointRuntimeResourcesCard`; their tests. CPU-only and accelerator instances show their replica, node and actual CPU/memory reservations. Missing reservations display the empty marker; explicit zero stays zero. GPU device diagrams retain their existing allocation/observation semantics.
+- Runtime allocations: `lib/resource-status.ts`, `EndpointRuntimeResourcesCard`; their tests. CPU-only and accelerator instances show their replica, node and actual CPU/memory reservations as allocation bars. Each bar compares the instance reservation with the same node's allocatable capacity in cores/GiB; it is not a live utilization reading. Missing capacity leaves the ratio unavailable without hiding a known reservation. Missing reservations display the empty marker; explicit zero stays zero. GPU device diagrams retain their existing allocation/observation semantics.
 - Runtime utilization (`lib/replica-usage.ts`): a card shows this Endpoint's replica reading
   (`neutree_endpoint_replica_accelerator_utilization_ratio`), not the device's. `cardReplicaUtilization` takes the
   busiest replica on a shared card, labelled as a peak with each replica's reading in a tooltip; one replica keeps a
