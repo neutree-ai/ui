@@ -108,7 +108,7 @@ Workspace pages do not consult the flag. No other production hook consumers or f
 
 Labels and placeholder use `license.fields.*`, `license.update.codeLabel` and `license.update.codePlaceholder`.
 No signature, length or format check is added to the nonblank rule.
-Edition has an Enterprise translation; license types have Trial, Perpetual and Subscription translations.
+Edition has Enterprise and Community translations; license types have Trial, Perpetual and Subscription translations.
 Unknown values receive dynamically constructed keys without an explicit raw-value fallback.
 
 ## Overrides
