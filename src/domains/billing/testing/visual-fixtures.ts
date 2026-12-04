@@ -65,7 +65,7 @@ export const billingVersions = [
 const RANGE = { from: "2026-05-03", to: "2026-06-01" };
 
 /** CNY and USD, a sub-cent amount, unpriced and not-metered usage, degraded rows. */
-export const costByModel = makeCostSummary({
+const costByModel = makeCostSummary({
   ...RANGE,
   total: makeCostTotals({
     amounts: { CNY: "1284.36000000", USD: "12.50432100" },
@@ -114,33 +114,68 @@ export const costByModel = makeCostSummary({
   ],
 });
 
-/** Inside one department, split by model. */
-export const costDrill = makeCostSummary({
+/** The platform split by department, with a daily trend per currency. */
+export const costByDepartment = makeCostSummary({
   ...RANGE,
-  dimension: "model",
-  within_dim: "department",
-  within_key: "rd",
-  total: makeCostTotals({
-    amounts: { CNY: "803.20000000" },
-    tokens: 401_600_000,
-    priced_tokens: 401_600_000,
-    ledger_rows: 610,
-  }),
+  dimension: "breakdown",
+  total: costByModel.total,
   rows: [
-    makeCostRow("qwen3-32b", {
-      label: "qwen3-32b",
-      amounts: { CNY: "803.19800000" },
-      tokens: 401_599_000,
-      priced_tokens: 401_599_000,
-      ledger_rows: 608,
+    makeCostRow("unit:rd", {
+      label: "R&D",
+      amounts: { CNY: "803.20000000", USD: "12.50432100" },
+      tokens: 449_421_000,
+      priced_tokens: 449_421_000,
+      ledger_rows: 758,
     }),
-    makeCostRow("embed-small", {
-      label: "embed-small",
-      amounts: { CNY: "0.00200000" },
-      tokens: 1_000,
-      priced_tokens: 1_000,
-      ledger_rows: 2,
+    makeCostRow("unit:sales", {
+      label: "Sales",
+      amounts: { CNY: "381.16000000" },
+      tokens: 240_579_000,
+      priced_tokens: 240_579_000,
+      ledger_rows: 372,
     }),
+    makeCostRow("_app", {
+      amounts: { CNY: "100.00000000" },
+      tokens: 52_500_000,
+      unpriced_tokens: 42_000_000,
+      not_metered_tokens: 10_500_000,
+      ledger_rows: 110,
+    }),
+  ],
+  trend: [
+    {
+      currency: "CNY",
+      series: [
+        {
+          key: "unit:rd",
+          label: "R&D",
+          amount: "803.20000000",
+          days: { "2026-05-30": "380.20000000", "2026-06-01": "423" },
+        },
+        {
+          key: "unit:sales",
+          label: "Sales",
+          amount: "381.16000000",
+          days: { "2026-05-29": "181.16000000", "2026-05-31": "200" },
+        },
+        {
+          key: "_app",
+          amount: "100.00000000",
+          days: { "2026-05-30": "100" },
+        },
+      ],
+    },
+    {
+      currency: "USD",
+      series: [
+        {
+          key: "unit:rd",
+          label: "R&D",
+          amount: "12.50432100",
+          days: { "2026-05-30": "12.50432100" },
+        },
+      ],
+    },
   ],
 });
 
@@ -154,7 +189,7 @@ export const costEmpty = makeCostSummary({
 export const costDetailPage = {
   ...RANGE,
   workspace: "default",
-  dimension: "model",
+  dimension: "consumer",
   within_dim: "",
   within_key: "",
   total: costByModel.total,
@@ -165,8 +200,8 @@ export const costDetailPage = {
       date: "2026-05-30",
       endpoint_name: "qwen-ep",
       model: "qwen3-32b",
-      dim_key: "qwen3-32b",
-      dim_label: "qwen3-32b",
+      dim_key: "user:u1",
+      dim_label: "Alice",
       ledger_rows: 32,
       total_tokens: 21_400_000,
       input_tokens: 12_800_000,
@@ -178,8 +213,8 @@ export const costDetailPage = {
       endpoint_type: "external-endpoint",
       endpoint_name: "openai-proxy",
       model: "gpt-4o-mini",
-      dim_key: "gpt-4o-mini",
-      dim_label: "gpt-4o-mini",
+      dim_key: "user:u1",
+      dim_label: "Alice",
       ledger_rows: 6,
       degraded_rows: 1,
       total_tokens: 1_600_000,
@@ -204,8 +239,8 @@ export const costDetailPage = {
       date: "2026-05-30",
       endpoint_name: "embed-ep",
       model: "embed-small",
-      dim_key: "embed-small",
-      dim_label: "embed-small",
+      dim_key: "user:u1",
+      dim_label: "Alice",
       total_tokens: 1_000,
       input_tokens: 1_000,
       output_tokens: 0,
@@ -215,8 +250,8 @@ export const costDetailPage = {
       date: "2026-05-30",
       endpoint_name: "glm-ep",
       model: "glm-4.6",
-      dim_key: "glm-4.6",
-      dim_label: "glm-4.6",
+      dim_key: "user:u1",
+      dim_label: "Alice",
       status: "unpriced",
       price: undefined,
       amount: undefined,
@@ -225,8 +260,8 @@ export const costDetailPage = {
       date: "2026-05-30",
       endpoint_name: "llama-ep",
       model: "llama-3.1-8b",
-      dim_key: "llama-3.1-8b",
-      dim_label: "llama-3.1-8b",
+      dim_key: "user:u1",
+      dim_label: "Alice",
       status: "not_metered",
       price: undefined,
       amount: undefined,

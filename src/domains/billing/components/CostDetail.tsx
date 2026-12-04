@@ -1,5 +1,4 @@
 import { Loader2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -48,6 +47,8 @@ export const CostDetail = ({
     isFetchingNextPage,
   } = useCostDetail(query);
   const dimension = query.dimension;
+  const degradedHint = (n: string) =>
+    t("billing_cost.detail.degraded", { rows: n });
 
   if (isLoading) return <Skeleton className="h-16 w-full" />;
   if (error && !rows.length) {
@@ -113,7 +114,10 @@ export const CostDetail = ({
             {rows.map((detail) => {
               const row = costDetailRowView(t, dimension, detail);
               return (
-                <TableRow key={row.id}>
+                <TableRow
+                  key={row.id}
+                  title={row.degraded ? degradedHint(row.degraded) : undefined}
+                >
                   <TableCell className="whitespace-nowrap font-mono text-xs">
                     {row.date}
                   </TableCell>
@@ -167,20 +171,7 @@ export const CostDetail = ({
                     <CostAmount value={row.amount} currency={row.currency} />
                   </TableCell>
                   <TableCell>
-                    <div className="flex flex-wrap items-center gap-1">
-                      <TargetStatusBadge status={row.status} />
-                      {row.degradedFlag && (
-                        <Badge
-                          variant="outline"
-                          className="whitespace-nowrap"
-                          title={t("billing_cost.degradedHint")}
-                        >
-                          {t("billing_cost.detail.degraded", {
-                            rows: row.degradedFlag,
-                          })}
-                        </Badge>
-                      )}
-                    </div>
+                    <TargetStatusBadge status={row.status} />
                   </TableCell>
                 </TableRow>
               );

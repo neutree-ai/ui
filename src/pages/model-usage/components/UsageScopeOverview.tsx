@@ -18,11 +18,11 @@ const ORGANIZATION_TEAMS = "/organization?tab=teams";
 
 export type OverviewRow = UsageSeries & { target: UsageScope | null };
 
-type BlockProps = {
+type BlockProps<R extends OverviewRow> = {
   testId: string;
   title: string;
   hint?: string;
-  rows: OverviewRow[];
+  rows: R[];
   total: number;
   series: MetricBarSeries;
   loading: boolean;
@@ -30,9 +30,12 @@ type BlockProps = {
   noneYet?: string;
   onOpen: (target: UsageScope) => void;
   onViewAll: () => void;
+  /** The line under a bar, for the rows it stands for. */
+  describe?: (rows: R[]) => string;
+  emptyText?: string;
 };
 
-const Block = ({
+function Block<R extends OverviewRow>({
   testId,
   title,
   hint,
@@ -43,17 +46,22 @@ const Block = ({
   noneYet,
   onOpen,
   onViewAll,
-}: BlockProps) => {
+  describe,
+  emptyText,
+}: BlockProps<R>) {
   const { t } = useTranslation();
   const shown = rows.slice(0, TOP_N);
   const rest = rows.slice(TOP_N);
   const restTotal = rest.reduce((sum, r) => sum + r.total, 0);
-  const restRequests = rest.reduce((sum, r) => sum + (r.requests ?? 0), 0);
-  const line = (tokens: number, requests: number) =>
-    t("model_usage.modelShare.tokensAndRequests", {
-      tokens: formatTokens(tokens),
-      requests: requests.toLocaleString(),
-    });
+  const line = (covered: R[]) =>
+    describe
+      ? describe(covered)
+      : t("model_usage.modelShare.tokensAndRequests", {
+          tokens: formatTokens(covered.reduce((sum, r) => sum + r.total, 0)),
+          requests: covered
+            .reduce((sum, r) => sum + (r.requests ?? 0), 0)
+            .toLocaleString(),
+        });
   return (
     <Card className="flex min-w-0 flex-col p-4" data-testid={testId}>
       <div className="text-sm font-medium">{title}</div>
@@ -73,7 +81,7 @@ const Block = ({
               </Link>
             </div>
           ) : (
-            t("model_usage.empty")
+            (emptyText ?? t("model_usage.empty"))
           )}
         </div>
       ) : (
@@ -95,7 +103,7 @@ const Block = ({
                   value={shareOf(row.total, total)}
                 />
                 <div className="mt-1 font-mono text-xs text-muted-foreground">
-                  {line(row.total, row.requests ?? 0)}
+                  {line([row])}
                 </div>
               </>
             );
@@ -126,7 +134,7 @@ const Block = ({
                 </span>
               </div>
               <div className="mt-1 font-mono text-xs text-muted-foreground">
-                {line(restTotal, restRequests)}
+                {line(rest)}
               </div>
             </li>
           ) : null}
@@ -143,14 +151,14 @@ const Block = ({
       ) : null}
     </Card>
   );
-};
+}
 
 /**
  * The platform at a glance: who used it, by department, Team and scenario,
  * each ranked with its share of the platform's total. Picking an entry
  * scopes the page to it.
  */
-export const UsageScopeOverview = ({
+export function UsageScopeOverview<R extends OverviewRow>({
   departments,
   teams,
   scenarios,
@@ -161,10 +169,13 @@ export const UsageScopeOverview = ({
   onOpen,
   onViewDepartments,
   onViewTeams,
+  describe,
+  overlapHint = true,
+  emptyText,
 }: {
-  departments: OverviewRow[];
-  teams: OverviewRow[];
-  scenarios: OverviewRow[];
+  departments: R[];
+  teams: R[];
+  scenarios: R[];
   total: number;
   teamsLoading: boolean;
   noTeams: boolean;
@@ -172,8 +183,14 @@ export const UsageScopeOverview = ({
   onOpen: (target: UsageScope) => void;
   onViewDepartments: () => void;
   onViewTeams: () => void;
-}) => {
+  describe?: (rows: R[]) => string;
+  /** Whether the Team and scenario blocks say their shares overlap. */
+  overlapHint?: boolean;
+  emptyText?: string;
+}) {
   const { t } = useTranslation();
+  const hint = overlapHint ? t("model_usage.overview.overlapHint") : undefined;
+  const shared = { total, onOpen, describe, emptyText };
   return (
     <div
       className="grid gap-4 p-4 lg:grid-cols-3"
@@ -183,38 +200,35 @@ export const UsageScopeOverview = ({
         testId="usage-overview-departments"
         title={t("model_usage.overview.departments")}
         rows={departments}
-        total={total}
         series="blue"
         loading={false}
-        onOpen={onOpen}
+        {...shared}
         onViewAll={onViewDepartments}
       />
       <Block
         testId="usage-overview-teams"
         title={t("model_usage.overview.teams")}
-        hint={t("model_usage.overview.overlapHint")}
+        hint={hint}
         rows={teams}
-        total={total}
         series="teal"
         loading={teamsLoading}
         noneYet={noTeams ? t("model_usage.overview.noTeams") : undefined}
-        onOpen={onOpen}
         onViewAll={onViewTeams}
+        {...shared}
       />
       <Block
         testId="usage-overview-scenarios"
         title={t("model_usage.overview.scenarios")}
-        hint={t("model_usage.overview.overlapHint")}
+        hint={hint}
         rows={scenarios}
-        total={total}
         series="violet"
         loading={teamsLoading}
         noneYet={
           noScenarios ? t("model_usage.overview.noScenarios") : undefined
         }
-        onOpen={onOpen}
         onViewAll={onViewTeams}
+        {...shared}
       />
     </div>
   );
-};
+}

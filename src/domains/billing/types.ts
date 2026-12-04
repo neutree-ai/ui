@@ -56,7 +56,11 @@ export type CostDimension =
   | "application"
   | "team"
   | "department"
-  | "date";
+  | "date"
+  /** Who made the usage: "user:<id>" or "app:<id>". */
+  | "consumer"
+  /** The next level below the queried scope. */
+  | "breakdown";
 
 /** Priced usage added up; amounts are decimal strings per currency, never converted. */
 export interface CostTotals {
@@ -84,11 +88,29 @@ export interface CostSummaryRow extends CostTotals {
   label?: string;
 }
 
+/** One key's cost in a currency; `days` holds the days with a cost only. */
+export interface CostTrendSeries {
+  key: string;
+  label?: string;
+  amount: string;
+  days: Record<string, string>;
+  /** How many keys the `_other` series stands for. */
+  other_keys?: number;
+}
+
+/** The daily cost in one currency: the top keys, then the rest folded. */
+export interface CostTrend {
+  currency: string;
+  series: CostTrendSeries[];
+}
+
 /** GET /api/v1/billing/cost. `last_usage_date` is set only when the range has no usage. */
 export interface CostSummary extends CostScope {
   total: CostTotals;
   last_usage_date: string | null;
   rows: CostSummaryRow[];
+  /** Present when the query asked for `top`. */
+  trend?: CostTrend[];
 }
 
 /** The price version a detail row was priced with; prices per 1M tokens. */

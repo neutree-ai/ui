@@ -7,9 +7,8 @@ import {
 import {
   billingTargets,
   billingVersions,
-  costByModel,
+  costByDepartment,
   costDetailPage,
-  costDrill,
   costEmpty,
 } from "../../src/domains/billing/testing/visual-fixtures";
 import {
@@ -840,16 +839,11 @@ export const screens: Screen[] = [
       ready: "glm-ep",
     }),
   ),
-  // The cost page on its frozen today; the detail opens behind a click.
+  // The cost page on its frozen today.
   ...(
     [
-      ["billing-cost", "", costByModel, "qwen3-32b"],
-      [
-        "billing-cost-drill",
-        "?dim=model&within_dim=department&within_key=rd&within_label=R%26D",
-        costDrill,
-        "qwen3-32b",
-      ],
+      ["billing-cost", "", costByDepartment, "R&D"],
+      ["billing-cost-detail", "?tab=detail", costByDepartment, "openai-proxy"],
       ["billing-cost-empty", "", costEmpty, "No usage in the selected range"],
     ] as const
   ).map(

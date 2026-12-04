@@ -26,12 +26,12 @@ import {
 // Rows per page. The breakdowns are a glanceable ranking, so they page at 10;
 // the per-record table is where people hunt for a specific request, so it
 // shows 50.
-const CARD_PAGE_SIZE = 10;
+export const CARD_PAGE_SIZE = 10;
 const DETAIL_PAGE_SIZE = 50;
 
 // The tables share one reset rule: back to page 1 when the scope changes,
 // never when the 60s poll refreshes the rows.
-function usePagedRows<T>(rows: T[], resetKey: string, pageSize: number) {
+export function usePagedRows<T>(rows: T[], resetKey: string, pageSize: number) {
   // Deriving the page from the scope key instead of resetting it in an effect:
   // the scope changed on the last render means we are back on page 1, and no
   // effect has to fire (or fight) the interaction that changed the scope.
@@ -48,7 +48,7 @@ function usePagedRows<T>(rows: T[], resetKey: string, pageSize: number) {
   };
 }
 
-const TablePager = ({
+export const TablePager = ({
   page,
   pageCount,
   pageSize,

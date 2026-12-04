@@ -83,7 +83,7 @@ const BillingPricesList = lazy(() =>
   })),
 );
 const BillingCostList = lazy(() =>
-  import("./pages/billing/cost").then((m) => ({
+  import("./pages/model-usage/cost").then((m) => ({
     default: m.BillingCostList,
   })),
 );

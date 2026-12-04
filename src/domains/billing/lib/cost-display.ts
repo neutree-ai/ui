@@ -1,24 +1,21 @@
 import type { PriceView } from "@/domains/billing/lib/billing-display";
-import {
-  APPLICATION_KEY,
-  NONE_KEY,
-  splitEndpointKey,
-} from "@/domains/billing/lib/cost-query";
+import { APPLICATION_KEY, NONE_KEY } from "@/domains/billing/lib/cost-query";
 import type {
   CostDetailRow,
   CostDimension,
   CostPrice,
   CostSummary,
-  CostSummaryRow,
   CostTotals,
 } from "@/domains/billing/types";
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
+// A consumer key names its kind before the ':'.
+const consumerKinds = { user: "user", app: "application" } as const;
+
 /**
- * How a dimension key reads. The server labels members, applications, Teams
- * and departments that exist; the groups without one, and deleted ones, are
- * named here.
+ * Who a consumer key ("user:<id>" or "app:<id>") reads as. The server labels
+ * users and applications that exist; deleted ones are named here.
  */
 export const costKeyLabel = (
   t: Translate,
@@ -26,44 +23,24 @@ export const costKeyLabel = (
   key: string,
   label?: string,
 ): string => {
-  switch (dim) {
-    case "endpoint":
-      return splitEndpointKey(key).name;
-    case "model":
-      return key || t("billing_cost.keys.noModel");
-    case "date":
-      return key;
-    default:
-      if (key === NONE_KEY) return t(`billing_cost.keys.none.${dim}`);
-      if (key === APPLICATION_KEY) return t("billing_cost.keys.applications");
-      return label || t("billing_cost.keys.deleted", { key });
+  if (key === NONE_KEY) return t("billing_cost.keys.none");
+  if (key === APPLICATION_KEY) {
+    return t("model_usage.scope.applicationsNoDepartment");
   }
+  if (label) return label;
+  if (dim !== "consumer" && dim !== "breakdown") {
+    return t("billing_cost.keys.deleted", { key: key.slice(0, 8) });
+  }
+  const at = key.indexOf(":");
+  const kind = key.slice(0, at);
+  const name = key.slice(at + 1);
+  return t(
+    kind in consumerKinds
+      ? `billing_cost.keys.deletedKind.${consumerKinds[kind as keyof typeof consumerKinds]}`
+      : "billing_cost.keys.deleted",
+    { key: name.slice(0, 8) },
+  );
 };
-
-/** An endpoint key's kind, for the external-endpoint badge. */
-const endpointKeyKind = (key: string): "internal" | "external" =>
-  splitEndpointKey(key).type === "external-endpoint" ? "external" : "internal";
-
-/** Days in order; the other dimensions keep the server's order, most tokens first. */
-export const sortCostRows = (
-  dim: CostDimension,
-  rows: readonly CostSummaryRow[],
-): CostSummaryRow[] =>
-  dim === "date"
-    ? [...rows].sort((a, b) => a.key.localeCompare(b.key))
-    : [...rows];
-
-/** Team keys overlap: their shares would not add up to the total. */
-export const showsShare = (dim: CostDimension) => dim !== "team";
-
-/**
- * Whether the range has no usage at all (as opposed to usage that is not
- * priced), and the ledger's last day with usage for the empty state.
- */
-export const emptyRange = (summary: CostSummary) => ({
-  empty: summary.total.ledger_rows === 0 || summary.rows.length === 0,
-  lastUsageDate: summary.last_usage_date ?? null,
-});
 
 const costPriceView = (price: CostPrice): PriceView => ({
   mode: price.mode,
@@ -89,38 +66,20 @@ const detailRowId = (row: CostDetailRow) =>
     row.dim_key,
   ].join("\u0000");
 
+/**
+ * Whether the range has no usage at all (as opposed to usage that is not
+ * priced), and the ledger's last day with usage for the empty state.
+ */
+export const emptyRange = (summary: CostSummary | undefined) => ({
+  empty: summary?.total.ledger_rows === 0,
+  lastUsageDate: summary?.last_usage_date ?? null,
+});
+
+/** Whether some metered usage has no price in force. */
+export const hasUnpriced = (total: CostTotals) => total.unpriced_tokens > 0;
+
 /** Counts in full, grouped as en-US: costs are read to the token. */
 export const formatCount = (n: number) => n.toLocaleString("en-US");
-
-/** A positive count, or null when there is nothing to flag. */
-const flagCount = (n: number) => (n > 0 ? formatCount(n) : null);
-
-export const costTotalsView = (total: CostTotals) => ({
-  amounts: total.amounts,
-  pricedTokens: formatCount(total.priced_tokens),
-  unpricedTokens: formatCount(total.unpriced_tokens),
-  notMeteredTokens: formatCount(total.not_metered_tokens),
-  degradedRows: formatCount(total.degraded_rows),
-  /** Flags of the banner; null when there is none. */
-  unpricedFlag: flagCount(total.unpriced_tokens),
-  degradedFlag: flagCount(total.degraded_rows),
-});
-
-export const costSummaryRowView = (
-  t: Translate,
-  dim: CostDimension,
-  row: CostSummaryRow,
-) => ({
-  key: row.key,
-  label: costKeyLabel(t, dim, row.key, row.label),
-  external: dim === "endpoint" && endpointKeyKind(row.key) === "external",
-  amounts: row.amounts,
-  tokens: formatCount(row.tokens),
-  ledgerRows: formatCount(row.ledger_rows),
-  unpricedFlag: flagCount(row.unpriced_tokens),
-  degradedFlag: flagCount(row.degraded_rows),
-  notMetered: row.not_metered_tokens > 0,
-});
 
 export const costDetailRowView = (
   t: Translate,
@@ -150,6 +109,7 @@ export const costDetailRowView = (
     outputAmount: parts ? row.output_amount : undefined,
     amount: row.amount,
     status: row.status,
-    degradedFlag: flagCount(row.degraded_rows),
+    /** Requests priced without the cache price, or null when none. */
+    degraded: row.degraded_rows > 0 ? formatCount(row.degraded_rows) : null,
   };
 };

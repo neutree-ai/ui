@@ -47,30 +47,15 @@ export const currenciesOf = (
   ...amounts: readonly Record<string, string>[]
 ): string[] => [...new Set(amounts.flatMap((a) => Object.keys(a)))].sort();
 
-/**
- * A row's share of the total in one currency, 0 to 1, or null when the total
- * has none. Shares never mix currencies.
- */
-const amountShare = (
-  row: Record<string, string>,
-  total: Record<string, string>,
-  currency: string,
-): number | null => {
-  const whole = Number(total[currency] ?? 0);
-  if (!(whole > 0)) return null;
-  return Number(row[currency] ?? 0) / whole;
-};
+/** A charted amount, which is a float: as `amountView` reads the decimal. */
+export const formatChartAmount = (value: number): string =>
+  amountView(value.toFixed(8)).text;
 
-export const formatShare = (share: number): string =>
-  `${(share * 100).toFixed(1)}%`;
+const axisAmount = new Intl.NumberFormat("en-US", {
+  notation: "compact",
+  maximumSignificantDigits: 3,
+});
 
-/** A row's share per currency it has; empty when it has no priced amount. */
-export const rowShares = (
-  row: Record<string, string>,
-  total: Record<string, string>,
-  currencies: readonly string[],
-) =>
-  currencies.flatMap((currency) => {
-    const value = row[currency] ? amountShare(row, total, currency) : null;
-    return value === null ? [] : [{ currency, value }];
-  });
+/** An axis tick of amounts, short enough for the axis. */
+export const formatAmountTick = (value: number): string =>
+  axisAmount.format(value);

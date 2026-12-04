@@ -12,7 +12,15 @@ import {
  * id.
  */
 
-const TABS = ["overview", "breakdown", "team", "apiKey", "detail"] as const;
+// "applications" is a tab of the Cost page, which shares the view.
+const TABS = [
+  "overview",
+  "breakdown",
+  "team",
+  "apiKey",
+  "applications",
+  "detail",
+] as const;
 export type UsageTab = (typeof TABS)[number];
 
 export type UsageView = {

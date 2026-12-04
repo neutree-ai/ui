@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  amountView,
-  currenciesOf,
-  roundAmount,
-  rowShares,
-} from "./cost-amount";
+import { amountView, currenciesOf, roundAmount } from "./cost-amount";
 
 describe("amountView", () => {
   it.each([
@@ -34,16 +29,4 @@ it("lists currencies once, sorted, so columns keep their place", () => {
     "USD",
   ]);
   expect(currenciesOf({})).toEqual([]);
-});
-
-it("shares each currency against that currency's total only", () => {
-  const total = { CNY: "200", USD: "10" };
-  expect(rowShares({ CNY: "50" }, total, ["CNY", "USD"])).toEqual([
-    { currency: "CNY", value: 0.25 },
-  ]);
-  expect(rowShares({ CNY: "50", USD: "5" }, total, ["CNY", "USD"])).toEqual([
-    { currency: "CNY", value: 0.25 },
-    { currency: "USD", value: 0.5 },
-  ]);
-  expect(rowShares({ CNY: "0" }, { CNY: "0" }, ["CNY"])).toEqual([]);
 });

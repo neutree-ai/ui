@@ -1,5 +1,5 @@
 import { BarChart3, LineChart as LineChartIcon } from "lucide-react";
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import {
   Bar,
   BarChart,
@@ -142,14 +142,18 @@ export const TrendTooltip = ({
   label,
   meta,
   metric = "tokens",
+  format,
 }: {
   active?: boolean;
   payload?: TooltipPayload[];
   label?: string;
   meta: Map<string, UsageSeries>;
   metric?: TrendMetric;
+  /** Formats values that are not the metric's, such as amounts. */
+  format?: (value: number) => string;
 }) => {
   const { t } = useTranslation();
+  const show = format ?? ((value: number) => formatMetric(metric, value));
   if (!active || !payload?.length) return null;
   const rows = payload.filter((p) => (p.value ?? 0) > 0);
   if (rows.length === 0) return null;
@@ -192,9 +196,7 @@ export const TrendTooltip = ({
                 </span>
               ) : null}
             </span>
-            <span className="ml-auto font-mono">
-              {formatMetric(metric, p.value ?? 0)}
-            </span>
+            <span className="ml-auto font-mono">{show(p.value ?? 0)}</span>
           </div>
         );
       })}
@@ -206,7 +208,7 @@ export const TrendTooltip = ({
               : "model_usage.daily.tooltip.total",
           )}
         </span>
-        <span className="ml-auto font-mono">{formatMetric(metric, total)}</span>
+        <span className="ml-auto font-mono">{show(total)}</span>
       </div>
     </div>
   );
@@ -260,6 +262,37 @@ export const DayTooltip = ({
   );
 };
 
+/** The single-day tooltip of values without a prompt and completion split. */
+const DayValueTooltip = ({
+  active,
+  payload,
+  format,
+}: {
+  active?: boolean;
+  payload?: TooltipPayload[];
+  format: (value: number) => string;
+}) => {
+  const category = active ? payload?.[0]?.payload : undefined;
+  if (!category) return null;
+  return (
+    <div className="rounded border bg-popover px-2 py-1 text-xs shadow">
+      <div className="font-medium mb-1 max-w-[220px] truncate">
+        {category.name}
+      </div>
+      <div className="font-mono">{format(category.total)}</div>
+    </div>
+  );
+};
+
+/**
+ * Values the chart shows in place of the metric: one per series and day, such
+ * as amounts of money. A single day then shows one bar per series.
+ */
+type ChartValues = {
+  format: (value: number) => string;
+  formatTick: (value: number) => string;
+};
+
 export const UsageChart = ({
   series,
   trendData,
@@ -278,6 +311,9 @@ export const UsageChart = ({
   backLabel,
   onPickDay,
   onResetRange,
+  values,
+  controls,
+  emptyText,
 }: {
   series: UsageSeries[];
   trendData: Array<Record<string, number | string>>;
@@ -301,6 +337,10 @@ export const UsageChart = ({
   backLabel: string;
   onPickDay: (date: string) => void;
   onResetRange: () => void;
+  values?: ChartValues;
+  /** Further controls beside the chart type. */
+  controls?: ReactNode;
+  emptyText?: string;
 }) => {
   const { t } = useTranslation();
   const meta = useMemo(() => new Map(series.map((s) => [s.key, s])), [series]);
@@ -371,7 +411,9 @@ export const UsageChart = ({
     />,
     <YAxis
       key="y"
-      tickFormatter={(v) => formatMetric(metric, v) ?? ""}
+      tickFormatter={(v) =>
+        values ? values.formatTick(v) : (formatMetric(metric, v) ?? "")
+      }
       tickLine={false}
       axisLine={false}
       fontSize={11}
@@ -380,7 +422,9 @@ export const UsageChart = ({
     <Tooltip
       key="tip"
       cursor={trendCursor(chartType)}
-      content={<TrendTooltip meta={meta} metric={metric} />}
+      content={
+        <TrendTooltip meta={meta} metric={metric} format={values?.format} />
+      }
     />,
     <Legend
       key="legend"
@@ -439,6 +483,7 @@ export const UsageChart = ({
           )}
         </div>
         <div className="flex shrink-0 items-center gap-3">
+          {controls}
           {/* The single-day chart is a distribution across API keys (or
               models), not a trend, so there is nothing to switch. */}
           {/* The single-day chart splits tokens into prompt and completion;
@@ -493,7 +538,7 @@ export const UsageChart = ({
           </div>
         ) : isEmpty ? (
           <EmptyState className="flex h-full items-center justify-center">
-            {t("model_usage.empty")}
+            {emptyText ?? t("model_usage.empty")}
           </EmptyState>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
@@ -514,7 +559,9 @@ export const UsageChart = ({
                   interval={0}
                 />
                 <YAxis
-                  tickFormatter={(v) => formatTokens(v) ?? ""}
+                  tickFormatter={(v) =>
+                    values ? values.formatTick(v) : (formatTokens(v) ?? "")
+                  }
                   tickLine={false}
                   axisLine={false}
                   fontSize={11}
@@ -522,11 +569,17 @@ export const UsageChart = ({
                 />
                 <Tooltip
                   cursor={{ fill: "hsl(var(--muted))" }}
-                  content={<DayTooltip />}
+                  content={
+                    values ? (
+                      <DayValueTooltip format={values.format} />
+                    ) : (
+                      <DayTooltip />
+                    )
+                  }
                 />
                 {/* Prompt and completion stack into one bar per category; each
                     Cell paints that category's segment. */}
-                <Bar dataKey="prompt" stackId="day">
+                <Bar dataKey={values ? "total" : "prompt"} stackId="day">
                   {dayBars.map((category) => (
                     <Cell
                       key={category.key}
@@ -536,7 +589,11 @@ export const UsageChart = ({
                     />
                   ))}
                 </Bar>
-                <Bar dataKey="completion" stackId="day" radius={[3, 3, 0, 0]}>
+                <Bar
+                  dataKey={values ? "none" : "completion"}
+                  stackId="day"
+                  radius={[3, 3, 0, 0]}
+                >
                   {dayBars.map((category) => (
                     <Cell
                       key={category.key}
