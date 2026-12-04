@@ -55,6 +55,7 @@ import {
   costEntries,
   costEntryName,
   costTabs,
+  coveredAmounts,
   pickCurrency,
   rankEntries,
   withIdleMembers,
@@ -275,11 +276,16 @@ export const BillingCostList = () => {
   };
 
   const describe = (covered: CostEntry[]) => {
-    const amount = covered.reduce((sum, e) => sum + e.total, 0);
-    const tokens = covered.reduce((sum, e) => sum + e.tokens, 0);
+    const tokens = formatTokens(covered.reduce((sum, e) => sum + e.tokens, 0));
+    const amounts = coveredAmounts(covered, currency);
+    if (amounts.length === 0) {
+      return t("billing_cost.noAmount", { tokens });
+    }
     return t("billing_cost.amountAndTokens", {
-      amount: money(amount),
-      tokens: formatTokens(tokens),
+      amount: amounts
+        .map((a) => `${formatChartAmount(a.value)} ${a.currency}`)
+        .join(", "),
+      tokens,
     });
   };
 

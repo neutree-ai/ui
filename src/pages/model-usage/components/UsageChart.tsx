@@ -37,6 +37,9 @@ import {
   type UsageSeries,
 } from "@/pages/model-usage/lib/usage-series";
 
+/** The most days whose stacked segments keep a separator line. */
+const MAX_SEPARATED_BARS = 92;
+
 const CHART_MARGIN = { top: 4, right: 8, bottom: 0, left: 4 };
 
 // SVG marks cannot paint a CSS background-image, so the Gold / Violet extension
@@ -623,7 +626,10 @@ export const UsageChart = ({
                       hide={hidden.has(s.key)}
                       fill={stripeFill(mark)}
                       stroke={CHART_SERIES_SEPARATOR}
-                      strokeWidth={1}
+                      // Separators would cover bars this narrow.
+                      strokeWidth={
+                        trendData.length > MAX_SEPARATED_BARS ? 0 : 1
+                      }
                       radius={
                         s.key === series[series.length - 1]?.key
                           ? [3, 3, 0, 0]

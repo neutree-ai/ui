@@ -7,6 +7,7 @@ import {
   costEntries,
   costScopeFilter,
   costTabs,
+  coveredAmounts,
   pickCurrency,
   rankEntries,
   withIdleMembers,
@@ -128,6 +129,22 @@ it("keeps the picked currency while it has cost, else CNY", () => {
   expect(pickCurrency({ USD: "1", CNY: "1" }, "USD")).toBe("USD");
   expect(pickCurrency({ EUR: "1" }, "USD")).toBe("EUR");
   expect(pickCurrency({}, undefined)).toBeUndefined();
+});
+
+it("never reads a cost in another currency as zero", () => {
+  const [usd, none] = costEntries(
+    [
+      makeCostRow("user:a", { amounts: { USD: "3" } }),
+      makeCostRow("user:b", { amounts: {} }),
+    ],
+    "breakdown",
+    unit,
+    names,
+  );
+  expect(coveredAmounts([usd, none], "CNY")).toEqual([
+    { currency: "USD", value: 3 },
+  ]);
+  expect(coveredAmounts([none], "CNY")).toEqual([]);
 });
 
 it("charts one currency, a point per day and series", () => {

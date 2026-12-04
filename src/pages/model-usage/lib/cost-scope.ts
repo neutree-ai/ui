@@ -296,6 +296,23 @@ export const rankEntries = (
     );
 
 /**
+ * What some rows cost, by currency: the shown one, or their own when they have
+ * nothing in it, so a cost in another currency never reads as zero. Empty when
+ * they have no amount at all.
+ */
+export function coveredAmounts(
+  covered: readonly CostEntry[],
+  currency: string | undefined,
+): { currency: string; value: number }[] {
+  const all = [...new Set(covered.flatMap((e) => Object.keys(e.amounts)))];
+  const shown = currency && all.includes(currency) ? [currency] : all.sort();
+  return shown.map((code) => ({
+    currency: code,
+    value: covered.reduce((sum, e) => sum + Number(e.amounts[code] ?? 0), 0),
+  }));
+}
+
+/**
  * The currency a page shows charts and shares in: the picked one when there
  * is cost in it, else CNY, else the first. Currencies are never converted.
  */

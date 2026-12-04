@@ -2800,6 +2800,7 @@
 			"belowCent": "Less than 0.01: {{amount}} {{currency}}"
 		},
 		"amountAndTokens": "{{amount}} · {{tokens}} tokens",
+		"noAmount": "No cost · {{tokens}} tokens",
 		"summary": {
 			"total": "Total cost",
 			"change": "{{change}} vs. previous period",
