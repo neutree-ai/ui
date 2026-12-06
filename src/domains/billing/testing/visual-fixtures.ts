@@ -30,7 +30,7 @@ export const billingTargets = [
 
 export const billingVersions = [
   makeVersion({
-    seq: 3,
+    version: 3,
     effective_from: "2026-07-01",
     enabled: false,
     currency: null,
@@ -40,13 +40,13 @@ export const billingVersions = [
     created_at: "2026-05-30T10:00:00Z",
   }),
   makeVersion({
-    seq: 2,
+    version: 2,
     unified: 2,
     effective_from: "2026-05-01",
     created_at: "2026-04-28T08:00:00Z",
   }),
   makeVersion({
-    seq: 1,
+    version: 1,
     unified: 1.5,
     effective_from: "2026-03-01",
     current: false,

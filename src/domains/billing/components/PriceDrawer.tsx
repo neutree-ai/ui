@@ -20,16 +20,24 @@ import {
   useBillingWrites,
   useDefaultDate,
 } from "@/domains/billing/hooks/use-billing";
+import { addDays } from "@/domains/billing/lib/billing-date";
 import { targetRowView } from "@/domains/billing/lib/billing-display";
 import { billingErrorMessage } from "@/domains/billing/lib/billing-errors";
+import {
+  COMMON_CURRENCIES,
+  readLastCurrency,
+  rememberCurrency,
+} from "@/domains/billing/lib/currency";
 import {
   initialPriceForm,
   type PriceFormField,
   type PriceFormValues,
+  repricesToday,
   validatePriceForm,
 } from "@/domains/billing/lib/price-form";
 import type { BillingTarget, PriceMode } from "@/domains/billing/types";
 import { useTranslation } from "@/foundation/lib/i18n";
+import { FormCombobox } from "@/foundation/role/FormCombobox";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
 import { SegmentedControl } from "@/foundation/type/SegmentedControl";
 import { DateTextField } from "./DateTextField";
@@ -39,12 +47,15 @@ const Field = ({
   label,
   error,
   hint,
+  notice,
   children,
 }: {
   id: string;
   label: string;
   error?: string;
   hint?: string;
+  /** A warning about the current input that does not block saving. */
+  notice?: string;
   children: ReactNode;
 }) => (
   <div className="space-y-1.5">
@@ -56,6 +67,14 @@ const Field = ({
       </p>
     )}
     {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+    {notice && (
+      <p
+        role="status"
+        className="text-xs text-[var(--nt-text-colorful-notice)]"
+      >
+        {notice}
+      </p>
+    )}
   </div>
 );
 
@@ -73,9 +92,9 @@ export const PriceDrawer = ({
   const { open: notify } = useNotification();
   const { addPrice } = useBillingWrites();
   const today = useBillingToday();
-  const [effectiveFrom, setEffectiveFrom] = useDefaultDate(today);
+  const [effectiveFrom, setEffectiveFrom] = useDefaultDate(addDays(today, 1));
   const [fields, setValues] = useState<PriceFormValues>(() =>
-    initialPriceForm(target, today),
+    initialPriceForm(target, today, readLastCurrency(target.workspace)),
   );
   const values = { ...fields, effectiveFrom };
   // Errors show after a save attempt, then follow the input.
@@ -100,9 +119,10 @@ export const PriceDrawer = ({
     setSaveError("");
     try {
       const version = await addPrice(target, values);
+      rememberCurrency(target.workspace, values.currency.trim().toUpperCase());
       notify?.({
         type: "success",
-        message: t("billing_prices.drawer.saved", { seq: version.seq }),
+        message: t("billing_prices.drawer.saved", { version: version.version }),
       });
       onSaved(target);
       onClose();
@@ -164,14 +184,18 @@ export const PriceDrawer = ({
             label={t("billing_prices.drawer.currency")}
             error={errorOf("currency")}
           >
-            <Input
-              id="billing-price-currency"
+            <FormCombobox
+              asField={false}
+              allowCustomValue
+              allowUnselect={false}
               value={values.currency}
-              maxLength={3}
-              aria-invalid={!!errorOf("currency") || undefined}
-              className="w-28 uppercase"
-              onChange={(event) =>
-                set({ currency: event.target.value.toUpperCase() })
+              placeholder={t("billing_prices.drawer.currencyPlaceholder")}
+              options={COMMON_CURRENCIES.map(({ code, nameKey }) => ({
+                value: code,
+                label: `${code} · ${t(nameKey)}`,
+              }))}
+              onChange={(currency) =>
+                set({ currency: String(currency).toUpperCase() })
               }
             />
           </Field>
@@ -225,6 +249,11 @@ export const PriceDrawer = ({
             label={t("billing_prices.drawer.effectiveFrom")}
             error={errorOf("effectiveFrom")}
             hint={t("billing_prices.drawer.effectiveHint")}
+            notice={
+              repricesToday(values.effectiveFrom, today)
+                ? t("billing_prices.drawer.todayNotice")
+                : undefined
+            }
           >
             <DateTextField
               id="billing-price-effective-from"

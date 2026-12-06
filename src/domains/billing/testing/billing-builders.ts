@@ -13,7 +13,7 @@ export const makeTarget = (
   updated_at: null,
   updated_by: null,
   status: "unpriced",
-  price_seq: null,
+  price_version: null,
   currency: null,
   mode: null,
   unified: null,
@@ -28,7 +28,7 @@ export const makeTarget = (
 export const makePricedTarget = (overrides: Partial<BillingTarget> = {}) =>
   makeTarget({
     status: "priced",
-    price_seq: 1,
+    price_version: 1,
     currency: "CNY",
     mode: "unified",
     unified: 2,
@@ -43,7 +43,7 @@ export const makeVersion = (
   endpoint_type: "endpoint",
   endpoint_name: "qwen-ep",
   model: "qwen3",
-  seq: 1,
+  version: 1,
   currency: "CNY",
   mode: "unified",
   unified: 2,

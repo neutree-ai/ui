@@ -42,7 +42,7 @@ vi.mock("@refinedev/core", () => ({
       }
       if (url === "/rpc/list_price_versions") return { data: api.versions };
       if (api.writeError) throw api.writeError;
-      return { data: { seq: 9 } };
+      return { data: { version: 9 } };
     },
   }),
   useNotification: () => ({ open: vi.fn() }),
@@ -163,8 +163,8 @@ it("a refused metering switch still reloads the list", async () => {
 it("disabling from the history sends only a date and reloads the history", async () => {
   api.targets = [makePricedTarget()];
   api.versions = [
-    makeVersion({ seq: 2, enabled: false, current: false, mode: null }),
-    makeVersion({ seq: 1, current: true }),
+    makeVersion({ version: 2, enabled: false, current: false, mode: null }),
+    makeVersion({ version: 1, current: true }),
   ];
   renderPage();
 

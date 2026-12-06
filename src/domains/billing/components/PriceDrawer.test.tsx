@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { makeTarget } from "@/domains/billing/testing/billing-builders";
 import { PriceDrawer } from "./PriceDrawer";
@@ -18,15 +24,33 @@ vi.mock("@refinedev/core", () => ({
   useNotification: () => ({ open: rpc.notify }),
 }));
 
+const storage = vi.hoisted(() => ({ data: new Map<string, string>() }));
+
 beforeEach(() => {
-  rpc.mutateAsync.mockReset().mockResolvedValue({ data: { seq: 7 } });
+  // Node 26 has no usable localStorage under jsdom; an in-memory one keeps
+  // the remembered currency testable.
+  storage.data.clear();
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => storage.data.get(key) ?? null,
+    setItem: (key: string, value: string) => storage.data.set(key, value),
+    removeItem: (key: string) => storage.data.delete(key),
+  });
+  rpc.mutateAsync.mockReset().mockResolvedValue({ data: { version: 7 } });
   rpc.notify.mockReset();
   rpc.serverToday = undefined;
 });
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
+
+const pickCurrency = (code: string) => {
+  fireEvent.click(screen.getByRole("combobox"));
+  fireEvent.click(
+    screen.getByText(`${code} · billing_prices.currencies.${code}`),
+  );
+};
 
 const renderDrawer = () => {
   const onClose = vi.fn();
@@ -68,6 +92,7 @@ it("split mode with kv-cache saves input, output and cache prices", async () => 
   fireEvent.change(screen.getByLabelText("billing_prices.drawer.output"), {
     target: { value: "4" },
   });
+  pickCurrency("CNY");
   fireEvent.click(screen.getByLabelText("billing_prices.drawer.cacheToggle"));
   fireEvent.change(screen.getByLabelText("billing_prices.drawer.cacheRead"), {
     target: { value: "0.2" },
@@ -97,6 +122,7 @@ it("split mode with kv-cache saves input, output and cache prices", async () => 
 it("shows a refused save as the mapped message and stays open", async () => {
   rpc.mutateAsync.mockRejectedValue({ code: "10351", message: "not metered" });
   const { onClose } = renderDrawer();
+  pickCurrency("CNY");
   fireEvent.change(screen.getByLabelText("billing_prices.drawer.unified"), {
     target: { value: "2" },
   });
@@ -114,8 +140,9 @@ it("dates follow the server's today, not the browser's", async () => {
   vi.setSystemTime(new Date(2026, 11, 1, 1, 0));
   rpc.serverToday = "2026-11-30";
   const { onClose } = renderDrawer();
+  pickCurrency("CNY");
   const date = screen.getByLabelText("billing_prices.drawer.effectiveFrom");
-  expect(date).toHaveProperty("value", "2026-11-30");
+  expect(date).toHaveProperty("value", "2026-12-01");
 
   fireEvent.click(
     screen.getByRole("button", { name: "billing_prices.date.tomorrow" }),
@@ -143,5 +170,81 @@ it("falls back to the browser's day until the server's today loads", () => {
   renderDrawer();
   expect(
     screen.getByLabelText("billing_prices.drawer.effectiveFrom"),
+  ).toHaveProperty("value", "2026-12-02");
+});
+
+const todayNotice = "billing_prices.drawer.todayNotice";
+
+it("defaults to tomorrow and warns only while today is the chosen date", () => {
+  rpc.serverToday = "2026-11-30";
+  renderDrawer();
+  expect(
+    screen.getByLabelText("billing_prices.drawer.effectiveFrom"),
   ).toHaveProperty("value", "2026-12-01");
+  expect(screen.queryByText(todayNotice)).toBeNull();
+
+  fireEvent.click(
+    screen.getByRole("button", { name: "billing_prices.date.today" }),
+  );
+  screen.getByText(todayNotice);
+
+  fireEvent.click(
+    screen.getByRole("button", { name: "billing_prices.date.tomorrow" }),
+  );
+  expect(screen.queryByText(todayNotice)).toBeNull();
+
+  fireEvent.change(
+    screen.getByLabelText("billing_prices.drawer.effectiveFrom"),
+    { target: { value: "2026-11-01" } },
+  );
+  expect(screen.queryByText(todayNotice)).toBeNull();
+  screen.getByText("billing_prices.drawer.effectiveHint");
+});
+
+it("has no default currency and refuses to save without one", () => {
+  renderDrawer();
+  expect(screen.getByRole("combobox").textContent).toContain(
+    "billing_prices.drawer.currencyPlaceholder",
+  );
+  fireEvent.change(screen.getByLabelText("billing_prices.drawer.unified"), {
+    target: { value: "2" },
+  });
+
+  save();
+
+  screen.getByText("billing_prices.validation.currency");
+  expect(rpc.mutateAsync).not.toHaveBeenCalled();
+});
+
+it("remembers the saved currency for the workspace and offers it next time", async () => {
+  const first = renderDrawer();
+  pickCurrency("USD");
+  fireEvent.change(screen.getByLabelText("billing_prices.drawer.unified"), {
+    target: { value: "2" },
+  });
+  save();
+  await waitFor(() => expect(first.onClose).toHaveBeenCalled());
+  expect(rpc.mutateAsync).toHaveBeenCalledWith(
+    expect.objectContaining({
+      values: expect.objectContaining({ p_currency: "USD" }),
+    }),
+  );
+
+  cleanup();
+  renderDrawer();
+  expect(screen.getByRole("combobox").textContent).toContain(
+    "USD · billing_prices.currencies.USD",
+  );
+});
+
+it("does not remember a currency when the save is refused", async () => {
+  rpc.mutateAsync.mockRejectedValue({ code: "10351", message: "off" });
+  renderDrawer();
+  pickCurrency("EUR");
+  fireEvent.change(screen.getByLabelText("billing_prices.drawer.unified"), {
+    target: { value: "2" },
+  });
+  save();
+  await screen.findByText("billing_prices.errors.notMetered");
+  expect(storage.data.size).toBe(0);
 });

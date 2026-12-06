@@ -13,8 +13,8 @@ domain code below is relative to `src/domains/billing/`.
 
 | RPC | fields | rule |
 |---|---|---|
-| `list_billing_targets` | key, `in_ledger`, `endpoint_exists`, `enabled`, `status`, `price_seq`, `currency`, `mode`, `unified`, `input`, `output`, `cache_read`, `effective_from` | candidates = ledger ∪ current endpoints; `status` not_metered / unpriced / priced; price is the version in force today |
-| `list_price_versions` | key, `seq`, price fields, `effective_from`, `enabled`, `created_at`, `created_by`, `current` | newest first; `current` only for an enabled version in force |
+| `list_billing_targets` | key, `in_ledger`, `endpoint_exists`, `enabled`, `status`, `price_version`, `currency`, `mode`, `unified`, `input`, `output`, `cache_read`, `effective_from` | candidates = ledger ∪ current endpoints; `status` not_metered / unpriced / priced; price is the version in force today |
+| `list_price_versions` | key, `version`, price fields, `effective_from`, `enabled`, `created_at`, `created_by`, `current` | newest first; `current` only for an enabled version in force |
 | `add_price_version` | returns the new version | append-only; date before server today becomes today |
 | `set_target_metering` | returns the switch row | upsert |
 | `billing_today` (GET) | JSON date string | the server's today: ledger day, clamp day |
@@ -25,9 +25,9 @@ domain code below is relative to `src/domains/billing/`.
   actions. Local search on model or endpoint (`lib/billing-display.ts:filterTargets`); `?unpriced=1`
   (`UNPRICED_PARAM`) keeps metered rows without a price, for links from the cost page. A not-metered row is dimmed
   and says no cost is counted. `_all_` workspace shows a prompt to pick one.
-- Drawer (`components/PriceDrawer.tsx`): currency (default CNY), mode unified/split, prices per 1M tokens,
+- Drawer (`components/PriceDrawer.tsx`): currency (a `FormCombobox` of common codes that also takes any three-letter code; no default: the target's own, else the workspace's last saved one in localStorage, else empty), mode unified/split, prices per 1M tokens,
   kv-cache switch (on when `cache_read` is not null, not stored), effective date (`DateTextField`: text,
-  Today, Tomorrow, calendar). Opens on the price in force. Success toast names the new version.
+  Today, Tomorrow, calendar; defaults to tomorrow, and a notice shows while today is chosen because that reprices today's usage). Opens on the price in force. Success toast names the new version.
 - History (`components/PriceHistory.tsx`): versions with the in-force one highlighted; a disabled version shows no
   price and the Disabled state. "Disable price" adds `{p_effective_from, p_enabled:false}` only.
 - Writes invalidate every `["billing", workspace]` query (`hooks/use-billing.ts`), on failure too, so list and
@@ -39,7 +39,7 @@ domain code below is relative to `src/domains/billing/`.
 text so NUMERIC keeps every digit; only the current mode's fields are checked and sent; `cache_read` only with
 kv-cache on. Dates must be real YYYY-MM-DD days. Today is `billing_today` (`useBillingToday`, `lib/billing-date.ts:resolveToday`);
 the browser's local day stands in while it loads or fails, and the server clamps an earlier date. A default date
-follows today until the user picks one (`useDefaultDate`). Errors show after a save attempt.
+(tomorrow) follows today until the user picks one (`useDefaultDate`). Errors show after a save attempt.
 Prices display in plain decimals (`formatPrice`).
 
 ## Permission

@@ -20,7 +20,7 @@ export interface BillingTarget extends BillingTargetKey {
   updated_at: string | null;
   updated_by: string | null;
   status: BillingTargetStatus;
-  price_seq: number | null;
+  price_version: number | null;
   currency: string | null;
   mode: PriceMode | null;
   unified: number | null;
@@ -32,7 +32,7 @@ export interface BillingTarget extends BillingTargetKey {
 
 /** A row of api.list_price_versions; a disabled version carries no price. */
 export interface PriceVersion extends BillingTargetKey {
-  seq: number;
+  version: number;
   currency: string | null;
   mode: PriceMode | null;
   unified: number | null;

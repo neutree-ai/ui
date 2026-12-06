@@ -4,10 +4,8 @@ import type {
   BillingTargetKey,
   PriceMode,
 } from "@/domains/billing/types";
-import { isValidDate } from "./billing-date";
+import { addDays, isValidDate } from "./billing-date";
 import { formatPrice } from "./billing-display";
-
-const DEFAULT_CURRENCY = "CNY";
 
 /** The drawer's inputs, kept as typed text until saved. */
 export type PriceFormValues = {
@@ -38,19 +36,25 @@ const CURRENCY_RE = /^[A-Z]{3}$/;
 
 const text = (value: number | null) => formatPrice(value) ?? "";
 
-/** Opens on the price in force, or on a blank unified CNY price. */
+/**
+ * Opens on the price in force, or on a blank unified price. The currency has
+ * no default: it is the target's own, else the one last saved in the
+ * workspace, else empty and the user must choose. A new price starts
+ * tomorrow, so usage already recorded today keeps the price it had.
+ */
 export const initialPriceForm = (
   target: BillingTarget,
   today: string,
+  lastCurrency: string | null = null,
 ): PriceFormValues => ({
   mode: target.mode ?? "unified",
-  currency: target.currency ?? DEFAULT_CURRENCY,
+  currency: target.currency ?? lastCurrency ?? "",
   unified: text(target.unified),
   input: text(target.input),
   output: text(target.output),
   cacheEnabled: target.cache_read != null,
   cacheRead: text(target.cache_read),
-  effectiveFrom: today,
+  effectiveFrom: addDays(today, 1),
 });
 
 const normalizeCurrency = (value: string) => value.trim().toUpperCase();
@@ -60,6 +64,10 @@ const priceError = (value: string) => {
   if (!v) return "billing_prices.validation.required";
   return PRICE_RE.test(v) ? undefined : "billing_prices.validation.price";
 };
+
+/** A price dated today also reprices the usage already recorded today. */
+export const repricesToday = (date: string, today: string) =>
+  date.trim() === today;
 
 export const dateError = (value: string) => {
   const v = value.trim();

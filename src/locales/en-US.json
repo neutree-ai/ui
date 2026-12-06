@@ -2634,25 +2634,25 @@
 	},
 	"billing_prices": {
 		"title": "Model Prices",
-		"hint": "Turn metering on and set a price for each model behind each endpoint. Cost is counted only for metered targets with a price in force on that day. Turning metering off also counts the earlier usage in a queried range as not metered.",
+		"hint": "Turn on billing and set a price for each model behind each endpoint. Cost is counted only for targets with billing on and a price in force on that day. Turning billing off also counts the earlier usage in a queried range as not billed.",
 		"search": "Search model or endpoint",
 		"unpricedOnly": "Unpriced only",
-		"unpricedOnlyHint": "Metered targets with no price in force",
+		"unpricedOnlyHint": "Targets with billing on and no price in force",
 		"pickWorkspace": "Select a workspace to see its model prices.",
 		"empty": "No targets to price: this workspace has no endpoints and no recorded usage.",
 		"noMatch": "No rows match the filters.",
 		"loadFailed": "Failed to load billing configuration",
 		"retry": "Retry",
-		"readOnly": "Read only: changing metering and prices requires billing:manage in this workspace",
-		"configureDisabled": "Turn metering on to set a price",
-		"notMeteredHint": "Not metered, no cost is counted",
-		"meteringFor": "Metering for {{target}}",
-		"meteringFailed": "Failed to change metering",
+		"readOnly": "Read only: turning billing on or off and changing prices requires billing:manage in this workspace.",
+		"configureDisabled": "Turn on billing to set a price",
+		"notMeteredHint": "Billing is off, no cost is counted",
+		"meteringFor": "Billing for {{target}}",
+		"meteringFailed": "Failed to change the billing setting",
 		"columns": {
 			"endpointType": "Endpoint type",
 			"endpoint": "Endpoint",
 			"model": "Model",
-			"metering": "Metering",
+			"metering": "Billing",
 			"price": "Current price",
 			"status": "Status",
 			"actions": "Actions"
@@ -2662,7 +2662,7 @@
 			"external": "External endpoint"
 		},
 		"status": {
-			"not_metered": "Not metered",
+			"not_metered": "Not billed",
 			"unpriced": "No price",
 			"priced": "Priced"
 		},
@@ -2685,6 +2685,7 @@
 		},
 		"drawer": {
 			"currency": "Currency",
+			"currencyPlaceholder": "Select a currency",
 			"mode": "Pricing mode",
 			"unifiedMode": "Unified price",
 			"splitMode": "Input/Output prices",
@@ -2697,8 +2698,21 @@
 			"perMillion": "per 1M tokens",
 			"effectiveFrom": "Effective from",
 			"effectiveHint": "Takes effect from 00:00 of that day. A date before today takes effect today. Saving adds a new version and keeps the earlier ones.",
-			"saved": "New version created (v{{seq}})",
+			"todayNotice": "Usage already recorded today will also be recalculated at the new price.",
+			"saved": "New version created (v{{version}})",
 			"saveFailed": "Failed to save the price"
+		},
+		"currencies": {
+			"CNY": "Chinese yuan",
+			"USD": "US dollar",
+			"EUR": "Euro",
+			"HKD": "Hong Kong dollar",
+			"JPY": "Japanese yen",
+			"GBP": "Pound sterling",
+			"SGD": "Singapore dollar",
+			"KRW": "South Korean won",
+			"AUD": "Australian dollar",
+			"CAD": "Canadian dollar"
 		},
 		"date": {
 			"placeholder": "YYYY-MM-DD",
@@ -2723,18 +2737,18 @@
 			"description": "From this date the target has no price, and its usage counts as unpriced. Earlier versions are kept.",
 			"dateHint": "A date before today takes effect today.",
 			"confirm": "Disable",
-			"saved": "Price disabled (v{{seq}})",
+			"saved": "Price disabled (v{{version}})",
 			"failed": "Failed to disable the price"
 		},
 		"validation": {
 			"required": "Required",
 			"price": "Enter a number of 0 or more",
-			"currency": "Enter a three-letter ISO 4217 code, such as CNY",
+			"currency": "Select a currency, or enter a three-letter ISO 4217 code such as CNY",
 			"date": "Enter a date as YYYY-MM-DD"
 		},
 		"errors": {
-			"permission": "Permission denied. Changing metering or prices requires billing:manage in this workspace; reading requires it or a usage read permission.",
-			"notMetered": "Metering is off for this target. Turn it on before adding a price.",
+			"permission": "Permission denied. Turning billing on or off and changing prices requires billing:manage in this workspace; reading requires it or a usage read permission.",
+			"notMetered": "Billing is off for this target. Turn it on before adding a price.",
 			"modeMismatch": "The prices do not match the pricing mode. A unified price takes one price; input/output takes an input and an output price, and optionally a cache price.",
 			"negativePrice": "Prices must be 0 or more.",
 			"currency": "The currency must be a three-letter ISO 4217 code, such as CNY.",

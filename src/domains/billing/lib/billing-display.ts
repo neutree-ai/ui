@@ -112,7 +112,7 @@ export const filterTargets = (
 };
 
 type VersionRowView = {
-  seq: number;
+  version: number;
   current: boolean;
   disabled: boolean;
   effectiveFrom: string;
@@ -121,7 +121,7 @@ type VersionRowView = {
 };
 
 export const versionRowView = (version: PriceVersion): VersionRowView => ({
-  seq: version.seq,
+  version: version.version,
   current: version.current,
   disabled: !version.enabled,
   effectiveFrom: version.effective_from,

@@ -70,7 +70,9 @@ const DisablePriceDialog = ({
       const version = await disablePrice(target, date);
       notify?.({
         type: "success",
-        message: t("billing_prices.disable.saved", { seq: version.seq }),
+        message: t("billing_prices.disable.saved", {
+          version: version.version,
+        }),
       });
       onClose();
     } catch (cause) {
@@ -197,14 +199,14 @@ export const PriceHistory = ({
           <TableBody>
             {rows.map((row) => (
               <TableRow
-                key={row.seq}
+                key={row.version}
                 aria-current={row.current || undefined}
                 className={cn(
                   row.current && "bg-[var(--nt-fill-outstanding-thin)]",
                 )}
               >
                 <TableCell className="whitespace-nowrap">
-                  v{row.seq}
+                  v{row.version}
                   {row.current && (
                     <span className="ml-2 text-xs font-medium text-[var(--nt-text-colorful-positive)]">
                       {t("billing_prices.history.current")}
