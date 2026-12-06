@@ -768,7 +768,8 @@
 			"credentials": "Credentials"
 		},
 		"descriptions": {
-			"credentials": "Credentials for the model registry. For a public hub, this is that hub's access token — a Hugging Face token or a ModelScope token."
+			"credentials": "Credentials for the model registry. For a public hub, this is that hub's access token — a Hugging Face token or a ModelScope token.",
+			"nfsWriteAccess": "The server needs write access to this export to create the inbox/ directory and import models. If the export uses root_squash, export the directory so that the server's identity (nobody) can write to it. Otherwise, inbox import is unavailable, and models can still be read."
 		},
 		"types": {
 			"huggingFace": "Hugging Face",
@@ -901,23 +902,11 @@
 			"title": "Import from inbox",
 			"description": "Publish model directories already copied into this registry's inbox. The import moves each directory within the same file system and copies no data.",
 			"inboxPath": "Inbox",
-			"copy": {
-				"title": "Recommended way to copy",
-				"body": "Copy into inbox/.incoming/<dir> first, then move it to inbox/<dir> when the copy is done. A directory under .incoming is not listed, and mv will not merge two copies of the same name.",
-				"mountHint": "$MOUNT is where this export is mounted on your machine."
-			},
-			"nfs": {
-				"title": "NFS export and permissions",
-				"intro": "An import moves the directory from inbox/ to models/. Whether the platform can move it depends on how the export is configured:",
-				"noRootSquash": "Exported with no_root_squash: nothing else to configure.",
-				"rootSquash": "Exported with root_squash (the NFS default): the platform acts as nobody and can only move directories owned by nobody. Recommended: count every write as the same user.",
-				"noChange": "If the export cannot be changed, copy models as root, and make nobody the owner of inbox/ and models/.",
-				"modes": "After copying, check with ls -l that files are at least 644 and directories at least 755. cp -a sets 600 when it cannot keep the owner."
-			},
+			"copyGuide": "Copy the model directory into this registry's inbox/ directory. When the copy has finished, refresh the list and import the directory here.",
 			"refresh": "Refresh",
 			"count": "Directories: {{count}}",
 			"checking": "Checking directories. This can take up to 30 seconds.",
-			"empty": "The inbox holds no model directories. Copy one in as described above, then refresh.",
+			"empty": "The inbox holds no model directories.",
 			"columns": {
 				"directory": "Directory",
 				"format": "Format",
@@ -935,7 +924,7 @@
 				"ready": "Ready to import",
 				"timeout": "Check timed out. Refresh to try again.",
 				"unclaimable": "The platform has no permission to move this directory.",
-				"seeNfs": "See NFS export settings",
+				"checkNfs": "Check the NFS export permissions described in this registry's edit form.",
 				"tempFiles": "Temporary files found. The copy may still be running.",
 				"tempFilesHint": "Import only after the copy has finished. GGUF and .bin files are not checked for truncation, so a half-copied model would be published as is."
 			},

@@ -70,7 +70,6 @@ type Props = {
   entry: InboxEntry;
   view: InboxRowView;
   onClose: () => void;
-  onShowNfsGuide: () => void;
 };
 
 /** The import form under one inbox row: model name, optional version, and
@@ -81,7 +80,6 @@ export const InboxImportPanel = ({
   entry,
   view,
   onClose,
-  onShowNfsGuide,
 }: Props) => {
   const { t } = useTranslation();
   const importDir = useImportFromRegistryInbox();
@@ -207,13 +205,7 @@ export const InboxImportPanel = ({
                 <ReferenceList references={failure.references} />
               ) : null}
               {failure.kind === "storage_permission_denied" ? (
-                <button
-                  type="button"
-                  className="underline underline-offset-2"
-                  onClick={onShowNfsGuide}
-                >
-                  {t("model_registries.inbox.status.seeNfs")}
-                </button>
+                <p>{t("model_registries.inbox.status.checkNfs")}</p>
               ) : null}
               <p className="break-words opacity-80">{failure.detail}</p>
               {failure.kind === "already_exists" ? (

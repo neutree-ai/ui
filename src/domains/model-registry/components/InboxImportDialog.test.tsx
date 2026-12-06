@@ -69,6 +69,16 @@ beforeEach(() => {
 });
 
 describe("InboxImportDialog", () => {
+  it("shows the copy guide and blocks a directory the server cannot move", () => {
+    renderDialog([entry("locked", { claimable: false })]);
+
+    screen.getByText("model_registries.inbox.copyGuide");
+    expect(
+      (screen.getByTestId("inbox-import-locked") as HTMLButtonElement).disabled,
+    ).toBe(true);
+    screen.getByText("model_registries.inbox.status.unclaimable");
+  });
+
   it("disables import for an error row and allows a warning-only row", () => {
     renderDialog([
       entry("broken", {

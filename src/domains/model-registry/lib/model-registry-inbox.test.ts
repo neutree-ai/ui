@@ -111,10 +111,9 @@ describe("inboxEntryPoint", () => {
 });
 
 describe("inboxPaths", () => {
-  it("places inbox/ and .incoming/ under the export root", () => {
+  it("places inbox/ under the export root", () => {
     expect(inboxPaths("nfs://h:/srv/models/")).toEqual({
       inbox: "nfs://h:/srv/models/inbox/",
-      incoming: "nfs://h:/srv/models/inbox/.incoming/",
     });
   });
 });

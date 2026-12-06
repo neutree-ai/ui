@@ -70,7 +70,7 @@ Masked: `spec.credentials`, one flat string inside the `spec` composite (Foundat
   URL) and the user has `model:push` in the workspace (`useHasWorkspacePermission`, `has_permission`); disabled while
   the registry is Failed/Deleted; `status.inbox.ready=false` disables it and `InboxUnavailableNotice` shows the
   message. Rows per `inboxRowView`: errors block, warnings allow, `check_timeout` is "not checked" (not a problem),
-  `claimable=false` blocks with the NFS export guide, `temp_files` is a prominent warning. The import sends
+  `claimable=false` blocks and points to the export permissions in the edit form, `temp_files` is a prominent warning. The import sends
   `importRequest` (name defaults to the lowercased dir name; empty version omitted); success drops the directory
   from the cached inbox listing and refetches the models listing and the registry row.
 - Create (`use-model-registry-form.tsx`): `mode: "all"`; payload `{api_version:"v1", kind:"ModelRegistry",
@@ -91,7 +91,8 @@ Masked: `spec.credentials`, one flat string inside the `spec` composite (Foundat
 - `metadata.name`: no client rule (blank rejected by server). `metadata.workspace`: required, `isValidWorkspace`.
 - `spec.type`: options `modelRegistryTypeOptions` (the three server kinds). `spec.url`: required
   (`validation.urlRequired`); for `bentoml` must start with `nfs://` after trimming (`validation.mustUseNfsProtocol`);
-  placeholder per type (`modelRegistryUrlPlaceholder`).
+  placeholder per type (`modelRegistryUrlPlaceholder`); for `bentoml` the help
+  `model_registries.descriptions.nfsWriteAccess` explains the export write access the inbox needs.
 - Inbox import name: `importNameError` mirrors Go `ValidateResourceName` on the lowercased value (the server
   lowercases first): no surrounding whitespace, required, at most 63, `^[a-z0-9](?:[a-z0-9._-]{0,61}[a-z0-9])?$`.
   Version: `importVersionError` mirrors `ValidateModelVersion` (empty allowed = server generates; no surrounding
@@ -126,7 +127,7 @@ built-in registry). The connection check shows its own toasts in `RegistryAvaila
 Inbox routes answer `{message, reason[, problems | references]}`; `inboxFailure` maps `reason` to a message
 (`model_registries.inbox.failures.<reason>`): `already_exists` (409, offers overwrite = resend with `force: true`
 after a confirm), `in_use` (409, lists `references`), `import_in_progress` (409), `check_failed` (422, lists error
-`problems`), `storage_permission_denied` (500, links the NFS guide), `unavailable` (503), `not_found` (404),
+`problems`), `storage_permission_denied` (500, points to the export permissions in the edit form), `unavailable` (503), `not_found` (404),
 `not_supported` (400); anything else is `other`. The server message is shown under each.
 
 ## Known deviations

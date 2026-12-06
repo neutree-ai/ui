@@ -5,14 +5,9 @@ import {
   RefreshCw,
   XCircle,
 } from "lucide-react";
-import { Fragment, type ReactNode, useRef, useState } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
 import {
   Dialog,
   DialogContent,
@@ -79,11 +74,9 @@ const PLACEHOLDER_CELL = "py-6 text-center text-sm text-muted-foreground";
 const CheckResult = ({
   entry,
   view,
-  onShowNfsGuide,
 }: {
   entry: InboxEntry;
   view: InboxRowView;
-  onShowNfsGuide: () => void;
 }) => {
   const { t } = useTranslation();
 
@@ -120,43 +113,15 @@ const CheckResult = ({
       ) : null}
       {!entry.claimable ? (
         <p
-          className="flex flex-wrap items-center gap-x-1.5 text-xs text-destructive"
+          className="flex gap-1.5 text-xs text-destructive"
           data-testid="inbox-unclaimable"
         >
-          <XCircle className="h-3.5 w-3.5 shrink-0" />
+          <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           {t("model_registries.inbox.status.unclaimable")}
-          <button
-            type="button"
-            className="underline underline-offset-2"
-            onClick={onShowNfsGuide}
-          >
-            {t("model_registries.inbox.status.seeNfs")}
-          </button>
         </p>
       ) : null}
       <InboxProblemList problems={view.errors} tone="error" />
       <InboxProblemList problems={view.warnings} tone="warning" />
-    </div>
-  );
-};
-
-const NfsExportGuide = () => {
-  const { t } = useTranslation();
-
-  return (
-    <div className="space-y-2 text-xs leading-5" data-testid="inbox-nfs-guide">
-      <p>{t("model_registries.inbox.nfs.intro")}</p>
-      <ul className="list-disc space-y-1 pl-4">
-        <li>{t("model_registries.inbox.nfs.noRootSquash")}</li>
-        <li>
-          {t("model_registries.inbox.nfs.rootSquash")}
-          <pre className="mt-1 overflow-x-auto rounded-sm bg-[var(--nt-fill-neutral-opaque-1)] px-2 py-1 font-mono">
-            /data/models *(rw,sync,all_squash,anonuid=65534,anongid=65534)
-          </pre>
-        </li>
-        <li>{t("model_registries.inbox.nfs.noChange")}</li>
-      </ul>
-      <p>{t("model_registries.inbox.nfs.modes")}</p>
     </div>
   );
 };
@@ -184,17 +149,8 @@ export const InboxImportDialog = ({
   const name = registry.metadata.name;
   const inbox = useRegistryInbox(workspace, name, open);
   const [selected, setSelected] = useState<string | null>(null);
-  const [nfsOpen, setNfsOpen] = useState(false);
-  const nfsRef = useRef<HTMLDivElement>(null);
   const paths = inboxPaths(registry.spec.url);
   const entries = inbox.data ?? [];
-
-  const showNfsGuide = () => {
-    setNfsOpen(true);
-    requestAnimationFrame(() =>
-      nfsRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }),
-    );
-  };
 
   const changeOpen = (next: boolean) => {
     if (!next) setSelected(null);
@@ -255,11 +211,7 @@ export const InboxImportDialog = ({
               {entry.file_count}
             </TableCell>
             <TableCell className="min-w-[240px]">
-              <CheckResult
-                entry={entry}
-                view={view}
-                onShowNfsGuide={showNfsGuide}
-              />
+              <CheckResult entry={entry} view={view} />
             </TableCell>
             <TableCell className="text-right">
               <Button
@@ -282,7 +234,6 @@ export const InboxImportDialog = ({
                   entry={entry}
                   view={view}
                   onClose={() => setSelected(null)}
-                  onShowNfsGuide={showNfsGuide}
                 />
               </TableCell>
             </TableRow>
@@ -314,36 +265,12 @@ export const InboxImportDialog = ({
           </div>
 
           <Alert variant="info">
-            <AlertTitle>{t("model_registries.inbox.copy.title")}</AlertTitle>
             <AlertDescription>
-              <div className="space-y-1.5 text-xs leading-5">
-                <p>{t("model_registries.inbox.copy.body")}</p>
-                <pre className="overflow-x-auto rounded-sm bg-background/60 px-2 py-1 font-mono text-foreground">
-                  {
-                    "cp -r ./my-model $MOUNT/inbox/.incoming/my-model\nmv $MOUNT/inbox/.incoming/my-model $MOUNT/inbox/my-model"
-                  }
-                </pre>
-                <p>{t("model_registries.inbox.copy.mountHint")}</p>
-              </div>
+              <p className="text-xs leading-5" data-testid="inbox-copy-guide">
+                {t("model_registries.inbox.copyGuide")}
+              </p>
             </AlertDescription>
           </Alert>
-
-          <Collapsible open={nfsOpen} onOpenChange={setNfsOpen}>
-            <div ref={nfsRef}>
-              <CollapsibleTrigger asChild>
-                <button
-                  type="button"
-                  className="text-xs font-medium text-primary underline-offset-2 hover:underline"
-                  data-testid="inbox-nfs-toggle"
-                >
-                  {t("model_registries.inbox.nfs.title")}
-                </button>
-              </CollapsibleTrigger>
-              <CollapsibleContent className="mt-2 rounded-[var(--nt-radius-input)] border px-3 py-2">
-                <NfsExportGuide />
-              </CollapsibleContent>
-            </div>
-          </Collapsible>
 
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs text-muted-foreground">

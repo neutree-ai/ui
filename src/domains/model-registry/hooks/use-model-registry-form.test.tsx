@@ -83,6 +83,17 @@ describe("useModelRegistryForm", () => {
     );
   });
 
+  it("explains the export write access only for a file system registry", async () => {
+    const NFS_HINT = "model_registries.descriptions.nfsWriteAccess";
+    renderCreate();
+
+    within(screen.getByTestId("field-spec.url")).getByText(NFS_HINT);
+
+    selectOption("spec.type", "model_registries.types.huggingFace");
+
+    await waitFor(() => expect(screen.queryByText(NFS_HINT)).toBeNull());
+  });
+
   it("keeps typed credentials when the kind changes", async () => {
     // Every kind can carry one: a hub token, or a credential for the mount.
     const { result } = renderCreate();

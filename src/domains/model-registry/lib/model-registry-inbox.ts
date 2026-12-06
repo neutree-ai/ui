@@ -59,12 +59,11 @@ export function inboxEntryPoint(
   return { kind: "available" };
 }
 
-/** Where the inbox and the recommended staging directory are, on the export
- * the registry URL names. */
+/** Where the inbox is, on the export the registry URL names. */
 export function inboxPaths(registryUrl: string) {
   const root = registryUrl.trim().replace(/\/+$/, "");
 
-  return { inbox: `${root}/inbox/`, incoming: `${root}/inbox/.incoming/` };
+  return { inbox: `${root}/inbox/` };
 }
 
 const CHECK_TIMEOUT = "check_timeout";
