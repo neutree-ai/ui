@@ -3,26 +3,31 @@ import { useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { InboxImportDialog } from "@/domains/model-registry/components/InboxImportDialog";
-import { useInboxEntryPoint } from "@/domains/model-registry/hooks/use-registry-inbox";
+import type { InboxEntryPoint } from "@/domains/model-registry/lib/model-registry-inbox";
 import type { ModelRegistry } from "@/domains/model-registry/types";
 import { useTranslation } from "@/foundation/lib/i18n";
 
-type Props = { workspace: string; registry: ModelRegistry };
+const DISABLED_REASON: Partial<Record<InboxEntryPoint["kind"], string>> = {
+  registryUnavailable: "model_registries.inbox.registryUnavailable",
+  inboxUnavailable: "model_registries.inbox.unavailable.title",
+};
 
 /** The "Import from inbox" button on a registry page, and its dialog. */
-export const InboxImportAction = ({ workspace, registry }: Props) => {
+export const InboxImportAction = ({
+  workspace,
+  registry,
+  entry,
+}: {
+  workspace: string;
+  registry: ModelRegistry;
+  entry: InboxEntryPoint;
+}) => {
   const { t } = useTranslation();
-  const entry = useInboxEntryPoint(workspace, registry);
   const [open, setOpen] = useState(false);
 
   if (entry.kind === "hidden") return null;
 
-  const disabledReason =
-    entry.kind === "registryUnavailable"
-      ? t("model_registries.inbox.registryUnavailable")
-      : entry.kind === "inboxUnavailable"
-        ? t("model_registries.inbox.unavailable.title")
-        : undefined;
+  const disabledReason = DISABLED_REASON[entry.kind];
 
   return (
     <>
@@ -30,7 +35,7 @@ export const InboxImportAction = ({ workspace, registry }: Props) => {
         variant="outline"
         onClick={() => setOpen(true)}
         disabled={entry.kind !== "available"}
-        title={disabledReason}
+        title={disabledReason && t(disabledReason)}
         data-testid="inbox-import-open"
       >
         <FolderInput className="mr-1.5 h-4 w-4" />
@@ -49,9 +54,12 @@ export const InboxImportAction = ({ workspace, registry }: Props) => {
 };
 
 /** Why the inbox cannot be used, said where the import is offered. */
-export const InboxUnavailableNotice = ({ workspace, registry }: Props) => {
+export const InboxUnavailableNotice = ({
+  entry,
+}: {
+  entry: InboxEntryPoint;
+}) => {
   const { t } = useTranslation();
-  const entry = useInboxEntryPoint(workspace, registry);
 
   if (entry.kind !== "inboxUnavailable") return null;
 

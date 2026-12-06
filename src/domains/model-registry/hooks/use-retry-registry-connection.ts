@@ -1,5 +1,5 @@
-import { useInvalidate } from "@refinedev/core";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
+import { useInvalidateRegistryModels } from "@/domains/model-registry/hooks/use-invalidate-registry-models";
 import {
   type ModelRegistryConnectionCheck,
   retryModelRegistryConnection,
@@ -24,9 +24,7 @@ type RetryTarget = {
  * nothing.
  */
 export const useRetryRegistryConnection = () => {
-  const queryClient = useQueryClient();
-  // Refine owns the key shape for its own resources; let it do that half.
-  const invalidate = useInvalidate();
+  const invalidateModels = useInvalidateRegistryModels();
 
   return useMutation<
     ModelRegistryConnectionCheck,
@@ -35,15 +33,7 @@ export const useRetryRegistryConnection = () => {
   >({
     mutationFn: ({ workspace, registry }) =>
       retryModelRegistryConnection(workspace, registry),
-    onSuccess: (_data, { workspace, registry }) => {
-      queryClient.invalidateQueries({
-        queryKey: ["registry-models", workspace, registry],
-      });
-      invalidate({
-        resource: "model_registries",
-        invalidates: ["list", "detail"],
-        id: registry,
-      });
-    },
+    onSuccess: (_data, { workspace, registry }) =>
+      invalidateModels(workspace, registry),
   });
 };

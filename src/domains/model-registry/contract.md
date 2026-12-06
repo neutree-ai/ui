@@ -67,7 +67,7 @@ Masked: `spec.credentials`, one flat string inside the `spec` composite (Foundat
   edit route is not linked but not blocked.
 - Inbox import (show page header, `InboxImportAction` / `InboxImportDialog` / `InboxImportPanel`; rules in
   `lib/model-registry-inbox.ts`): offered by `inboxEntryPoint` when `registryHasInbox` (type `bentoml` and an `nfs://`
-  URL) and the user has `model:push` in the workspace (`useHasWorkspacePermission`, `has_permission`); disabled while
+  URL, scheme matched case-insensitively) and the user has `model:push` in the workspace (`useHasWorkspacePermission`, `has_permission`); disabled while
   the registry is Failed/Deleted; `status.inbox.ready=false` disables it and `InboxUnavailableNotice` shows the
   message. Rows per `inboxRowView`: errors block, warnings allow, `check_timeout` is "not checked" (not a problem),
   `claimable=false` blocks and points to the export permissions in the edit form, `temp_files` is a prominent warning. The import sends
@@ -104,7 +104,8 @@ Masked: `spec.credentials`, one flat string inside the `spec` composite (Foundat
 
 - Credentials omitted on edit when empty and untouched; commit "preserve dirty empty sensitive fields" (#276) added the
   touched check so a field typed into and emptied is sent as `""` (deviation 1).
-- NFS-only rule for `bentoml` URLs (`useModelRegistryForm` `spec.url` `validate`, `isNfsProtocol`), narrower than the
+- NFS-only rule for `bentoml` URLs (`useModelRegistryForm` `spec.url` `validate`, `isNfsProtocol`; the scheme match is
+  case-insensitive, as the server lowercases it, so `NFS://` passes here and at the inbox gate), narrower than the
   backend: `newFileBased` also accepts `file://`. Intended: `file://` is for backend testing, since only `nfs://` mounts
   are reachable from every node; a `file://` registry made via API or YAML cannot be re-saved from the edit form.
 - Default type `bentoml`: public hubs are provisioned and a hand-made one is read-only, so the form starts on the only
@@ -128,7 +129,8 @@ Inbox routes answer `{message, reason[, problems | references]}`; `inboxFailure`
 (`model_registries.inbox.failures.<reason>`): `already_exists` (409, offers overwrite = resend with `force: true`
 after a confirm), `in_use` (409, lists `references`), `import_in_progress` (409), `check_failed` (422, lists error
 `problems`), `storage_permission_denied` (500, points to the export permissions in the edit form), `unavailable` (503), `not_found` (404),
-`not_supported` (400); anything else is `other`. The server message is shown under each.
+`not_supported` (400), `invalid_argument`; any other reason is `other` (`FAILURE_KINDS` is typed over every
+reason, so a new one must be mapped). The server message is shown under each.
 
 ## Known deviations
 

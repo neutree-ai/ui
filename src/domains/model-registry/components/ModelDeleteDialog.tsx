@@ -42,6 +42,8 @@ export const ReferenceList = ({
 }) => {
   const { t } = useTranslation();
 
+  if (!references.length) return null;
+
   return (
     <ul className="mt-2 space-y-2" data-testid="model-delete-references">
       {modelReferenceItems(references).map((item) => (

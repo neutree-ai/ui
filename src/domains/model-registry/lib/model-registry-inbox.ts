@@ -6,9 +6,11 @@ import {
 } from "@/foundation/model-reference/model-registry-availability";
 import {
   RegistryModelError,
+  type RegistryModelErrorReason,
   type RegistryProblem,
 } from "@/foundation/model-reference/registry-models";
 import { isNfsProtocol } from "@/foundation/role/validate";
+import { getErrorMessage } from "@/foundation/scene/error-message";
 import type { ModelReference } from "@/foundation/types/model-types";
 
 /**
@@ -28,11 +30,10 @@ export function registryHasInbox(registry: ModelRegistry): boolean {
   );
 }
 
+/** `message` is the control plane's reason for not preparing `inbox/`. */
 export type InboxEntryPoint =
   | { kind: "hidden" }
-  /** The registry itself is down or going away; its own notice says why. */
   | { kind: "registryUnavailable" }
-  /** The control plane could not prepare `inbox/`; `message` is its reason. */
   | { kind: "inboxUnavailable"; message?: string }
   | { kind: "available" };
 
@@ -60,10 +61,8 @@ export function inboxEntryPoint(
 }
 
 /** Where the inbox is, on the export the registry URL names. */
-export function inboxPaths(registryUrl: string) {
-  const root = registryUrl.trim().replace(/\/+$/, "");
-
-  return { inbox: `${root}/inbox/` };
+export function inboxPath(registryUrl: string): string {
+  return `${registryUrl.trim().replace(/\/+$/, "")}/inbox/`;
 }
 
 const CHECK_TIMEOUT = "check_timeout";
@@ -127,27 +126,15 @@ const KNOWN_PROBLEMS = new Set([
   "tokenizer_missing",
 ]);
 
-/** The translation key naming a problem, or null for a code this client does
- * not know, whose server message is shown instead. */
-export function inboxProblemLabelKey(code: string): string | null {
-  return KNOWN_PROBLEMS.has(code)
-    ? `model_registries.inbox.problems.${code}`
-    : null;
-}
-
-/** The path to show after a problem's text, or null when it has none. */
-export function inboxProblemPath(problem: RegistryProblem): string | null {
-  return problem.path?.trim() || null;
-}
-
 /** A problem in the user's language where the code is known, else the
  * server's message. */
 export function inboxProblemText(
   problem: RegistryProblem,
   t: (key: string) => string,
 ): string {
-  const key = inboxProblemLabelKey(problem.code);
-  return key ? t(key) : problem.message;
+  return KNOWN_PROBLEMS.has(problem.code)
+    ? t(`model_registries.inbox.problems.${problem.code}`)
+    : problem.message;
 }
 
 const KNOWN_FORMATS = new Set(["safetensors", "gguf", "bin", "unknown"]);
@@ -158,10 +145,6 @@ export function inboxFormatLabelKey(format: string): string | null {
     ? `model_registries.inbox.formats.${format}`
     : null;
 }
-
-/** The model name an import starts with. The server lowercases names, so the
- * field shows what will be stored. */
-export const defaultImportName = (dir: string) => dir.toLowerCase();
 
 // Mirrors api/v1 ValidateResourceName, which the server applies to the
 // lowercased name.
@@ -222,25 +205,26 @@ export function importRequest(
   };
 }
 
-const FAILURE_KINDS = [
-  "already_exists",
-  "in_use",
-  "import_in_progress",
-  "check_failed",
-  "storage_permission_denied",
-  "unavailable",
-  "not_found",
-  "not_supported",
-] as const;
+type InboxFailureKind =
+  | Exclude<RegistryModelErrorReason, "registry_unauthorized" | "rate_limited">
+  | "other";
 
-type InboxFailureKind = (typeof FAILURE_KINDS)[number] | "other";
+// Typed over every reason, so a reason added to the API fails to compile here.
+const FAILURE_KINDS: Record<RegistryModelErrorReason, InboxFailureKind> = {
+  already_exists: "already_exists",
+  in_use: "in_use",
+  import_in_progress: "import_in_progress",
+  check_failed: "check_failed",
+  storage_permission_denied: "storage_permission_denied",
+  unavailable: "unavailable",
+  not_found: "not_found",
+  not_supported: "not_supported",
+  invalid_argument: "invalid_argument",
+  registry_unauthorized: "other",
+  rate_limited: "other",
+};
 
-const isFailureKind = (
-  reason: string,
-): reason is (typeof FAILURE_KINDS)[number] =>
-  (FAILURE_KINDS as readonly string[]).includes(reason);
-
-type InboxFailure = {
+export type InboxFailure = {
   kind: InboxFailureKind;
   /** The server's own message, for the detail line. */
   detail: string;
@@ -253,16 +237,14 @@ export function inboxFailure(error: unknown): InboxFailure {
   if (!(error instanceof RegistryModelError)) {
     return {
       kind: "other",
-      detail: error instanceof Error ? error.message : String(error),
+      detail: getErrorMessage(error, String(error)),
       problems: [],
       references: [],
     };
   }
 
-  const reason = error.reason ?? "";
-
   return {
-    kind: isFailureKind(reason) ? reason : "other",
+    kind: (error.reason && FAILURE_KINDS[error.reason]) || "other",
     detail: error.message,
     problems: (error.body.problems ?? []).filter((p) => p.severity === "error"),
     references: error.body.references ?? [],

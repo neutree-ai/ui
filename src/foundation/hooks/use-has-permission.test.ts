@@ -117,7 +117,7 @@ describe("useHasGlobalPermission", () => {
     });
   });
 
-  it("asks has_permission in the given workspace, and nothing without one", () => {
+  it("asks has_permission in the given workspace", () => {
     identity("u-1");
     rpc({ data: true });
     const { result } = renderHook(() =>
@@ -130,10 +130,18 @@ describe("useHasGlobalPermission", () => {
         payload: { required_permission: "model:push", workspace: "team-a" },
       },
     });
-    expect(
-      renderHook(() => useHasWorkspacePermission("model:push", "")).result
-        .current.allowed,
-    ).toBe(false);
+  });
+
+  it("asks nothing and denies when disabled", () => {
+    identity("u-1");
+    rpc({ data: true });
+    const { result } = renderHook(() =>
+      useHasWorkspacePermission("model:push", "team-a", { enabled: false }),
+    );
+    expect(result.current).toEqual({ allowed: false, isLoading: false });
+    expect(vi.mocked(useCustom).mock.calls[0][0].queryOptions?.enabled).toBe(
+      false,
+    );
   });
 });
 

@@ -5,8 +5,8 @@ import {
   RefreshCw,
   XCircle,
 } from "lucide-react";
-import { Fragment, type ReactNode, useState } from "react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { type ReactNode, useState } from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -24,6 +24,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { InboxFailureAlert } from "@/domains/model-registry/components/InboxFailureAlert";
 import { InboxImportPanel } from "@/domains/model-registry/components/InboxImportPanel";
 import { InboxProblemList } from "@/domains/model-registry/components/InboxProblemList";
 import { useRegistryInbox } from "@/domains/model-registry/hooks/use-registry-inbox";
@@ -31,9 +32,8 @@ import type { InboxEntry } from "@/domains/model-registry/lib/model-registries";
 import {
   type InboxRowView,
   inboxFailure,
-  inboxFailureKey,
   inboxFormatLabelKey,
-  inboxPaths,
+  inboxPath,
   inboxRowView,
 } from "@/domains/model-registry/lib/model-registry-inbox";
 import type { ModelRegistry } from "@/domains/model-registry/types";
@@ -126,6 +126,69 @@ const CheckResult = ({
   );
 };
 
+/** One inbox directory, and its import panel below it while selected. */
+const InboxRow = ({
+  workspace,
+  registry,
+  entry,
+  selected,
+  onSelect,
+}: {
+  workspace: string;
+  registry: string;
+  entry: InboxEntry;
+  selected: boolean;
+  onSelect: (selected: boolean) => void;
+}) => {
+  const { t } = useTranslation();
+  const view = inboxRowView(entry);
+  const formatKey = inboxFormatLabelKey(entry.format);
+
+  return (
+    <>
+      <TableRow data-testid={`inbox-row-${entry.name}`}>
+        <TableCell className="max-w-[200px] break-all font-medium">
+          {entry.name}
+        </TableCell>
+        <TableCell className="whitespace-nowrap">
+          {formatKey ? t(formatKey) : entry.format}
+        </TableCell>
+        <TableCell className="whitespace-nowrap">
+          {formatBytes(entry.size_bytes)}
+        </TableCell>
+        <TableCell className="whitespace-nowrap">{entry.file_count}</TableCell>
+        <TableCell className="min-w-[240px]">
+          <CheckResult entry={entry} view={view} />
+        </TableCell>
+        <TableCell className="text-right">
+          <Button
+            size="sm"
+            variant={selected ? "secondary" : "outline"}
+            disabled={!view.canImport}
+            onClick={() => onSelect(!selected)}
+            data-testid={`inbox-import-${entry.name}`}
+          >
+            {t("model_registries.inbox.import")}
+          </Button>
+        </TableCell>
+      </TableRow>
+      {selected ? (
+        <TableRow className="hover:bg-transparent">
+          <TableCell colSpan={COLUMN_COUNT} className="bg-muted/40">
+            <InboxImportPanel
+              workspace={workspace}
+              registry={registry}
+              entry={entry}
+              view={view}
+              onClose={() => onSelect(false)}
+            />
+          </TableCell>
+        </TableRow>
+      ) : null}
+    </>
+  );
+};
+
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -133,12 +196,8 @@ type Props = {
   registry: ModelRegistry;
 };
 
-/**
- * Lists the directories in a registry's inbox with what the shallow check
- * found, and imports one at a time. Problems block or warn per their
- * severity; a check that timed out or a directory the server cannot move is
- * shown as such rather than as a fault of the model.
- */
+/** Lists a registry's inbox with the shallow check's findings, and imports one
+ * directory at a time. */
 export const InboxImportDialog = ({
   open,
   onOpenChange,
@@ -149,7 +208,7 @@ export const InboxImportDialog = ({
   const name = registry.metadata.name;
   const inbox = useRegistryInbox(workspace, name, open);
   const [selected, setSelected] = useState<string | null>(null);
-  const paths = inboxPaths(registry.spec.url);
+
   const entries = inbox.data ?? [];
 
   const changeOpen = (next: boolean) => {
@@ -168,16 +227,12 @@ export const InboxImportDialog = ({
     }
 
     if (inbox.error) {
-      const failure = inboxFailure(inbox.error);
-
       return (
         <FullWidthRow>
-          <Alert variant="destructive" data-testid="inbox-list-error">
-            <AlertTitle>{t(inboxFailureKey(failure.kind))}</AlertTitle>
-            <AlertDescription>
-              <p className="break-words text-xs">{failure.detail}</p>
-            </AlertDescription>
-          </Alert>
+          <InboxFailureAlert
+            failure={inboxFailure(inbox.error)}
+            testId="inbox-list-error"
+          />
         </FullWidthRow>
       );
     }
@@ -190,57 +245,16 @@ export const InboxImportDialog = ({
       );
     }
 
-    return entries.map((entry) => {
-      const view = inboxRowView(entry);
-      const formatKey = inboxFormatLabelKey(entry.format);
-      const isSelected = selected === entry.name;
-
-      return (
-        <Fragment key={entry.name}>
-          <TableRow data-testid={`inbox-row-${entry.name}`}>
-            <TableCell className="max-w-[200px] break-all font-medium">
-              {entry.name}
-            </TableCell>
-            <TableCell className="whitespace-nowrap">
-              {formatKey ? t(formatKey) : entry.format}
-            </TableCell>
-            <TableCell className="whitespace-nowrap">
-              {formatBytes(entry.size_bytes)}
-            </TableCell>
-            <TableCell className="whitespace-nowrap">
-              {entry.file_count}
-            </TableCell>
-            <TableCell className="min-w-[240px]">
-              <CheckResult entry={entry} view={view} />
-            </TableCell>
-            <TableCell className="text-right">
-              <Button
-                size="sm"
-                variant={isSelected ? "secondary" : "outline"}
-                disabled={!view.canImport}
-                onClick={() => setSelected(isSelected ? null : entry.name)}
-                data-testid={`inbox-import-${entry.name}`}
-              >
-                {t("model_registries.inbox.import")}
-              </Button>
-            </TableCell>
-          </TableRow>
-          {isSelected ? (
-            <TableRow className="hover:bg-transparent">
-              <TableCell colSpan={COLUMN_COUNT} className="bg-muted/40">
-                <InboxImportPanel
-                  workspace={workspace}
-                  registry={name}
-                  entry={entry}
-                  view={view}
-                  onClose={() => setSelected(null)}
-                />
-              </TableCell>
-            </TableRow>
-          ) : null}
-        </Fragment>
-      );
-    });
+    return entries.map((entry) => (
+      <InboxRow
+        key={entry.name}
+        workspace={workspace}
+        registry={name}
+        entry={entry}
+        selected={selected === entry.name}
+        onSelect={(next) => setSelected(next ? entry.name : null)}
+      />
+    ));
   };
 
   return (
@@ -261,14 +275,15 @@ export const InboxImportDialog = ({
             <span className="text-xs font-medium text-muted-foreground">
               {t("model_registries.inbox.inboxPath")}
             </span>
-            <Code>{paths.inbox}</Code>
+            <Code>{inboxPath(registry.spec.url)}</Code>
           </div>
 
           <Alert variant="info">
-            <AlertDescription>
-              <p className="text-xs leading-5" data-testid="inbox-copy-guide">
-                {t("model_registries.inbox.copyGuide")}
-              </p>
+            <AlertDescription
+              className="text-xs leading-5"
+              data-testid="inbox-copy-guide"
+            >
+              {t("model_registries.inbox.copyGuide")}
             </AlertDescription>
           </Alert>
 

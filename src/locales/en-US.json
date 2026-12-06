@@ -973,6 +973,7 @@
 				"unavailable": "The registry's NFS storage is not available",
 				"not_found": "The directory is no longer in the inbox; it may have been imported or moved. Refresh the list.",
 				"not_supported": "This registry has no inbox",
+				"invalid_argument": "The name or version is not valid.",
 				"other": "The request failed"
 			},
 			"overwrite": "Overwrite",

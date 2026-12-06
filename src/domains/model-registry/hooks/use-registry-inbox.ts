@@ -1,5 +1,5 @@
-import { useInvalidate } from "@refinedev/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInvalidateRegistryModels } from "@/domains/model-registry/hooks/use-invalidate-registry-models";
 import {
   fetchRegistryInbox,
   type InboxEntry,
@@ -48,16 +48,11 @@ type ImportVariables = {
   body: InboxImportBody;
 };
 
-/**
- * Imports one inbox directory. On success the directory has left the inbox, so
- * it is dropped from the cached listing rather than walking NFS again, and a
- * version has joined the registry, so the models listing and the registry row
- * (its counters) are refetched. The counters themselves move on the control plane's
- * next measurement, not on this refetch.
- */
+/** Imports one inbox directory. On success the directory is dropped from the
+ * cached listing instead of walking NFS again. */
 export const useImportFromRegistryInbox = () => {
   const queryClient = useQueryClient();
-  const invalidate = useInvalidate();
+  const invalidateModels = useInvalidateRegistryModels();
 
   return useMutation<InboxImportResult, RegistryModelError, ImportVariables>({
     mutationFn: ({ workspace, registry, dir, body }) =>
@@ -67,14 +62,7 @@ export const useImportFromRegistryInbox = () => {
         inboxKey(workspace, registry),
         (list) => list?.filter((e) => e.name !== dir),
       );
-      queryClient.invalidateQueries({
-        queryKey: ["registry-models", workspace, registry],
-      });
-      invalidate({
-        resource: "model_registries",
-        invalidates: ["list", "detail"],
-        id: registry,
-      });
+      invalidateModels(workspace, registry);
     },
   });
 };
@@ -83,13 +71,12 @@ export const useImportFromRegistryInbox = () => {
  * Import takes `model:push` in the registry's workspace. */
 export const useInboxEntryPoint = (
   workspace: string,
-  registry: ModelRegistry,
+  registry: ModelRegistry | undefined,
 ): InboxEntryPoint => {
-  const hasInbox = registryHasInbox(registry);
-  const { allowed } = useHasWorkspacePermission(
-    "model:push",
-    hasInbox ? workspace : "",
-  );
+  const hasInbox = !!registry && registryHasInbox(registry);
+  const { allowed } = useHasWorkspacePermission("model:push", workspace, {
+    enabled: hasInbox && !!workspace,
+  });
 
-  return inboxEntryPoint(registry, allowed);
+  return registry ? inboxEntryPoint(registry, allowed) : { kind: "hidden" };
 };

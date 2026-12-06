@@ -52,6 +52,9 @@ vi.mock("@/domains/model-registry/components/InboxImportEntry", () => ({
   InboxImportAction: () => null,
   InboxUnavailableNotice: () => null,
 }));
+vi.mock("@/domains/model-registry/hooks/use-registry-inbox", () => ({
+  useInboxEntryPoint: () => ({ kind: "hidden" }),
+}));
 vi.mock("@/domains/model-registry/components/RegistryModelsTable", () => ({
   RegistryModelsTable: ({
     onModelSelect,

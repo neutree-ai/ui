@@ -7,9 +7,8 @@ import {
   importVersionError,
   inboxEntryPoint,
   inboxFailure,
-  inboxPaths,
-  inboxProblemLabelKey,
-  inboxProblemPath,
+  inboxPath,
+  inboxProblemText,
   inboxRowView,
 } from "@/domains/model-registry/lib/model-registry-inbox";
 import type { ModelRegistry } from "@/domains/model-registry/types";
@@ -110,11 +109,11 @@ describe("inboxEntryPoint", () => {
   });
 });
 
-describe("inboxPaths", () => {
+describe("inboxPath", () => {
   it("places inbox/ under the export root", () => {
-    expect(inboxPaths("nfs://h:/srv/models/")).toEqual({
-      inbox: "nfs://h:/srv/models/inbox/",
-    });
+    expect(inboxPath("nfs://h:/srv/models/")).toBe(
+      "nfs://h:/srv/models/inbox/",
+    );
   });
 });
 
@@ -158,12 +157,15 @@ describe("inboxRowView", () => {
   });
 });
 
-describe("inboxProblemLabelKey", () => {
+describe("inboxProblemText", () => {
   it("names known codes and leaves unknown ones to the server message", () => {
-    expect(inboxProblemLabelKey("shard_missing")).toBe(
+    const t = (key: string) => key;
+    expect(inboxProblemText(problem("shard_missing"), t)).toBe(
       "model_registries.inbox.problems.shard_missing",
     );
-    expect(inboxProblemLabelKey("something_new")).toBeNull();
+    expect(
+      inboxProblemText({ ...problem("something_new"), message: "new" }, t),
+    ).toBe("new");
   });
 });
 
@@ -226,6 +228,7 @@ describe("inboxFailure", () => {
     "storage_permission_denied",
     "unavailable",
     "not_found",
+    "invalid_argument",
   ])("reads reason %s", (reason) => {
     const error = new RegistryModelError(409, {
       reason: reason as never,
@@ -260,24 +263,13 @@ describe("inboxFailure", () => {
     expect(
       inboxFailure(new RegistryModelError(500, { message: "x" })),
     ).toMatchObject({ kind: "other", detail: "x" });
-    expect(inboxFailure(new Error("network")).kind).toBe("other");
-  });
-});
-
-describe("inboxProblemPath", () => {
-  it.each([
-    { label: "shard name", path: "model-00003-of-00005.safetensors" },
-    { label: "symlink path", path: "alias.gguf" },
-    { label: "nested path", path: "sub/a.bin" },
-  ])("shows the $label", ({ path }) => {
-    expect(inboxProblemPath({ ...problem("x"), path })).toBe(path);
-  });
-
-  it.each([
-    { label: "no path", path: undefined },
-    { label: "empty path", path: "" },
-    { label: "blank path", path: "  " },
-  ])("hides $label", ({ path }) => {
-    expect(inboxProblemPath({ ...problem("config_missing"), path })).toBeNull();
+    expect(inboxFailure(new Error("network"))).toMatchObject({
+      kind: "other",
+      detail: "network",
+    });
+    expect(
+      inboxFailure(new RegistryModelError(429, { reason: "rate_limited" }))
+        .kind,
+    ).toBe("other");
   });
 });

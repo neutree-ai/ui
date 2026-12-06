@@ -138,9 +138,6 @@ test.describe("model registry inbox import", () => {
     await expect(page.getByTestId("inbox-import-slow")).toBeDisabled();
     await expect(page.getByTestId("inbox-unclaimable")).toBeVisible();
     await expect(page.getByTestId("inbox-import-foreign")).toBeDisabled();
-
-    await page.getByTestId("inbox-unclaimable").getByRole("button").click();
-    await expect(page.getByTestId("inbox-nfs-guide")).toBeVisible();
   });
 
   test("offers an overwrite when the version exists and sends force", async ({

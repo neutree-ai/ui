@@ -16,18 +16,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LoadingIcon } from "@/components/ui/loading";
+import { InboxFailureAlert } from "@/domains/model-registry/components/InboxFailureAlert";
 import { InboxProblemList } from "@/domains/model-registry/components/InboxProblemList";
-import { ReferenceList } from "@/domains/model-registry/components/ModelDeleteDialog";
 import { useImportFromRegistryInbox } from "@/domains/model-registry/hooks/use-registry-inbox";
 import type { InboxEntry } from "@/domains/model-registry/lib/model-registries";
 import {
-  defaultImportName,
   type InboxRowView,
   importNameError,
   importRequest,
   importVersionError,
   inboxFailure,
-  inboxFailureKey,
   inboxProblemText,
 } from "@/domains/model-registry/lib/model-registry-inbox";
 import { useTranslation } from "@/foundation/lib/i18n";
@@ -84,7 +82,8 @@ export const InboxImportPanel = ({
   const { t } = useTranslation();
   const importDir = useImportFromRegistryInbox();
   const [values, setValues] = useState(() => ({
-    name: defaultImportName(entry.name),
+    // The server lowercases names, so the field shows what will be stored.
+    name: entry.name.toLowerCase(),
     version: "",
   }));
   const [showErrors, setShowErrors] = useState({ name: false, version: false });
@@ -189,38 +188,21 @@ export const InboxImportPanel = ({
       </p>
 
       {failure ? (
-        <Alert
-          variant={
-            failure.kind === "already_exists" ? "warning" : "destructive"
-          }
-          data-testid={`inbox-import-failure-${failure.kind}`}
+        <InboxFailureAlert
+          failure={failure}
+          testId={`inbox-import-failure-${failure.kind}`}
         >
-          <AlertTitle>{t(inboxFailureKey(failure.kind))}</AlertTitle>
-          <AlertDescription>
-            <div className="space-y-2 text-xs">
-              {failure.problems.length ? (
-                <InboxProblemList problems={failure.problems} tone="error" />
-              ) : null}
-              {failure.references.length ? (
-                <ReferenceList references={failure.references} />
-              ) : null}
-              {failure.kind === "storage_permission_denied" ? (
-                <p>{t("model_registries.inbox.status.checkNfs")}</p>
-              ) : null}
-              <p className="break-words opacity-80">{failure.detail}</p>
-              {failure.kind === "already_exists" ? (
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  onClick={() => setConfirmOverwrite(true)}
-                  data-testid="inbox-overwrite"
-                >
-                  {t("model_registries.inbox.overwrite")}
-                </Button>
-              ) : null}
-            </div>
-          </AlertDescription>
-        </Alert>
+          {failure.kind === "already_exists" ? (
+            <Button
+              size="sm"
+              variant="destructive"
+              onClick={() => setConfirmOverwrite(true)}
+              data-testid="inbox-overwrite"
+            >
+              {t("model_registries.inbox.overwrite")}
+            </Button>
+          ) : null}
+        </InboxFailureAlert>
       ) : null}
 
       <div className="flex justify-end gap-2">

@@ -84,7 +84,7 @@ function freshnessFrom(headers: Headers): RegistryDataFreshness {
  * offset, a model card from a registry that serves none), `not_found` is "it
  * answered, and there is nothing there".
  */
-type RegistryModelErrorReason =
+export type RegistryModelErrorReason =
   | "not_supported"
   | "not_found"
   | "registry_unauthorized"
