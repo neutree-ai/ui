@@ -128,7 +128,8 @@ Unknown values receive dynamically constructed keys without an explicit raw-valu
 
 Empty input uses `license.errors.emptyCode`. Mutation success uses `license.success.updated`, refetches the license
 and invokes the caller's success callback; the returned PATCH record is not used to populate the page.
-Mutation errors toast `error.message` or `license.errors.updateFailed`, then invoke the error callback.
+Mutation errors disable Refine's automatic notification, unlike Foundation "Error toast path", so the hook's own toast
+of `error.message` or `license.errors.updateFailed` is the only one; then the error callback runs.
 Serial copy success uses `license.success.serialCopied`; copy failure reuses `license.errors.updateFailed`.
 Transport error decoding: `src/foundation/contract.md`, “Error toast path”. No license-specific code or field mapping.
 License error codes remain unknown.

@@ -56,6 +56,7 @@ export const useLicense = (refetchInterval: number | false = false) => {
       {
         url: "/license",
         method: "patch",
+        errorNotification: false,
         values: {
           code,
         },
