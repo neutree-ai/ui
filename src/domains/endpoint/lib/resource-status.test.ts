@@ -8,59 +8,166 @@ import {
   getEndpointReplicaResourceGroups,
   getEndpointReplicaResourceRows,
   getEndpointResourceSummaryRows,
+  getEndpointRuntimeNodeGroups,
   getEndpointRuntimeResourceRows,
 } from "./resource-status";
 
+const hostRow = (
+  nodeId: string,
+  cpu: [number | null, number | null],
+  memory: [number | null, number | null],
+) => ({
+  nodeId,
+  cpu: { used: cpu[0], allocated: cpu[1] },
+  memory: { used: memory[0], allocated: memory[1] },
+});
+
 describe("endpoint resource status helpers", () => {
+  it("sums host resources on their node without repeating them for multiple GPUs", () => {
+    const devices = getEndpointGpuResourceGroups({
+      replicas: [
+        {
+          instance_id: "replica-a",
+          node_id: "node-a",
+          devices: ["GPU-1", "GPU-2"].map((uuid) => ({
+            uuid,
+            node_id: "node-a",
+            product: "Tesla-T4",
+            memory_mib: 8192,
+            core_units: 100,
+          })),
+        },
+      ],
+    });
+    const groups = getEndpointRuntimeNodeGroups(
+      [
+        hostRow("node-a", [0.125, 1.5], [0.5, 2]),
+        hostRow("node-a", [0.25, 2], [1.25, 4]),
+        hostRow("node-b", [0.5, 1], [1, 2]),
+      ],
+      devices,
+    );
+    expect(groups).toHaveLength(2);
+    const a = groups.find((group) => group.nodeId === "node-a");
+    expect(a?.devices).toHaveLength(2);
+    expect(a).toMatchObject({
+      cpu: { used: 0.375, allocated: 3.5 },
+      memory: { used: 1.75, allocated: 6 },
+    });
+    expect(groups.find((group) => group.nodeId === "node-b")).toMatchObject({
+      devices: [],
+      cpu: { used: 0.5, allocated: 1 },
+      memory: { used: 1, allocated: 2 },
+    });
+  });
+
   it.each([
-    { allocated: 1.5, total: 16, percent: 9.375 },
-    { allocated: 0, total: 16, percent: 0 },
-    { allocated: undefined, total: 16, percent: null },
-    { allocated: 1.5, total: undefined, percent: null },
+    {
+      name: "explicit zero",
+      rows: [hostRow("cpu-node", [0, 0], [0, 0])],
+      expected: {
+        cpu: { used: 0, allocated: 0 },
+        memory: { used: 0, allocated: 0 },
+      },
+    },
+    {
+      name: "independently missing values",
+      rows: [
+        hostRow("cpu-node", [0.2, 1], [0.5, 2]),
+        hostRow("cpu-node", [null, 2], [1, null]),
+      ],
+      expected: {
+        cpu: { used: null, allocated: 3 },
+        memory: { used: 1.5, allocated: null },
+      },
+    },
+  ])("keeps $name on CPU-only nodes", ({ rows, expected }) => {
+    const groups = getEndpointRuntimeNodeGroups(rows, []);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]).toMatchObject({
+      nodeId: "cpu-node",
+      devices: [],
+      ...expected,
+    });
+  });
+
+  it.each([
+    { allocated: 2.528, used: 1.264, percent: 50, shown: "1.26 / 2.53" },
+    { allocated: 2, used: 0, percent: 0, shown: "0.00 / 2.00" },
+    { allocated: 0, used: 0.5, percent: null, shown: "0.50 / 0.00" },
+    { allocated: undefined, used: 1, percent: null, shown: "1.00 / -" },
+    { allocated: 2, used: undefined, percent: null, shown: "- / 2.00" },
+    {
+      allocated: 2,
+      used: 3.166,
+      percent: 100,
+      shown: "3.17 / 2.00",
+      excessLabel: "1.17",
+    },
   ])(
-    "shows reservation $allocated against node capacity $total",
-    ({ allocated, total, percent }) => {
-      const rows = getEndpointRuntimeResourceRows(
+    "compares actual usage $used with reservation $allocated",
+    ({ allocated, used, percent, shown, excessLabel }) => {
+      const samples =
+        used === undefined
+          ? []
+          : [
+              {
+                metric: "neutree_endpoint_replica_cpu_usage_cores",
+                labels: {
+                  node: "node-a",
+                  replica: "replica-a",
+                  instance_id: "actor-a",
+                  container: "Backend",
+                  container_id: "container-a",
+                  workload_role: "backend",
+                },
+                value: used,
+                observed_at: 990,
+              },
+              {
+                metric: "neutree_endpoint_replica_memory_working_set_bytes",
+                labels: {
+                  node: "node-a",
+                  replica: "replica-a",
+                  instance_id: "actor-a",
+                  container: "Backend",
+                  container_id: "container-a",
+                  workload_role: "backend",
+                },
+                value: 1024 ** 3,
+                observed_at: 990,
+              },
+            ];
+      const row = getEndpointRuntimeResourceRows(
         {
           replicas: [
             {
               instance_id: "replica-a",
+              replica_id: "replica-a",
               node_id: "node-a",
               cpu_cores: allocated,
-              memory_gib: 2,
+              memory_gib: 4,
             },
           ],
         },
-        {
-          allocatable: null,
-          available: null,
-          node_resources:
-            total === undefined
-              ? null
-              : {
-                  "node-a": {
-                    allocatable: {
-                      cpu: total,
-                      memory: 64,
-                      accelerator_groups: null,
-                    },
-                    available: null,
-                  },
-                },
-        },
-      );
-      expect(rows[0].cpu).toMatchObject({
+        samples,
+        1000,
+      )[0];
+      expect(row.cpu).toMatchObject({
         allocated: allocated ?? null,
-        total: total ?? null,
+        used: used ?? null,
         percent,
+        excessLabel: excessLabel ?? null,
       });
-      if (total !== undefined) {
-        expect(rows[0].memory).toMatchObject({
-          allocated: 2,
-          total: 64,
-          percent: 3.125,
+      expect(`${row.cpu.usedLabel} / ${row.cpu.allocatedLabel}`).toBe(shown);
+      if (used !== undefined)
+        expect(row.memory).toMatchObject({
+          used: 1,
+          allocated: 4,
+          percent: 25,
+          usedLabel: "1.0",
+          allocatedLabel: "4.0",
         });
-      }
     },
   );
 

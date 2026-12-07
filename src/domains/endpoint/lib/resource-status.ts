@@ -1,14 +1,17 @@
+import type { AcceleratorSample } from "@/foundation/accelerator/accelerator-observations";
 import {
   compareDevicesByOrderThenUuid,
   getDeviceOrder,
 } from "@/foundation/accelerator/device-resource-utils";
 import { getReplicaNodeId } from "@/foundation/accelerator/gpu-device-resources";
+import { formatToDecimal } from "@/foundation/role/unit";
 import { EMPTY_VALUE } from "@/foundation/type/EmptyValue";
 import type {
   ClusterResourceInfo,
   DeviceAllocation,
   EndpointResourceStatus,
 } from "@/foundation/types/resource-types";
+import { replicaHostUsage } from "./host-usage";
 
 type EndpointResourceSummaryRow = {
   product: string;
@@ -131,35 +134,82 @@ export function getEndpointResourceSummaryRows(
     .sort((a, b) => a.product.localeCompare(b.product));
 }
 
-const hostReservation = (
+const hostUsageMetric = (
+  used: number | null,
   allocated: number | null | undefined,
-  total: number | null | undefined,
+  precision: number,
 ) => ({
+  used,
   allocated: allocated ?? null,
-  total: total ?? null,
-  allocatedLabel: allocated == null ? EMPTY_VALUE : String(allocated),
-  totalLabel: total == null ? EMPTY_VALUE : String(total),
+  usedLabel: formatToDecimal(used, precision) ?? EMPTY_VALUE,
+  allocatedLabel: formatToDecimal(allocated, precision) ?? EMPTY_VALUE,
+  excessLabel:
+    used != null && allocated != null && allocated > 0 && used > allocated
+      ? formatToDecimal(used - allocated, precision)
+      : null,
   percent:
-    allocated != null && total != null && total > 0
-      ? Math.min(100, Math.max(0, (allocated / total) * 100))
+    used != null && allocated != null && allocated > 0
+      ? Math.min(100, Math.max(0, (used / allocated) * 100))
       : null,
 });
 
 export function getEndpointRuntimeResourceRows(
   resourceStatus: EndpointResourceStatus | null | undefined,
-  clusterResourceInfo?: ClusterResourceInfo | null,
+  samples: AcceleratorSample[] = [],
+  now = Date.now() / 1000,
 ) {
   return (resourceStatus?.replicas ?? []).map((replica) => {
     const nodeId = getReplicaNodeId(replica);
-    const capacity = nodeId
-      ? clusterResourceInfo?.node_resources?.[nodeId]?.allocatable
-      : undefined;
+    const replicaId = replica.replica_id || replica.instance_id;
+    const usage = replicaHostUsage(samples, nodeId ?? "", replicaId, now);
     return {
       instanceId: replica.instance_id,
-      replicaId: replica.replica_id || replica.instance_id,
+      replicaId,
       nodeId: nodeId || EMPTY_VALUE,
-      cpu: hostReservation(replica.cpu_cores, capacity?.cpu),
-      memory: hostReservation(replica.memory_gib, capacity?.memory),
+      cpu: hostUsageMetric(usage.cpuCores, replica.cpu_cores, 2),
+      memory: hostUsageMetric(usage.memoryGiB, replica.memory_gib, 1),
+    };
+  });
+}
+
+type HostResourceRow = { nodeId: string } & Record<
+  "cpu" | "memory",
+  { used: number | null; allocated: number | null }
+>;
+
+/** Group Endpoint resources by node, counting host reservations once per replica. */
+export function getEndpointRuntimeNodeGroups(
+  rows: HostResourceRow[],
+  devices: EndpointGpuResourceGroup[],
+) {
+  const nodeIds = new Set([
+    ...devices.map((device) => device.nodeId),
+    ...rows.map((row) => row.nodeId),
+  ]);
+  return Array.from(nodeIds, (nodeId) => {
+    const replicas = rows.filter((row) => row.nodeId === nodeId);
+    const sum = (
+      dimension: "cpu" | "memory",
+      field: "used" | "allocated",
+    ): number | null => {
+      if (replicas.length === 0) return null;
+      let total = 0;
+      for (const replica of replicas) {
+        const value = replica[dimension][field];
+        if (value == null) return null;
+        total += value;
+      }
+      return total;
+    };
+    return {
+      nodeId,
+      devices: devices.filter((device) => device.nodeId === nodeId),
+      cpu: hostUsageMetric(sum("cpu", "used"), sum("cpu", "allocated"), 2),
+      memory: hostUsageMetric(
+        sum("memory", "used"),
+        sum("memory", "allocated"),
+        1,
+      ),
     };
   });
 }
