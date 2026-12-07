@@ -47,6 +47,8 @@ Active accelerators require positive GPU counts: SSH tenths below one, otherwise
 vGPU needs Ready, enabled Kubernetes virtualization and supported keys (`validateEndpointVGPUCluster`,
 `validateEndpointVGPUResourcesSupported`). Absent capabilities fail open; empty supports none.
 Per-card memory has a physical ceiling; placement capacity is left to scheduling.
+Admission requires the cluster-reported product key exactly. No accelerator is the CPU path (`HasAccelerator` needs a
+type and a positive count); the form and submit transform both normalize `gpu` to `"0"`.
 
 ## Roles
 
@@ -125,15 +127,18 @@ and cache, and a request within its current allocation skips the placement check
 Without snapshots, legacy aggregate checks apply. Empty cache pools fail positive requests. CPU/memory input ceilings
 retain values above the per-node maximum. Virtualization edits (unsupported keys dropped, memory aligned to the shown
 GiB, typed memory/core) and accelerator reconciliation with the cluster inventory: `lib/endpoint-form-resources.ts`.
+Reconciliation (`reconcileAccelerator`) renames a catalog product alias to the one engine-compatible cluster product it
+matches (`canonicalAcceleratorOption`: exact name first, then name tokens), so labels, capacity and the payload use the
+cluster's key; an unmatched or ambiguous alias is cleared with the GPU count for the user to choose.
 Tests beside each; the hook tests prove the wiring.
 
 ## Submit and reopen
 
 `useEndpointForm.refineCore.onFinish` clones values, runs `transformEndpointValues` and forwards the record. Resource
-numbers become strings; replicas becomes a number; GPU zero removes accelerator; vGPU memory/core flatten;
-memory_percent, core-only virtualization, empty values and custom accelerator keys disappear. JSON object/array strings
-in engine_args become structured JSON; invalid JSON and scalar strings stay unchanged. Null resources/replicas/variables
-survive.
+numbers become strings; replicas becomes a number; GPU zero removes accelerator and no accelerator forces GPU zero;
+vGPU memory/core flatten; memory_percent, core-only virtualization, empty values and custom accelerator keys disappear.
+JSON object/array strings in engine_args become structured JSON; invalid JSON and scalar strings stay unchanged. Null
+resources/replicas/variables survive.
 
 `engineNeedsModelSpec`: submit clears hidden model fields to defaults/null info, retaining task; null stays null.
 `buildCatalogOriginAnnotations` records catalog, resolved variant and ordered features under the three
@@ -164,7 +169,8 @@ Capacity pools: `lib/endpoint-deploy-resources.ts`; resolved-model summary, vari
 ## Overrides
 
 - `ModelTask` omits the standalone border token; presentation differences have no recorded reason.
-- GPU zero strips accelerator to satisfy positive-count admission; clearing the picker also sets GPU zero.
+- GPU zero strips accelerator to satisfy positive-count admission; clearing or auto-reconciling the picker also sets
+  GPU zero.
 - Client capacity checks exceed server admission, which leaves placement to scheduling.
 - Hidden model data is cleared because users cannot correct fields absent from model-free engine forms (hook comment).
 - Recipe verified hardware ranks choices without excluding others (hook comment).

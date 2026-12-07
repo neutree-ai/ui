@@ -1722,25 +1722,25 @@ it("rejects a KV cache timeout outside 0.1 to 60 seconds", async () => {
 });
 
 describe("catalog accelerator compatibility", () => {
-  const catalogWithAccelerator = {
+  const catalogWithAccelerator = (product: string) => ({
     ...catalogA,
     id: 4,
-    metadata: { name: "h100-catalog" },
+    metadata: { name: "catalog-with-accelerator" },
     spec: {
       ...catalogA.spec,
       resources: {
         ...catalogA.spec.resources,
-        accelerator: { type: "nvidia_gpu", product: "H100" },
+        accelerator: { type: "nvidia_gpu", product },
       },
     },
-  };
+  });
 
   it("clears a catalog accelerator the cluster lacks and warns once another is chosen", async () => {
     const { result } = renderEndpointForm("create", {
-      catalogs: [catalogWithAccelerator],
+      catalogs: [catalogWithAccelerator("H100")],
       clusters: [plainGpuCluster()],
     });
-    selectCatalog("h100-catalog");
+    selectCatalog("catalog-with-accelerator");
     setValues(result, { "spec.cluster": "plain-gpu" });
 
     await waitFor(() =>
@@ -1762,6 +1762,22 @@ describe("catalog accelerator compatibility", () => {
       type: "nvidia_gpu",
       product: T4,
     });
+  });
+
+  it("shows a catalog product alias as the cluster's option", async () => {
+    const { result } = renderEndpointForm("create", {
+      catalogs: [catalogWithAccelerator("T4")],
+      clusters: [plainGpuCluster()],
+    });
+    selectCatalog("catalog-with-accelerator");
+    setValues(result, { "spec.cluster": "plain-gpu" });
+
+    const picker = within(
+      screen.getByTestId("field-spec.resources.accelerator"),
+    ).getByRole("combobox");
+    await within(picker).findByText(
+      `clusters.acceleratorTypes.nvidia_gpu - ${T4}`,
+    );
   });
 });
 

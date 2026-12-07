@@ -1327,9 +1327,10 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
   }, [acceleratorOptions, engineAcceleratorTypes, t, verifiedProducts]);
 
   // A catalog may carry reference hardware that does not exist on the cluster
-  // the user then chooses. Once the real inventory is known, an unavailable
-  // selection is cleared for the user to replace; an empty selection stays
-  // empty because it may represent the CPU path.
+  // the user then chooses, or name it differently. Once the real inventory is
+  // known, a matching selection takes the cluster's product name and an
+  // unavailable one is cleared for the user to replace; an empty selection
+  // stays empty, the CPU path, with a GPU count of zero.
   useEffect(() => {
     if (
       !currentCluster ||
@@ -1339,12 +1340,18 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
       return;
     }
 
-    reconcileAccelerator(form, acceleratorOptions, engineAcceleratorTypes);
+    reconcileAccelerator(
+      form,
+      acceleratorOptions,
+      engineAcceleratorTypes,
+      isSelectedClusterVgpuEnabled,
+    );
   }, [
     acceleratorOptions,
     engineAcceleratorTypes,
     currentCluster,
     form,
+    isSelectedClusterVgpuEnabled,
     selectedCluster?.status?.resource_info,
   ]);
 
