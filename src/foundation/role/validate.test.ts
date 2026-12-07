@@ -54,6 +54,10 @@ describe("isNfsProtocol", () => {
     expect(isNfsProtocol("  nfs://server")).toBe(true);
   });
 
+  it("ignores the scheme's case", () => {
+    expect(isNfsProtocol("NFS://server")).toBe(true);
+  });
+
   it("rejects other protocols", () => {
     expect(isNfsProtocol("http://server")).toBe(false);
     expect(isNfsProtocol("")).toBe(false);
