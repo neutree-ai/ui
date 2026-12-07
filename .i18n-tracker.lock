@@ -230,8 +230,8 @@
   "src/domains/api-key/hooks/use-workspace-usage.ts": "caf2d9d9863cb3c64eaacd6a62c05be3",
   "src/components/ui/calendar.tsx": "02dd213f55b7d4d0c541f991ca231277",
   "src/domains/endpoint/lib/vgpu.ts": "814d4862148e8be6396076591b298f65",
-  "src/domains/endpoint/lib/resource-status.ts": "827806a36e3805a5b12c6818ae484ace",
-  "src/domains/endpoint/components/EndpointRuntimeResourcesCard.tsx": "d505e50b406f294d854cecf5c889cd79",
+  "src/domains/endpoint/lib/resource-status.ts": "42189e9012abb4dc700418b6e4c5fb37",
+  "src/domains/endpoint/components/EndpointRuntimeResourcesCard.tsx": "d4b5b34aa53c5ad8184cd5bad86bffc0",
   "src/domains/cluster/lib/resource-status.ts": "35d911578f65ad13d4f5d33f65a4f9dd",
   "src/domains/endpoint/components/EndpointClusterGpuResourcesPanel.tsx": "e3dd7a7e9e18802d4fd5399a3ae5022d",
   "src/domains/cluster/lib/accelerator-virtualization.ts": "1dd92e93bb75bf024bfce03beaaa5bec",
@@ -741,5 +741,6 @@
   "src/domains/model-registry/hooks/use-invalidate-registry-models.ts": "f722a6d6b7dc42ceb2188808464260c8",
   "src/domains/model-registry/components/InboxImportAction.tsx": "ca2e25654c39949e847d7c4daa71a3dc",
   "src/domains/model-registry/components/ModelReferenceList.tsx": "aef45b9cfbada1434ebe8135f4632d3c",
-  "src/domains/model-registry/testing/builders.ts": "4a8293d662b00c58e383a02915c40324"
+  "src/domains/model-registry/testing/builders.ts": "4a8293d662b00c58e383a02915c40324",
+  "src/domains/endpoint/lib/host-usage.ts": "a519e31c54abfc129afd0964b442fc3f"
 }
