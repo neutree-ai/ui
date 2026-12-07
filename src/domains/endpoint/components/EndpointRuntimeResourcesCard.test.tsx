@@ -106,54 +106,59 @@ const endpointLabels = (
 });
 
 describe("EndpointRuntimeResourcesCard", () => {
-  it.each([
-    { cpu: 1.5, memory: 2, shownCpu: "1.5", shownMemory: "2" },
-    { cpu: 0, memory: 0, shownCpu: "0", shownMemory: "0" },
-    { cpu: undefined, memory: undefined, shownCpu: "-", shownMemory: "-" },
-  ])(
-    "shows CPU-only runtime reservations $shownCpu / $shownMemory",
-    ({ cpu, memory, shownCpu, shownMemory }) => {
-      render(
-        <EndpointRuntimeResourcesCard
-          requestedResources={{ cpu: 8, memory: 16, gpu: 0, accelerator: null }}
-          clusterResourceInfo={{
-            allocatable: null,
-            available: null,
-            node_resources: {
-              "cpu-node": {
-                allocatable: { cpu: 16, memory: 64, accelerator_groups: null },
-                available: null,
-              },
-            },
-          }}
-          resources={withReplicas(
-            makeReplica({
-              instance_id: "cpu-instance",
-              replica_id: "cpu-replica",
-              node_id: "cpu-node",
-              cpu_cores: cpu,
-              memory_gib: memory,
-              devices: [],
-            }),
-          )}
-        />,
-      );
-      const card = screen.getByTestId("runtime-host-card");
-      within(card).getByText(/cpu-replica/);
-      within(card).getByText("cpu-node");
-      within(card).getByText(`${shownCpu} / 16`);
-      within(card).getByText(`${shownMemory} / 64`);
-      const bar = within(card).getByRole("progressbar", {
-        name: /common\.fields\.cpu/,
-      });
-      if (cpu === undefined) {
-        expect(bar.hasAttribute("aria-valuenow")).toBe(false);
-      } else {
-        expect(bar.hasAttribute("aria-valuenow")).toBe(true);
-      }
-      expect(screen.queryByTestId("runtime-gpu-card")).toBeNull();
-    },
-  );
+  it("shows CPU-only monitored usage in its existing node section", () => {
+    const labels = {
+      node: "cpu-node",
+      replica: "cpu-replica",
+      instance_id: "actor-id",
+      container: "Backend",
+      container_id: "container-a",
+      workload_role: "backend",
+    };
+    const at = Date.now() / 1000;
+    const samples = [
+      {
+        ...sample("neutree_endpoint_replica_cpu_usage_cores", 0.5, labels),
+        observed_at: at,
+      },
+      {
+        ...sample(
+          "neutree_endpoint_replica_memory_working_set_bytes",
+          1024 ** 3,
+          labels,
+        ),
+        observed_at: at,
+      },
+    ];
+    render(
+      <EndpointRuntimeResourcesCard
+        requestedResources={{ cpu: 8, memory: 16, gpu: 0, accelerator: null }}
+        samples={samples}
+        resources={withReplicas(
+          makeReplica({
+            instance_id: "cpu-instance",
+            replica_id: "cpu-replica",
+            node_id: "cpu-node",
+            cpu_cores: 1.5,
+            memory_gib: 2,
+            devices: [],
+          }),
+        )}
+      />,
+    );
+    const node = screen.getByTestId("runtime-node");
+    const bars = within(node).getByTestId("runtime-host-resources");
+    within(node).getByText("cpu-node");
+    within(bars).getByText("0.50 / 1.50");
+    within(bars).getByText("1.0 / 2.0");
+    expect(
+      within(bars)
+        .getByRole("progressbar", { name: /common\.fields\.cpu/ })
+        .hasAttribute("aria-valuenow"),
+    ).toBe(true);
+    expect(screen.queryByTestId("runtime-host-card")).toBeNull();
+    expect(screen.queryByTestId("runtime-gpu-card")).toBeNull();
+  });
 
   beforeEach(() => {
     copyMock.mockClear();
@@ -184,6 +189,10 @@ describe("EndpointRuntimeResourcesCard", () => {
     );
     screen.getByText("endpoints.sections.runtimeAllocation");
     within(screen.getByTestId("runtime-node")).getByText("gpu-node-01");
+    within(screen.getByTestId("runtime-node")).getByTestId(
+      "runtime-host-resources",
+    );
+    expect(screen.queryByTestId("runtime-host-card")).toBeNull();
   });
 
   it("keeps multi-replica bars reserved-only until hover adds usage and details", async () => {

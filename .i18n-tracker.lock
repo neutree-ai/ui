@@ -230,8 +230,8 @@
   "src/domains/api-key/hooks/use-workspace-usage.ts": "180f77971f87663df6c5c22191d020f6",
   "src/components/ui/calendar.tsx": "02dd213f55b7d4d0c541f991ca231277",
   "src/domains/endpoint/lib/vgpu.ts": "814d4862148e8be6396076591b298f65",
-  "src/domains/endpoint/lib/resource-status.ts": "70aa107c9167133a545c6af6f9df5b35",
-  "src/domains/endpoint/components/EndpointRuntimeResourcesCard.tsx": "4cbda8f933bd03b8b5ff8e33956cbe3f",
+  "src/domains/endpoint/lib/resource-status.ts": "3072b44a0c478f72661b525decef8953",
+  "src/domains/endpoint/components/EndpointRuntimeResourcesCard.tsx": "ab00f65ac0ffcc3316e4b8f7225dddbc",
   "src/domains/cluster/lib/resource-status.ts": "35d911578f65ad13d4f5d33f65a4f9dd",
   "src/domains/endpoint/components/EndpointClusterGpuResourcesPanel.tsx": "e26ec2720335b9ce38db6d7a910f54c9",
   "src/domains/cluster/lib/accelerator-virtualization.ts": "1dd92e93bb75bf024bfce03beaaa5bec",
@@ -819,5 +819,6 @@
   "src/pages/model-usage/components/ScopeTitle.tsx": "cdb61d14704b605df10a30496aa18764",
   "src/pages/ai-traces/components/ApiKeyFilter.tsx": "1872f065a4d8a460d39b904e7c9c91f3",
   "src/pages/model-usage/components/ModelFilter.tsx": "de0d87cee8255c7aa1d1b01f3d21df06",
-  "src/foundation/type/SearchFilter.tsx": "e197eb615ede7a9126290754afe94c03"
+  "src/foundation/type/SearchFilter.tsx": "e197eb615ede7a9126290754afe94c03",
+  "src/domains/endpoint/lib/host-usage.ts": "a519e31c54abfc129afd0964b442fc3f"
 }
