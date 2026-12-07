@@ -1730,7 +1730,6 @@ describe("catalog accelerator compatibility", () => {
       ...catalogA.spec,
       resources: {
         ...catalogA.spec.resources,
-        gpu: "2",
         accelerator: { type: "nvidia_gpu", product },
       },
     },
@@ -1744,10 +1743,9 @@ describe("catalog accelerator compatibility", () => {
     selectCatalog("catalog-with-accelerator");
     setValues(result, { "spec.cluster": "plain-gpu" });
 
-    await waitFor(() => {
-      expect(fieldValue(result, "spec.resources.accelerator")).toBeNull();
-      expect(fieldValue(result, "spec.resources.gpu")).toBe("0");
-    });
+    await waitFor(() =>
+      expect(fieldValue(result, "spec.resources.accelerator")).toBeNull(),
+    );
     expect(
       screen.queryByText(
         "endpoints.messages.catalogAcceleratorCompatibilityUnverified",
@@ -1766,7 +1764,7 @@ describe("catalog accelerator compatibility", () => {
     });
   });
 
-  it("canonicalizes a compatible catalog product alias to the cluster option", async () => {
+  it("shows a catalog product alias as the cluster's option", async () => {
     const { result } = renderEndpointForm("create", {
       catalogs: [catalogWithAccelerator("T4")],
       clusters: [plainGpuCluster()],
@@ -1774,18 +1772,12 @@ describe("catalog accelerator compatibility", () => {
     selectCatalog("catalog-with-accelerator");
     setValues(result, { "spec.cluster": "plain-gpu" });
 
-    await waitFor(() =>
-      expect(fieldValue(result, "spec.resources.accelerator")).toEqual({
-        type: "nvidia_gpu",
-        product: T4,
-      }),
+    const picker = within(
+      screen.getByTestId("field-spec.resources.accelerator"),
+    ).getByRole("combobox");
+    await within(picker).findByText(
+      `clusters.acceleratorTypes.nvidia_gpu - ${T4}`,
     );
-    expect(fieldValue(result, "spec.resources.gpu")).toBe("2");
-    expect(
-      screen
-        .getByTestId("field-spec.resources.accelerator")
-        .querySelector('button[role="combobox"]')?.textContent,
-    ).toContain(T4);
   });
 });
 

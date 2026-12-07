@@ -47,8 +47,8 @@ Active accelerators require positive GPU counts: SSH tenths below one, otherwise
 vGPU needs Ready, enabled Kubernetes virtualization and supported keys (`validateEndpointVGPUCluster`,
 `validateEndpointVGPUResourcesSupported`). Absent capabilities fail open; empty supports none.
 Per-card memory has a physical ceiling; placement capacity is left to scheduling.
-A compatible catalog product alias is canonicalized to the cluster-reported product before labels or capacity read
-it. No accelerator is the CPU path: the form and submit transform both normalize `gpu` to `"0"`.
+Admission requires the cluster-reported product key exactly. No accelerator is the CPU path (`HasAccelerator` needs a
+type and a positive count); the form and submit transform both normalize `gpu` to `"0"`.
 
 ## Roles
 
@@ -127,6 +127,9 @@ and cache, and a request within its current allocation skips the placement check
 Without snapshots, legacy aggregate checks apply. Empty cache pools fail positive requests. CPU/memory input ceilings
 retain values above the per-node maximum. Virtualization edits (unsupported keys dropped, memory aligned to the shown
 GiB, typed memory/core) and accelerator reconciliation with the cluster inventory: `lib/endpoint-form-resources.ts`.
+Reconciliation (`reconcileAccelerator`) renames a catalog product alias to the one engine-compatible cluster product it
+matches (`canonicalAcceleratorOption`: exact name first, then name tokens), so labels, capacity and the payload use the
+cluster's key; an unmatched or ambiguous alias is cleared with the GPU count for the user to choose.
 Tests beside each; the hook tests prove the wiring.
 
 ## Submit and reopen

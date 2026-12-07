@@ -291,44 +291,15 @@ describe("transformEndpointValues", () => {
     expect(() => transformEndpointValues(spec)).not.toThrow();
   });
 
-  it("normalizes empty accelerator resources to null", () => {
-    const spec = {
-      resources: {
-        gpu: 2,
-        accelerator: {
-          type: "",
-          product: "",
-          ignored: "value",
-        },
-      },
-      replicas: null,
-    };
+  it.each([
+    { name: "empty", accelerator: { type: "", product: "", ignored: "value" } },
+    { name: "no", accelerator: null },
+  ])("forces GPU zero with $name accelerator", ({ accelerator }) => {
+    const spec = { resources: { gpu: 2, accelerator }, replicas: null };
 
     transformEndpointValues(spec);
 
-    expect(spec.resources.accelerator).toBeNull();
-    expect(spec.resources.gpu).toBe("0");
-  });
-
-  it("forces GPU zero when no accelerator is selected", () => {
-    const spec = {
-      resources: {
-        cpu: 3,
-        memory: "8Gi",
-        gpu: 2,
-        accelerator: null,
-      },
-      replicas: null,
-    };
-
-    transformEndpointValues(spec);
-
-    expect(spec.resources).toEqual({
-      cpu: "3",
-      memory: "8Gi",
-      gpu: "0",
-      accelerator: null,
-    });
+    expect(spec.resources).toEqual({ gpu: "0", accelerator: null });
   });
 
   it("removes the accelerator declaration when the card count is zero", () => {
