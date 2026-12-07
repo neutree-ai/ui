@@ -116,6 +116,13 @@ describe("useHasGlobalPermission", () => {
       },
     });
   });
+});
+
+describe("useHasWorkspacePermission", () => {
+  beforeEach(() => {
+    vi.mocked(useCustom).mockReset();
+    vi.mocked(useGetIdentity).mockReset();
+  });
 
   it("asks has_permission in the given workspace", () => {
     identity("u-1");

@@ -11,32 +11,24 @@ const problem = (path?: string): RegistryProblem => ({
 });
 
 describe("InboxProblemList", () => {
-  it.each([
-    { label: "shard name", path: "model-00003-of-00005.safetensors" },
-    { label: "symlink path", path: "alias.gguf" },
-    { label: "nested path", path: "sub/a.bin" },
-  ])("shows the $label", ({ path }) => {
-    render(<InboxProblemList problems={[problem(path)]} tone="error" />);
-    expect(
-      screen.getByTestId("inbox-problem-config_missing").textContent,
-    ).toContain(path);
+  it("names the problem and the file it points at", () => {
+    render(<InboxProblemList problems={[problem("sub/a.bin")]} tone="error" />);
+
+    screen.getByText("model_registries.inbox.problems.config_missing");
+    screen.getByText("sub/a.bin");
   });
 
-  it.each([
-    { label: "no path", path: undefined },
-    { label: "empty path", path: "" },
-    { label: "blank path", path: "  " },
-  ])("hides $label", ({ path }) => {
-    render(<InboxProblemList problems={[problem(path)]} tone="error" />);
-    expect(screen.getByTestId("inbox-problem-config_missing").textContent).toBe(
+  it("shows no path when the server named none", () => {
+    render(<InboxProblemList problems={[problem("  ")]} tone="error" />);
+
+    expect(screen.getByRole("listitem").textContent).toBe(
       "model_registries.inbox.problems.config_missing",
     );
   });
 
   it("renders nothing without problems", () => {
-    const { container } = render(
-      <InboxProblemList problems={[]} tone="warning" />,
-    );
-    expect(container.innerHTML).toBe("");
+    render(<InboxProblemList problems={[]} tone="warning" />);
+
+    expect(screen.queryByRole("list")).toBeNull();
   });
 });

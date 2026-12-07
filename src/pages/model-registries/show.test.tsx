@@ -48,7 +48,7 @@ vi.mock("@/foundation/scene/ShowPage", () => {
   return { ShowPage };
 });
 
-vi.mock("@/domains/model-registry/components/InboxImportEntry", () => ({
+vi.mock("@/domains/model-registry/components/InboxImportAction", () => ({
   InboxImportAction: () => null,
   InboxUnavailableNotice: () => null,
 }));

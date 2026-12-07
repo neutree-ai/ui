@@ -1,5 +1,8 @@
 import { AlertTriangle, XCircle } from "lucide-react";
-import { inboxProblemText } from "@/domains/model-registry/lib/model-registry-inbox";
+import {
+  inboxProblemPath,
+  inboxProblemText,
+} from "@/domains/model-registry/lib/model-registry-inbox";
 import { useTranslation } from "@/foundation/lib/i18n";
 import type { RegistryProblem } from "@/foundation/model-reference/registry-models";
 
@@ -20,7 +23,7 @@ export const InboxProblemList = ({
   return (
     <ul className="space-y-1">
       {problems.map((problem) => {
-        const path = problem.path?.trim();
+        const path = inboxProblemPath(problem);
 
         return (
           <li

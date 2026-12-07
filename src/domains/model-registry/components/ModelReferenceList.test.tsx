@@ -1,11 +1,11 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { ReferenceList } from "@/domains/model-registry/components/ModelDeleteDialog";
+import { ModelReferenceList } from "@/domains/model-registry/components/ModelReferenceList";
 
-describe("ReferenceList", () => {
+describe("ModelReferenceList", () => {
   it("renders the server's own word for the phase, not an interpretation", () => {
     render(
-      <ReferenceList
+      <ModelReferenceList
         references={[
           {
             kind: "Endpoint",
@@ -17,13 +17,13 @@ describe("ReferenceList", () => {
       />,
     );
 
-    const phase = screen.getByTestId("model-delete-reference-phase-Pending");
+    const phase = screen.getByTestId("model-reference-phase-Pending");
     expect(phase.textContent).toBe("Pending");
   });
 
   it("names the recipe variant a catalog reference points through", () => {
     render(
-      <ReferenceList
+      <ModelReferenceList
         references={[
           {
             kind: "ModelCatalog",
@@ -35,7 +35,7 @@ describe("ReferenceList", () => {
       />,
     );
 
-    const item = screen.getByTestId("model-delete-references");
+    const item = screen.getByTestId("model-references");
     expect(item.textContent).toContain("ModelCatalog");
     expect(item.textContent).toContain(
       "model_registries.models.delete.variant:int4",

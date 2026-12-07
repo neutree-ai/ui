@@ -32,7 +32,7 @@ import type { InboxEntry } from "@/domains/model-registry/lib/model-registries";
 import {
   type InboxRowView,
   inboxFailure,
-  inboxFormatLabelKey,
+  inboxFormatLabel,
   inboxPath,
   inboxRowView,
 } from "@/domains/model-registry/lib/model-registry-inbox";
@@ -71,13 +71,7 @@ const FullWidthRow = ({
 
 const PLACEHOLDER_CELL = "py-6 text-center text-sm text-muted-foreground";
 
-const CheckResult = ({
-  entry,
-  view,
-}: {
-  entry: InboxEntry;
-  view: InboxRowView;
-}) => {
+const CheckResult = ({ view }: { view: InboxRowView }) => {
   const { t } = useTranslation();
 
   if (!view.checked) {
@@ -92,11 +86,9 @@ const CheckResult = ({
     );
   }
 
-  const clean = view.canImport && !view.warnings.length && !view.tempFiles;
-
   return (
     <div className="space-y-1">
-      {clean ? (
+      {view.clean ? (
         <span className="flex items-center gap-1.5 text-xs text-[var(--nt-fill-positive-base)]">
           <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
           {t("model_registries.inbox.status.ready")}
@@ -111,14 +103,19 @@ const CheckResult = ({
           {t("model_registries.inbox.status.tempFiles")}
         </p>
       ) : null}
-      {!entry.claimable ? (
-        <p
+      {view.unclaimable ? (
+        <div
           className="flex gap-1.5 text-xs text-destructive"
           data-testid="inbox-unclaimable"
         >
           <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          {t("model_registries.inbox.status.unclaimable")}
-        </p>
+          <div>
+            <p>{t("model_registries.inbox.status.unclaimable")}</p>
+            <p className="text-muted-foreground">
+              {t("model_registries.inbox.status.checkNfs")}
+            </p>
+          </div>
+        </div>
       ) : null}
       <InboxProblemList problems={view.errors} tone="error" />
       <InboxProblemList problems={view.warnings} tone="warning" />
@@ -142,7 +139,6 @@ const InboxRow = ({
 }) => {
   const { t } = useTranslation();
   const view = inboxRowView(entry);
-  const formatKey = inboxFormatLabelKey(entry.format);
 
   return (
     <>
@@ -151,14 +147,14 @@ const InboxRow = ({
           {entry.name}
         </TableCell>
         <TableCell className="whitespace-nowrap">
-          {formatKey ? t(formatKey) : entry.format}
+          {inboxFormatLabel(entry.format, t)}
         </TableCell>
         <TableCell className="whitespace-nowrap">
           {formatBytes(entry.size_bytes)}
         </TableCell>
         <TableCell className="whitespace-nowrap">{entry.file_count}</TableCell>
         <TableCell className="min-w-[240px]">
-          <CheckResult entry={entry} view={view} />
+          <CheckResult view={view} />
         </TableCell>
         <TableCell className="text-right">
           <Button

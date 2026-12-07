@@ -1,59 +1,54 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { renderHook } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { describe, expect, it, vi } from "vitest";
-import { InboxImportDialog } from "@/domains/model-registry/components/InboxImportDialog";
-import type { ModelRegistry } from "@/domains/model-registry/types";
+import { useImportFromRegistryInbox } from "@/domains/model-registry/hooks/use-registry-inbox";
+import { makeInboxEntry } from "@/domains/model-registry/testing/builders";
 
-vi.mock("@refinedev/core", () => ({ useInvalidate: () => vi.fn() }));
+const invalidate = vi.fn();
+
+vi.mock("@refinedev/core", () => ({ useInvalidate: () => invalidate }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
 vi.mock("@/domains/model-registry/lib/model-registries", () => ({
-  fetchRegistryInbox: vi.fn(async () => [
-    {
-      name: "qwen",
-      size_bytes: 1,
-      file_count: 1,
-      format: "gguf",
-      ready: true,
-      claimable: true,
-      problems: [],
-    },
-  ]),
   importFromRegistryInbox: vi.fn(async () => ({
-    name: "qwen",
+    name: "qwen3",
     version: "v1",
+    warnings: [
+      { severity: "warning", code: "tokenizer_missing", message: "m" },
+    ],
   })),
 }));
 
-const registry = {
-  metadata: { name: "nfs", workspace: "default" },
-  spec: { type: "bentoml", url: "nfs://h:/srv" },
-  status: { phase: "Connected" },
-} as unknown as ModelRegistry;
-
 describe("useImportFromRegistryInbox", () => {
-  it("still reports the import when the success drops the row and its panel", async () => {
+  it("drops the directory, reports the import and refetches the models", async () => {
     const client = new QueryClient();
-    render(
-      <QueryClientProvider client={client}>
-        <InboxImportDialog
-          open
-          onOpenChange={() => {}}
-          workspace="default"
-          registry={registry}
-        />
-      </QueryClientProvider>,
-    );
+    const key = ["registry-inbox", "default", "nfs"];
+    client.setQueryData(key, [makeInboxEntry()]);
+    const refetchModels = vi.spyOn(client, "invalidateQueries");
+    const { result } = renderHook(() => useImportFromRegistryInbox(), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
 
-    fireEvent.click(await screen.findByTestId("inbox-import-qwen"));
-    fireEvent.click(screen.getByTestId("inbox-import-submit"));
+    await result.current.mutateAsync({
+      workspace: "default",
+      registry: "nfs",
+      dir: "qwen3",
+      body: { name: "qwen3" },
+    });
 
-    await waitFor(() =>
-      expect(screen.queryByTestId("inbox-row-qwen")).toBeNull(),
-    );
+    expect(client.getQueryData(key)).toEqual([]);
     expect(toast.success).toHaveBeenCalledWith(
-      "model_registries.inbox.success:qwen:v1",
-      undefined,
+      "model_registries.inbox.success:qwen3:v1",
+      { description: "model_registries.inbox.problems.tokenizer_missing" },
+    );
+    expect(refetchModels).toHaveBeenCalledWith({
+      queryKey: ["registry-models", "default", "nfs"],
+    });
+    expect(invalidate).toHaveBeenCalledWith(
+      expect.objectContaining({ resource: "model_registries", id: "nfs" }),
     );
   });
 });

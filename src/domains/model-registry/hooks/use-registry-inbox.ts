@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { useInvalidateRegistryModels } from "@/domains/model-registry/hooks/use-invalidate-registry-models";
 import {
   fetchRegistryInbox,
@@ -10,10 +11,12 @@ import {
 import {
   type InboxEntryPoint,
   inboxEntryPoint,
+  inboxProblemText,
   registryHasInbox,
 } from "@/domains/model-registry/lib/model-registry-inbox";
 import type { ModelRegistry } from "@/domains/model-registry/types";
 import { useHasWorkspacePermission } from "@/foundation/hooks/use-has-permission";
+import { useTranslation } from "@/foundation/lib/i18n";
 import type { RegistryModelError } from "@/foundation/model-reference/registry-models";
 
 const inboxKey = (workspace: string, registry: string) => [
@@ -49,15 +52,32 @@ type ImportVariables = {
 };
 
 /** Imports one inbox directory. On success the directory is dropped from the
- * cached listing instead of walking NFS again. */
+ * cached listing instead of walking NFS again, and a toast names the stored
+ * `name:version` with any warnings. The toast lives here, not with the caller,
+ * because dropping the row unmounts the caller's panel. */
 export const useImportFromRegistryInbox = () => {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const invalidateModels = useInvalidateRegistryModels();
 
   return useMutation<InboxImportResult, RegistryModelError, ImportVariables>({
     mutationFn: ({ workspace, registry, dir, body }) =>
       importFromRegistryInbox(workspace, registry, dir, body),
-    onSuccess: (_data, { workspace, registry, dir }) => {
+    onSuccess: (result, { workspace, registry, dir }) => {
+      const warnings = result.warnings ?? [];
+
+      toast.success(
+        t("model_registries.inbox.success", {
+          tag: `${result.name}:${result.version}`,
+        }),
+        warnings.length
+          ? {
+              description: warnings
+                .map((w) => inboxProblemText(w, t))
+                .join("; "),
+            }
+          : undefined,
+      );
       queryClient.setQueryData<InboxEntry[]>(
         inboxKey(workspace, registry),
         (list) => list?.filter((e) => e.name !== dir),

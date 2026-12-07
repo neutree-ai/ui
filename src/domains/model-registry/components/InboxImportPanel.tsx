@@ -1,6 +1,5 @@
 import { AlertTriangle } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -21,12 +20,14 @@ import { InboxProblemList } from "@/domains/model-registry/components/InboxProbl
 import { useImportFromRegistryInbox } from "@/domains/model-registry/hooks/use-registry-inbox";
 import type { InboxEntry } from "@/domains/model-registry/lib/model-registries";
 import {
+  defaultImportName,
   type InboxRowView,
   importNameError,
   importRequest,
+  importTag,
   importVersionError,
   inboxFailure,
-  inboxProblemText,
+  inboxFailureView,
 } from "@/domains/model-registry/lib/model-registry-inbox";
 import { useTranslation } from "@/foundation/lib/i18n";
 
@@ -82,8 +83,7 @@ export const InboxImportPanel = ({
   const { t } = useTranslation();
   const importDir = useImportFromRegistryInbox();
   const [values, setValues] = useState(() => ({
-    // The server lowercases names, so the field shows what will be stored.
-    name: entry.name.toLowerCase(),
+    name: defaultImportName(entry),
     version: "",
   }));
   const [showErrors, setShowErrors] = useState({ name: false, version: false });
@@ -93,9 +93,11 @@ export const InboxImportPanel = ({
   const failure = importDir.error ? inboxFailure(importDir.error) : null;
   const nameError = importNameError(name);
   const versionError = importVersionError(version);
-  const tag = `${name.toLowerCase()}:${
-    version.toLowerCase() || t("model_registries.inbox.form.autoVersion")
-  }`;
+  const tag = importTag(
+    name,
+    version,
+    t("model_registries.inbox.form.autoVersion"),
+  );
 
   const submit = (force: boolean) => {
     const body = importRequest(name, version, force);
@@ -105,26 +107,11 @@ export const InboxImportPanel = ({
       return;
     }
 
+    // The success toast comes from the hook, so it shows even after the
+    // refreshed listing drops this row and unmounts the panel.
     importDir.mutate(
       { workspace, registry, dir: entry.name, body },
-      {
-        onSuccess: (result) => {
-          const warnings = result.warnings ?? [];
-          toast.success(
-            t("model_registries.inbox.success", {
-              tag: `${result.name}:${result.version}`,
-            }),
-            warnings.length
-              ? {
-                  description: warnings
-                    .map((w) => inboxProblemText(w, t))
-                    .join("; "),
-                }
-              : undefined,
-          );
-          onClose();
-        },
-      },
+      { onSuccess: onClose },
     );
   };
 
@@ -192,7 +179,7 @@ export const InboxImportPanel = ({
           failure={failure}
           testId={`inbox-import-failure-${failure.kind}`}
         >
-          {failure.kind === "already_exists" ? (
+          {inboxFailureView(failure.kind).offersOverwrite ? (
             <Button
               size="sm"
               variant="destructive"

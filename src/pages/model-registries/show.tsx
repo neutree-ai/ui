@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import {
   InboxImportAction,
   InboxUnavailableNotice,
-} from "@/domains/model-registry/components/InboxImportEntry";
+} from "@/domains/model-registry/components/InboxImportAction";
 import { ModelDetailDrawer } from "@/domains/model-registry/components/ModelDetailDrawer";
 import { RegistryAvailabilityNotice } from "@/domains/model-registry/components/RegistryAvailabilityNotice";
 import { RegistryModelsTable } from "@/domains/model-registry/components/RegistryModelsTable";

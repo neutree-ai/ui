@@ -1,54 +1,37 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import type { InboxEntry } from "@/domains/model-registry/lib/model-registries";
 import {
+  defaultImportName,
+  FAILURE_KINDS,
   importNameError,
   importRequest,
+  importTag,
   importVersionError,
   inboxEntryPoint,
   inboxFailure,
+  inboxFailureView,
+  inboxFormatLabel,
   inboxPath,
+  inboxProblemPath,
   inboxProblemText,
   inboxRowView,
 } from "@/domains/model-registry/lib/model-registry-inbox";
-import type { ModelRegistry } from "@/domains/model-registry/types";
+import {
+  makeInboxEntry as entry,
+  makeNfsRegistry as registry,
+} from "@/domains/model-registry/testing/builders";
 import {
   RegistryModelError,
+  type RegistryModelErrorReason,
   type RegistryProblem,
 } from "@/foundation/model-reference/registry-models";
-
-const registry = ({
-  type = "bentoml",
-  url = "nfs://10.0.0.1:/srv/models",
-  phase = "Connected",
-  inbox,
-}: {
-  type?: string;
-  url?: string;
-  phase?: string;
-  inbox?: { ready: boolean; message?: string };
-} = {}) =>
-  ({
-    metadata: { name: "r", workspace: "default" },
-    spec: { type, url },
-    status: { phase, inbox },
-  }) as unknown as ModelRegistry;
 
 const problem = (
   code: string,
   severity: RegistryProblem["severity"] = "error",
 ): RegistryProblem => ({ code, severity, message: `${code} message` });
 
-const entry = (overrides: Partial<InboxEntry> = {}): InboxEntry => ({
-  name: "qwen3",
-  size_bytes: 1,
-  file_count: 1,
-  format: "safetensors",
-  ready: true,
-  claimable: true,
-  problems: [],
-  ...overrides,
-});
+const t = (key: string) => key;
 
 describe("inboxEntryPoint", () => {
   it.each([
@@ -90,6 +73,18 @@ describe("inboxEntryPoint", () => {
       kind: "registryUnavailable",
     },
     {
+      label: "registry being deleted",
+      reg: registry({ deleted: true }),
+      push: true,
+      kind: "registryUnavailable",
+    },
+    {
+      label: "registry deleted",
+      reg: registry({ phase: "Deleted" }),
+      push: true,
+      kind: "registryUnavailable",
+    },
+    {
       label: "inbox ready",
       reg: registry({ inbox: { ready: true } }),
       push: true,
@@ -106,14 +101,20 @@ describe("inboxEntryPoint", () => {
         true,
       ),
     ).toEqual({ kind: "inboxUnavailable", message: "permission denied" });
+    expect(
+      inboxEntryPoint(registry({ inbox: { ready: false, message: "" } }), true),
+    ).toEqual({ kind: "inboxUnavailable", message: undefined });
   });
 });
 
 describe("inboxPath", () => {
-  it("places inbox/ under the export root", () => {
-    expect(inboxPath("nfs://h:/srv/models/")).toBe(
-      "nfs://h:/srv/models/inbox/",
-    );
+  it.each([
+    { url: "nfs://h:/srv/models/", path: "nfs://h:/srv/models/inbox/" },
+    { url: "nfs://h:/srv/models", path: "nfs://h:/srv/models/inbox/" },
+    { url: "nfs://h:/srv/models//", path: "nfs://h:/srv/models/inbox/" },
+    { url: "  nfs://h:/srv/models/ ", path: "nfs://h:/srv/models/inbox/" },
+  ])("'$url' -> $path", ({ url, path }) => {
+    expect(inboxPath(url)).toBe(path);
   });
 });
 
@@ -134,12 +135,35 @@ describe("inboxRowView", () => {
     expect(view.tempFiles?.code).toBe("temp_files");
   });
 
-  it("allows warnings only", () => {
-    const view = inboxRowView(
-      entry({ problems: [problem("temp_files", "warning")] }),
-    );
-    expect(view.canImport).toBe(true);
-  });
+  it.each([
+    { label: "no problems", problems: [], canImport: true, clean: true },
+    {
+      label: "a warning",
+      problems: [problem("tokenizer_missing", "warning")],
+      canImport: true,
+      clean: false,
+    },
+    {
+      label: "temp files",
+      problems: [problem("temp_files", "warning")],
+      canImport: true,
+      clean: false,
+    },
+    {
+      label: "an error",
+      problems: [problem("empty")],
+      canImport: false,
+      clean: false,
+    },
+  ])(
+    "$label -> import $canImport, clean $clean",
+    ({ problems, canImport, clean }) => {
+      expect(inboxRowView(entry({ problems }))).toMatchObject({
+        canImport,
+        clean,
+      });
+    },
+  );
 
   it("treats a check timeout as unchecked, not as a model problem", () => {
     const view = inboxRowView(
@@ -149,17 +173,55 @@ describe("inboxRowView", () => {
       checked: false,
       errors: [],
       canImport: false,
+      clean: false,
     });
   });
 
   it("blocks a directory the server cannot move", () => {
-    expect(inboxRowView(entry({ claimable: false })).canImport).toBe(false);
+    expect(inboxRowView(entry({ claimable: false }))).toMatchObject({
+      unclaimable: true,
+      canImport: false,
+      clean: false,
+    });
+  });
+});
+
+describe("inboxProblemPath", () => {
+  it.each([
+    { path: "sub/a.bin", want: "sub/a.bin" },
+    { path: " a.gguf ", want: "a.gguf" },
+    { path: undefined, want: null },
+    { path: "", want: null },
+    { path: "  ", want: null },
+  ])("'$path' -> $want", ({ path, want }) => {
+    expect(inboxProblemPath({ ...problem("empty"), path })).toBe(want);
+  });
+});
+
+describe("inboxFormatLabel", () => {
+  it("names known formats and shows others as sent", () => {
+    expect(inboxFormatLabel("gguf", t)).toBe(
+      "model_registries.inbox.formats.gguf",
+    );
+    expect(inboxFormatLabel("onnx", t)).toBe("onnx");
+  });
+});
+
+describe("defaultImportName / importTag", () => {
+  it("starts from the lowercased directory name", () => {
+    expect(defaultImportName(entry({ name: "Qwen3-8B" }))).toBe("qwen3-8b");
+  });
+
+  it.each([
+    { name: "Qwen", version: "V1", tag: "qwen:v1" },
+    { name: "qwen", version: "", tag: "qwen:auto" },
+  ])("$name + '$version' -> $tag", ({ name, version, tag }) => {
+    expect(importTag(name, version, "auto")).toBe(tag);
   });
 });
 
 describe("inboxProblemText", () => {
   it("names known codes and leaves unknown ones to the server message", () => {
-    const t = (key: string) => key;
     expect(inboxProblemText(problem("shard_missing"), t)).toBe(
       "model_registries.inbox.problems.shard_missing",
     );
@@ -217,24 +279,16 @@ describe("importRequest", () => {
       force: true,
     });
     expect(importRequest("qwen", "latest")).toBeNull();
+    expect(importRequest("qwen 3", "")).toBeNull();
   });
 });
 
 describe("inboxFailure", () => {
-  it.each([
-    "already_exists",
-    "in_use",
-    "import_in_progress",
-    "storage_permission_denied",
-    "unavailable",
-    "not_found",
-    "invalid_argument",
-  ])("reads reason %s", (reason) => {
-    const error = new RegistryModelError(409, {
-      reason: reason as never,
-      message: "m",
-    });
-    expect(inboxFailure(error).kind).toBe(reason);
+  it.each(
+    Object.entries(FAILURE_KINDS) as [RegistryModelErrorReason, string][],
+  )("reads reason %s as %s", (reason, kind) => {
+    const error = new RegistryModelError(409, { reason, message: "m" });
+    expect(inboxFailure(error).kind).toBe(kind);
   });
 
   it("keeps the blocking problems of a failed check and the references of a conflict", () => {
@@ -268,8 +322,41 @@ describe("inboxFailure", () => {
       detail: "network",
     });
     expect(
-      inboxFailure(new RegistryModelError(429, { reason: "rate_limited" }))
-        .kind,
+      inboxFailure(
+        new RegistryModelError(400, { reason: "brand_new" as never }),
+      ).kind,
     ).toBe("other");
+    expect(inboxFailure("boom")).toMatchObject({ kind: "other" });
+  });
+});
+
+describe("inboxFailureView", () => {
+  it.each([
+    {
+      kind: "already_exists",
+      tone: "warning",
+      offersOverwrite: true,
+      showsExportHint: false,
+    },
+    {
+      kind: "storage_permission_denied",
+      tone: "destructive",
+      offersOverwrite: false,
+      showsExportHint: true,
+    },
+    {
+      kind: "in_use",
+      tone: "destructive",
+      offersOverwrite: false,
+      showsExportHint: false,
+    },
+    {
+      kind: "other",
+      tone: "destructive",
+      offersOverwrite: false,
+      showsExportHint: false,
+    },
+  ] as const)("$kind", ({ kind, ...view }) => {
+    expect(inboxFailureView(kind)).toEqual(view);
   });
 });

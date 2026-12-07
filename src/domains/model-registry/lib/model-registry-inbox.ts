@@ -78,7 +78,11 @@ export type InboxRowView = {
   /** The `temp_files` warning, kept apart because it means the copy may still
    * be running, and GGUF and `.bin` have no truncation check to catch that. */
   tempFiles: RegistryProblem | null;
+  /** The server cannot move the directory (`claimable=false`). */
+  unclaimable: boolean;
   canImport: boolean;
+  /** Importable with nothing to point out. */
+  clean: boolean;
 };
 
 export function inboxRowView(entry: InboxEntry): InboxRowView {
@@ -90,7 +94,9 @@ export function inboxRowView(entry: InboxEntry): InboxRowView {
       errors: [],
       warnings: [],
       tempFiles: null,
+      unclaimable: !entry.claimable,
       canImport: false,
+      clean: false,
     };
   }
 
@@ -99,12 +105,17 @@ export function inboxRowView(entry: InboxEntry): InboxRowView {
     (p) => p.severity !== "error" && p.code !== TEMP_FILES,
   );
 
+  const tempFiles = problems.find((p) => p.code === TEMP_FILES) ?? null;
+  const canImport = errors.length === 0 && entry.claimable;
+
   return {
     checked: true,
     errors,
     warnings,
-    tempFiles: problems.find((p) => p.code === TEMP_FILES) ?? null,
-    canImport: errors.length === 0 && entry.claimable,
+    tempFiles,
+    unclaimable: !entry.claimable,
+    canImport,
+    clean: canImport && warnings.length === 0 && !tempFiles,
   };
 }
 
@@ -137,13 +148,37 @@ export function inboxProblemText(
     : problem.message;
 }
 
+/** The file a problem points at, or null when the server named none. */
+export function inboxProblemPath(problem: RegistryProblem): string | null {
+  return problem.path?.trim() || null;
+}
+
 const KNOWN_FORMATS = new Set(["safetensors", "gguf", "bin", "unknown"]);
 
-/** The translation key naming a model format, or null to show the raw value. */
-export function inboxFormatLabelKey(format: string): string | null {
+/** A model format in the user's language where known, else the raw value. */
+export function inboxFormatLabel(
+  format: string,
+  t: (key: string) => string,
+): string {
   return KNOWN_FORMATS.has(format)
-    ? `model_registries.inbox.formats.${format}`
-    : null;
+    ? t(`model_registries.inbox.formats.${format}`)
+    : format;
+}
+
+/** The model name an import starts with: the directory name, lowercased as
+ * the server stores it. */
+export function defaultImportName(entry: InboxEntry): string {
+  return entry.name.toLowerCase();
+}
+
+/** The `<name>:<version>` the import will create, lowercased as the server
+ * stores it; `autoLabel` stands in for a version the server will generate. */
+export function importTag(
+  name: string,
+  version: string,
+  autoLabel: string,
+): string {
+  return `${name.toLowerCase()}:${version.toLowerCase() || autoLabel}`;
 }
 
 // Mirrors api/v1 ValidateResourceName, which the server applies to the
@@ -210,19 +245,20 @@ type InboxFailureKind =
   | "other";
 
 // Typed over every reason, so a reason added to the API fails to compile here.
-const FAILURE_KINDS: Record<RegistryModelErrorReason, InboxFailureKind> = {
-  already_exists: "already_exists",
-  in_use: "in_use",
-  import_in_progress: "import_in_progress",
-  check_failed: "check_failed",
-  storage_permission_denied: "storage_permission_denied",
-  unavailable: "unavailable",
-  not_found: "not_found",
-  not_supported: "not_supported",
-  invalid_argument: "invalid_argument",
-  registry_unauthorized: "other",
-  rate_limited: "other",
-};
+export const FAILURE_KINDS: Record<RegistryModelErrorReason, InboxFailureKind> =
+  {
+    already_exists: "already_exists",
+    in_use: "in_use",
+    import_in_progress: "import_in_progress",
+    check_failed: "check_failed",
+    storage_permission_denied: "storage_permission_denied",
+    unavailable: "unavailable",
+    not_found: "not_found",
+    not_supported: "not_supported",
+    invalid_argument: "invalid_argument",
+    registry_unauthorized: "other",
+    rate_limited: "other",
+  };
 
 export type InboxFailure = {
   kind: InboxFailureKind;
@@ -248,6 +284,23 @@ export function inboxFailure(error: unknown): InboxFailure {
     detail: error.message,
     problems: (error.body.problems ?? []).filter((p) => p.severity === "error"),
     references: error.body.references ?? [],
+  };
+}
+
+type InboxFailureView = {
+  tone: "warning" | "destructive";
+  /** An existing version may be replaced by resending with `force`. */
+  offersOverwrite: boolean;
+  /** Point to the export permissions described in the registry's edit form. */
+  showsExportHint: boolean;
+};
+
+/** How a failure is presented, by its kind. */
+export function inboxFailureView(kind: InboxFailureKind): InboxFailureView {
+  return {
+    tone: kind === "already_exists" ? "warning" : "destructive",
+    offersOverwrite: kind === "already_exists",
+    showsExportHint: kind === "storage_permission_denied",
   };
 }
 

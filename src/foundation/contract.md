@@ -162,7 +162,8 @@ directory it does not name; a module only one kind uses belongs in that kind's d
   `SubscriptionExpiryTip` links to `/license`, polls the shared query every 60 seconds, and has no dismiss action.
   `useLicense` accepts a polling interval only for observers that need it; other consumers do not start timers.
 - `model-reference/` — a model as other kinds refer to it: registry models and versions, the workspace's invocable
-  models, model source, and the option groups and badge that show them.
+  models, model source, and the option groups and badge that show them; its registry error body (reasons,
+  `references`, `problems`) is shared by the model routes and the inbox routes.
 - `oem-config/` — the OEM branding record (OEM Config, login, app shell).
 - `recipe/` — model catalog recipes: types, composition, VRAM estimate (Model Catalog, Endpoint).
 - `service-account/` — application (ServiceAccount) error codes (Service Account, API Key).

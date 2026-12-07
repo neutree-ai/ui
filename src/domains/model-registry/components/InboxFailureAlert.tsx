@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { InboxProblemList } from "@/domains/model-registry/components/InboxProblemList";
-import { ReferenceList } from "@/domains/model-registry/components/ModelDeleteDialog";
+import { ModelReferenceList } from "@/domains/model-registry/components/ModelReferenceList";
 import {
   type InboxFailure,
   inboxFailureKey,
+  inboxFailureView,
 } from "@/domains/model-registry/lib/model-registry-inbox";
 import { useTranslation } from "@/foundation/lib/i18n";
 
@@ -20,18 +21,16 @@ export const InboxFailureAlert = ({
   children?: ReactNode;
 }) => {
   const { t } = useTranslation();
+  const view = inboxFailureView(failure.kind);
 
   return (
-    <Alert
-      variant={failure.kind === "already_exists" ? "warning" : "destructive"}
-      data-testid={testId}
-    >
+    <Alert variant={view.tone} data-testid={testId}>
       <AlertTitle>{t(inboxFailureKey(failure.kind))}</AlertTitle>
       <AlertDescription>
         <div className="space-y-2 text-xs">
           <InboxProblemList problems={failure.problems} tone="error" />
-          <ReferenceList references={failure.references} />
-          {failure.kind === "storage_permission_denied" ? (
+          <ModelReferenceList references={failure.references} />
+          {view.showsExportHint ? (
             <p>{t("model_registries.inbox.status.checkNfs")}</p>
           ) : null}
           <p className="break-words opacity-80">{failure.detail}</p>
