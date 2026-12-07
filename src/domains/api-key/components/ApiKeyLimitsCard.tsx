@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiKeyPolicyFields } from "@/domains/api-key/components/ApiKeyPolicyFields";
 import { ProjectPicker } from "@/domains/api-key/components/ProjectPicker";
+import { QuotaResetAction } from "@/domains/api-key/components/QuotaResetAction";
 import {
   useApiKeyDisable,
   useApiKeyLimits,
@@ -122,6 +123,20 @@ export const ApiKeyLimitsCard = ({
 
   const disabled = apiKeyLimitsDisabled(limits);
   const [toggling, setToggling] = useState(false);
+
+  // Only the consumption changes on a quota reset; refresh() would also reset
+  // the form and drop unsaved edits.
+  const reloadConsumption = async () => setLimits(await load(apiKeyId));
+  const consumptionHeader = (title: string, kind: "key" | "all") => (
+    <div className="flex items-center justify-between gap-2">
+      <div className="text-sm font-medium">{title}</div>
+      <QuotaResetAction
+        apiKeyId={apiKeyId}
+        target={{ kind }}
+        onReset={reloadConsumption}
+      />
+    </div>
+  );
 
   const onSave = async (values: FieldValues) => {
     try {
@@ -290,9 +305,10 @@ export const ApiKeyLimitsCard = ({
             {/* Per-model consumption (current period) */}
             {perModel.length > 0 && (
               <div className="space-y-2">
-                <div className="text-sm font-medium">
-                  {t("api_keys.limits.perModel.consumptionTitle")}
-                </div>
+                {consumptionHeader(
+                  t("api_keys.limits.perModel.consumptionTitle"),
+                  "all",
+                )}
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead className="text-muted-foreground">
@@ -309,8 +325,13 @@ export const ApiKeyLimitsCard = ({
                         <th className="py-1 pr-3 font-normal">
                           {t("api_keys.limits.perModel.remainingColumn")}
                         </th>
-                        <th className="py-1 font-normal">
+                        <th className="py-1 pr-3 font-normal">
                           {t("api_keys.limits.period")}
+                        </th>
+                        <th className="py-1 font-normal">
+                          <span className="sr-only">
+                            {t("api_keys.limits.actions")}
+                          </span>
                         </th>
                       </tr>
                     </thead>
@@ -363,7 +384,7 @@ export const ApiKeyLimitsCard = ({
                                 })
                               : formatTokenQuota(entry.remaining)}
                           </td>
-                          <td className="py-1.5">
+                          <td className="py-1.5 pr-3">
                             <div>{t(`api_keys.limits.periods.${period}`)}</div>
                             {resetsAt ? (
                               <div className="text-xs text-muted-foreground">
@@ -372,6 +393,13 @@ export const ApiKeyLimitsCard = ({
                                 })}
                               </div>
                             ) : null}
+                          </td>
+                          <td className="py-1.5 text-right">
+                            <QuotaResetAction
+                              apiKeyId={apiKeyId}
+                              target={{ kind: "model", model: entry.model }}
+                              onReset={reloadConsumption}
+                            />
                           </td>
                         </tr>
                       ))}
@@ -387,9 +415,10 @@ export const ApiKeyLimitsCard = ({
             {/* Token-quota consumption */}
             {overall && (
               <div className="space-y-1">
-                <div className="text-sm font-medium">
-                  {t("api_keys.limits.consumptionTitle")}
-                </div>
+                {consumptionHeader(
+                  t("api_keys.limits.consumptionTitle"),
+                  "key",
+                )}
                 <div className="h-2 w-full overflow-hidden rounded-full bg-primary/20">
                   <div
                     className={cn(

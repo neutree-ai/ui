@@ -2575,6 +2575,48 @@
 			"errors": {
 				"workspace": "Pick an existing workspace."
 			}
+		},
+		"rotate": {
+			"action": "Regenerate secret key",
+			"confirmTitle": "Regenerate the secret key?",
+			"confirmDescription": "The current secret key stops working immediately. Update every application that calls with this key to use the new secret key. The key keeps its settings, usage and logs.",
+			"confirm": "Regenerate",
+			"resultTitle": "New secret key",
+			"resultDescription": "The previous secret key no longer works.",
+			"success": "Copy the new secret key now. You will not be able to see it again after you close this dialog.",
+			"failed": "The secret key could not be regenerated. Try again.",
+			"missingSecret": "The secret key was regenerated, but the response did not include it. Regenerate the secret key again to get a new one."
+		},
+		"quotaReset": {
+			"key": {
+				"action": "Reset quota",
+				"title": "Reset the token quota of this API key?",
+				"description": "The tokens used in the current period are set back to zero. The quota renews as usual at the next period, and usage statistics are kept."
+			},
+			"all": {
+				"action": "Reset all",
+				"title": "Reset the token quotas of all models?",
+				"description": "The tokens used in the current period are set back to zero for every model with a token limit. The quotas renew as usual at the next period, and usage statistics are kept."
+			},
+			"model": {
+				"action": "Reset",
+				"title": "Reset the token quota of {{model}}?",
+				"description": "The tokens used in the current period are set back to zero for every entry of {{model}} on this API key. The quota renews as usual at the next period, and usage statistics are kept."
+			},
+			"resetModelLabel": "Reset the quota of {{model}}",
+			"groupPoolWarning": "If the token pool of the user group that owns this key is used up, resetting the key's quota alone does not restore access.",
+			"confirm": "Reset",
+			"success": "The token quota was reset.",
+			"failed": "The token quota could not be reset. Try again."
+		},
+		"keyActions": {
+			"errors": {
+				"permission": "You do not have permission to change this API key, or it no longer exists.",
+				"deleting": "This API key is being deleted, so its secret key cannot be regenerated. Create a new API key instead.",
+				"expired": "This API key has expired, so its secret key cannot be regenerated. Create a new API key instead.",
+				"noModelLimit": "This model has no token limit on this API key, so there is nothing to reset.",
+				"noQuota": "This API key has no token quota, so there is nothing to reset."
+			}
 		}
 	},
 	"infrastructure": {
