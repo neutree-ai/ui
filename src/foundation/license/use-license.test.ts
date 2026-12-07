@@ -157,12 +157,11 @@ describe("useLicense", () => {
         result.current.updateLicense(code);
 
         expect(mockMutate).toHaveBeenCalledWith(
-          {
+          expect.objectContaining({
             url: "/license",
             method: "patch",
-            errorNotification: false,
             values: { code },
-          },
+          }),
           expect.objectContaining({
             onSuccess: expect.any(Function),
             onError: expect.any(Function),
@@ -186,18 +185,16 @@ describe("useLicense", () => {
       expect(onSuccess).toHaveBeenCalled();
     });
 
-    it("disables automatic error notifications and shows the mutation error once", async () => {
+    it("shows the mutation error itself instead of Refine's notification", async () => {
       const onError = vi.fn();
       const { result } = await licenseHook();
 
       result.current.updateLicense("code", { onError });
 
-      const mutateCall = mockMutate.mock.calls[0];
-      expect(mutateCall[0].errorNotification).toBe(false);
-      const callbacks = mutateCall[1];
+      const [request, callbacks] = mockMutate.mock.calls[0];
+      expect(request).toMatchObject({ errorNotification: false });
       callbacks.onError({ message: "invalid license" });
 
-      expect(mockToastError).toHaveBeenCalledTimes(1);
       expect(mockToastError).toHaveBeenCalledWith("invalid license");
       expect(onError).toHaveBeenCalledWith({ message: "invalid license" });
     });

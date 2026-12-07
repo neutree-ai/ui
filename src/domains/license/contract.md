@@ -68,8 +68,6 @@ Version, usage details and metadata are hidden; the status message and transitio
   A nullish used count reads as zero for every usage entry. Missing entries are omitted.
 - Update (`handleUpdateLicense`): a blank textarea is independent of the fetched `spec.code`; success clears it.
   Only mutation loading disables it, including after a 404 or missing status.
-  Mutation errors disable Refine's automatic notification and show one manual error toast with the server message
-  (or `license.errors.updateFailed` when absent), then invoke the caller's error callback.
 - Create, standalone Edit, Delete and batch actions: no UI. First activation and replacement share the update action.
   No file upload, multipart body or separate activate RPC.
 - YAML: `src/foundation/contract.md`, “YAML import and export”; no License export option or dedicated import.
@@ -124,7 +122,8 @@ Unknown values receive dynamically constructed keys without an explicit raw-valu
 
 Empty input uses `license.errors.emptyCode`. Mutation success uses `license.success.updated`, refetches the license
 and invokes the caller's success callback; the returned PATCH record is not used to populate the page.
-Mutation errors toast `error.message` or `license.errors.updateFailed`, then invoke the error callback.
+Mutation errors disable Refine's automatic notification, unlike Foundation "Error toast path", so the hook's own toast
+of `error.message` or `license.errors.updateFailed` is the only one; then the error callback runs.
 Serial copy success uses `license.success.serialCopied`; copy failure reuses `license.errors.updateFailed`.
 Transport error decoding: `src/foundation/contract.md`, “Error toast path”. No license-specific code or field mapping.
 License error codes remain unknown.
