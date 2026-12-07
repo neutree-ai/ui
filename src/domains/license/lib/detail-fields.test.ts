@@ -1,7 +1,8 @@
-import type { TFunction } from "i18next";
+import { createInstance, type TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
 import type { DetailField } from "@/foundation/scene/detail-field";
 import type { LicenseStatus } from "@/foundation/types/license";
+import enUS from "@/locales/en-US.json";
 import {
   licenseInfoFields,
   licenseUsageFields,
@@ -25,10 +26,15 @@ const makeInfo = (
   ...overrides,
 });
 
-const fieldValue = <T>(fields: DetailField<T>[], key: string, record: T) => {
+const fieldValue = <T>(
+  fields: DetailField<T>[],
+  key: string,
+  record: T,
+  translate: TFunction = t,
+) => {
   const found = fields.find((candidate) => candidate.label.endsWith(`.${key}`));
   if (typeof found?.source !== "function") throw new Error(`no value ${key}`);
-  return found.source(record, t);
+  return found.source(record, translate);
 };
 
 describe("remainingDays", () => {
@@ -42,6 +48,23 @@ describe("remainingDays", () => {
 });
 
 describe("licenseInfoFields", () => {
+  it("renders the Community edition using the bundled translation", async () => {
+    const i18n = createInstance();
+    await i18n.init({
+      lng: "en-US",
+      resources: { "en-US": { translation: enUS } },
+    });
+
+    expect(
+      fieldValue(
+        licenseInfoFields,
+        "edition",
+        makeInfo({ edition: "COMMUNITY" }),
+        i18n.t,
+      ),
+    ).toBe("Community");
+  });
+
   it("translates edition and license type by their lowercased value", () => {
     expect(fieldValue(licenseInfoFields, "edition", makeInfo())).toBe(
       "license.edition.enterprise",
