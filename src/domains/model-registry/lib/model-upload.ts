@@ -168,11 +168,13 @@ export const UPLOAD_CONCURRENCY = 3;
 
 /**
  * Seconds to wait before each retry of a file request that failed without
- * making progress. About a minute in all: long enough to ride out a replica
- * restart, whose file locks expire after 30 seconds, and the 20-second lock
- * wait that follows. Any progress resets the count.
+ * making progress, about two minutes in all. That rides out a replica restart,
+ * whose file locks expire after 30 seconds, the 20-second lock wait that
+ * follows, and a file created through one replica that another does not see
+ * yet because of NFS attribute caching (about a minute). Any progress resets
+ * the count.
  */
-export const RETRY_DELAYS_S = [1, 3, 5, 10, 20, 30];
+export const RETRY_DELAYS_S = [1, 3, 5, 10, 20, 30, 30, 30];
 
 /** How a failed request is handled. */
 type RequestFailure =

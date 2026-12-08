@@ -744,13 +744,13 @@
   "src/domains/model-registry/testing/builders.ts": "4a8293d662b00c58e383a02915c40324",
   "src/domains/model-registry/lib/model-upload-store.ts": "3cf29036a3cc5d592cc6564864dffb6e",
   "src/domains/model-registry/lib/model-upload-task.ts": "23001557e7f6f404944e88637565ba66",
-  "src/domains/model-registry/lib/model-upload.ts": "ff35e44b36d99d5405a560036720874c",
+  "src/domains/model-registry/lib/model-upload.ts": "31bdef2a15a85d9bdd74e9c4401b0982",
   "src/domains/model-registry/lib/model-uploads.ts": "e736eae30fe3901e3f2657de1b7c3093",
   "src/domains/model-registry/hooks/use-model-upload.ts": "821cf7a5a0cc659ee9853a67e8df5108",
   "src/domains/model-registry/components/DirectoryPicker.tsx": "814fd2aa4627f56250f51597d6bab01e",
   "src/domains/model-registry/components/ModelUploadAction.tsx": "fdcea01942ffc5e75a377fc024540e33",
   "src/domains/model-registry/components/ModelUploadDialog.tsx": "6ecfa7538c083c490e19c33031acda91",
   "src/domains/model-registry/components/ModelUploadForm.tsx": "73bdec5f8ae76b98b763e6840540d691",
-  "src/domains/model-registry/components/ModelUploadProgress.tsx": "8e953e51f2fc3641f6e032921e1f2ecf",
+  "src/domains/model-registry/components/ModelUploadProgress.tsx": "22b909f64e676d05f13e0f7330aa2186",
   "src/domains/model-registry/components/UploadFailureAlert.tsx": "801484c4b6ce4fcd63684d15168c2847"
 }

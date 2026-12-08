@@ -993,7 +993,11 @@
 			"chooseAgain": "Choose another directory",
 			"noDirectory": "No directory is chosen.",
 			"picked": "{{root}}: {{count}} files, {{size}}",
+			"picked_one": "{{root}}: {{count}} file, {{size}}",
+			"picked_other": "{{root}}: {{count}} files, {{size}}",
 			"skipped": "{{count}} files under .cache/ or .neutree/ are not uploaded.",
+			"skipped_one": "{{count}} file under .cache/ or .neutree/ is not uploaded.",
+			"skipped_other": "{{count}} files under .cache/ or .neutree/ are not uploaded.",
 			"keepTabOpen": "Keep this browser tab open until the upload is complete. Closing the dialog does not stop the upload.",
 			"submit": "Upload",
 			"form": {
@@ -1020,6 +1024,8 @@
 			"progress": {
 				"bytes": "{{sent}} of {{total}} ({{percent}}%)",
 				"files": "{{done}} of {{total}} files are uploaded.",
+				"files_one": "{{done}} of {{total}} file is uploaded.",
+				"files_other": "{{done}} of {{total}} files are uploaded.",
 				"speed": "{{speed}}/s",
 				"estimating": "Estimating the time left.",
 				"left": "About {{time}} left.",
@@ -1027,7 +1033,9 @@
 				"minutes": "{{count}} min",
 				"seconds": "{{count}} s",
 				"retrying": "The connection was interrupted. The upload retries automatically.",
-				"moreFiles": "{{count}} more files are waiting."
+				"moreFiles": "{{count}} more files are waiting.",
+				"moreFiles_one": "{{count}} more file is waiting.",
+				"moreFiles_other": "{{count}} more files are waiting."
 			},
 			"fileState": {
 				"waiting": "Waiting",
