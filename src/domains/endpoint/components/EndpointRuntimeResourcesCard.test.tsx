@@ -106,7 +106,7 @@ const endpointLabels = (
 });
 
 describe("EndpointRuntimeResourcesCard", () => {
-  it("shows CPU-only monitored usage in its existing node section", () => {
+  it("shows CPU-only monitored usage and reservations in the summary", () => {
     const labels = {
       node: "cpu-node",
       replica: "cpu-replica",
@@ -146,17 +146,9 @@ describe("EndpointRuntimeResourcesCard", () => {
         )}
       />,
     );
-    const node = screen.getByTestId("runtime-node");
-    const bars = within(node).getByTestId("runtime-host-resources");
-    within(node).getByText("cpu-node");
-    within(bars).getByText("0.50 / 1.50");
-    within(bars).getByText("1.0 / 2.0");
-    expect(
-      within(bars)
-        .getByRole("progressbar", { name: /common\.fields\.cpu/ })
-        .hasAttribute("aria-valuenow"),
-    ).toBe(true);
-    expect(screen.queryByTestId("runtime-host-card")).toBeNull();
+    screen.getByText("0.50 / 1.50");
+    screen.getByText("1.0 / 2.0");
+    screen.getByRole("progressbar", { name: /common\.fields\.cpu/ });
     expect(screen.queryByTestId("runtime-gpu-card")).toBeNull();
   });
 
@@ -188,11 +180,7 @@ describe("EndpointRuntimeResourcesCard", () => {
       "endpoints.fields.replicaCount:2 / endpoints.fields.allocatedCardCount:1",
     );
     screen.getByText("endpoints.sections.runtimeAllocation");
-    within(screen.getByTestId("runtime-node")).getByText("gpu-node-01");
-    within(screen.getByTestId("runtime-node")).getByTestId(
-      "runtime-host-resources",
-    );
-    expect(screen.queryByTestId("runtime-host-card")).toBeNull();
+    screen.getByText("gpu-node-01");
   });
 
   it("keeps multi-replica bars reserved-only until hover adds usage and details", async () => {

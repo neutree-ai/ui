@@ -29,7 +29,11 @@ describe("replicaHostUsage", () => {
         [
           sample("cpu_usage_cores", 0.5),
           sample("memory_working_set_bytes", 1024 ** 3),
-          sample("cpu_usage_cores", 9, { replica: "other" }),
+          sample("cpu_usage_cores", 9, {
+            replica: "other",
+            instance_id: "actor-other",
+            container_id: "container-other",
+          }),
         ],
         "worker",
         "replica-a",

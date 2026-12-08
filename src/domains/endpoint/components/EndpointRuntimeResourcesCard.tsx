@@ -21,10 +21,9 @@ import {
   type EndpointGpuResourceGroup,
   type EndpointReplicaResourceGroup,
   getEndpointGpuResourceGroups,
+  getEndpointHostResourceSummary,
   getEndpointReplicaResourceGroups,
   getEndpointResourceSummaryRows,
-  getEndpointRuntimeNodeGroups,
-  getEndpointRuntimeResourceRows,
 } from "@/domains/endpoint/lib/resource-status";
 import { otherGpuReservation } from "@/domains/endpoint/lib/shared-gpu";
 import {
@@ -55,7 +54,11 @@ import {
 } from "@/foundation/role/chart-palette";
 import { MetricBar } from "@/foundation/role/MetricBar";
 import { ObservationStatus } from "@/foundation/role/ObservationStatus";
-import { formatMiBAsGiB, formatMiBAsGiBValue } from "@/foundation/role/unit";
+import {
+  formatMiBAsGiB,
+  formatMiBAsGiBValue,
+  formatToDecimal,
+} from "@/foundation/role/unit";
 import { Section } from "@/foundation/scene/Section";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
 import type {
@@ -85,6 +88,11 @@ type Props = {
 };
 
 type Identity = { endpointName: string; workspace: string; modelName: string };
+
+type NodeGroup = {
+  nodeId: string;
+  devices: EndpointGpuResourceGroup[];
+};
 
 const OTHER_ENDPOINT_BACKGROUND =
   "color-mix(in srgb, var(--nt-chart-more) 36%, var(--nt-fill-neutral-white))";
@@ -120,6 +128,22 @@ const toAllocation = (
   modelWeightsMiB: row.modelWeightsMiB,
   kvCacheCapacityMiB: row.kvCacheCapacityMiB,
 });
+
+const nodeGroups = (devices: EndpointGpuResourceGroup[]): NodeGroup[] => {
+  const groups = new Map<string, NodeGroup>();
+  for (const device of devices) {
+    const existing = groups.get(device.nodeId);
+    if (existing) {
+      existing.devices.push(device);
+    } else {
+      groups.set(device.nodeId, {
+        nodeId: device.nodeId,
+        devices: [device],
+      });
+    }
+  }
+  return Array.from(groups.values());
+};
 
 const deviceUtilization = (
   device: EndpointGpuResourceGroup,
@@ -187,7 +211,7 @@ function HostUsageBar({
 }: {
   label: string;
   unit: string;
-  metric: ReturnType<typeof getEndpointRuntimeResourceRows>[number]["cpu"];
+  metric: NonNullable<ReturnType<typeof getEndpointHostResourceSummary>>["cpu"];
   allocation?: EndpointGpuResourceAllocation;
 }) {
   const { t } = useTranslation();
@@ -255,15 +279,8 @@ export function EndpointRuntimeResourcesSummary({
   const { t } = useTranslation();
   const replicaGroups = getEndpointReplicaResourceGroups(resources);
   const allocatedDeviceCount = getEndpointGpuResourceGroups(resources).length;
-  const runtimeRows = getEndpointRuntimeResourceRows(resources);
 
-  if (allocatedDeviceCount === 0) {
-    return runtimeRows.length > 0 ? (
-      <span className={cn("text-xs text-muted-foreground", className)}>
-        {t("endpoints.fields.replicaCount", { count: runtimeRows.length })}
-      </span>
-    ) : null;
-  }
+  if (allocatedDeviceCount === 0) return null;
 
   return (
     <span className={cn("text-xs text-muted-foreground", className)}>
@@ -1663,9 +1680,15 @@ export default function EndpointRuntimeResourcesCard({
     clusterResourceInfo,
     acceleratorType,
   });
+  const nodes = nodeGroups(devices);
   const identity = { endpointName, workspace, modelName };
-  const runtimeRows = getEndpointRuntimeResourceRows(resources, samples);
-  const nodes = getEndpointRuntimeNodeGroups(runtimeRows, devices);
+  const requestedCpu = formatToDecimal(requestedResources?.cpu) ?? (
+    <EmptyValue />
+  );
+  const requestedMemory = formatToDecimal(requestedResources?.memory) ?? (
+    <EmptyValue />
+  );
+  const hostSummary = getEndpointHostResourceSummary(resources, samples);
   const summaryRows = getEndpointResourceSummaryRows(resources);
   const allocatedDeviceCount = devices.length;
   const showAggregate = allocatedDeviceCount > 1;
@@ -1673,7 +1696,8 @@ export default function EndpointRuntimeResourcesCard({
     (group) => group.deviceCount > 1 || group.nodeCount > 1,
   );
 
-  if (summaryRows.length === 0 && runtimeRows.length === 0) return null;
+  if (summaryRows.length === 0 && replicaGroups.length === 0 && !hostSummary)
+    return null;
 
   return (
     <TooltipProvider delayDuration={120} skipDelayDuration={200}>
@@ -1685,7 +1709,26 @@ export default function EndpointRuntimeResourcesCard({
         actions={<EndpointRuntimeResourcesSummary resources={resources} />}
       >
         <ObservationStatus status={observationStatus} />
-        {nodes.length === 0 ? (
+        {hostSummary && (
+          <div
+            className="grid gap-4 border-b border-[var(--nt-stroke-neutral-trans-2)] px-5 py-3 sm:grid-cols-2"
+            data-testid="runtime-host-resources"
+          >
+            <HostUsageBar
+              label={t("common.fields.cpu")}
+              unit={t("pages.vramCalculator.metrics.cores")}
+              metric={hostSummary.cpu}
+              allocation={devices[0]?.allocations[0]}
+            />
+            <HostUsageBar
+              label={t("common.fields.memory")}
+              unit="GiB"
+              metric={hostSummary.memory}
+              allocation={devices[0]?.allocations[0]}
+            />
+          </div>
+        )}
+        {replicaGroups.length === 0 ? (
           <div data-testid="runtime-resource-summary">
             {fallbackSummary(resources, t)}
           </div>
@@ -1766,71 +1809,58 @@ export default function EndpointRuntimeResourcesCard({
                       {node.devices[0]?.product}
                     </span>
                   </div>
-                  <div
-                    className="grid gap-4 sm:grid-cols-2"
-                    data-testid="runtime-host-resources"
-                  >
-                    <HostUsageBar
-                      label={t("common.fields.cpu")}
-                      unit={t("pages.vramCalculator.metrics.cores")}
-                      metric={node.cpu}
-                      allocation={node.devices[0]?.allocations[0]}
-                    />
-                    <HostUsageBar
-                      label={t("common.fields.memory")}
-                      unit="GiB"
-                      metric={node.memory}
-                      allocation={node.devices[0]?.allocations[0]}
-                    />
+                  <div className="mb-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                    <span>
+                      {t("common.fields.cpu")} {requestedCpu} ·{" "}
+                      {t("common.fields.memory")} {requestedMemory} GiB
+                    </span>
                   </div>
-                  {node.devices.length > 0 && (
-                    <div
-                      className="mt-3 grid gap-2"
-                      style={{
-                        gridTemplateColumns:
-                          "repeat(auto-fit, minmax(min(420px, 100%), 1fr))",
-                      }}
-                    >
-                      {node.devices.map((device, deviceIndex) => {
-                        const clusterDevice = clusterDeviceOf(
-                          clusterResourceInfo,
-                          node.nodeId,
-                          device.uuid,
-                        );
-                        return (
-                          <GpuResourceCard
-                            activeReplicaKey={activeReplicaKey}
-                            clusterResourceInfo={clusterResourceInfo}
-                            device={device}
-                            healthy={clusterDevice?.health}
-                            identity={identity}
-                            index={device.order ?? deviceIndex + 1}
-                            key={device.key}
-                            observationStatus={observationStatus}
-                            onHoverReplica={setHoveredReplicaKey}
-                            onRetry={onObservationRetry}
-                            onSelectReplica={setSelectedReplicaKey}
-                            gpuAllocations={gpuAllocations}
-                            deviceSamples={deviceSamples}
-                            deviceObservationStatus={deviceObservationStatus}
-                            onDeviceObservationRetry={onDeviceObservationRetry}
-                            onDetailsOpenChange={onGpuDetailsOpenChange}
-                            requestedCorePerCard={requestedCorePerCard}
-                            samples={samples}
-                            selectedReplicaKey={selectedReplicaKey}
-                            showProduct={
-                              new Set(
-                                node.devices.map(
-                                  (candidate) => candidate.product,
-                                ),
-                              ).size > 1
-                            }
-                            tflopsOverrides={tflopsOverrides}
-                          />
-                        );
-                      })}
-                    </div>
-                  )}
+                  <div
+                    className="grid gap-2"
+                    style={{
+                      gridTemplateColumns:
+                        "repeat(auto-fit, minmax(min(420px, 100%), 1fr))",
+                    }}
+                  >
+                    {node.devices.map((device, deviceIndex) => {
+                      const clusterDevice = clusterDeviceOf(
+                        clusterResourceInfo,
+                        node.nodeId,
+                        device.uuid,
+                      );
+                      return (
+                        <GpuResourceCard
+                          activeReplicaKey={activeReplicaKey}
+                          clusterResourceInfo={clusterResourceInfo}
+                          device={device}
+                          healthy={clusterDevice?.health}
+                          identity={identity}
+                          index={device.order ?? deviceIndex + 1}
+                          key={device.key}
+                          observationStatus={observationStatus}
+                          onHoverReplica={setHoveredReplicaKey}
+                          onRetry={onObservationRetry}
+                          onSelectReplica={setSelectedReplicaKey}
+                          gpuAllocations={gpuAllocations}
+                          deviceSamples={deviceSamples}
+                          deviceObservationStatus={deviceObservationStatus}
+                          onDeviceObservationRetry={onDeviceObservationRetry}
+                          onDetailsOpenChange={onGpuDetailsOpenChange}
+                          requestedCorePerCard={requestedCorePerCard}
+                          samples={samples}
+                          selectedReplicaKey={selectedReplicaKey}
+                          showProduct={
+                            new Set(
+                              node.devices.map(
+                                (candidate) => candidate.product,
+                              ),
+                            ).size > 1
+                          }
+                          tflopsOverrides={tflopsOverrides}
+                        />
+                      );
+                    })}
+                  </div>
                 </section>
               ))}
             </div>
