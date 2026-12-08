@@ -93,7 +93,8 @@ Masked: `spec.credentials`, one flat string inside the `spec` composite (Foundat
   defaults to the lowercased directory name. The task uploads 3 files at a time (`UPLOAD_CONCURRENCY`) in 256 MiB PATCHes
   (`UPLOAD_CHUNK_BYTES`), creates a file only when the session status says it is not created, resumes created files from
   `HEAD`, retries per `classifyFailure` with `RETRY_DELAYS_S` (reset by any progress), then completes and polls the
-  session every 2 s, showing `completion.step` and `hashed_bytes / hash_bytes`. Pause aborts the requests; resume reads the
+  session every 2 s (the complete's answer is authoritative: a status read that still says `uploading`, or reports an
+  older complete by `completion.started_at`, is ignored, and after 90 s of such reads the complete is sent again), showing `completion.step` and `hashed_bytes / hash_bytes`. Pause aborts the requests; resume reads the
   session again. Cancel deletes the session after a confirm and is disabled while completing. A task outlives the dialog
   (closing it keeps uploading; the header button shows the percentage) and the page warns before unload while a task
   runs. Started sessions are remembered in localStorage per workspace and registry; the dialog lists the unfinished ones
@@ -162,8 +163,9 @@ reason, so a new one must be mapped). The server message is shown under each.
 Upload routes answer `{message, reason[, problems | references]}` and tus answers `ERR_CODE: message` as text;
 `parseUploadError` reads both. `classifyFailure`: network errors, 5xx except `storage_permission_denied`, 408, 429,
 `ERR_LOCK_TIMEOUT` and `unavailable` are retried; `ERR_UPLOAD_EXISTS`, `ERR_MISMATCHED_OFFSET` and
-`ERR_UPLOAD_INTERRUPTED` resume from `HEAD` at once; `upload_busy` follows the session's complete; `upload_completed` shows
-the result; `not_found` ends the task as gone. `uploadFailure` maps reasons to `model_registries.upload.failures.<kind>`
+`ERR_UPLOAD_INTERRUPTED` resume from `HEAD` at once; `upload_busy` follows the session's complete when its status says
+completing, and is retried otherwise (a lock left by a replica that went away), and a complete answered `upload_busy` is
+sent again; `upload_completed` shows the result; `not_found` ends the task as gone. `uploadFailure` maps reasons to `model_registries.upload.failures.<kind>`
 (404 = gone, 413 = a proxy body size limit, 401/403 = forbidden, no answer = network); a failed complete reads the
 session's `error` (`sessionFailure`). `uploadFailureView`: `already_exists` offers overwrite (create again with `force`, or
 complete again with `force`); a failed complete other than `already_exists`, `in_use` and `check_failed` offers to
