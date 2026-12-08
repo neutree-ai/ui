@@ -170,6 +170,31 @@ describe("useLicense", () => {
       },
     );
 
+    it.each(["onSuccess", "onError"] as const)(
+      "blocks repeated submissions until %s settles, then allows the same code again",
+      async (outcome) => {
+        const { result, rerender } = await licenseHook();
+
+        result.current.updateLicense("code");
+        result.current.updateLicense("code");
+        rerender();
+        result.current.updateLicense("  ");
+        result.current.updateLicense("another-code");
+
+        expect(mockMutate).toHaveBeenCalledTimes(1);
+        expect(mockToastError).not.toHaveBeenCalled();
+        expect(mockToastSuccess).not.toHaveBeenCalled();
+
+        const callbacks = mockMutate.mock.calls[0][1];
+        callbacks[outcome]({ message: "temporary failure" });
+        callbacks.onSettled();
+        result.current.updateLicense("code");
+        result.current.updateLicense("code");
+
+        expect(mockMutate).toHaveBeenCalledTimes(2);
+      },
+    );
+
     it("shows success toast and refetches on success", async () => {
       const onSuccess = vi.fn();
       const { result } = await licenseHook();

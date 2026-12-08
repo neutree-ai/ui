@@ -73,7 +73,10 @@ Version, usage details and metadata are hidden; the status message and transitio
 - Missing status renders no license fields. Other read errors have no explicit message here; cached status can remain.
   A nullish used count reads as zero for every usage entry. Missing entries are omitted.
 - Update (`handleUpdateLicense`): a blank textarea is independent of the fetched `spec.code`; success clears it.
-  Only mutation loading disables it, including after a 404 or missing status.
+  Mutation loading disables the submit button, including after a 404 or missing status.
+  A synchronous per-hook in-flight guard ignores repeated submissions, including validation and notifications,
+  until the PATCH settles on success or error. The same code can be submitted again after failure;
+  success clears the textarea and permits another update.
 - Create, standalone Edit, Delete and batch actions: no UI. First activation and replacement share the update action.
   No file upload, multipart body or separate activate RPC.
 - YAML: `src/foundation/contract.md`, “YAML import and export”; no License export option or dedicated import.
