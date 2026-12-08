@@ -157,6 +157,7 @@ directory it does not name; a module only one kind uses belongs in that kind's d
 - `cache-version/` — cache runtime versions and the engine versions each supports (Cluster, Endpoint).
 - `endpoint-phase/` — endpoint status phases and their tones (Endpoint, Cluster, External Endpoint, model pickers).
 - `grafana/` — Grafana dashboard configuration, URLs and embeds (Dashboard, Cluster, Endpoint, External Endpoint).
+  Dashboard URLs preserve the configured base path and accept the same-origin `/api/v1/grafana` proxy base as well as absolute Grafana URLs.
 - `license/` — the installed license and its usage limits (License, Workspace Policy).
 - `model-reference/` — a model as other kinds refer to it: registry models and versions, the workspace's invocable
   models, model source, and the option groups and badge that show them.
