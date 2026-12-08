@@ -33,6 +33,8 @@ const modelListQuery = vi.hoisted(() =>
   })),
 );
 const connectivityTest = vi.hoisted(() => vi.fn());
+/** Renders of a select option with an empty value, which Radix Select throws on. */
+const emptySelectItems = vi.hoisted(() => ({ count: 0 }));
 
 vi.mock("@refinedev/core", () => ({
   useCustom: modelListQuery,
@@ -122,11 +124,15 @@ vi.mock("@/foundation/role/FormSelect", async () => {
             onChange={(e) => props.onChange?.(e.target.value)}
           >
             {!props.value && <option value="">placeholder</option>}
-            {props.options?.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
+            {props.options?.map((o) => {
+              // Radix throws on an empty item value; record it instead.
+              if (!o.value) emptySelectItems.count++;
+              return (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              );
+            })}
           </select>
         </FormControl>
       ),
@@ -980,6 +986,39 @@ describe("loading a saved endpoint", () => {
     expect(submitted().model_routes?.[0].targets).toEqual(
       targets.map((t) => ({ ...t, priority: t.priority === 10 ? 0 : 1 })),
     );
+  });
+});
+
+describe("loading a legacy endpoint", () => {
+  const legacy = {
+    upstreams: [
+      makeUpstream({
+        name: undefined,
+        model_mapping: { chat: "upstream-chat" },
+      }),
+    ],
+    model_routes: null,
+  };
+
+  it("keeps the generated channel name when this visit's fetch lands after the cached copy", async () => {
+    // A page visited earlier leaves the record cached: Refine fills the form
+    // from it, then this visit's fetch seeds the channel rows.
+    const view = renderEndpointForm({ spec: legacy });
+    emptySelectItems.count = 0;
+
+    refineForm.queryData = selectRecord(makeExternalEndpoint(legacy));
+    view.rerender();
+
+    expect(emptySelectItems.count).toBe(0);
+    const provider = field("provider")[0] as HTMLSelectElement;
+    expect(provider.value).toBe("provider-1");
+    expect(field("upstreamName")[0].value).toBe("provider-1");
+    await submit(view);
+    expect(submitted().upstreams.map((u) => u.name)).toEqual(["provider-1"]);
+    expect(submitted().model_routes?.[0].targets[0]).toMatchObject({
+      upstream: "provider-1",
+      upstream_model: "upstream-chat",
+    });
   });
 });
 

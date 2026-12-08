@@ -1,12 +1,13 @@
 import type { UseFormReturn } from "react-hook-form";
 import { describe, expect, it, vi } from "vitest";
-import { makeRoute, makeTarget } from "../testing/fixtures";
+import { makeRoute, makeTarget, makeUpstream } from "../testing/fixtures";
 import {
   removeRouteUpstream,
   routeForForm,
   routesForSubmit,
   routeTargetsError,
   setModelSource,
+  specForForm,
 } from "./external-endpoint-form-routes";
 
 describe("routeForForm", () => {
@@ -43,6 +44,39 @@ describe("routeForForm", () => {
       expect(loaded.targets.map((t) => t.priority)).toEqual(tiers);
     },
   );
+});
+
+describe("specForForm", () => {
+  it("names unnamed legacy upstreams and routes their mappings to those names", () => {
+    const spec = specForForm({
+      timeout: 60000,
+      upstreams: [
+        makeUpstream({ name: undefined, model_mapping: { chat: "a-chat" } }),
+        makeUpstream({ name: "provider-1", model_mapping: { embed: "b-emb" } }),
+      ],
+      model_routes: null,
+    });
+    expect(spec.upstreams.map((u) => u.name)).toEqual([
+      "provider-2",
+      "provider-1",
+    ]);
+    expect(
+      spec.model_routes?.map((r) => [r.model, r.targets[0].upstream]),
+    ).toEqual([
+      ["chat", "provider-2"],
+      ["embed", "provider-1"],
+    ]);
+  });
+
+  it("keeps a spec with stored routes or no upstreams as stored", () => {
+    const upstreams = [makeUpstream({ name: undefined })];
+    expect(
+      specForForm({ timeout: 60000, upstreams, model_routes: [makeRoute()] })
+        .upstreams,
+    ).toBe(upstreams);
+    const empty = { timeout: 60000, upstreams: [], model_routes: null };
+    expect(specForForm(empty)).toBe(empty);
+  });
 });
 
 describe("removeRouteUpstream", () => {

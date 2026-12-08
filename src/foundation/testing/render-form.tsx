@@ -9,7 +9,8 @@ import {
 /**
  * Renders the fields a form hook returns inside a FormProvider, the way a
  * page does. `result.current` is the hook's latest return value, so a test
- * can drive the form (`result.current.form.setValue`) or read derived state.
+ * can drive the form (`result.current.form.setValue`) or read derived state;
+ * `rerender()` renders it again after a test changes what a mock returns.
  *
  *   const { result } = renderForm(
  *     () => useUserForm({ action: "create" }),
@@ -29,5 +30,8 @@ export function renderForm<R extends { form: UseFormReturn<FieldValues> }>(
       </FormProvider>
     );
   }
-  return { ...render(<Harness />), result };
+  const view = render(<Harness />);
+  // Renders the hook again, as a change in the data it reads would.
+  const rerender = () => view.rerender(<Harness />);
+  return { ...view, rerender, result };
 }
