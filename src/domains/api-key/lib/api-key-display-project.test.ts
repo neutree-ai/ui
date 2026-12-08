@@ -23,7 +23,7 @@ const key = (project_id?: string | null) =>
 describe("apiKeyGroupView", () => {
   it("labels the ungrouped bucket by translation and offers no Project actions", () => {
     expect(apiKeyGroupView(group("Ungrouped", true), t)).toEqual({
-      label: "api_keys.projects.ungrouped",
+      label: "api_keys.groups.ungrouped",
       description: null,
       isProject: false,
     });
@@ -39,9 +39,9 @@ describe("apiKeyGroupView", () => {
 });
 
 it.each([
-  [null, "api_keys.projects.ungrouped"],
+  [null, "api_keys.groups.ungrouped"],
   ["p1", "Billing"],
-  ["p9", "api_keys.move.unknownProject"],
+  ["p9", "api_keys.move.unknownGroup"],
 ])("a key in Project %s shows %s", (projectId, label) => {
   expect(
     apiKeyCurrentGroupLabel(key(projectId), new Map([["p1", "Billing"]]), t),

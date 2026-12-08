@@ -9,17 +9,17 @@ const loaded: ProjectLookup = { name: "team-a", isLoading: false, error: null };
 const renderApplication = () => null;
 
 describe("apiKeyHeaderFields", () => {
-  it("names the application of an application's key, not a project", () => {
+  it("names the application of an application's key, not a group", () => {
     const keys = fieldKeys(
       apiKeyHeaderFields(key({}, "sa-1"), loaded, renderApplication),
     );
 
     expect(keys).toContain("application");
-    expect(keys).not.toContain("project");
+    expect(keys).not.toContain("group");
   });
 
   it.each([
-    { project_id: null, lookup: loaded, shown: "api_keys.projects.ungrouped" },
+    { project_id: null, lookup: loaded, shown: "api_keys.groups.ungrouped" },
     {
       project_id: "p1",
       lookup: { ...loaded, isLoading: true },
@@ -28,13 +28,13 @@ describe("apiKeyHeaderFields", () => {
     {
       project_id: "p1",
       lookup: { ...loaded, error: new Error("x") },
-      shown: "api_keys.projects.loadFailed",
+      shown: "api_keys.groups.loadFailed",
     },
     { project_id: "p1", lookup: loaded, shown: "team-a" },
-  ])("shows the project as $shown", ({ project_id, lookup, shown }) => {
+  ])("shows the group as $shown", ({ project_id, lookup, shown }) => {
     const record = key({ project_id });
     const fields = apiKeyHeaderFields(record, lookup, renderApplication);
 
-    expect(fieldValue(fields, "project", record)).toBe(shown);
+    expect(fieldValue(fields, "group", record)).toBe(shown);
   });
 });

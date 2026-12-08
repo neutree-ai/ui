@@ -180,7 +180,7 @@ describe("CreateApiKeyForm", () => {
     submitNamed("app-key");
 
     const summary = await screen.findByTestId("key-summary");
-    expect(summary.textContent).not.toContain("api_keys.fields.project");
+    expect(summary.textContent).not.toContain("api_keys.fields.group");
     expect(summary.textContent).toContain("Created key");
   });
 });

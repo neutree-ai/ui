@@ -3,9 +3,9 @@ import { DetailFields } from "@/foundation/scene/DetailFields";
 import { type DetailField, field } from "@/foundation/scene/detail-field";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
 
-const projectField = field<Summary>("api_keys.fields.project", (s, t) =>
+const projectField = field<Summary>("api_keys.fields.group", (s, t) =>
   s.project?.kind === "ungrouped"
-    ? t("api_keys.projects.ungrouped")
+    ? t("api_keys.groups.ungrouped")
     : s.project?.kind === "named"
       ? s.project.name
       : null,

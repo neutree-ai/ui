@@ -39,7 +39,7 @@ describe("ProjectPicker", () => {
     );
     fireEvent.click(screen.getByRole("combobox"));
     fireEvent.click(
-      screen.getByRole("option", { name: "api_keys.projects.ungrouped" }),
+      screen.getByRole("option", { name: "api_keys.groups.ungrouped" }),
     );
     expect(onChange).toHaveBeenCalledWith("");
   });
@@ -59,22 +59,22 @@ describe("ProjectPicker", () => {
 
     fireEvent.click(screen.getByRole("combobox"));
     fireEvent.click(
-      screen.getByRole("button", { name: "api_keys.projects.create" }),
+      screen.getByRole("button", { name: "api_keys.groups.create" }),
     );
     fireEvent.change(
-      screen.getByPlaceholderText("api_keys.placeholders.projectName"),
+      screen.getByPlaceholderText("api_keys.placeholders.groupName"),
       {
         target: { value: "New" },
       },
     );
     fireEvent.change(
-      screen.getByPlaceholderText("api_keys.placeholders.projectDescription"),
+      screen.getByPlaceholderText("api_keys.placeholders.groupDescription"),
       {
         target: { value: "Calls" },
       },
     );
     fireEvent.click(
-      screen.getByRole("button", { name: "api_keys.projects.createAndSelect" }),
+      screen.getByRole("button", { name: "api_keys.groups.createAndSelect" }),
     );
 
     await waitFor(() =>

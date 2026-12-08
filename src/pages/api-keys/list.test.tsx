@@ -168,13 +168,13 @@ describe("ApiKeysList move", () => {
     render(<ApiKeysList />);
 
     fireEvent.click(
-      screen.getByRole("button", { name: /api_keys.projects.ungrouped/ }),
+      screen.getByRole("button", { name: /api_keys.groups.ungrouped/ }),
     );
     expect(screen.queryByRole("row", { name: /Empty states key/ })).toBeNull();
 
     fireEvent.click(
       screen.getByRole("checkbox", {
-        name: "api_keys.selection.selectAllInProject:billing",
+        name: "api_keys.selection.selectAllInGroup:billing",
       }),
     );
     fireEvent.click(
