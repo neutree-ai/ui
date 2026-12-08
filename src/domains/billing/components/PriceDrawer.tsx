@@ -186,6 +186,7 @@ export const PriceDrawer = ({
           >
             <FormCombobox
               asField={false}
+              modal
               allowCustomValue
               allowUnselect={false}
               value={values.currency}

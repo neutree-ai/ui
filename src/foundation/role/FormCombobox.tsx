@@ -79,6 +79,11 @@ type ComboboxProps = ComponentPropsWithoutRef<typeof Command> & {
    * repeat one id.
    */
   asField?: boolean;
+  /**
+   * Make the popover modal. Needed inside a modal dialog or sheet, whose scroll
+   * lock otherwise blocks wheel events on the portalled list.
+   */
+  modal?: boolean;
 };
 
 export const FormCombobox = forwardRef<
@@ -141,6 +146,7 @@ export const FormCombobox = forwardRef<
 
   return (
     <Popover
+      modal={props.modal ?? false}
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
