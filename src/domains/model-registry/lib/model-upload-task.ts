@@ -113,7 +113,8 @@ const SPEED_WINDOW_MS = 5000;
  * than a couple of rounds means something else is writing the session. */
 const MAX_INCOMPLETE_ROUNDS = 2;
 /** How long status reads may lag behind a complete before it is asked again.
- * Reads through another replica can trail by about a minute on NFS. */
+ * Sessions created by older servers can read stale through another replica
+ * on NFS for about a minute. */
 const STALE_RECOMPLETE_MS = 90_000;
 
 /** Stops the upload workers and hands the session to another state. */

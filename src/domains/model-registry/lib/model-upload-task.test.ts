@@ -215,6 +215,31 @@ describe("ModelUploadTask", () => {
     expect(server.calls.filter((c) => c.startsWith("head"))).toHaveLength(2);
   });
 
+  it("resumes on another replica when the server shuts down mid-upload", async () => {
+    const { server, task, state } = run(fresh([8]));
+    server.fail.patchFile = [
+      new UploadRequestError(503, "shutting down", {
+        reason: "ERR_SERVER_SHUTDOWN",
+      }),
+    ];
+    server.fail.fileOffset = [
+      new UploadRequestError(503, "shutting down", { reason: "unavailable" }),
+    ];
+
+    await task.start();
+
+    expect(state().phase).toBe("completed");
+    expect(delays.slice(0, 2)).toEqual([1000, 3000]);
+    expect(server.calls.filter((c) => /^(create|head|patch)/.test(c))).toEqual([
+      "create:f0",
+      "patch:0@0",
+      "head:0",
+      "head:0",
+      "patch:0@0",
+      "patch:0@4",
+    ]);
+  });
+
   it("stops after the retries run out without progress, and continues on resume", async () => {
     const { server, task, state } = run(fresh([8]));
     server.fail.patchFile = [netErr(), netErr(), netErr()];

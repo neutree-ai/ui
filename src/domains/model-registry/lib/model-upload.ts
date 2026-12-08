@@ -168,11 +168,9 @@ export const UPLOAD_CONCURRENCY = 3;
 
 /**
  * Seconds to wait before each retry of a file request that failed without
- * making progress, about two minutes in all. That rides out a replica restart,
- * whose file locks expire after 30 seconds, the 20-second lock wait that
- * follows, and a file created through one replica that another does not see
- * yet because of NFS attribute caching (about a minute). Any progress resets
- * the count.
+ * making progress, about two minutes in all. That rides out a replica that
+ * shuts down or crashes: its file locks are taken over within the server's
+ * 20-second lock wait. Any progress resets the count.
  */
 export const RETRY_DELAYS_S = [1, 3, 5, 10, 20, 30, 30, 30];
 
@@ -210,10 +208,13 @@ export function classifyFailure(err: unknown): RequestFailure {
       return "gone";
     case "ERR_LOCK_TIMEOUT":
     case "ERR_READ_TIMEOUT":
-    // A file created through one replica can be missing for a while on
-    // another, which looks it up on NFS through a stale cache.
-    case "ERR_UPLOAD_NOT_FOUND":
+    // The replica is shutting down; another one takes the request.
+    case "ERR_SERVER_SHUTDOWN":
     case "unavailable":
+    // Sessions created by older servers: a file created through one replica
+    // can be missing for a while on another that reads NFS through a stale
+    // cache.
+    case "ERR_UPLOAD_NOT_FOUND":
       return "retry";
   }
 
