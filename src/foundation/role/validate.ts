@@ -10,9 +10,8 @@ export const isValidPath = (path: string): boolean => {
   return pathRegex.test(path) && path.length > 0;
 };
 
-export const isNfsProtocol = (url: string): boolean => {
-  return url.trim().startsWith("nfs://");
-};
+export const isNfsProtocol = (url: string): boolean =>
+  /^nfs:\/\//i.test(url.trim());
 
 /**
  * Validate a Kubernetes storage quantity string (e.g., "10Gi", "100Mi", "500").

@@ -16,6 +16,7 @@ type EndpointForm = Pick<
 type SetLeafValues = (basePath: string, obj: Record<string, unknown>) => void;
 
 const RESOURCES = "spec.resources";
+const GPU = "spec.resources.gpu";
 const ACCELERATOR = "spec.resources.accelerator";
 const VIRTUALIZATION = "spec.resources.accelerator.virtualization";
 
@@ -207,34 +208,75 @@ export const acceleratorForOption = (
   ...(vgpuEnabled ? { virtualization: virtualization || {} } : {}),
 });
 
+type AcceleratorOption = { type: string; product: string };
+
 /**
- * Reconciles the accelerator with the cluster's inventory: keeps one that is
- * offered and compatible with the engine, clears one that is no longer valid,
- * and leaves an unset accelerator for the user to choose.
+ * The offered option an accelerator names: its exact product, otherwise the
+ * one option of its type whose product matches by name tokens (a catalog's
+ * `H100` for a cluster's `NVIDIA-H100-80GB-HBM3`, or the reverse). Null when
+ * no option matches or several do.
+ */
+export function canonicalAcceleratorOption<T extends AcceleratorOption>(
+  accelerator: AcceleratorOption,
+  options: T[],
+): T | null {
+  const sameType = options.filter((option) => option.type === accelerator.type);
+  const exact = sameType.find(
+    (option) => option.product === accelerator.product,
+  );
+  if (exact) return exact;
+  const matching = sameType.filter((option) =>
+    acceleratorProductsMatch(option.product, accelerator.product),
+  );
+  return matching.length === 1 ? matching[0] : null;
+}
+
+/**
+ * Reconciles the accelerator with the cluster's inventory: an accelerator the
+ * engine supports and the cluster offers is kept under the cluster's product
+ * name; any other is cleared. Without an accelerator the GPU count is zero,
+ * the CPU path; an unset accelerator is left for the user to choose.
  */
 export function reconcileAccelerator(
   form: EndpointForm,
-  options: { type: string; product: string }[],
+  options: AcceleratorOption[],
   engineAcceleratorTypes: string[],
+  vgpuEnabled: boolean,
 ) {
+  if (!form.getValues(RESOURCES)) return;
   const current = form.getValues(ACCELERATOR);
-  const compatible = options.filter(
-    (option) =>
-      engineAcceleratorTypes.length === 0 ||
-      engineAcceleratorTypes.includes(option.type),
-  );
-  const available = Boolean(
-    current?.type &&
-      current.product &&
-      compatible.some(
-        (option) =>
-          option.type === current.type &&
-          acceleratorProductsMatch(option.product, current.product),
+  const option =
+    current &&
+    canonicalAcceleratorOption(
+      current,
+      options.filter(
+        (candidate) =>
+          engineAcceleratorTypes.length === 0 ||
+          engineAcceleratorTypes.includes(candidate.type),
       ),
-  );
-  if (available) return;
-  if (!current) return;
+    );
+
+  if (option) {
+    if (option.product !== current.product) {
+      setDerived(
+        form,
+        ACCELERATOR,
+        acceleratorForOption(option, current.virtualization, vgpuEnabled),
+      );
+    }
+    return;
+  }
+
+  const gpuIsZero = String(form.getValues(GPU) ?? "") === "0";
+  if (!current && gpuIsZero) return;
   setDerived(form, ACCELERATOR, null);
+  if (!gpuIsZero) {
+    form.setValue(
+      GPU,
+      "0",
+      derivedValueOptions(Boolean(form.getFieldState(GPU).error)),
+    );
+  }
   form.clearErrors(`${VIRTUALIZATION}.memory_mib`);
   form.clearErrors(`${VIRTUALIZATION}.core_percent`);
 }

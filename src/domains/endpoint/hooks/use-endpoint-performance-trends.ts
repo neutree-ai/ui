@@ -16,15 +16,9 @@ export type PerformanceTrendMetric =
   | "generation_tokens_per_second"
   | "total_tokens_per_second"
   | "l0_hit_rate"
-  | "l1_hit_rate"
-  | "l1_read_bytes_per_second"
-  | "l1_write_bytes_per_second";
+  | "l1_hit_rate";
 
-export type PerformanceTrendUnit =
-  | "seconds"
-  | "tokens_per_second"
-  | "ratio"
-  | "bytes_per_second";
+export type PerformanceTrendUnit = "seconds" | "tokens_per_second" | "ratio";
 
 export type PerformanceTrendPoint = {
   timestamp: number;

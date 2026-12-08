@@ -22,6 +22,7 @@ import {
 import { cn } from "@/foundation/lib/utils";
 import FormCardGrid from "@/foundation/scene/FormCardGrid";
 import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
+import type { NodeResourceStatus } from "@/foundation/types/resource-types";
 import {
   type CacheEndpointCandidate,
   cacheEndpointRefs,
@@ -56,7 +57,6 @@ const RUNTIME_VIEW = {
     "bg-[var(--nt-fill-notice-base)]",
   ],
 } as const;
-
 function CacheStatusBadge({
   phase,
 }: {
@@ -163,11 +163,13 @@ export function ZCacheFields({
   isEdit,
   status,
   summary,
+  nodeResources,
   compact = false,
 }: {
   form: UseFormReturn;
   status?: ZCacheStatus;
   summary?: ClusterCacheStatus;
+  nodeResources?: Record<string, NodeResourceStatus> | null;
   compact?: boolean;
   isEdit: boolean;
 }) {
@@ -201,6 +203,7 @@ export function ZCacheFields({
     selected,
     saved: saved.selected,
     guardRemoval,
+    nodeResources,
   });
   const [nodeQuery, setNodeQuery] = useState("");
   const normalizedQuery = nodeQuery.trim().toLowerCase();

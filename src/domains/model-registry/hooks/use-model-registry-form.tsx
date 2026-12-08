@@ -103,6 +103,11 @@ export const useModelRegistryForm = ({
         <FormFieldGroup
           {...form}
           label={t("model_registries.fields.url")}
+          description={
+            currentType === PRIVATE_MODEL_REGISTRY_TYPE
+              ? t("model_registries.descriptions.nfsWriteAccess")
+              : undefined
+          }
           {...form.register("spec.url", {
             required: {
               value: true,

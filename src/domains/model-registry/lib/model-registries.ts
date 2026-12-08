@@ -2,6 +2,7 @@ import { REST_URL } from "@/foundation/lib/api";
 import {
   authHeaders,
   errorFrom,
+  type RegistryProblem,
 } from "@/foundation/model-reference/registry-models";
 
 /**
@@ -51,4 +52,75 @@ export async function retryModelRegistryConnection(
   }
 
   return (await res.json()) as ModelRegistryConnectionCheck;
+}
+
+/** One directory waiting in a registry's `inbox/`, as the shallow check saw it. */
+export type InboxEntry = {
+  name: string;
+  size_bytes: number;
+  file_count: number;
+  format: string;
+  /** No error from the shallow check. An import can still fail the deep one. */
+  ready: boolean;
+  /** Whether the server may move the directory; false under root_squash. */
+  claimable: boolean;
+  problems: RegistryProblem[] | null;
+};
+
+export type InboxImportBody = {
+  name: string;
+  /** Omitted to let the server generate one. */
+  version?: string;
+  force?: boolean;
+};
+
+export type InboxImportResult = {
+  name: string;
+  version: string;
+  warnings: RegistryProblem[] | null;
+};
+
+function inboxUrl(workspace: string, registry: string): string {
+  return `${REST_URL}/workspaces/${encodeURIComponent(
+    workspace,
+  )}/model_registries/${encodeURIComponent(registry)}/inbox`;
+}
+
+export async function fetchRegistryInbox(
+  workspace: string,
+  registry: string,
+  signal?: AbortSignal,
+): Promise<InboxEntry[]> {
+  const res = await fetch(inboxUrl(workspace, registry), {
+    headers: authHeaders(),
+    signal,
+  });
+
+  if (!res.ok) {
+    throw await errorFrom(res);
+  }
+
+  return ((await res.json()) as InboxEntry[] | null) ?? [];
+}
+
+export async function importFromRegistryInbox(
+  workspace: string,
+  registry: string,
+  dir: string,
+  body: InboxImportBody,
+): Promise<InboxImportResult> {
+  const res = await fetch(
+    `${inboxUrl(workspace, registry)}/${encodeURIComponent(dir)}/import`,
+    {
+      method: "POST",
+      headers: { ...authHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    },
+  );
+
+  if (!res.ok) {
+    throw await errorFrom(res);
+  }
+
+  return (await res.json()) as InboxImportResult;
 }

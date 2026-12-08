@@ -1,8 +1,13 @@
 import { useParsed, useShow } from "@refinedev/core";
 import { useSearchParams } from "react-router-dom";
+import {
+  InboxImportAction,
+  InboxUnavailableNotice,
+} from "@/domains/model-registry/components/InboxImportAction";
 import { ModelDetailDrawer } from "@/domains/model-registry/components/ModelDetailDrawer";
 import { RegistryAvailabilityNotice } from "@/domains/model-registry/components/RegistryAvailabilityNotice";
 import { RegistryModelsTable } from "@/domains/model-registry/components/RegistryModelsTable";
+import { useInboxEntryPoint } from "@/domains/model-registry/hooks/use-registry-inbox";
 import { modelRegistryHeaderFields } from "@/domains/model-registry/lib/detail-fields";
 import { modelRegistryPhases } from "@/domains/model-registry/lib/phases";
 import { registryIsProvisioned } from "@/domains/model-registry/lib/provisioning";
@@ -37,6 +42,12 @@ export const ModelRegistriesShow = () => {
     meta: { select: MODEL_REGISTRY_SELECT },
   });
   const record = data?.data;
+  // The route names the workspace, so read it from there. The record's own
+  // field is nullable, and defaulting it to "" would leave the models tab
+  // querying nothing and silently showing an empty list — an outcome with no
+  // symptom, which is the one thing worse than an error.
+  const workspace = (params?.workspace as string | undefined) ?? "";
+  const inbox = useInboxEntryPoint(workspace, record);
 
   if (isLoading) {
     return <Loader className="h-4 text-primary" />;
@@ -45,12 +56,6 @@ export const ModelRegistriesShow = () => {
   if (!record) {
     return <div>{t("pages.error.notFound")}</div>;
   }
-
-  // The route names the workspace, so read it from there. The record's own
-  // field is nullable, and defaulting it to "" would leave the models tab
-  // querying nothing and silently showing an empty list — an outcome with no
-  // symptom, which is the one thing worse than an error.
-  const workspace = (params?.workspace as string | undefined) ?? "";
 
   // A provisioned registry is configured by a neutree-core setting and refuses
   // both writes, so neither control is offered. See registryIsProvisioned.
@@ -68,6 +73,13 @@ export const ModelRegistriesShow = () => {
         status={
           <PhaseStatus status={record.status} phases={modelRegistryPhases} />
         }
+        actions={
+          <InboxImportAction
+            workspace={workspace}
+            registry={record}
+            entry={inbox}
+          />
+        }
         description={
           <span className="inline-flex flex-wrap items-center gap-x-4 gap-y-1">
             <DetailFields
@@ -83,6 +95,7 @@ export const ModelRegistriesShow = () => {
         <div className="empty:hidden">
           <RegistryAvailabilityNotice workspace={workspace} registry={record} />
         </div>
+        <InboxUnavailableNotice entry={inbox} />
         <RegistryModelsTable
           workspace={workspace}
           registry={record}

@@ -257,9 +257,22 @@ describe("computeMaxAvailable", () => {
 
 describe("transformEndpointValues", () => {
   it("converts resource fields to strings", () => {
-    const spec = { resources: { cpu: 4, memory: 8, gpu: 2 }, replicas: null };
+    const spec = {
+      resources: {
+        cpu: 4,
+        memory: 8,
+        gpu: 2,
+        accelerator: { type: "nvidia_gpu", product: "Tesla-T4" },
+      },
+      replicas: null,
+    };
     transformEndpointValues(spec);
-    expect(spec.resources).toEqual({ cpu: "4", memory: "8", gpu: "2" });
+    expect(spec.resources).toEqual({
+      cpu: "4",
+      memory: "8",
+      gpu: "2",
+      accelerator: { type: "nvidia_gpu", product: "Tesla-T4" },
+    });
   });
 
   it("converts replicas.num to number", () => {
@@ -278,21 +291,15 @@ describe("transformEndpointValues", () => {
     expect(() => transformEndpointValues(spec)).not.toThrow();
   });
 
-  it("normalizes empty accelerator resources to null", () => {
-    const spec = {
-      resources: {
-        accelerator: {
-          type: "",
-          product: "",
-          ignored: "value",
-        },
-      },
-      replicas: null,
-    };
+  it.each([
+    { name: "empty", accelerator: { type: "", product: "", ignored: "value" } },
+    { name: "no", accelerator: null },
+  ])("forces GPU zero with $name accelerator", ({ accelerator }) => {
+    const spec = { resources: { gpu: 2, accelerator }, replicas: null };
 
     transformEndpointValues(spec);
 
-    expect(spec.resources.accelerator).toBeNull();
+    expect(spec.resources).toEqual({ gpu: "0", accelerator: null });
   });
 
   it("removes the accelerator declaration when the card count is zero", () => {

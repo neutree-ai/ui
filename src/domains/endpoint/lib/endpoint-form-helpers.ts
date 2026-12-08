@@ -517,6 +517,9 @@ export function transformEndpointValues(spec: {
         spec.resources.accelerator = null;
       }
     }
+    if (!spec.resources.accelerator) {
+      (spec.resources as Record<string, unknown>).gpu = "0";
+    }
   }
   if (spec.replicas?.num != null) {
     spec.replicas.num = Number(spec.replicas.num);

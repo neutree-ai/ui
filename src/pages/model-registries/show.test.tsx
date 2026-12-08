@@ -48,6 +48,13 @@ vi.mock("@/foundation/scene/ShowPage", () => {
   return { ShowPage };
 });
 
+vi.mock("@/domains/model-registry/components/InboxImportAction", () => ({
+  InboxImportAction: () => null,
+  InboxUnavailableNotice: () => null,
+}));
+vi.mock("@/domains/model-registry/hooks/use-registry-inbox", () => ({
+  useInboxEntryPoint: () => ({ kind: "hidden" }),
+}));
 vi.mock("@/domains/model-registry/components/RegistryModelsTable", () => ({
   RegistryModelsTable: ({
     onModelSelect,

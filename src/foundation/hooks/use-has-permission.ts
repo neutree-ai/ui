@@ -11,6 +11,7 @@ const usePermissionRpc = (
   url: string,
   permission: string | undefined,
   extraPayload: Record<string, unknown> = {},
+  enabled = true,
 ): PermissionState => {
   const { data: identity, isLoading: identityLoading } = useGetIdentity<{
     id?: string;
@@ -29,7 +30,7 @@ const usePermissionRpc = (
       },
     },
     queryOptions: {
-      enabled: !!permission && !!userId,
+      enabled: enabled && !!permission && !!userId,
       retry: false,
       staleTime: 60_000,
     },
@@ -37,6 +38,9 @@ const usePermissionRpc = (
     errorNotification: false,
   });
 
+  if (!enabled) {
+    return { allowed: false, isLoading: false };
+  }
   if (!permission) {
     return { allowed: true, isLoading: false };
   }
@@ -115,6 +119,18 @@ export const useHasAnyPermission = (
  */
 export const useHasGlobalPermission = (permission?: string): PermissionState =>
   usePermissionRpc("/rpc/has_permission", permission, { workspace: null });
+
+/**
+ * Whether the signed-in user holds a permission in one workspace, as the
+ * workspace-scoped API routes check it (has_permission with that workspace).
+ * When not `enabled`, nothing is asked and it reports not allowed.
+ */
+export const useHasWorkspacePermission = (
+  permission: string,
+  workspace: string,
+  { enabled = true }: { enabled?: boolean } = {},
+): PermissionState =>
+  usePermissionRpc("/rpc/has_permission", permission, { workspace }, enabled);
 
 /**
  * Whether the signed-in user holds a permission on one Team, through a global

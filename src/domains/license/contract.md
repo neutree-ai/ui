@@ -59,6 +59,12 @@ Version, usage details and metadata are hidden; the status message and transitio
 
 - Entry (`src/App.tsx`): Settings resource `license` has list URL `/license`; that route mounts `LicenseShow`.
   There is no resource-specific permission metadata or permission check on the page's update action.
+- Expiry notice: the authenticated app shell shows a non-dismissible `license.subscriptionExpired` tip when
+  the server reports `Expired` and `status.info.license_type` is `SUBSCRIPTION`. Trial expiry and invalid licenses
+  do not trigger this subscription notice. The tip links to the License page and polls the shared license query every
+  60 seconds in the foreground; a successful renewal refetch updates all observers and removes it once the server
+  reports Active.
+  Query errors retain the last successful data, so a transport failure does not clear a confirmed expiry.
 - Read (`useLicense`): `useCustom<License>` GET `/license`, retry false, automatic error notification disabled.
   It expects one object under provider `data`, without parameters.
 - Show (`LicenseShow`): status chip, then `DetailFields` over `status.info` (edition, vendor, license type, sign
@@ -108,7 +114,7 @@ Workspace pages do not consult the flag. No other production hook consumers or f
 
 Labels and placeholder use `license.fields.*`, `license.update.codeLabel` and `license.update.codePlaceholder`.
 No signature, length or format check is added to the nonblank rule.
-Edition has an Enterprise translation; license types have Trial, Perpetual and Subscription translations.
+Edition has Enterprise and Community translations; license types have Trial, Perpetual and Subscription translations.
 Unknown values receive dynamically constructed keys without an explicit raw-value fallback.
 
 ## Overrides
@@ -122,7 +128,8 @@ Unknown values receive dynamically constructed keys without an explicit raw-valu
 
 Empty input uses `license.errors.emptyCode`. Mutation success uses `license.success.updated`, refetches the license
 and invokes the caller's success callback; the returned PATCH record is not used to populate the page.
-Mutation errors toast `error.message` or `license.errors.updateFailed`, then invoke the error callback.
+Mutation errors disable Refine's automatic notification, unlike Foundation "Error toast path", so the hook's own toast
+of `error.message` or `license.errors.updateFailed` is the only one; then the error callback runs.
 Serial copy success uses `license.success.serialCopied`; copy failure reuses `license.errors.updateFailed`.
 Transport error decoding: `src/foundation/contract.md`, “Error toast path”. No license-specific code or field mapping.
 License error codes remain unknown.
