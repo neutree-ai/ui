@@ -352,6 +352,24 @@ describe("ModelUploadTask", () => {
     expect(phases.slice(1)).not.toContain("failed");
   });
 
+  it("keeps polling while the server's storage is slow to answer", async () => {
+    const { server, task, state } = run(fresh([4]));
+    // More slow answers than the retry budget, as while NFS holds the session.
+    const complete = server.api.complete;
+    server.api.complete = async (...args) => {
+      server.fail.get = Array.from(
+        { length: 10 },
+        () => new UploadRequestError(503, "slow", { reason: "storage_slow" }),
+      );
+      return complete(...args);
+    };
+
+    await task.start();
+
+    expect(state().phase).toBe("completed");
+    expect(server.calls.filter((c) => c === "get").length).toBeGreaterThan(10);
+  });
+
   it("retries a file another replica does not see yet", async () => {
     const { server, task, state } = run(fresh([8]));
     server.fail.patchFile = [

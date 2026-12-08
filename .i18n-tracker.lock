@@ -743,7 +743,7 @@
   "src/domains/model-registry/components/ModelReferenceList.tsx": "aef45b9cfbada1434ebe8135f4632d3c",
   "src/domains/model-registry/testing/builders.ts": "4a8293d662b00c58e383a02915c40324",
   "src/domains/model-registry/lib/model-upload-store.ts": "3cf29036a3cc5d592cc6564864dffb6e",
-  "src/domains/model-registry/lib/model-upload-task.ts": "ec83ee613b7e5cb11f7856d08a571d63",
+  "src/domains/model-registry/lib/model-upload-task.ts": "086931b4a9faf486554f9591ab60c0ae",
   "src/domains/model-registry/lib/model-upload.ts": "6abe85dd7444fbb19c1d67312afb2a2a",
   "src/domains/model-registry/lib/model-uploads.ts": "e736eae30fe3901e3f2657de1b7c3093",
   "src/domains/model-registry/hooks/use-model-upload.ts": "821cf7a5a0cc659ee9853a67e8df5108",
