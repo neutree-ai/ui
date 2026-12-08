@@ -73,6 +73,7 @@ type TargetRowView = {
   id: string;
   endpointKind: "internal" | "external";
   endpoint: string;
+  deleted: boolean;
   /** Null when the ledger recorded no model name. */
   model: string | null;
   metered: boolean;
@@ -83,9 +84,9 @@ type TargetRowView = {
 
 export const targetRowView = (target: BillingTarget): TargetRowView => ({
   id: targetId(target),
-  endpointKind:
-    target.endpoint_type === "external-endpoint" ? "external" : "internal",
+  endpointKind: endpointKind(target),
   endpoint: target.endpoint_name,
+  deleted: !target.endpoint_exists,
   model: target.model || null,
   metered: target.enabled,
   status: target.status,
@@ -93,22 +94,94 @@ export const targetRowView = (target: BillingTarget): TargetRowView => ({
   effectiveFrom: target.status === "priced" ? target.effective_from : null,
 });
 
+export type StatusFilter = "all" | BillingTargetStatus;
+export type EndpointKindFilter = "all" | "internal" | "external";
+
+/** The list filters, kept in the URL query. */
+export type PriceListFilters = {
+  query: string;
+  kind: EndpointKindFilter;
+  showDeleted: boolean;
+  status: StatusFilter;
+};
+
+const endpointKind = (target: BillingTargetKey) =>
+  target.endpoint_type === "external-endpoint" ? "external" : "internal";
+
 /**
- * Rows whose model or endpoint contains the query (case-insensitive); with
- * `unpricedOnly`, only metered rows without a price in force.
+ * A deleted endpoint is hidden unless asked for, but one still billed stays
+ * visible: its usage can still be counted and needs a price.
+ */
+const visible = (target: BillingTarget, showDeleted: boolean) =>
+  showDeleted || target.endpoint_exists || target.enabled;
+
+const matchesOtherThanStatus = (
+  target: BillingTarget,
+  filters: PriceListFilters,
+) => {
+  const q = filters.query.trim().toLowerCase();
+  return (
+    visible(target, filters.showDeleted) &&
+    (filters.kind === "all" || endpointKind(target) === filters.kind) &&
+    (!q || `${target.model} ${target.endpoint_name}`.toLowerCase().includes(q))
+  );
+};
+
+/**
+ * The rows the filters keep, and the row count per status under every filter
+ * except the status one, so the status counts show what picking it gives.
  */
 export const filterTargets = (
   targets: readonly BillingTarget[],
-  query: string,
-  unpricedOnly: boolean,
-): BillingTarget[] => {
-  const q = query.trim().toLowerCase();
-  return targets.filter(
-    (target) =>
-      (!q ||
-        `${target.model} ${target.endpoint_name}`.toLowerCase().includes(q)) &&
-      (!unpricedOnly || target.status === "unpriced"),
-  );
+  filters: PriceListFilters,
+): { rows: BillingTarget[]; counts: Record<StatusFilter, number> } => {
+  const base = targets.filter((t) => matchesOtherThanStatus(t, filters));
+  const counts: Record<StatusFilter, number> = {
+    all: base.length,
+    priced: 0,
+    unpriced: 0,
+    not_metered: 0,
+  };
+  for (const target of base) counts[target.status] += 1;
+  const rows =
+    filters.status === "all"
+      ? base
+      : base.filter((target) => target.status === filters.status);
+  return { rows, counts };
+};
+
+/** The rows of one endpoint, in the order the server sent them. */
+export type EndpointGroup = {
+  id: string;
+  endpointKind: "internal" | "external";
+  endpoint: string;
+  deleted: boolean;
+  targets: BillingTarget[];
+  unpriced: number;
+};
+
+export const groupByEndpoint = (
+  targets: readonly BillingTarget[],
+): EndpointGroup[] => {
+  const groups = new Map<string, EndpointGroup>();
+  for (const target of targets) {
+    const id = `${target.endpoint_type}\u0000${target.endpoint_name}`;
+    let group = groups.get(id);
+    if (!group) {
+      group = {
+        id,
+        endpointKind: endpointKind(target),
+        endpoint: target.endpoint_name,
+        deleted: !target.endpoint_exists,
+        targets: [],
+        unpriced: 0,
+      };
+      groups.set(id, group);
+    }
+    group.targets.push(target);
+    if (target.status === "unpriced") group.unpriced += 1;
+  }
+  return [...groups.values()];
 };
 
 type VersionRowView = {
@@ -130,11 +203,63 @@ export const versionRowView = (version: PriceVersion): VersionRowView => ({
 });
 
 /** The URL flag the cost page links with to open on unpriced rows. */
-export const UNPRICED_PARAM = "unpriced";
+const UNPRICED_PARAM = "unpriced";
 
-export const readUnpricedOnly = (params: URLSearchParams) => {
-  const value = params.get(UNPRICED_PARAM);
-  return value === "1" || value === "true";
+const FILTER_PARAMS = {
+  query: "q",
+  kind: "type",
+  showDeleted: "deleted",
+  status: "status",
+} as const;
+
+const STATUS_FILTERS: readonly StatusFilter[] = [
+  "all",
+  "priced",
+  "unpriced",
+  "not_metered",
+];
+
+const isOn = (value: string | null) => value === "1" || value === "true";
+
+export const readPriceListFilters = (
+  params: URLSearchParams,
+): PriceListFilters => {
+  const kind = params.get(FILTER_PARAMS.kind);
+  const status = params.get(FILTER_PARAMS.status) as StatusFilter | null;
+  return {
+    query: params.get(FILTER_PARAMS.query) ?? "",
+    kind: kind === "internal" || kind === "external" ? kind : "all",
+    showDeleted: isOn(params.get(FILTER_PARAMS.showDeleted)),
+    status:
+      status && STATUS_FILTERS.includes(status)
+        ? status
+        : isOn(params.get(UNPRICED_PARAM))
+          ? "unpriced"
+          : "all",
+  };
+};
+
+/** The query with the changed filters; defaults are left out of the URL. */
+export const writePriceListFilters = (
+  previous: URLSearchParams,
+  change: Partial<PriceListFilters>,
+): URLSearchParams => {
+  const next = new URLSearchParams(previous);
+  const set = (name: string, value: string | null) => {
+    if (value) next.set(name, value);
+    else next.delete(name);
+  };
+  if (change.query !== undefined) set(FILTER_PARAMS.query, change.query);
+  if (change.kind !== undefined)
+    set(FILTER_PARAMS.kind, change.kind === "all" ? null : change.kind);
+  if (change.showDeleted !== undefined)
+    set(FILTER_PARAMS.showDeleted, change.showDeleted ? "1" : null);
+  if (change.status !== undefined) {
+    // The status param replaces the legacy flag once the user picks a status.
+    next.delete(UNPRICED_PARAM);
+    set(FILTER_PARAMS.status, change.status === "all" ? null : change.status);
+  }
+  return next;
 };
 
 export const TARGET_STATUS_TONE: Record<BillingTargetStatus, StatusTone> = {

@@ -1,12 +1,20 @@
 import { useNotification, useParsed } from "@refinedev/core";
-import { Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import { ChevronDown, ChevronRight, History, Search } from "lucide-react";
+import { type ReactNode, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -27,12 +35,17 @@ import {
   useBillingWrites,
 } from "@/domains/billing/hooks/use-billing";
 import {
+  type EndpointGroup,
+  type EndpointKindFilter,
   filterTargets,
-  readUnpricedOnly,
+  groupByEndpoint,
+  type PriceListFilters,
+  readPriceListFilters,
+  type StatusFilter,
   targetId,
   targetRowView,
-  UNPRICED_PARAM,
   versionBlockedReason,
+  writePriceListFilters,
 } from "@/domains/billing/lib/billing-display";
 import { billingErrorMessage } from "@/domains/billing/lib/billing-errors";
 import type { BillingTarget } from "@/domains/billing/types";
@@ -43,8 +56,36 @@ import { cn } from "@/foundation/lib/utils";
 import { EmptyState } from "@/foundation/scene/EmptyState";
 import { ListPage } from "@/foundation/scene/ListPage";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
+import { SegmentedControl } from "@/foundation/type/SegmentedControl";
 
-const COLUMNS = 7;
+const COLUMNS = 6;
+
+const STATUS_FILTERS: StatusFilter[] = [
+  "all",
+  "priced",
+  "unpriced",
+  "not_metered",
+];
+const KIND_FILTERS: EndpointKindFilter[] = ["all", "internal", "external"];
+
+const EndpointName = ({
+  group,
+}: {
+  group: Pick<EndpointGroup, "endpoint" | "endpointKind" | "deleted">;
+}) => {
+  const { t } = useTranslation();
+  return (
+    <span className="inline-flex items-center gap-2 whitespace-nowrap">
+      <span className="font-medium">{group.endpoint}</span>
+      <EndpointKindBadge kind={group.endpointKind} />
+      {group.deleted && (
+        <Badge variant="outline" className="text-muted-foreground">
+          {t("billing_prices.deleted")}
+        </Badge>
+      )}
+    </span>
+  );
+};
 
 export const BillingPricesList = () => {
   const { t } = useTranslation();
@@ -53,8 +94,8 @@ export const BillingPricesList = () => {
   const workspace = (params?.workspace as string) ?? "";
   const concrete = isValidWorkspace(workspace);
   const [searchParams, setSearchParams] = useSearchParams();
-  const unpricedOnly = readUnpricedOnly(searchParams);
-  const [query, setQuery] = useState("");
+  const filters = readPriceListFilters(searchParams);
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [openHistory, setOpenHistory] = useState<Set<string>>(() => new Set());
   const [editing, setEditing] = useState<BillingTarget | null>(null);
   const [switching, setSwitching] = useState<Set<string>>(() => new Set());
@@ -69,21 +110,17 @@ export const BillingPricesList = () => {
   );
   const { setMetering } = useBillingWrites();
   const targets = data ?? [];
-  const rows = useMemo(
-    () => filterTargets(data ?? [], query, unpricedOnly),
-    [data, query, unpricedOnly],
+  const { query, kind, showDeleted, status } = filters;
+  const { rows, counts } = useMemo(
+    () => filterTargets(data ?? [], { query, kind, showDeleted, status }),
+    [data, query, kind, showDeleted, status],
   );
+  const groups = useMemo(() => groupByEndpoint(rows), [rows]);
 
-  const setUnpricedOnly = (on: boolean) =>
-    setSearchParams(
-      (previous) => {
-        const next = new URLSearchParams(previous);
-        if (on) next.set(UNPRICED_PARAM, "1");
-        else next.delete(UNPRICED_PARAM);
-        return next;
-      },
-      { replace: true },
-    );
+  const setFilters = (change: Partial<PriceListFilters>) =>
+    setSearchParams((previous) => writePriceListFilters(previous, change), {
+      replace: true,
+    });
 
   const toggle = (set: Set<string>, id: string, on: boolean) => {
     const next = new Set(set);
@@ -105,6 +142,94 @@ export const BillingPricesList = () => {
     } finally {
       setSwitching((s) => toggle(s, id, false));
     }
+  };
+
+  /** A target row and its price history; `endpoint` is null inside a group. */
+  const targetRows = (target: BillingTarget, endpoint: ReactNode) => {
+    const row = targetRowView(target);
+    const historyOpen = openHistory.has(row.id);
+    const blocked = versionBlockedReason(target, canManage);
+    const label = `${row.endpoint} / ${row.model ?? ""}`;
+    return [
+      <TableRow
+        key={row.id}
+        data-metered={row.metered}
+        className={cn(
+          // Cells set their own color, so the dimming targets them.
+          !row.metered &&
+            "bg-[var(--nt-fill-neutral-opaque-1)] [&>td]:text-[var(--nt-text-neutral-tertiary)]",
+        )}
+      >
+        <TableCell className="whitespace-nowrap">{endpoint}</TableCell>
+        <TableCell className={cn("whitespace-nowrap", !endpoint && "pl-10")}>
+          {row.model ?? <EmptyValue />}
+        </TableCell>
+        <TableCell>
+          <Switch
+            checked={row.metered}
+            disabled={!canManage || switching.has(row.id)}
+            aria-label={t("billing_prices.meteringFor", { target: label })}
+            title={canManage ? undefined : t("billing_prices.readOnly")}
+            onCheckedChange={(on) => switchMetering(target, on)}
+          />
+        </TableCell>
+        <TableCell>
+          {row.price ? (
+            <div className="space-y-0.5">
+              <PriceSummary price={row.price} />
+              <div className="text-xs text-muted-foreground">
+                {t("billing_prices.price.from", { date: row.effectiveFrom })}
+              </div>
+            </div>
+          ) : (
+            <EmptyValue />
+          )}
+          {!row.metered && (
+            <div className="text-xs">{t("billing_prices.notMeteredHint")}</div>
+          )}
+        </TableCell>
+        <TableCell>
+          <TargetStatusBadge status={row.status} />
+        </TableCell>
+        <TableCell>
+          <div className="flex items-center justify-end gap-1">
+            <Button
+              type="button"
+              size="sm"
+              variant={row.status === "unpriced" ? "default" : "outline"}
+              disabled={!!blocked}
+              title={blocked ? t(blocked) : undefined}
+              onClick={() => setEditing(target)}
+            >
+              {row.price
+                ? t("billing_prices.actions.adjust")
+                : t("billing_prices.actions.configure")}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              aria-expanded={historyOpen}
+              onClick={() =>
+                setOpenHistory((s) => toggle(s, row.id, !historyOpen))
+              }
+            >
+              <History className="size-4" />
+              {historyOpen
+                ? t("billing_prices.actions.hideHistory")
+                : t("billing_prices.actions.history")}
+            </Button>
+          </div>
+        </TableCell>
+      </TableRow>,
+      historyOpen && (
+        <TableRow key={`${row.id}-history`} className="hover:bg-transparent">
+          <TableCell colSpan={COLUMNS} className="bg-muted/30">
+            <PriceHistory target={target} canManage={canManage} />
+          </TableCell>
+        </TableRow>
+      ),
+    ];
   };
 
   const body = () => {
@@ -146,98 +271,55 @@ export const BillingPricesList = () => {
         </TableRow>
       );
     }
-    return rows.flatMap((target) => {
-      const row = targetRowView(target);
-      const historyOpen = openHistory.has(row.id);
-      const blocked = versionBlockedReason(target, canManage);
-      const label = `${row.endpoint} / ${row.model ?? ""}`;
+    return groups.flatMap((group) => {
+      if (group.targets.length === 1) {
+        return targetRows(group.targets[0], <EndpointName group={group} />);
+      }
+      const open = !collapsed.has(group.id);
       return [
         <TableRow
-          key={row.id}
-          data-metered={row.metered}
-          className={cn(
-            // Cells set their own color, so the dimming targets them.
-            !row.metered &&
-              "bg-[var(--nt-fill-neutral-opaque-1)] [&>td]:text-[var(--nt-text-neutral-tertiary)]",
-          )}
+          key={group.id}
+          data-endpoint-group={group.endpoint}
+          className="bg-muted/40 hover:bg-muted/40"
         >
-          <TableCell className="whitespace-nowrap">
-            <EndpointKindBadge kind={row.endpointKind} />
-          </TableCell>
-          <TableCell className="whitespace-nowrap font-medium">
-            {row.endpoint}
-          </TableCell>
-          <TableCell className="whitespace-nowrap">
-            {row.model ?? <EmptyValue />}
-          </TableCell>
-          <TableCell>
-            <Switch
-              checked={row.metered}
-              disabled={!canManage || switching.has(row.id)}
-              aria-label={t("billing_prices.meteringFor", { target: label })}
-              title={canManage ? undefined : t("billing_prices.readOnly")}
-              onCheckedChange={(on) => switchMetering(target, on)}
-            />
-          </TableCell>
-          <TableCell>
-            {row.price ? (
-              <div className="space-y-0.5">
-                <PriceSummary price={row.price} />
-                <div className="text-xs text-muted-foreground">
-                  {t("billing_prices.price.from", {
-                    date: row.effectiveFrom,
-                  })}
-                </div>
-              </div>
-            ) : (
-              <EmptyValue />
-            )}
-            {!row.metered && (
-              <div className="text-xs">
-                {t("billing_prices.notMeteredHint")}
-              </div>
-            )}
-          </TableCell>
-          <TableCell>
-            <TargetStatusBadge status={row.status} />
-          </TableCell>
-          <TableCell>
-            <div className="flex items-center justify-end gap-1">
+          <TableCell colSpan={COLUMNS} className="py-2">
+            <div className="flex items-center gap-2">
               <Button
                 type="button"
-                size="sm"
-                variant={row.status === "unpriced" ? "default" : "outline"}
-                disabled={!!blocked}
-                title={blocked ? t(blocked) : undefined}
-                onClick={() => setEditing(target)}
+                size="icon"
+                variant="ghost"
+                className="size-6"
+                aria-expanded={open}
+                aria-label={t(
+                  open
+                    ? "billing_prices.group.collapse"
+                    : "billing_prices.group.expand",
+                  { endpoint: group.endpoint },
+                )}
+                onClick={() => setCollapsed((s) => toggle(s, group.id, open))}
               >
-                {row.price
-                  ? t("billing_prices.actions.adjust")
-                  : t("billing_prices.actions.configure")}
+                {open ? (
+                  <ChevronDown className="size-4" />
+                ) : (
+                  <ChevronRight className="size-4" />
+                )}
               </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="link"
-                aria-expanded={historyOpen}
-                onClick={() =>
-                  setOpenHistory((s) => toggle(s, row.id, !historyOpen))
-                }
-              >
-                {historyOpen
-                  ? t("billing_prices.actions.hideHistory")
-                  : t("billing_prices.actions.history")}
-              </Button>
+              <EndpointName group={group} />
+              <span className="text-xs text-muted-foreground">
+                {t("billing_prices.group.models", {
+                  count: group.targets.length,
+                })}
+                {" · "}
+                {t("billing_prices.group.unpriced", {
+                  count: group.unpriced,
+                })}
+              </span>
             </div>
           </TableCell>
         </TableRow>,
-        historyOpen && (
-          <TableRow key={`${row.id}-history`} className="hover:bg-transparent">
-            <TableCell colSpan={COLUMNS} className="bg-muted/30">
-              <PriceHistory target={target} canManage={canManage} />
-            </TableCell>
-          </TableRow>
-        ),
+        ...(open
+          ? group.targets.flatMap((target) => targetRows(target, null))
+          : []),
       ];
     });
   };
@@ -263,20 +345,62 @@ export const BillingPricesList = () => {
                 placeholder={t("billing_prices.search")}
                 aria-label={t("billing_prices.search")}
                 className="pl-8"
-                onChange={(event) => setQuery(event.target.value)}
+                onChange={(event) => setFilters({ query: event.target.value })}
               />
             </div>
+            <Select
+              value={kind}
+              onValueChange={(value) =>
+                setFilters({ kind: value as EndpointKindFilter })
+              }
+            >
+              <SelectTrigger
+                className="w-[200px]"
+                aria-label={t("billing_prices.columns.endpointType")}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {KIND_FILTERS.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {value === "all"
+                      ? t("billing_prices.filters.allEndpointTypes")
+                      : t(`billing_prices.endpointType.${value}`)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <SegmentedControl
+              ariaLabel={t("billing_prices.columns.status")}
+              value={status}
+              items={STATUS_FILTERS.map((value) => ({
+                value,
+                label: (
+                  <>
+                    {value === "all"
+                      ? t("billing_prices.filters.allStatuses")
+                      : t(`billing_prices.status.${value}`)}{" "}
+                    <span className="tabular-nums opacity-70">
+                      {counts[value]}
+                    </span>
+                  </>
+                ),
+              }))}
+              onValueChange={(value) => setFilters({ status: value })}
+            />
             <div className="flex items-center gap-2">
               <Checkbox
-                id="billing-unpriced-only"
-                checked={unpricedOnly}
-                onCheckedChange={(on) => setUnpricedOnly(on === true)}
+                id="billing-show-deleted"
+                checked={showDeleted}
+                onCheckedChange={(on) =>
+                  setFilters({ showDeleted: on === true })
+                }
               />
               <Label
-                htmlFor="billing-unpriced-only"
-                title={t("billing_prices.unpricedOnlyHint")}
+                htmlFor="billing-show-deleted"
+                title={t("billing_prices.filters.showDeletedHint")}
               >
-                {t("billing_prices.unpricedOnly")}
+                {t("billing_prices.filters.showDeleted")}
               </Label>
             </div>
             {!canManage && (
@@ -289,9 +413,6 @@ export const BillingPricesList = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>
-                    {t("billing_prices.columns.endpointType")}
-                  </TableHead>
                   <TableHead>{t("billing_prices.columns.endpoint")}</TableHead>
                   <TableHead>{t("billing_prices.columns.model")}</TableHead>
                   <TableHead>{t("billing_prices.columns.metering")}</TableHead>

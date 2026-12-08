@@ -21,10 +21,16 @@ domain code below is relative to `src/domains/billing/`.
 
 ## Scenes
 
-- List: endpoint type, endpoint, model, metering switch, current price (mode, prices, currency, date), status,
-  actions. Local search on model or endpoint (`lib/billing-display.ts:filterTargets`); `?unpriced=1`
-  (`UNPRICED_PARAM`) keeps metered rows without a price, for links from the cost page. A not-metered row is dimmed
-  and says no cost is counted. `_all_` workspace shows a prompt to pick one.
+- List: endpoint (name, type badge, Deleted badge), model, metering switch, current price (mode, prices, currency,
+  date), status, actions. Rows are grouped by endpoint type + name (`groupByEndpoint`, server order); an endpoint
+  with several visible models gets a collapsible header (expanded by default, "N models · M with no price"), one
+  with a single visible model is a plain row. Price history opens below its row from the row's own button.
+- Filters (`lib/billing-display.ts:filterTargets`, all local, kept in the URL by `read/writePriceListFilters`):
+  `q` search on model or endpoint, `type` internal/external, `deleted=1` shows deleted endpoints, `status`
+  priced/unpriced/not_metered (segmented, with counts under the other filters). A deleted endpoint
+  (`endpoint_exists` false) is hidden unless shown or still metered. The legacy `?unpriced=1` (`UNPRICED_PARAM`,
+  used by the cost page link) reads as `status=unpriced` and is dropped once a status is picked. A not-metered row
+  is dimmed and says no cost is counted. `_all_` workspace shows a prompt to pick one.
 - Drawer (`components/PriceDrawer.tsx`): currency (a `FormCombobox` of common codes that also takes any three-letter code; no default: the target's own, else the workspace's last saved one in localStorage, else empty), mode unified/split, prices per 1M tokens,
   kv-cache switch (on when `cache_read` is not null, not stored), effective date (`DateTextField`: text,
   Today, Tomorrow, calendar; defaults to tomorrow, and a notice shows while today is chosen because that reprices today's usage). Opens on the price in force. Success toast names the new version.

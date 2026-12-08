@@ -2636,8 +2636,21 @@
 		"title": "Model Prices",
 		"hint": "Turn on billing and set a price for each model behind each endpoint. Cost is counted only for targets with billing on and a price in force on that day. Turning billing off also counts the earlier usage in a queried range as not billed.",
 		"search": "Search model or endpoint",
-		"unpricedOnly": "Unpriced only",
-		"unpricedOnlyHint": "Targets with billing on and no price in force",
+		"filters": {
+			"allEndpointTypes": "All endpoint types",
+			"allStatuses": "All",
+			"showDeleted": "Show deleted endpoints",
+			"showDeletedHint": "Deleted endpoints with billing on are always shown, because their usage can still be counted."
+		},
+		"group": {
+			"models": "{{count}} models",
+			"models_one": "{{count}} model",
+			"models_other": "{{count}} models",
+			"unpriced": "{{count}} with no price",
+			"expand": "Show the models of {{endpoint}}",
+			"collapse": "Hide the models of {{endpoint}}"
+		},
+		"deleted": "Deleted",
 		"pickWorkspace": "Select a workspace to see its model prices.",
 		"empty": "No targets to price: this workspace has no endpoints and no recorded usage.",
 		"noMatch": "No rows match the filters.",

@@ -6,11 +6,14 @@ import {
 } from "@/domains/billing/testing/billing-builders";
 import {
   filterTargets,
+  groupByEndpoint,
+  type PriceListFilters,
   priceText,
-  readUnpricedOnly,
+  readPriceListFilters,
   targetRowView,
   versionBlockedReason,
   versionRowView,
+  writePriceListFilters,
 } from "./billing-display";
 
 describe("filterTargets", () => {
@@ -20,22 +23,85 @@ describe("filterTargets", () => {
     makeTarget({
       model: "llama",
       endpoint_name: "QWEN-proxy",
+      endpoint_type: "external-endpoint",
+      enabled: false,
+      status: "not_metered",
+    }),
+    makePricedTarget({
+      model: "old-billed",
+      endpoint_name: "gone",
+      endpoint_exists: false,
+    }),
+    makeTarget({
+      model: "old-off",
+      endpoint_name: "gone",
+      endpoint_exists: false,
       enabled: false,
       status: "not_metered",
     }),
   ];
-  const models = (rows: typeof targets) => rows.map((row) => row.model);
+  const all: PriceListFilters = {
+    query: "",
+    kind: "all",
+    showDeleted: false,
+    status: "all",
+  };
+  const models = (filters: Partial<PriceListFilters>) =>
+    filterTargets(targets, { ...all, ...filters }).rows.map((r) => r.model);
+
+  it("hides deleted endpoints unless still billed or asked for", () => {
+    expect(models({})).toEqual(["qwen3", "glm", "llama", "old-billed"]);
+    expect(models({ showDeleted: true })).toHaveLength(5);
+  });
 
   it("matches model or endpoint, ignoring case", () => {
-    expect(models(filterTargets(targets, " Qwen ", false))).toEqual([
-      "qwen3",
-      "llama",
-    ]);
+    expect(models({ query: " Qwen " })).toEqual(["qwen3", "llama"]);
   });
 
-  it("unpriced only keeps metered rows without a price in force", () => {
-    expect(models(filterTargets(targets, "", true))).toEqual(["qwen3"]);
+  it("filters by endpoint type and status", () => {
+    expect(models({ kind: "external" })).toEqual(["llama"]);
+    expect(models({ kind: "internal", status: "priced" })).toEqual([
+      "glm",
+      "old-billed",
+    ]);
+    expect(models({ status: "unpriced" })).toEqual(["qwen3"]);
   });
+
+  it("counts statuses under the other filters only", () => {
+    expect(
+      filterTargets(targets, { ...all, status: "unpriced", kind: "internal" })
+        .counts,
+    ).toEqual({ all: 3, priced: 2, unpriced: 1, not_metered: 0 });
+    expect(
+      filterTargets(targets, { ...all, showDeleted: true }).counts,
+    ).toEqual({ all: 5, priced: 2, unpriced: 1, not_metered: 2 });
+  });
+});
+
+it("groups rows by endpoint type and name, keeping their order", () => {
+  const groups = groupByEndpoint([
+    makeTarget({ endpoint_name: "a", model: "m1" }),
+    makePricedTarget({ endpoint_name: "b", model: "m2" }),
+    makePricedTarget({ endpoint_name: "a", model: "m3" }),
+    makeTarget({
+      endpoint_name: "a",
+      endpoint_type: "external-endpoint",
+      endpoint_exists: false,
+    }),
+  ]);
+  expect(
+    groups.map((g) => [
+      g.endpoint,
+      g.endpointKind,
+      g.targets.length,
+      g.unpriced,
+      g.deleted,
+    ]),
+  ).toEqual([
+    ["a", "internal", 2, 1, false],
+    ["b", "internal", 1, 0, false],
+    ["a", "external", 1, 1, true],
+  ]);
 });
 
 describe("targetRowView", () => {
@@ -102,11 +168,44 @@ it.each([
   expect(versionBlockedReason(makeTarget({ enabled }), canManage)).toBe(reason);
 });
 
-it.each([
-  ["?unpriced=1", true],
-  ["?unpriced=true", true],
-  ["?unpriced=0", false],
-  ["", false],
-])("readUnpricedOnly(%j) is %s", (search, on) => {
-  expect(readUnpricedOnly(new URLSearchParams(search))).toBe(on);
+describe("price list filters in the URL", () => {
+  it.each([
+    ["", { query: "", kind: "all", showDeleted: false, status: "all" }],
+    ["?unpriced=1", { status: "unpriced" }],
+    ["?unpriced=true", { status: "unpriced" }],
+    ["?unpriced=0", { status: "all" }],
+    ["?status=priced&unpriced=1", { status: "priced" }],
+    ["?status=bogus", { status: "all" }],
+    [
+      "?q=qwen&type=external&deleted=1&status=not_metered",
+      {
+        query: "qwen",
+        kind: "external",
+        showDeleted: true,
+        status: "not_metered",
+      },
+    ],
+    ["?type=other", { kind: "all" }],
+  ])("reads %j", (search, expected) => {
+    expect(readPriceListFilters(new URLSearchParams(search))).toMatchObject(
+      expected,
+    );
+  });
+
+  it("writes only non-default values and drops the legacy flag on a status pick", () => {
+    const next = writePriceListFilters(new URLSearchParams("unpriced=1&x=y"), {
+      status: "all",
+      kind: "external",
+      showDeleted: true,
+      query: "glm",
+    });
+    expect(next.toString()).toBe("x=y&q=glm&type=external&deleted=1");
+    expect(
+      writePriceListFilters(next, {
+        kind: "all",
+        showDeleted: false,
+        query: "",
+      }).toString(),
+    ).toBe("x=y");
+  });
 });

@@ -117,7 +117,7 @@ it("read-only users see prices and history but cannot change them", async () => 
   ).toHaveProperty("disabled", true);
 });
 
-it("opens with unpriced only from the URL", async () => {
+it("keeps the cost page's unpriced link working", async () => {
   api.targets = [
     makeTarget({ endpoint_name: "needs-price" }),
     makePricedTarget({ endpoint_name: "has-price" }),
@@ -127,8 +127,91 @@ it("opens with unpriced only from the URL", async () => {
   await screen.findByText("needs-price");
   expect(screen.queryByText("has-price")).toBeNull();
   expect(
-    screen.getByRole("checkbox", { name: "billing_prices.unpricedOnly" }),
-  ).toHaveProperty("ariaChecked", "true");
+    screen.getByRole("button", { name: "billing_prices.status.unpriced 1" }),
+  ).toHaveProperty("ariaPressed", "true");
+});
+
+it("groups an endpoint's models under a collapsible header", async () => {
+  api.targets = [
+    makePricedTarget({ endpoint_name: "multi", model: "m1" }),
+    makeTarget({ endpoint_name: "multi", model: "m2" }),
+    makeTarget({ endpoint_name: "single", model: "m3" }),
+  ];
+  renderPage();
+
+  const header = await rowOf("multi");
+  within(header).getByText(
+    "billing_prices.group.models:2 · billing_prices.group.unpriced:1",
+  );
+  // The model rows of a group do not repeat the endpoint.
+  expect(within(await rowOf("m1")).queryByText("multi")).toBeNull();
+  // A one-model endpoint is a plain row with its own actions.
+  within(await rowOf("single")).getByText("m3");
+
+  const toggleGroup = within(header).getByRole("button", {
+    name: "billing_prices.group.collapse:multi",
+  });
+  expect(toggleGroup).toHaveProperty("ariaExpanded", "true");
+  fireEvent.click(toggleGroup);
+  expect(screen.queryByText("m1")).toBeNull();
+  expect(toggleGroup).toHaveProperty("ariaExpanded", "false");
+  screen.getByText("m3");
+});
+
+it("hides deleted endpoints unless they are billed or asked for", async () => {
+  api.targets = [
+    makeTarget({ endpoint_name: "live" }),
+    makePricedTarget({ endpoint_name: "gone-billed", endpoint_exists: false }),
+    makeTarget({
+      endpoint_name: "gone-off",
+      endpoint_exists: false,
+      enabled: false,
+      status: "not_metered",
+    }),
+  ];
+  renderPage();
+
+  within(await rowOf("gone-billed")).getByText("billing_prices.deleted");
+  expect(screen.queryByText("gone-off")).toBeNull();
+
+  fireEvent.click(
+    screen.getByRole("checkbox", {
+      name: "billing_prices.filters.showDeleted",
+    }),
+  );
+  await screen.findByText("gone-off");
+});
+
+it("counts statuses under the other filters and filters by status", async () => {
+  api.targets = [
+    makeTarget({ endpoint_name: "a", model: "qwen-a" }),
+    makePricedTarget({ endpoint_name: "b", model: "qwen-b" }),
+    makePricedTarget({ endpoint_name: "c", model: "glm" }),
+  ];
+  renderPage("?q=qwen");
+
+  await screen.findByText("qwen-a");
+  expect(screen.getByRole("searchbox")).toHaveProperty("value", "qwen");
+  fireEvent.click(
+    screen.getByRole("button", { name: "billing_prices.status.priced 1" }),
+  );
+  expect(screen.queryByText("qwen-a")).toBeNull();
+  screen.getByText("qwen-b");
+  screen.getByRole("button", { name: "billing_prices.filters.allStatuses 2" });
+});
+
+it("reads the endpoint type from the URL", async () => {
+  api.targets = [
+    makeTarget({ endpoint_name: "inside" }),
+    makeTarget({
+      endpoint_name: "outside",
+      endpoint_type: "external-endpoint",
+    }),
+  ];
+  renderPage("?type=external");
+
+  await screen.findByText("outside");
+  expect(screen.queryByText("inside")).toBeNull();
 });
 
 it("switching metering writes it and reloads the list", async () => {
