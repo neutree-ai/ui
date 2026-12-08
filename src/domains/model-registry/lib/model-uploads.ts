@@ -352,11 +352,24 @@ export const uploadApi: UploadApi = {
     );
   },
   async fileOffset(target, id, index, signal) {
-    const res = await tusRequest(
-      `${sessionUrl(target, id)}/files/${index}`,
-      { method: "HEAD", cache: "no-store" },
-      signal,
-    );
+    let res: Response;
+
+    try {
+      res = await tusRequest(
+        `${sessionUrl(target, id)}/files/${index}`,
+        { method: "HEAD", cache: "no-store" },
+        signal,
+      );
+    } catch (err) {
+      // A HEAD answer has no body to name the reason; a missing session is
+      // told apart by the status read the caller makes next.
+      if (err instanceof UploadRequestError && err.status === 404) {
+        throw new UploadRequestError(404, "upload not found", {
+          reason: "ERR_UPLOAD_NOT_FOUND",
+        });
+      }
+      throw err;
+    }
 
     return Number(res.headers.get("Upload-Offset") ?? 0);
   },

@@ -208,6 +208,9 @@ export function classifyFailure(err: unknown): RequestFailure {
       return "gone";
     case "ERR_LOCK_TIMEOUT":
     case "ERR_READ_TIMEOUT":
+    // A file created through one replica can be missing for a while on
+    // another, which looks it up on NFS through a stale cache.
+    case "ERR_UPLOAD_NOT_FOUND":
     case "unavailable":
       return "retry";
   }

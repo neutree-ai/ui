@@ -162,7 +162,9 @@ reason, so a new one must be mapped). The server message is shown under each.
 
 Upload routes answer `{message, reason[, problems | references]}` and tus answers `ERR_CODE: message` as text;
 `parseUploadError` reads both. `classifyFailure`: network errors, 5xx except `storage_permission_denied`, 408, 429,
-`ERR_LOCK_TIMEOUT` and `unavailable` are retried; `ERR_UPLOAD_EXISTS`, `ERR_MISMATCHED_OFFSET` and
+`ERR_LOCK_TIMEOUT`, `unavailable` and `ERR_UPLOAD_NOT_FOUND` (a file created through another replica that this one
+does not see yet; a HEAD 404 has no body and is read as this, and the session status tells a missing session apart)
+are retried; `ERR_UPLOAD_EXISTS`, `ERR_MISMATCHED_OFFSET` and
 `ERR_UPLOAD_INTERRUPTED` resume from `HEAD` at once; `upload_busy` follows the session's complete when its status says
 completing, and is retried otherwise (a lock left by a replica that went away), and a complete answered `upload_busy` is
 sent again; `upload_completed` shows the result; `not_found` ends the task as gone. `uploadFailure` maps reasons to `model_registries.upload.failures.<kind>`

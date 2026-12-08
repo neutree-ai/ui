@@ -159,6 +159,7 @@ describe("classifyFailure", () => {
     { e: err(502), kind: "retry" },
     { e: err(500, "ERR_LOCK_TIMEOUT"), kind: "retry" },
     { e: err(503, "unavailable"), kind: "retry" },
+    { e: err(404, "ERR_UPLOAD_NOT_FOUND"), kind: "retry" },
     { e: err(500, "storage_permission_denied"), kind: "fatal" },
     { e: err(409, "ERR_UPLOAD_EXISTS"), kind: "resync" },
     { e: err(409, "ERR_MISMATCHED_OFFSET"), kind: "resync" },
