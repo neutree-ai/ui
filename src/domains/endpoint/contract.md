@@ -66,7 +66,16 @@ type and a positive count); the form and submit transform both normalize `gpu` t
 - Resource units: `normalizeEndpointResourcesForForm` and submit share `getVgpuVirtualization` decoding.
   Tests: `lib/endpoint-form-helpers.test.ts`, `lib/vgpu.test.ts`.
 - Structured arguments: `parseStructuredArgument` serves submit and `EndpointAdvancedParameters`; colocated tests.
-- Runtime allocations: `lib/resource-status.ts`, `EndpointRuntimeResourcesCard`; their tests. The existing node CPU/memory line becomes usage bars above that node's GPU cards, without a separate replica card. CPU-only nodes use the same node section. Each bar compares this Endpoint's live monitored usage and scheduler reservations on that node in cores/GiB, summing each replica once regardless of GPU count; any missing replica value keeps its corresponding node total unknown. Host fills follow the first displayed GPU allocation's solid occupied fill and unused-reservation tint; CPU-only nodes use the default GPU occupied tint. CPU usage, reservation and excess labels use two fixed decimal places; memory uses one, matching GPU memory displays. Calculations retain full precision. CPU is the latest scrape-interval rate of cumulative CPU seconds; memory is the container working set, converted from bytes to GiB. Samples match node/replica and the latest runtime container identity; duplicate targets are not summed. Missing/stale usage remains unknown, and zero/unknown reservation has no percentage. Usage above reservation remains visible with an excess marker; only bar width is capped. Missing reservations display the empty marker; explicit zero stays zero. GPU device diagrams retain their existing allocation/observation semantics.
+- Runtime allocations: `lib/resource-status.ts`, `EndpointRuntimeResourcesCard`; their tests. One summary row
+  compares this Endpoint's total monitored CPU/memory usage with its scheduler reservations in cores/GiB, counting
+  each replica once across nodes regardless of GPU count. CPU-only endpoints use the same row without GPU cards.
+  Missing replica values keep the corresponding total unknown; explicit zero remains zero. CPU labels use two fixed
+  decimal places and memory one; calculations retain full precision. CPU uses the latest scrape-interval rate of
+  cumulative CPU seconds and memory the container working set converted from bytes to GiB. Samples match node/replica
+  and the latest runtime container identity; duplicate targets are not summed and missing/stale readings stay unknown.
+  Zero/unknown reservation has no percentage. Usage above reservation retains its value and excess marker while bar
+  width is capped. Host fills follow the first displayed GPU allocation's occupied fill and unused-reservation tint;
+  CPU-only endpoints use the default GPU tint. GPU grouping, diagrams and aggregate strip retain their existing semantics.
 - Runtime utilization (`lib/replica-usage.ts`): a card shows this Endpoint's replica reading
   (`neutree_endpoint_replica_accelerator_utilization_ratio`), not the device's. `cardReplicaUtilization` takes the
   busiest replica on a shared card, labelled as a peak with each replica's reading in a tooltip; one replica keeps a

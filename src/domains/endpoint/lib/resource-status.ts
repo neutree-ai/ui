@@ -153,65 +153,39 @@ const hostUsageMetric = (
       : null,
 });
 
-export function getEndpointRuntimeResourceRows(
+/** Sum host usage and reservations once per replica for the Endpoint summary. */
+export function getEndpointHostResourceSummary(
   resourceStatus: EndpointResourceStatus | null | undefined,
   samples: AcceleratorSample[] = [],
   now = Date.now() / 1000,
 ) {
-  return (resourceStatus?.replicas ?? []).map((replica) => {
-    const nodeId = getReplicaNodeId(replica);
-    const replicaId = replica.replica_id || replica.instance_id;
-    const usage = replicaHostUsage(samples, nodeId ?? "", replicaId, now);
-    return {
-      instanceId: replica.instance_id,
-      replicaId,
-      nodeId: nodeId || EMPTY_VALUE,
-      cpu: hostUsageMetric(usage.cpuCores, replica.cpu_cores, 2),
-      memory: hostUsageMetric(usage.memoryGiB, replica.memory_gib, 1),
-    };
-  });
-}
-
-type HostResourceRow = { nodeId: string } & Record<
-  "cpu" | "memory",
-  { used: number | null; allocated: number | null }
->;
-
-/** Group Endpoint resources by node, counting host reservations once per replica. */
-export function getEndpointRuntimeNodeGroups(
-  rows: HostResourceRow[],
-  devices: EndpointGpuResourceGroup[],
-) {
-  const nodeIds = new Set([
-    ...devices.map((device) => device.nodeId),
-    ...rows.map((row) => row.nodeId),
-  ]);
-  return Array.from(nodeIds, (nodeId) => {
-    const replicas = rows.filter((row) => row.nodeId === nodeId);
-    const sum = (
-      dimension: "cpu" | "memory",
-      field: "used" | "allocated",
-    ): number | null => {
-      if (replicas.length === 0) return null;
-      let total = 0;
-      for (const replica of replicas) {
-        const value = replica[dimension][field];
-        if (value == null) return null;
-        total += value;
-      }
-      return total;
-    };
-    return {
-      nodeId,
-      devices: devices.filter((device) => device.nodeId === nodeId),
-      cpu: hostUsageMetric(sum("cpu", "used"), sum("cpu", "allocated"), 2),
-      memory: hostUsageMetric(
-        sum("memory", "used"),
-        sum("memory", "allocated"),
-        1,
-      ),
-    };
-  });
+  const replicas = resourceStatus?.replicas ?? [];
+  if (replicas.length === 0) return null;
+  const usage = replicas.map((replica) =>
+    replicaHostUsage(
+      samples,
+      getReplicaNodeId(replica) ?? "",
+      replica.replica_id || replica.instance_id,
+      now,
+    ),
+  );
+  const sum = (values: (number | null | undefined)[]) =>
+    values.reduce<number | null>(
+      (total, value) => (total == null || value == null ? null : total + value),
+      0,
+    );
+  return {
+    cpu: hostUsageMetric(
+      sum(usage.map((value) => value.cpuCores)),
+      sum(replicas.map((replica) => replica.cpu_cores)),
+      2,
+    ),
+    memory: hostUsageMetric(
+      sum(usage.map((value) => value.memoryGiB)),
+      sum(replicas.map((replica) => replica.memory_gib)),
+      1,
+    ),
+  };
 }
 
 export function getEndpointReplicaResourceRows(
