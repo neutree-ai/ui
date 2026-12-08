@@ -65,7 +65,8 @@ quota_granularity, quota_period, quota_period_start and quota_resets_at. Remaini
 
 User-facing text names a Project a "Group" (matching "Ungrouped"), so it is not confused with an organization
 scenario: a Group only organizes keys and carries no usage statistics. The Group create/edit dialogs say so and point
-to teams/scenarios in Organization. Tables, RPCs and fields (`spec.project_id`, `*_api_key_project*`) keep "project".
+to teams/scenarios in Organization. Locale keys follow (`api_keys.groups.*`, `fields.group`); tables, RPCs and fields
+(`spec.project_id`, `*_api_key_project*`) keep "project".
 
 - List (`src/pages/api-keys/list.tsx:ApiKeysList`): Project, name/description, workspace, enabled, models,
   token consumption, rates, usage, created, actions. Server folder paging; no sortable columns.

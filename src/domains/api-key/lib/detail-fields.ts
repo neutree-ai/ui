@@ -16,9 +16,9 @@ const description: DetailField<ApiKey> = field(
 );
 
 const projectLabel = (key: ApiKey, project: ProjectLookup, t: TFunction) => {
-  if (!key.spec.project_id) return t("api_keys.projects.ungrouped");
+  if (!key.spec.project_id) return t("api_keys.groups.ungrouped");
   if (project.isLoading) return t("api_keys.messages.loading");
-  if (project.error) return t("api_keys.projects.loadFailed");
+  if (project.error) return t("api_keys.groups.loadFailed");
   return project.name;
 };
 
@@ -40,7 +40,7 @@ export const apiKeyHeaderFields = (
       ? field("api_keys.fields.application", {
           render: () => renderApplication(application),
         })
-      : field("api_keys.fields.project", (current, t) =>
+      : field("api_keys.fields.group", (current, t) =>
           projectLabel(current, project, t),
         ),
   ];

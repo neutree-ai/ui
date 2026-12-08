@@ -2346,22 +2346,22 @@
 			"usage": "Total Tokens",
 			"displayName": "Name",
 			"description": "Description",
-			"project": "Group",
+			"group": "Group",
 			"apiKey": "API key",
-			"currentProject": "Current Group",
+			"currentGroup": "Current Group",
 			"workspace": "Workspace",
 			"status": "Status",
 			"createdAt": "Created at",
 			"apiKeyAndDescription": "API key / description",
-			"projectAndDescription": "Group / description",
+			"groupAndDescription": "Group / description",
 			"application": "Application"
 		},
 		"placeholders": {
 			"selectWorkspace": "Select A Workspace",
 			"search": "Search Group, API key, or description",
-			"searchProjects": "Search Groups",
-			"projectName": "Group name",
-			"projectDescription": "Description (optional)"
+			"searchGroups": "Search Groups",
+			"groupName": "Group name",
+			"groupDescription": "Description (optional)"
 		},
 		"messages": {
 			"createSuccess": "API Key created successfully! Please copy your secret key now. You won't be able to see it again.",
@@ -2492,7 +2492,7 @@
 			"instanceLabel": "Inference instance: {{name}}",
 			"endpointLabel": "Endpoint: {{name}}"
 		},
-		"projects": {
+		"groups": {
 			"ungrouped": "Ungrouped",
 			"select": "Select a Group",
 			"notFound": "No Groups found.",
@@ -2510,7 +2510,7 @@
 			"loadFailed": "Unable to load Group",
 			"empty": "This Group has no API keys",
 			"createKey": "Create API key",
-			"countLabel": "{{projects}} groups, {{keys}} API keys"
+			"countLabel": "{{groups}} groups, {{keys}} API keys"
 		},
 		"move": {
 			"action": "Move to Group",
@@ -2520,8 +2520,8 @@
 			"success": "Moved {{count}} API key(s)",
 			"failed": "Failed to move API keys. Please try again.",
 			"multipleWorkspaces": "Selected API keys span multiple workspaces. Move one workspace at a time.",
-			"alreadyInProject": "The selected API keys already belong to this Group.",
-			"unknownProject": "Unknown Group"
+			"alreadyInGroup": "The selected API keys already belong to this Group.",
+			"unknownGroup": "Unknown Group"
 		},
 		"label": {
 			"technicalName": "Technical name"
@@ -2535,7 +2535,7 @@
 			"count": "{{count}} selected",
 			"clear": "Clear",
 			"selectAllOnPage": "Select all API keys on this page",
-			"selectAllInProject": "Select all API keys in {{name}}",
+			"selectAllInGroup": "Select all API keys in {{name}}",
 			"deleteMany": "Delete {{count}} API keys?"
 		},
 		"detailsTitle": "API key details",
@@ -3970,7 +3970,7 @@
 		},
 		"errors": {
 			"teamHasApplications": "The team still has applications. Delete them first.",
-			"keyHasNoProject": "An application's API key has no group.",
+			"keyHasNoGroup": "An application's API key has no group.",
 			"inactive": "The application is disabled or its team is inactive. Enable it first.",
 			"immutable": "The team of an application and the owner or workspace of a key cannot be changed.",
 			"hasKeys": "The application still has API keys. Delete them first; a deleted key is removed after a short while.",

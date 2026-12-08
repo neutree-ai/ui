@@ -9,7 +9,7 @@ import type { ApiKey, ApiKeyProject } from "@/domains/api-key/types";
 export function apiKeyGroupView(project: ApiKeyProject, t: TFunction) {
   return {
     label: project.is_ungrouped
-      ? t("api_keys.projects.ungrouped")
+      ? t("api_keys.groups.ungrouped")
       : project.metadata.name,
     description: project.spec.description || null,
     isProject: !project.is_ungrouped,
@@ -31,8 +31,8 @@ export function apiKeyCurrentGroupLabel(
   labels: Map<string, string>,
   t: TFunction,
 ): string {
-  if (!key.spec.project_id) return t("api_keys.projects.ungrouped");
-  return labels.get(key.spec.project_id) ?? t("api_keys.move.unknownProject");
+  if (!key.spec.project_id) return t("api_keys.groups.ungrouped");
+  return labels.get(key.spec.project_id) ?? t("api_keys.move.unknownGroup");
 }
 
 /** The keys that a move to `targetProjectId` ("" for ungrouped) would change. */

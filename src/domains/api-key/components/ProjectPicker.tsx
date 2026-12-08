@@ -87,7 +87,7 @@ export function ProjectPicker({
     } catch (e) {
       setError(
         isDuplicateName(e)
-          ? t("api_keys.projects.duplicateName")
+          ? t("api_keys.groups.duplicateName")
           : getErrorMessage(e, t("api_keys.messages.operationFailed")),
       );
     } finally {
@@ -109,8 +109,8 @@ export function ProjectPicker({
             <span className="truncate">
               {projectNameById(projects, value) ??
                 (allowUngrouped
-                  ? t("api_keys.projects.ungrouped")
-                  : t("api_keys.projects.select"))}
+                  ? t("api_keys.groups.ungrouped")
+                  : t("api_keys.groups.select"))}
             </span>
             <ChevronsUpDown className="h-4 w-4 opacity-50" />
           </Button>
@@ -118,14 +118,14 @@ export function ProjectPicker({
         <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
           <Command>
             <CommandInput
-              placeholder={t("api_keys.placeholders.searchProjects")}
+              placeholder={t("api_keys.placeholders.searchGroups")}
             />
             <CommandList>
-              <CommandEmpty>{t("api_keys.projects.notFound")}</CommandEmpty>
+              <CommandEmpty>{t("api_keys.groups.notFound")}</CommandEmpty>
               <CommandGroup>
                 {allowUngrouped && (
                   <CommandItem
-                    value={t("api_keys.projects.ungrouped")}
+                    value={t("api_keys.groups.ungrouped")}
                     onSelect={() => {
                       onChange("");
                       setOpen(false);
@@ -134,7 +134,7 @@ export function ProjectPicker({
                     <Check
                       className={`mr-2 h-4 w-4 ${value ? "opacity-0" : "opacity-100"}`}
                     />
-                    {t("api_keys.projects.ungrouped")}
+                    {t("api_keys.groups.ungrouped")}
                   </CommandItem>
                 )}
                 {projects.map((p) => {
@@ -176,7 +176,7 @@ export function ProjectPicker({
               }}
             >
               <Plus className="mr-2 h-4 w-4" />
-              {t("api_keys.projects.create")}
+              {t("api_keys.groups.create")}
             </Button>
           </div>
         </PopoverContent>
@@ -185,7 +185,7 @@ export function ProjectPicker({
       {creating && (
         <div className="space-y-2 border bg-muted/40 p-3">
           <div className="flex items-center justify-between text-sm font-medium">
-            {t("api_keys.projects.create")}
+            {t("api_keys.groups.create")}
             <Button
               type="button"
               variant="ghost"
@@ -197,12 +197,12 @@ export function ProjectPicker({
           </div>
           <Input
             ref={inputRef}
-            placeholder={t("api_keys.placeholders.projectName")}
+            placeholder={t("api_keys.placeholders.groupName")}
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
           <Textarea
-            placeholder={t("api_keys.placeholders.projectDescription")}
+            placeholder={t("api_keys.placeholders.groupDescription")}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
@@ -221,8 +221,8 @@ export function ProjectPicker({
               onClick={() => void create()}
             >
               {saving
-                ? t("api_keys.projects.creating")
-                : t("api_keys.projects.createAndSelect")}
+                ? t("api_keys.groups.creating")
+                : t("api_keys.groups.createAndSelect")}
             </Button>
           </div>
         </div>

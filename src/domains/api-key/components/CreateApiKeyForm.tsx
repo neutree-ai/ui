@@ -254,7 +254,7 @@ export const CreateApiKeyForm = ({
           <FormFieldGroup
             {...form}
             name="project_id"
-            label={t("api_keys.fields.project")}
+            label={t("api_keys.fields.group")}
           >
             <ProjectPicker
               workspace={selectedWorkspace}

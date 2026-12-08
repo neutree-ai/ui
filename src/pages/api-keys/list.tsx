@@ -521,9 +521,9 @@ export const ApiKeysList = () => {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t("api_keys.projects.create")}</DialogTitle>
+            <DialogTitle>{t("api_keys.groups.create")}</DialogTitle>
             <DialogDescription>
-              {t("api_keys.projects.createDescription", { workspace: scoped })}
+              {t("api_keys.groups.createDescription", { workspace: scoped })}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
@@ -567,8 +567,8 @@ export const ApiKeysList = () => {
               onClick={() => void createProject()}
             >
               {creatingProject
-                ? t("api_keys.projects.creating")
-                : t("api_keys.projects.create")}
+                ? t("api_keys.groups.creating")
+                : t("api_keys.groups.create")}
             </Button>
           </div>
         </DialogContent>
@@ -584,7 +584,7 @@ export const ApiKeysList = () => {
           <div className="overflow-hidden rounded-md border">
             <div className="grid grid-cols-2 gap-4 border-b bg-muted/50 px-3 py-2 text-xs font-medium text-muted-foreground">
               <span>{t("api_keys.fields.apiKey")}</span>
-              <span>{t("api_keys.fields.currentProject")}</span>
+              <span>{t("api_keys.fields.currentGroup")}</span>
             </div>
             <div className="max-h-48 overflow-y-auto">
               {selectedKeys.map((key) => (
@@ -614,7 +614,7 @@ export const ApiKeysList = () => {
           )}
           {movableKeyCount === 0 && (
             <p className="text-sm text-muted-foreground">
-              {t("api_keys.move.alreadyInProject")}
+              {t("api_keys.move.alreadyInGroup")}
             </p>
           )}
           {actionError && (
@@ -643,8 +643,8 @@ export const ApiKeysList = () => {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle hint={t("api_keys.projects.editDescription")}>
-              {t("api_keys.projects.edit")}
+            <DialogTitle hint={t("api_keys.groups.editDescription")}>
+              {t("api_keys.groups.edit")}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
@@ -687,9 +687,9 @@ export const ApiKeysList = () => {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t("api_keys.projects.delete")}</DialogTitle>
+            <DialogTitle>{t("api_keys.groups.delete")}</DialogTitle>
             <DialogDescription>
-              {t("api_keys.projects.deleteDescription", {
+              {t("api_keys.groups.deleteDescription", {
                 name: deletingProject?.metadata.name,
               })}
             </DialogDescription>
@@ -720,7 +720,7 @@ export const ApiKeysList = () => {
                     setDeletingProject(undefined);
                     openNotification?.({
                       type: "success",
-                      message: t("api_keys.projects.deleteSuccess"),
+                      message: t("api_keys.groups.deleteSuccess"),
                     });
                     await refresh();
                   })
@@ -795,7 +795,7 @@ export const ApiKeysList = () => {
           onClick={() => setCreateProjectOpen(true)}
         >
           <Plus className="mr-1 h-4 w-4" />
-          {t("api_keys.projects.create")}
+          {t("api_keys.groups.create")}
         </Button>
         {selected.size > 0 && (
           <>
@@ -850,7 +850,7 @@ export const ApiKeysList = () => {
                 })
               }
             />
-            {t("api_keys.fields.projectAndDescription")}
+            {t("api_keys.fields.groupAndDescription")}
           </span>
           <span>{t("api_keys.title")}</span>
           <span />
@@ -931,12 +931,12 @@ export const ApiKeysList = () => {
                     {group.isProject && (
                       <DropdownMenuItem onClick={() => startEdit(project)}>
                         <Pencil className="mr-2 h-4 w-4" />
-                        {t("api_keys.projects.edit")}
+                        {t("api_keys.groups.edit")}
                       </DropdownMenuItem>
                     )}
                     <DropdownMenuItem onClick={() => createKey(project)}>
                       <Plus className="mr-2 h-4 w-4" />
-                      {t("api_keys.projects.createKey")}
+                      {t("api_keys.groups.createKey")}
                     </DropdownMenuItem>
                     {group.isProject && (
                       <DropdownMenuItem
@@ -944,7 +944,7 @@ export const ApiKeysList = () => {
                         disabled={count > 0}
                         title={
                           count > 0
-                            ? t("api_keys.projects.deleteBlocked", { count })
+                            ? t("api_keys.groups.deleteBlocked", { count })
                             : undefined
                         }
                         onClick={() => setDeletingProject(project)}
@@ -960,13 +960,13 @@ export const ApiKeysList = () => {
                 <div className="border-t bg-muted/20 px-6 py-3">
                   {shown.length === 0 ? (
                     <div className="py-8 text-center text-sm text-muted-foreground">
-                      {t("api_keys.projects.empty")}
+                      {t("api_keys.groups.empty")}
                       <div>
                         <Button
                           variant="link"
                           onClick={() => createKey(project)}
                         >
-                          {t("api_keys.projects.createKey")}
+                          {t("api_keys.groups.createKey")}
                         </Button>
                       </div>
                     </div>
@@ -978,7 +978,7 @@ export const ApiKeysList = () => {
                             <th className="w-10">
                               <Checkbox
                                 aria-label={t(
-                                  "api_keys.selection.selectAllInProject",
+                                  "api_keys.selection.selectAllInGroup",
                                   { name: group.label },
                                 )}
                                 checked={projectSelectionState}
@@ -1337,8 +1337,8 @@ export const ApiKeysList = () => {
             setPageSize(size);
             setPage(1);
           }}
-          summary={t("api_keys.projects.countLabel", {
-            projects: groupsQuery.data[0]?.total_projects ?? 0,
+          summary={t("api_keys.groups.countLabel", {
+            groups: groupsQuery.data[0]?.total_projects ?? 0,
             keys: groupsQuery.totalApiKeys,
           })}
         />
