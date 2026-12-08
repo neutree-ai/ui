@@ -87,11 +87,13 @@ deviations 1, 2).
 - Form rules live in `lib/external-endpoint-form-routes.ts` (routes, model sources) and
   `lib/external-endpoint-form-upstreams.ts` (upstream rows, names, endpoint_ref options, the quick-create upstream);
   `useExternalEndpointForm` wires them.
-- Edit: locked name, workspace. Prefilled via `select` with `routeForForm`: routes get `strategyLocked` for priority /
-  weighted; priority routes show two tiers (lowest priority = primary, others standby); credentials start empty.
-  `cacheTime: 0`. Legacy specs (no `model_routes`) migrate in the form (`migrateLegacyRoutes` -> `routesFromLegacy`);
-  unnamed upstreams get `provider-N` once (`nameUnnamedUpstreams`). Each row keeps its name and URL as first loaded
-  (`upstreamReference`) until submit; routes reference rows by that stored name.
+- Edit: locked name, workspace. Prefilled via `select` with `specForForm`: routes get `strategyLocked` for priority /
+  weighted (`routeForForm`); priority routes show two tiers (lowest priority = primary, others standby); credentials
+  start empty. `cacheTime: 0`. Legacy specs (no `model_routes`) are normalized in `select` too: unnamed upstreams get
+  `provider-N` (`nameUnnamedUpstreams`) and mappings become routes (`routesFromLegacy`), so the cached copy Refine
+  fills first and this visit's fetch that seeds the upstream rows agree on names. Drafts with unnamed upstreams are
+  still named once in the form (`nameUnnamedUpstreams`, `migrateLegacyRoutes`). Each row keeps its name and URL as
+  first loaded (`upstreamReference`) until submit; routes reference rows by that stored name.
 - New upstream rows (`blankExternalUpstream`) are named by `newUpstreamName`; removing a row drops its targets and the
   routes left empty (`removeRouteUpstream`). Quick-create (`QuickUpstreamDialog`, `quickUpstream`) refuses
   `takenUpstreamNames` and points the target that opened it at the new row (`setRouteTargetUpstream`).

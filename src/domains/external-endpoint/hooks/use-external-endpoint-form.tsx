@@ -27,11 +27,11 @@ import {
   migrateLegacyRoutes,
   modelSourceUsage,
   removeRouteUpstream,
-  routeForForm,
   routesForSubmit,
   routeTargetsError,
   setModelSource,
   setRouteTargetUpstream,
+  specForForm,
 } from "@/domains/external-endpoint/lib/external-endpoint-form-routes";
 import {
   blankExternalUpstream,
@@ -118,10 +118,7 @@ export const useExternalEndpointForm = ({
             ...response,
             data: {
               ...record,
-              spec: {
-                ...record.spec,
-                model_routes: record.spec.model_routes?.map(routeForForm),
-              },
+              spec: specForForm(record.spec),
             },
           };
         },

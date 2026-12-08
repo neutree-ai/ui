@@ -1,4 +1,5 @@
 import type { UseFormReturn } from "react-hook-form";
+import { nameUnnamedUpstreams } from "@/domains/external-endpoint/lib/external-endpoint-form-upstreams";
 import { getExposedModels } from "@/domains/external-endpoint/lib/get-exposed-models";
 import type { EditableModelRoute } from "@/domains/external-endpoint/lib/route-strategy";
 import { routesFromLegacy } from "@/domains/external-endpoint/lib/routes-from-legacy";
@@ -33,6 +34,21 @@ export function routeForForm(route: ModelRoute): EditableModelRoute {
       priority: (target.priority ?? 0) === primary ? 0 : 1,
     })),
   };
+}
+
+/**
+ * A loaded spec as the edit form holds it: stored routes in their editable
+ * shape, and a legacy spec (upstreams without `model_routes`) with its unnamed
+ * upstreams named `provider-N` and its mappings migrated to routes. Both the
+ * cached copy and this visit's fetch go through it, so whichever seeds the
+ * form, upstream names and route references agree.
+ */
+export function specForForm(spec: ExternalEndpointSpec): ExternalEndpointSpec {
+  if (spec.model_routes != null)
+    return { ...spec, model_routes: spec.model_routes.map(routeForForm) };
+  if (!spec.upstreams?.length) return spec;
+  const upstreams = nameUnnamedUpstreams(spec.upstreams, []);
+  return { ...spec, upstreams, model_routes: routesFromLegacy(upstreams) };
 }
 
 /** Drops an upstream from every route's targets, and the routes left without one. */
