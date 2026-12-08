@@ -5,8 +5,10 @@ import {
   InboxUnavailableNotice,
 } from "@/domains/model-registry/components/InboxImportAction";
 import { ModelDetailDrawer } from "@/domains/model-registry/components/ModelDetailDrawer";
+import { ModelUploadAction } from "@/domains/model-registry/components/ModelUploadAction";
 import { RegistryAvailabilityNotice } from "@/domains/model-registry/components/RegistryAvailabilityNotice";
 import { RegistryModelsTable } from "@/domains/model-registry/components/RegistryModelsTable";
+import { useUploadEntryPoint } from "@/domains/model-registry/hooks/use-model-upload";
 import { useInboxEntryPoint } from "@/domains/model-registry/hooks/use-registry-inbox";
 import { modelRegistryHeaderFields } from "@/domains/model-registry/lib/detail-fields";
 import { modelRegistryPhases } from "@/domains/model-registry/lib/phases";
@@ -48,6 +50,7 @@ export const ModelRegistriesShow = () => {
   // symptom, which is the one thing worse than an error.
   const workspace = (params?.workspace as string | undefined) ?? "";
   const inbox = useInboxEntryPoint(workspace, record);
+  const upload = useUploadEntryPoint(workspace, record);
 
   if (isLoading) {
     return <Loader className="h-4 text-primary" />;
@@ -74,11 +77,21 @@ export const ModelRegistriesShow = () => {
           <PhaseStatus status={record.status} phases={modelRegistryPhases} />
         }
         actions={
-          <InboxImportAction
-            workspace={workspace}
-            registry={record}
-            entry={inbox}
-          />
+          <>
+            <ModelUploadAction
+              workspace={workspace}
+              registry={record.metadata.name}
+              entry={upload}
+              onViewModel={(model, version) =>
+                setSelectedModel({ model, version })
+              }
+            />
+            <InboxImportAction
+              workspace={workspace}
+              registry={record}
+              entry={inbox}
+            />
+          </>
         }
         description={
           <span className="inline-flex flex-wrap items-center gap-x-4 gap-y-1">
