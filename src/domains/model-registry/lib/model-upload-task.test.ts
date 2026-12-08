@@ -35,6 +35,7 @@ function fakeServer(
   let phase: UploadSession["phase"] = "uploading";
   let reads = 0;
   let error: UploadSession["error"];
+  let completes = 0;
 
   const session = (): UploadSession => ({
     id: "s1",
@@ -53,7 +54,7 @@ function fakeServer(
       step: "hashing",
       hash_bytes: 10,
       hashed_bytes: 5,
-      started_at: "",
+      started_at: `2026-01-01T00:00:0${completes}Z`,
       updated_at: "",
     },
     error,
@@ -90,6 +91,7 @@ function fakeServer(
       calls.push(force ? "complete:force" : "complete");
       maybeFail("complete");
       phase = "completing";
+      completes += 1;
       reads = 0;
       error = undefined;
       return session();
@@ -290,6 +292,39 @@ describe("ModelUploadTask", () => {
     await task.start();
 
     expect(state().phase).toBe("completed");
+  });
+
+  it("retries a busy session that is not completing, as after a replica crash", async () => {
+    const { server, task, state } = run(fresh([8]));
+    server.fail.patchFile = [
+      new UploadRequestError(409, "busy", { reason: "upload_busy" }),
+    ];
+
+    await task.start();
+
+    expect(state().phase).toBe("completed");
+    expect(delays[0]).toBe(1000);
+  });
+
+  it("ignores status reads that predate its complete", async () => {
+    const completion: UploadSession["phase"][] = ["completing", "failed"];
+    const { server, task, state } = run(fresh([4]), { completion });
+    await task.start();
+    const earlier = await server.api.get(target, "s1");
+    expect(earlier.phase).toBe("failed");
+
+    // The first read after completing again comes through a lagging replica.
+    completion[1] = "completed";
+    const get = server.api.get;
+    let lagging = 1;
+    server.api.get = async (t, id) => (lagging-- > 0 ? earlier : get(t, id));
+    const phases: string[] = [];
+    task.subscribe(() => phases.push(task.getState().phase));
+
+    await task.completeAgain();
+
+    expect(state().phase).toBe("completed");
+    expect(phases.slice(1)).not.toContain("failed");
   });
 
   it("stops when the session is gone", async () => {

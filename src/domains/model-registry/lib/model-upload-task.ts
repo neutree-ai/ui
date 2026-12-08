@@ -112,6 +112,9 @@ const SPEED_WINDOW_MS = 5000;
 /** Completing again after `upload_incomplete` re-uploads what is missing; more
  * than a couple of rounds means something else is writing the session. */
 const MAX_INCOMPLETE_ROUNDS = 2;
+/** How long status reads may lag behind a complete before it is asked again.
+ * Reads through another replica can trail by about a minute on NFS. */
+const STALE_RECOMPLETE_MS = 90_000;
 
 /** Stops the upload workers and hands the session to another state. */
 class SessionEvent extends Error {
@@ -139,6 +142,8 @@ export class ModelUploadTask {
   private emitTimer: ReturnType<typeof setTimeout> | null = null;
   private retryingFiles = 0;
   private incompleteRounds = 0;
+  /** When the complete this task follows started, as the server said. */
+  private completeStartedAt: string | null = null;
 
   /**
    * `files` are the picked files in the session's manifest order. A session
@@ -244,11 +249,11 @@ export class ModelUploadTask {
         this.update({ phase: "cancelled", failure: null });
         return;
       }
-      if (kind === "completing") {
+      if (kind === "busy" && (await this.completingElsewhere())) {
         // Someone else started the complete meanwhile; follow it.
         this.abort = new AbortController();
         this.update({ phase: "completing", failure: null });
-        await this.follow(this.abort.signal);
+        await this.poll(this.abort.signal);
         return;
       }
       this.update({
@@ -307,11 +312,7 @@ export class ModelUploadTask {
         ? err.event
         : (() => {
             const kind = classifyFailure(err);
-            return kind === "completing" ||
-              kind === "completed" ||
-              kind === "gone"
-              ? kind
-              : null;
+            return kind === "completed" || kind === "gone" ? kind : null;
           })();
 
     if (event === "gone") {
@@ -324,8 +325,14 @@ export class ModelUploadTask {
       return;
     }
     if (event) {
+      // The session is completing or published; its reads may still lag.
       this.abort = new AbortController();
-      await this.follow(this.abort.signal);
+      this.update({
+        phase: "completing",
+        failure: null,
+        completion: this.state.completion ?? { hashBytes: 0, hashedBytes: 0 },
+      });
+      await this.poll(this.abort.signal);
       return;
     }
 
@@ -343,15 +350,13 @@ export class ModelUploadTask {
     });
   }
 
-  /** Reads the session and follows wherever it is. */
-  private async follow(signal: AbortSignal): Promise<void> {
+  /** Whether the session's status says a complete is running or done. */
+  private async completingElsewhere(): Promise<boolean> {
     try {
       const session = await this.api.get(this.target, this.state.id);
-      this.applySession(session, "complete");
-      if (session.phase === "completing") await this.poll(signal);
-      else if (session.phase === "uploading") await this.run(session);
-    } catch (err) {
-      await this.handleStop(err, signal, "complete");
+      return session.phase === "completing" || session.phase === "completed";
+    } catch {
+      return false;
     }
   }
 
@@ -438,8 +443,11 @@ export class ModelUploadTask {
 
         const kind = classifyFailure(err);
 
-        if (kind === "completing" || kind === "completed" || kind === "gone") {
+        if (kind === "completed" || kind === "gone") {
           throw new SessionEvent(kind);
+        }
+        if (kind === "busy" && (await this.completingElsewhere())) {
+          throw new SessionEvent("completing");
         }
         if (kind === "fatal") throw err;
 
@@ -491,6 +499,9 @@ export class ModelUploadTask {
           force,
         );
         if (signal.aborted) return;
+        // The answer to complete is authoritative; status reads through other
+        // replicas can lag behind it on NFS.
+        this.completeStartedAt = session.completion?.started_at ?? null;
         this.applySession(session, "complete");
         break;
       } catch (err) {
@@ -509,8 +520,13 @@ export class ModelUploadTask {
 
         const kind = classifyFailure(err);
 
-        if (kind === "completing" || kind === "completed") break;
-        if (kind === "retry" && attempt < this.retryDelays.length) {
+        if (kind === "completed") break;
+        // Busy: another complete runs (complete again answers with it), or a
+        // lock outlived a replica; either way asking again settles it.
+        if (
+          (kind === "retry" || kind === "busy") &&
+          attempt < this.retryDelays.length
+        ) {
           try {
             await this.sleep(this.retryDelays[attempt] * 1000, signal);
           } catch {
@@ -526,17 +542,12 @@ export class ModelUploadTask {
     }
 
     if (this.state.phase === "completing") await this.poll(signal);
-    else if (
-      this.state.phase !== "completed" &&
-      this.state.phase !== "failed"
-    ) {
-      await this.follow(signal);
-    }
   }
 
   /** Reads the session until its complete ends. */
   private async poll(signal: AbortSignal): Promise<void> {
     let misses = 0;
+    let stale = 0;
 
     while (this.state.phase === "completing" && !signal.aborted) {
       try {
@@ -544,6 +555,21 @@ export class ModelUploadTask {
         const session = await this.api.get(this.target, this.state.id);
         if (signal.aborted) return;
         misses = 0;
+
+        if (this.isStale(session)) {
+          // Ask again once the lag should be over: complete is idempotent and
+          // answers with the running or finished complete.
+          stale += 1;
+          if (stale * this.pollMs >= STALE_RECOMPLETE_MS) {
+            stale = 0;
+            const answer = await this.api.complete(this.target, this.state.id);
+            if (signal.aborted) return;
+            this.completeStartedAt = answer.completion?.started_at ?? null;
+            this.applySession(answer, "complete");
+          }
+          continue;
+        }
+        stale = 0;
         this.applySession(session, "complete");
       } catch (err) {
         if (err instanceof UploadAbortedError || signal.aborted) return;
@@ -558,6 +584,23 @@ export class ModelUploadTask {
         return;
       }
     }
+  }
+
+  /**
+   * A status read that predates the complete this task started or followed:
+   * still uploading, or the outcome of an earlier complete. Published is never
+   * stale.
+   */
+  private isStale(session: UploadSession): boolean {
+    if (session.phase === "completed" || session.phase === "completing") {
+      return false;
+    }
+    if (session.phase === "uploading") return true;
+
+    const started = session.completion?.started_at;
+    return (
+      !!this.completeStartedAt && !!started && started < this.completeStartedAt
+    );
   }
 
   private applySession(

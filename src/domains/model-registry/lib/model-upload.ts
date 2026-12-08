@@ -181,8 +181,10 @@ type RequestFailure =
   /** Ask the server where the file stands at once (offset moved, or the file
    * already exists). */
   | "resync"
-  /** Another client or tab is completing the session; follow it. */
-  | "completing"
+  /** The session is locked: another client or tab is completing or
+   * deleting it, or a lock left by a replica that went away has not expired.
+   * The session's status tells which. */
+  | "busy"
   /** The session was published meanwhile. */
   | "completed"
   /** The session no longer exists. */
@@ -199,7 +201,7 @@ export function classifyFailure(err: unknown): RequestFailure {
     case "ERR_UPLOAD_INTERRUPTED":
       return "resync";
     case "upload_busy":
-      return "completing";
+      return "busy";
     case "upload_completed":
       return "completed";
     case "not_found":

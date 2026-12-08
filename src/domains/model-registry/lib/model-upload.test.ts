@@ -162,7 +162,7 @@ describe("classifyFailure", () => {
     { e: err(500, "storage_permission_denied"), kind: "fatal" },
     { e: err(409, "ERR_UPLOAD_EXISTS"), kind: "resync" },
     { e: err(409, "ERR_MISMATCHED_OFFSET"), kind: "resync" },
-    { e: err(409, "upload_busy"), kind: "completing" },
+    { e: err(409, "upload_busy"), kind: "busy" },
     { e: err(409, "upload_completed"), kind: "completed" },
     { e: err(404, "not_found"), kind: "gone" },
     { e: err(400, "ERR_SIZE_MISMATCH"), kind: "fatal" },
