@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   buildGrafanaDashboardUrl,
   type GrafanaDashboardUrlOptions,
@@ -12,6 +12,38 @@ const baseConfig: GrafanaDashboardUrlOptions = {
 };
 
 describe("buildGrafanaDashboardUrl", () => {
+  it.each([
+    "https://grafana.example.com/monitoring",
+    "https://grafana.example.com/monitoring/",
+  ])("preserves the base path in %s", (baseUrl) => {
+    const url = new URL(
+      buildGrafanaDashboardUrl({
+        ...baseConfig,
+        dashboardConfig: { ...baseConfig.dashboardConfig, baseUrl },
+      }),
+    );
+    expect(url.pathname).toBe("/monitoring/d/abc123");
+  });
+
+  it("resolves the API proxy path against the browser origin", () => {
+    vi.stubGlobal("location", { origin: "https://neutree.example.com" });
+    try {
+      const url = new URL(
+        buildGrafanaDashboardUrl({
+          ...baseConfig,
+          dashboardConfig: {
+            ...baseConfig.dashboardConfig,
+            baseUrl: "/api/v1/grafana",
+          },
+        }),
+      );
+      expect(url.origin).toBe("https://neutree.example.com");
+      expect(url.pathname).toBe("/api/v1/grafana/d/abc123");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("builds basic URL with defaults", () => {
     const url = buildGrafanaDashboardUrl(baseConfig);
 

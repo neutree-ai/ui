@@ -1,5 +1,5 @@
 {
-  "vite.config.ts": "2f4ea227a08df0d1587921fe627a10e3",
+  "vite.config.ts": "3eb40a14f555ab8687f020603c84fedb",
   "src/App.tsx": "d44e999061235ef91f17abbe288a3f65",
   "src/Root.tsx": "dd7ccc8e83bb3cb7f8c8fb879e4aa203",
   "src/index.tsx": "eea917dfd0f718cd42c34525bfc8cf21",
@@ -591,7 +591,7 @@
   "src/foundation/model-reference/use-registry-models.ts": "c1c2e408346634c917eade98ab7250bf",
   "src/foundation/license/use-license.ts": "380fbb27fa83868383d7e1f33ef70321",
   "src/foundation/grafana/GrafanaDashboardLink.tsx": "1d9e86ca4485d7e3d38d4fb453e58e35",
-  "src/foundation/grafana/grafana-dashboard-url.ts": "5301dbc1a951077f4ea0b08b58dd681b",
+  "src/foundation/grafana/grafana-dashboard-url.ts": "1c495a16ab74c83ae2bb03188f7d22ae",
   "src/foundation/cache-version/use-cache-versions.ts": "b93a591f561aadfffa45f4740337196b",
   "src/foundation/accelerator/accelerator-extra-info.ts": "f83b356c887845ab7a490bb31eee758e",
   "src/foundation/accelerator/accelerator-tflops.ts": "87083d4682910f93cb2e4ca09fc7d161",

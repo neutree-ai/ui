@@ -29,10 +29,11 @@ export function buildGrafanaDashboardUrl({
   hideTimePicker = false,
   kiosk = true,
 }: GrafanaDashboardUrlOptions): string {
-  const url = new URL(
-    `/d/${dashboardConfig.dashboardId}`,
-    dashboardConfig.baseUrl,
-  );
+  const baseUrl = dashboardConfig.baseUrl.startsWith("/")
+    ? new URL(dashboardConfig.baseUrl, location.origin)
+    : new URL(dashboardConfig.baseUrl);
+  baseUrl.pathname = `${baseUrl.pathname.replace(/\/$/, "")}/`;
+  const url = new URL(`d/${dashboardConfig.dashboardId}`, baseUrl);
 
   url.searchParams.append("from", initialFrom);
   url.searchParams.append("to", initialTo);
