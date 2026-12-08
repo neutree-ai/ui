@@ -116,6 +116,11 @@ const MAX_INCOMPLETE_ROUNDS = 2;
  * Sessions created by older servers can read stale through another replica
  * on NFS for about a minute. */
 const STALE_RECOMPLETE_MS = 90_000;
+/** Status reads in a row that may answer `storage_slow`. After a server dies
+ * mid-complete, NFS can hold the session for its lease time (90 seconds by
+ * default); each such answer takes the server's 5-second deadline plus the
+ * poll interval, so this rides out about seven minutes. */
+const MAX_SLOW_READS = 60;
 
 /** Stops the upload workers and hands the session to another state. */
 class SessionEvent extends Error {
@@ -565,6 +570,7 @@ export class ModelUploadTask {
   /** Reads the session until its complete ends. */
   private async poll(signal: AbortSignal): Promise<void> {
     let misses = 0;
+    let slow = 0;
     let stale = 0;
 
     while (this.state.phase === "completing" && !signal.aborted) {
@@ -573,6 +579,7 @@ export class ModelUploadTask {
         const session = await this.api.get(this.target, this.state.id);
         if (signal.aborted) return;
         misses = 0;
+        slow = 0;
 
         if (this.isStale(session)) {
           // Ask again once the lag should be over: complete is idempotent and
@@ -591,6 +598,14 @@ export class ModelUploadTask {
         this.applySession(session, "complete");
       } catch (err) {
         if (err instanceof UploadAbortedError || signal.aborted) return;
+        if (
+          err instanceof UploadRequestError &&
+          err.reason === "storage_slow" &&
+          slow < MAX_SLOW_READS
+        ) {
+          slow += 1;
+          continue;
+        }
         if (
           classifyFailure(err) === "retry" &&
           misses < this.retryDelays.length
