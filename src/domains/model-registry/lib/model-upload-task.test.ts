@@ -327,6 +327,19 @@ describe("ModelUploadTask", () => {
     expect(phases.slice(1)).not.toContain("failed");
   });
 
+  it("retries a file another replica does not see yet", async () => {
+    const { server, task, state } = run(fresh([8]));
+    server.fail.patchFile = [
+      new UploadRequestError(404, "upload not found", {
+        reason: "ERR_UPLOAD_NOT_FOUND",
+      }),
+    ];
+
+    await task.start();
+
+    expect(state().phase).toBe("completed");
+  });
+
   it("stops when the session is gone", async () => {
     const { server, task, state } = run(fresh([8]));
     server.fail.patchFile = [

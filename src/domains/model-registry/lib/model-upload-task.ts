@@ -350,6 +350,16 @@ export class ModelUploadTask {
     });
   }
 
+  /** Whether the server says the session no longer exists. */
+  private async sessionGone(): Promise<boolean> {
+    try {
+      await this.api.get(this.target, this.state.id);
+      return false;
+    } catch (err) {
+      return classifyFailure(err) === "gone";
+    }
+  }
+
   /** Whether the session's status says a complete is running or done. */
   private async completingElsewhere(): Promise<boolean> {
     try {
@@ -448,6 +458,13 @@ export class ModelUploadTask {
         }
         if (kind === "busy" && (await this.completingElsewhere())) {
           throw new SessionEvent("completing");
+        }
+        if (
+          err instanceof UploadRequestError &&
+          err.reason === "ERR_UPLOAD_NOT_FOUND" &&
+          (await this.sessionGone())
+        ) {
+          throw new SessionEvent("gone");
         }
         if (kind === "fatal") throw err;
 
