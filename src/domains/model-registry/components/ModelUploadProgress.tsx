@@ -127,6 +127,7 @@ export const ModelUploadProgress = ({
           </div>
           <p className="text-xs text-muted-foreground">
             {t("model_registries.upload.progress.files", {
+              count: state.files.length,
               done: doneFiles,
               total: state.files.length,
             })}
