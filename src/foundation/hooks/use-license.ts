@@ -1,5 +1,5 @@
 import { useCustom, useCustomMutation } from "@refinedev/core";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import type { License } from "@/foundation/types/license";
@@ -23,6 +23,7 @@ export const useLicense = () => {
   });
 
   const { mutate: updateLicense, isLoading: isUpdating } = useCustomMutation();
+  const updateInFlight = useRef(false);
 
   const licenseNotAvailable = error?.statusCode === 404;
 
@@ -47,11 +48,15 @@ export const useLicense = () => {
       onError?: (error: any) => void;
     },
   ) => {
+    if (updateInFlight.current) return;
+
     if (!code.trim()) {
       toast.error(t("license.errors.emptyCode"));
       return;
     }
 
+    // Mutation loading reaches the button asynchronously; lock the entry now.
+    updateInFlight.current = true;
     updateLicense(
       {
         url: "/license",
@@ -62,6 +67,9 @@ export const useLicense = () => {
         },
       },
       {
+        onSettled: () => {
+          updateInFlight.current = false;
+        },
         onSuccess: () => {
           toast.success(t("license.success.updated"));
           refetch();
