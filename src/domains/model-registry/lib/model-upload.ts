@@ -189,6 +189,9 @@ type RequestFailure =
   | "completed"
   /** The session no longer exists. */
   | "gone"
+  /** The server already runs as many file transfers as it takes; try again
+   * after its `Retry-After`. Not a failure, so it does not use the retries. */
+  | "wait"
   /** Nothing the client can retry. */
   | "fatal";
 
@@ -204,6 +207,8 @@ export function classifyFailure(err: unknown): RequestFailure {
       return "busy";
     case "upload_completed":
       return "completed";
+    case "too_many_uploads":
+      return "wait";
     case "not_found":
       return "gone";
     case "ERR_LOCK_TIMEOUT":

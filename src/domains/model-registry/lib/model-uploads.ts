@@ -70,6 +70,8 @@ export class UploadRequestError extends Error {
   readonly reason?: string;
   readonly problems: RegistryProblem[];
   readonly references: ModelReference[];
+  /** The server's `Retry-After`, in seconds. */
+  readonly retryAfterS?: number;
 
   constructor(
     status: number,
@@ -78,6 +80,7 @@ export class UploadRequestError extends Error {
       reason?: string;
       problems?: RegistryProblem[];
       references?: ModelReference[];
+      retryAfterS?: number;
     } = {},
   ) {
     super(message);
@@ -86,6 +89,7 @@ export class UploadRequestError extends Error {
     this.reason = extra.reason;
     this.problems = extra.problems ?? [];
     this.references = extra.references ?? [];
+    this.retryAfterS = extra.retryAfterS;
   }
 }
 
@@ -112,8 +116,13 @@ export function parseUploadError(
   status: number,
   statusText: string,
   text: string,
+  retryAfter?: string | null,
 ): UploadRequestError {
   let body: ErrorBody | null = null;
+  // Only the seconds form; the server does not send dates.
+  const seconds = /^\d+$/.test(retryAfter?.trim() ?? "")
+    ? Number(retryAfter)
+    : undefined;
 
   try {
     body = JSON.parse(text) as ErrorBody;
@@ -134,6 +143,7 @@ export function parseUploadError(
       reason: body.reason,
       problems: body.problems,
       references: body.references,
+      retryAfterS: seconds,
     });
   }
 
@@ -142,10 +152,13 @@ export function parseUploadError(
   if (tus) {
     return new UploadRequestError(status, tus[2].trim() || tus[1], {
       reason: tus[1],
+      retryAfterS: seconds,
     });
   }
 
-  return new UploadRequestError(status, text.trim() || statusText);
+  return new UploadRequestError(status, text.trim() || statusText, {
+    retryAfterS: seconds,
+  });
 }
 
 function uploadsUrl(workspace: string, registry: string): string {
@@ -278,7 +291,14 @@ function patchWithProgress(
         resolve(Number.isFinite(next) ? next : offset + blob.size);
         return;
       }
-      reject(parseUploadError(xhr.status, xhr.statusText, xhr.responseText));
+      reject(
+        parseUploadError(
+          xhr.status,
+          xhr.statusText,
+          xhr.responseText,
+          xhr.getResponseHeader("Retry-After"),
+        ),
+      );
     };
     xhr.onerror = () => {
       signal.removeEventListener("abort", abort);

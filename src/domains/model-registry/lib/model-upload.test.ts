@@ -166,6 +166,7 @@ describe("classifyFailure", () => {
     { e: err(409, "ERR_MISMATCHED_OFFSET"), kind: "resync" },
     { e: err(409, "upload_busy"), kind: "busy" },
     { e: err(409, "upload_completed"), kind: "completed" },
+    { e: err(503, "too_many_uploads"), kind: "wait" },
     { e: err(404, "not_found"), kind: "gone" },
     { e: err(400, "ERR_SIZE_MISMATCH"), kind: "fatal" },
     { e: err(413), kind: "fatal" },
@@ -240,6 +241,21 @@ describe("parseUploadError", () => {
   ])("$text", ({ text, reason, message }) => {
     const e = parseUploadError(502, "Bad Gateway", text);
     expect([e.reason, e.message]).toEqual([reason, message]);
+  });
+
+  it.each([
+    { header: "5", seconds: 5 },
+    { header: " 12 ", seconds: 12 },
+    { header: "Wed, 21 Oct 2026 07:28:00 GMT", seconds: undefined },
+    { header: null, seconds: undefined },
+  ])("reads Retry-After $header", ({ header, seconds }) => {
+    const e = parseUploadError(
+      503,
+      "Service Unavailable",
+      '{"message":"busy","reason":"too_many_uploads"}',
+      header,
+    );
+    expect(e.retryAfterS).toBe(seconds);
   });
 });
 
