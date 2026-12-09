@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ModelUploadTask,
+  UploadLimiter,
   type UploadTaskState,
 } from "@/domains/model-registry/lib/model-upload-task";
 import {
@@ -144,11 +145,16 @@ const blobs = (files: FakeFile[]) =>
 const fresh = (sizes: number[]): FakeFile[] =>
   sizes.map((size, i) => ({ path: `f${i}`, size, created: false, offset: 0 }));
 
-function run(files: FakeFile[], opts: Parameters<typeof fakeServer>[1] = {}) {
+function run(
+  files: FakeFile[],
+  opts: Parameters<typeof fakeServer>[1] = {},
+  limiter = new UploadLimiter(3),
+) {
   delays.length = 0;
   const server = fakeServer(files, opts);
   const task = new ModelUploadTask(target, server.session(), blobs(files), {
     api: server.api,
+    limiter,
     sleep,
     chunkBytes: 4,
     concurrency: 3,
@@ -419,5 +425,80 @@ describe("ModelUploadTask", () => {
 
     expect(state().phase).toBe("paused");
     expect(state().failure?.stage).toBe("cancel");
+  });
+
+  it("shares the upload slots between tasks running together", async () => {
+    const limiter = new UploadLimiter(3);
+    const filesA = fresh([10, 10, 10, 10]);
+    const filesB = fresh([10, 10, 10, 10]);
+    // One server per task; track the combined in-flight count via a wrapper.
+    const a = run(filesA, {}, limiter);
+    const b = run(filesB, {}, limiter);
+    let inFlight = 0;
+    let peak = 0;
+    for (const { server } of [a, b]) {
+      const patch = server.api.patchFile;
+      server.api.patchFile = async (...args) => {
+        inFlight += 1;
+        peak = Math.max(peak, inFlight);
+        try {
+          return await patch(...args);
+        } finally {
+          inFlight -= 1;
+        }
+      };
+    }
+
+    await Promise.all([a.task.start(), b.task.start()]);
+
+    expect(a.state().phase).toBe("completed");
+    expect(b.state().phase).toBe("completed");
+    expect(peak).toBeGreaterThan(0);
+    expect(peak).toBeLessThanOrEqual(3);
+  });
+
+  it("frees slots when a task is paused so another task proceeds", async () => {
+    const limiter = new UploadLimiter(1);
+    const a = run(fresh([8, 8]), {}, limiter);
+    const b = run(fresh([8]), {}, limiter);
+    const startedA = a.task.start();
+    a.task.pause();
+    await startedA;
+
+    expect(a.state().phase).toBe("paused");
+
+    await b.task.start();
+
+    expect(b.state().phase).toBe("completed");
+  });
+
+  it("releases a slot while a file waits to retry", async () => {
+    const limiter = new UploadLimiter(1);
+    const a = run(fresh([8]), {}, limiter);
+    a.server.fail.patchFile = [netErr()];
+    let slotFreeDuringBackoff = false;
+    const task = new ModelUploadTask(
+      target,
+      a.server.session(),
+      blobs([{ path: "f0", size: 8, created: false, offset: 0 }]),
+      {
+        api: a.server.api,
+        limiter,
+        chunkBytes: 4,
+        retryDelaysS: [1],
+        pollMs: 10,
+        progressThrottleMs: 0,
+        sleep: async () => {
+          const release = await limiter.acquire();
+          slotFreeDuringBackoff = true;
+          release();
+        },
+      },
+    );
+
+    await task.start();
+
+    expect(slotFreeDuringBackoff).toBe(true);
+    expect(task.getState().phase).toBe("completed");
   });
 });

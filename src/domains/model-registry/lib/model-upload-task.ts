@@ -79,8 +79,54 @@ export type UploadTaskState = {
   retrying: boolean;
 };
 
+/** A counting semaphore; waiters are served in arrival order. */
+export class UploadLimiter {
+  private active = 0;
+  private waiters: Array<() => void> = [];
+
+  constructor(private readonly max: number) {}
+
+  /** Resolves with an idempotent release function once a slot is free. */
+  async acquire(signal?: AbortSignal): Promise<() => void> {
+    if (signal?.aborted) throw new UploadAbortedError();
+
+    if (this.active < this.max) {
+      this.active += 1;
+    } else {
+      await new Promise<void>((resolve, reject) => {
+        const waiter = () => {
+          signal?.removeEventListener("abort", onAbort);
+          resolve();
+        };
+        const onAbort = () => {
+          this.waiters = this.waiters.filter((w) => w !== waiter);
+          reject(new UploadAbortedError());
+        };
+        this.waiters.push(waiter);
+        signal?.addEventListener("abort", onAbort, { once: true });
+      });
+    }
+
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      // Hand the slot straight to the next waiter.
+      const next = this.waiters.shift();
+      if (next) next();
+      else this.active -= 1;
+    };
+  }
+}
+
+// Browsers allow 6 connections per host; keep half free for the UI's own
+// requests.
+const tabLimiter = new UploadLimiter(UPLOAD_CONCURRENCY);
+
 export type UploadTaskDeps = {
   api: UploadApi;
+  /** Caps concurrent file uploads across tasks; defaults to a tab-wide one. */
+  limiter?: UploadLimiter;
   now?: () => number;
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
   chunkBytes?: number;
@@ -137,6 +183,7 @@ export class ModelUploadTask {
   private readonly sleep: (ms: number, signal?: AbortSignal) => Promise<void>;
   private readonly chunkBytes: number;
   private readonly concurrency: number;
+  private readonly limiter: UploadLimiter;
   private readonly retryDelays: number[];
   private readonly pollMs: number;
   private readonly throttleMs: number;
@@ -168,6 +215,7 @@ export class ModelUploadTask {
     this.sleep = deps.sleep ?? defaultSleep;
     this.chunkBytes = deps.chunkBytes ?? UPLOAD_CHUNK_BYTES;
     this.concurrency = deps.concurrency ?? UPLOAD_CONCURRENCY;
+    this.limiter = deps.limiter ?? tabLimiter;
     this.retryDelays = deps.retryDelaysS ?? RETRY_DELAYS_S;
     this.pollMs = deps.pollMs ?? 2000;
     this.throttleMs = deps.progressThrottleMs ?? 250;
@@ -415,6 +463,9 @@ export class ModelUploadTask {
     this.setFile(index, { state: "uploading" });
 
     for (;;) {
+      // The slot is held per attempt and freed before a retry backoff.
+      const release = await this.limiter.acquire(signal);
+
       try {
         let offset = 0;
 
@@ -487,6 +538,7 @@ export class ModelUploadTask {
           continue;
         }
 
+        release();
         this.setFile(index, { state: "retrying" });
         this.retryingFiles += 1;
         this.update({ retrying: true });
@@ -499,6 +551,8 @@ export class ModelUploadTask {
         attempt += 1;
         // A file whose create failed may or may not exist now; the server's
         // answer to a second create (`ERR_UPLOAD_EXISTS`) settles it.
+      } finally {
+        release();
       }
     }
   }
