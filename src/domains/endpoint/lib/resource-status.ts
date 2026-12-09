@@ -1,13 +1,17 @@
+import type { AcceleratorSample } from "@/foundation/accelerator/accelerator-observations";
 import {
   compareDevicesByOrderThenUuid,
   getDeviceOrder,
 } from "@/foundation/accelerator/device-resource-utils";
+import { getReplicaNodeId } from "@/foundation/accelerator/gpu-device-resources";
+import { formatToDecimal } from "@/foundation/role/unit";
 import { EMPTY_VALUE } from "@/foundation/type/EmptyValue";
 import type {
   ClusterResourceInfo,
   DeviceAllocation,
   EndpointResourceStatus,
 } from "@/foundation/types/resource-types";
+import { replicaHostUsage } from "./host-usage";
 
 type EndpointResourceSummaryRow = {
   product: string;
@@ -128,6 +132,60 @@ export function getEndpointResourceSummaryRows(
       coreUnits: usage.core_units,
     }))
     .sort((a, b) => a.product.localeCompare(b.product));
+}
+
+const hostUsageMetric = (
+  used: number | null,
+  allocated: number | null | undefined,
+  precision: number,
+) => ({
+  used,
+  allocated: allocated ?? null,
+  usedLabel: formatToDecimal(used, precision) ?? EMPTY_VALUE,
+  allocatedLabel: formatToDecimal(allocated, precision) ?? EMPTY_VALUE,
+  excessLabel:
+    used != null && allocated != null && allocated > 0 && used > allocated
+      ? formatToDecimal(used - allocated, precision)
+      : null,
+  percent:
+    used != null && allocated != null && allocated > 0
+      ? Math.min(100, Math.max(0, (used / allocated) * 100))
+      : null,
+});
+
+/** Sum host usage and reservations once per replica for the Endpoint summary. */
+export function getEndpointHostResourceSummary(
+  resourceStatus: EndpointResourceStatus | null | undefined,
+  samples: AcceleratorSample[] = [],
+  now = Date.now() / 1000,
+) {
+  const replicas = resourceStatus?.replicas ?? [];
+  if (replicas.length === 0) return null;
+  const usage = replicas.map((replica) =>
+    replicaHostUsage(
+      samples,
+      getReplicaNodeId(replica) ?? "",
+      replica.replica_id || replica.instance_id,
+      now,
+    ),
+  );
+  const sum = (values: (number | null | undefined)[]) =>
+    values.reduce<number | null>(
+      (total, value) => (total == null || value == null ? null : total + value),
+      0,
+    );
+  return {
+    cpu: hostUsageMetric(
+      sum(usage.map((value) => value.cpuCores)),
+      sum(replicas.map((replica) => replica.cpu_cores)),
+      2,
+    ),
+    memory: hostUsageMetric(
+      sum(usage.map((value) => value.memoryGiB)),
+      sum(replicas.map((replica) => replica.memory_gib)),
+      1,
+    ),
+  };
 }
 
 export function getEndpointReplicaResourceRows(

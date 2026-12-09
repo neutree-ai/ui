@@ -21,6 +21,7 @@ import {
   type EndpointGpuResourceGroup,
   type EndpointReplicaResourceGroup,
   getEndpointGpuResourceGroups,
+  getEndpointHostResourceSummary,
   getEndpointReplicaResourceGroups,
   getEndpointResourceSummaryRows,
 } from "@/domains/endpoint/lib/resource-status";
@@ -198,6 +199,72 @@ function AggregateStat({ label, value }: { label: string; value: ReactNode }) {
       <strong className="mt-0.5 block truncate text-sm font-semibold tabular-nums">
         {value}
       </strong>
+    </div>
+  );
+}
+
+function HostUsageBar({
+  label,
+  unit,
+  metric,
+  allocation,
+}: {
+  label: string;
+  unit: string;
+  metric: NonNullable<ReturnType<typeof getEndpointHostResourceSummary>>["cpu"];
+  allocation?: EndpointGpuResourceAllocation;
+}) {
+  const { t } = useTranslation();
+  const mark = chartCategoryMark(allocation?.replicaIndex ?? 0);
+  return (
+    <div className="min-w-0">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[11px] leading-4">
+        <span className="font-medium">
+          {label} <span className="text-muted-foreground">{unit}</span>
+        </span>
+        <span className="whitespace-nowrap text-muted-foreground">
+          {t("observations.usedAndReserved")}{" "}
+          <strong className="font-semibold tabular-nums text-foreground">
+            {metric.usedLabel} / {metric.allocatedLabel}
+          </strong>
+        </span>
+      </div>
+      <MetricBar
+        aria-label={`${label} (${unit})`}
+        aria-valuenow={metric.percent ?? undefined}
+        aria-valuetext={`${t("observations.usedAndReserved")} ${metric.usedLabel} / ${metric.allocatedLabel} ${unit}`}
+        value={metric.percent}
+        series={metric.excessLabel == null ? "blue" : "orange"}
+        track={metric.percent == null ? "unavailable" : "outlined"}
+        className={cn(
+          "mt-1.5 h-4",
+          metric.percent != null &&
+            metric.excessLabel == null &&
+            "[&>div]:bg-[var(--host-usage-fill)]",
+        )}
+        style={
+          {
+            "--host-usage-fill":
+              allocation != null && allocation.modelWeightsMiB == null
+                ? mark.color
+                : ownerTone(mark.color, OWNER_WEIGHTS_TONE),
+            backgroundColor:
+              metric.percent == null
+                ? undefined
+                : ownerTone(mark.color, OWNER_SECONDARY_TONE),
+          } as CSSProperties
+        }
+      />
+      {metric.excessLabel != null && (
+        <p
+          className="mt-1 text-[11px] text-[var(--nt-text-colorful-serious)]"
+          role="status"
+        >
+          {t("observations.exceedsReservedBy", {
+            memory: `${metric.excessLabel} ${unit}`,
+          })}
+        </p>
+      )}
     </div>
   );
 }
@@ -1621,6 +1688,7 @@ export default function EndpointRuntimeResourcesCard({
   const requestedMemory = formatToDecimal(requestedResources?.memory) ?? (
     <EmptyValue />
   );
+  const hostSummary = getEndpointHostResourceSummary(resources, samples);
   const summaryRows = getEndpointResourceSummaryRows(resources);
   const allocatedDeviceCount = devices.length;
   const showAggregate = allocatedDeviceCount > 1;
@@ -1628,7 +1696,8 @@ export default function EndpointRuntimeResourcesCard({
     (group) => group.deviceCount > 1 || group.nodeCount > 1,
   );
 
-  if (summaryRows.length === 0 && replicaGroups.length === 0) return null;
+  if (summaryRows.length === 0 && replicaGroups.length === 0 && !hostSummary)
+    return null;
 
   return (
     <TooltipProvider delayDuration={120} skipDelayDuration={200}>
@@ -1640,6 +1709,25 @@ export default function EndpointRuntimeResourcesCard({
         actions={<EndpointRuntimeResourcesSummary resources={resources} />}
       >
         <ObservationStatus status={observationStatus} />
+        {hostSummary && (
+          <div
+            className="grid gap-4 border-b border-[var(--nt-stroke-neutral-trans-2)] px-5 py-3 sm:grid-cols-2"
+            data-testid="runtime-host-resources"
+          >
+            <HostUsageBar
+              label={t("common.fields.cpu")}
+              unit={t("pages.vramCalculator.metrics.cores")}
+              metric={hostSummary.cpu}
+              allocation={devices[0]?.allocations[0]}
+            />
+            <HostUsageBar
+              label={t("common.fields.memory")}
+              unit="GiB"
+              metric={hostSummary.memory}
+              allocation={devices[0]?.allocations[0]}
+            />
+          </div>
+        )}
         {replicaGroups.length === 0 ? (
           <div data-testid="runtime-resource-summary">
             {fallbackSummary(resources, t)}

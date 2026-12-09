@@ -106,6 +106,52 @@ const endpointLabels = (
 });
 
 describe("EndpointRuntimeResourcesCard", () => {
+  it("shows CPU-only monitored usage and reservations in the summary", () => {
+    const labels = {
+      node: "cpu-node",
+      replica: "cpu-replica",
+      instance_id: "actor-id",
+      container: "Backend",
+      container_id: "container-a",
+      workload_role: "backend",
+    };
+    const at = Date.now() / 1000;
+    const samples = [
+      {
+        ...sample("neutree_endpoint_replica_cpu_usage_cores", 0.5, labels),
+        observed_at: at,
+      },
+      {
+        ...sample(
+          "neutree_endpoint_replica_memory_working_set_bytes",
+          1024 ** 3,
+          labels,
+        ),
+        observed_at: at,
+      },
+    ];
+    render(
+      <EndpointRuntimeResourcesCard
+        requestedResources={{ cpu: 8, memory: 16, gpu: 0, accelerator: null }}
+        samples={samples}
+        resources={withReplicas(
+          makeReplica({
+            instance_id: "cpu-instance",
+            replica_id: "cpu-replica",
+            node_id: "cpu-node",
+            cpu_cores: 1.5,
+            memory_gib: 2,
+            devices: [],
+          }),
+        )}
+      />,
+    );
+    screen.getByText("0.50 / 1.50");
+    screen.getByText("1.0 / 2.0");
+    screen.getByRole("progressbar", { name: /common\.fields\.cpu/ });
+    expect(screen.queryByTestId("runtime-gpu-card")).toBeNull();
+  });
+
   beforeEach(() => {
     copyMock.mockClear();
   });

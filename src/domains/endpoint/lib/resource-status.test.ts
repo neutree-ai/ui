@@ -5,12 +5,160 @@ import type {
 } from "@/foundation/types/resource-types";
 import {
   getEndpointGpuResourceGroups,
+  getEndpointHostResourceSummary,
   getEndpointReplicaResourceGroups,
   getEndpointReplicaResourceRows,
   getEndpointResourceSummaryRows,
 } from "./resource-status";
 
+const hostReplica = (
+  id: string,
+  node: string,
+  cpu: number | null | undefined,
+  memory: number | null | undefined,
+) => ({ instance_id: id, node_id: node, cpu_cores: cpu, memory_gib: memory });
+
+const hostSamples = (
+  replica: ReturnType<typeof hostReplica>,
+  cpu: number | null | undefined,
+  memory: number | null | undefined,
+) => {
+  const metrics: [string, number | null | undefined][] = [
+    ["cpu_usage_cores", cpu],
+    ["memory_working_set_bytes", memory == null ? memory : memory * 1024 ** 3],
+  ];
+  return metrics.flatMap(([metric, value]) =>
+    value == null
+      ? []
+      : [
+          {
+            metric: `neutree_endpoint_replica_${metric}`,
+            value,
+            observed_at: 990,
+            labels: {
+              node: replica.node_id,
+              replica: replica.instance_id,
+              instance_id: `actor-${replica.instance_id}`,
+              container: "Backend",
+              container_id: `container-${replica.instance_id}`,
+              workload_role: "backend",
+            },
+          },
+        ],
+  );
+};
+
 describe("endpoint resource status helpers", () => {
+  it("sums Endpoint host resources across nodes once per replica regardless of GPU count", () => {
+    const replicas = [
+      {
+        ...hostReplica("a", "node-a", 1.5, 2),
+        devices: ["GPU-1", "GPU-2"].map((uuid) => ({
+          uuid,
+          node_id: "node-a",
+          product: "Tesla-T4",
+          memory_mib: 8192,
+          core_units: 100,
+        })),
+      },
+      hostReplica("b", "node-a", 2, 4),
+      hostReplica("c", "node-b", 1, 2),
+    ];
+    const summary = getEndpointHostResourceSummary(
+      { replicas },
+      [
+        ...hostSamples(replicas[0], 0.125, 0.5),
+        ...hostSamples(replicas[1], 0.25, 1.25),
+        ...hostSamples(replicas[2], 0.5, 1),
+      ],
+      1000,
+    );
+    expect(summary).toMatchObject({
+      cpu: { used: 0.875, allocated: 4.5 },
+      memory: { used: 2.75, allocated: 8 },
+    });
+  });
+
+  it.each([
+    {
+      name: "explicit zero",
+      replicas: [hostReplica("a", "cpu-node", 0, 0)],
+      readings: [{ cpu: 0, memory: 0 }],
+      expected: {
+        cpu: { used: 0, allocated: 0 },
+        memory: { used: 0, allocated: 0 },
+      },
+    },
+    {
+      name: "independently missing values",
+      replicas: [
+        hostReplica("a", "cpu-node", 1, 2),
+        hostReplica("b", "cpu-node", 2, null),
+      ],
+      readings: [
+        { cpu: 0.2, memory: 0.5 },
+        { cpu: null, memory: 1 },
+      ],
+      expected: {
+        cpu: { used: null, allocated: 3 },
+        memory: { used: 1.5, allocated: null },
+      },
+    },
+  ])(
+    "keeps $name in the CPU-only summary",
+    ({ replicas, readings, expected }) => {
+      const samples = replicas.flatMap((replica, index) =>
+        hostSamples(replica, readings[index].cpu, readings[index].memory),
+      );
+      expect(
+        getEndpointHostResourceSummary({ replicas }, samples, 1000),
+      ).toMatchObject(expected);
+    },
+  );
+
+  it.each([
+    { allocated: 2.528, used: 1.264, percent: 50, shown: "1.26 / 2.53" },
+    { allocated: 2, used: 0, percent: 0, shown: "0.00 / 2.00" },
+    { allocated: 0, used: 0.5, percent: null, shown: "0.50 / 0.00" },
+    { allocated: undefined, used: 1, percent: null, shown: "1.00 / -" },
+    { allocated: 2, used: undefined, percent: null, shown: "- / 2.00" },
+    {
+      allocated: 2,
+      used: 3.166,
+      percent: 100,
+      shown: "3.17 / 2.00",
+      excessLabel: "1.17",
+    },
+  ])(
+    "compares actual usage $used with reservation $allocated",
+    ({ allocated, used, percent, shown, excessLabel }) => {
+      const replica = hostReplica("a", "node-a", allocated, 4);
+      const samples = used === undefined ? [] : hostSamples(replica, used, 1);
+      const summary = getEndpointHostResourceSummary(
+        { replicas: [replica] },
+        samples,
+        1000,
+      );
+      expect(summary?.cpu).toMatchObject({
+        allocated: allocated ?? null,
+        used: used ?? null,
+        percent,
+        excessLabel: excessLabel ?? null,
+      });
+      expect(`${summary?.cpu.usedLabel} / ${summary?.cpu.allocatedLabel}`).toBe(
+        shown,
+      );
+      if (used !== undefined)
+        expect(summary?.memory).toMatchObject({
+          used: 1,
+          allocated: 4,
+          percent: 25,
+          usedLabel: "1.0",
+          allocatedLabel: "4.0",
+        });
+    },
+  );
+
   it("builds product summary rows from endpoint resource status", () => {
     const resourceStatus: EndpointResourceStatus = {
       summary: {
