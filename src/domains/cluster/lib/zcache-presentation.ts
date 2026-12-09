@@ -6,7 +6,8 @@ type ZCacheCandidateReason =
       kind: "translation";
       key:
         | "clusters.zcache.notReady"
-        | "clusters.zcache.kubernetesControlPlane";
+        | "clusters.zcache.kubernetesControlPlane"
+        | "clusters.zcache.nvidiaGpuRequired";
     }
   | { kind: "message"; value: string };
 
@@ -19,22 +20,25 @@ type ZCacheCandidate = {
 const CONTROL_PLANE_REASON =
   "control-plane nodes are not used for the ZCache runtime by default";
 
+const NVIDIA_GPU_REQUIRED_REASON = "An allocatable NVIDIA GPU is required.";
+
 function apiCandidate(
   candidate: NonNullable<ZCacheStatus["candidates"]>[number],
 ): ZCacheCandidate {
-  if (!candidate.reason) {
-    return { name: candidate.name, selectable: candidate.selectable };
-  }
+  const { name, selectable, reason } = candidate;
+  if (!reason) return { name, selectable };
+  const key =
+    reason === CONTROL_PLANE_REASON
+      ? "clusters.zcache.kubernetesControlPlane"
+      : reason === NVIDIA_GPU_REQUIRED_REASON
+        ? "clusters.zcache.nvidiaGpuRequired"
+        : undefined;
   return {
-    name: candidate.name,
-    selectable: candidate.selectable,
-    reason:
-      candidate.reason === CONTROL_PLANE_REASON
-        ? {
-            kind: "translation",
-            key: "clusters.zcache.kubernetesControlPlane",
-          }
-        : { kind: "message", value: candidate.reason },
+    name,
+    selectable,
+    reason: key
+      ? { kind: "translation", key }
+      : { kind: "message", value: reason },
   };
 }
 
@@ -68,6 +72,19 @@ export function resolveZCacheCandidates({
           reason: {
             kind: "translation",
             key: "clusters.zcache.kubernetesControlPlane",
+          },
+        };
+      }
+      if (
+        (resource.allocatable?.accelerator_groups?.nvidia_gpu?.quantity ?? 0) <=
+        0
+      ) {
+        return {
+          name,
+          selectable: false,
+          reason: {
+            kind: "translation",
+            key: "clusters.zcache.nvidiaGpuRequired",
           },
         };
       }

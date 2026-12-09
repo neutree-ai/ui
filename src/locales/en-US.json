@@ -665,6 +665,7 @@
 			"retry": "Retry configuration",
 			"disableTitle": "Disable cache",
 			"disableDescription": "Disabling removes cache nodes and clears cached data.",
+			"nvidiaGpuRequired": "An allocatable NVIDIA GPU is required.",
 			"kubernetesControlPlane": "Kubernetes control-plane node; excluded from cache deployment by default",
 			"eligibleNode": "Available",
 			"unavailableNode": "Currently unavailable",
@@ -697,6 +698,7 @@
 			"dependencyChecking": "Cache dependencies could not yet be confirmed. Removal stays disabled until the check succeeds.",
 			"errors": {
 				"invalidOptions": "Invalid cache configuration options.",
+				"targetNodeRequiresNvidiaGpu": "Cache target nodes require an allocatable NVIDIA GPU. {{hint}}",
 				"invalidTargetNode": "Invalid cache target node \"{{hint}}\". Enter a valid Kubernetes node name.",
 				"unsupportedRuntime": "Unsupported cache runtime version.",
 				"useUpgradeAction": "Use the cache upgrade action to change the runtime version.",

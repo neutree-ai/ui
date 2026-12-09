@@ -104,7 +104,8 @@ Masking and credential export: `src/foundation/contract.md`, “Masked fields”
   needs at least one target node (`registerZCacheTargetNodes`); enabling fills capacity 1 unless a valid one is typed
   (`setZCacheEnabled`). A node is locked while endpoints use the cache if the service applied it
   (`status.current.target_nodes`, else the saved nodes), and cannot be added unless selectable from a fresh
-  observation (`zcacheNodeChoices`).
+  observation (`zcacheNodeChoices`). Cold-start candidates require a positive allocatable NVIDIA GPU quantity;
+  installed candidates use the provider’s eligibility and localize its NVIDIA GPU requirement.
 - Model caches: at most one; `nfs.server` required and IP-valid, paths start with `/`, pvc storage
   `isValidStorageQuantity`; pvc defaults `accessModes: ["ReadWriteMany"]`, `500Gi`; ssh offers host path only; name no
   UI rule.
@@ -137,7 +138,7 @@ No field mapping; Foundation "Error toast path". Exceptions:
 
 - `useClusterForm` `errorNotification`: `clusterCacheErrorMessage` (`lib/zcache-errors.ts`) maps
   `CLUSTER_CACHE_INVALID_OPTIONS`, `..._INVALID_TARGET_NODE(S)`, `..._UNSUPPORTED_RUNTIME`, `..._USE_UPGRADE_ACTION`,
-  `..._VERSION_REQUIRED`, `..._INVALID_SPEC`, `..._IN_USE` to `clusters.zcache.errors.*` under
+  `..._TARGET_NODE_REQUIRES_NVIDIA_GPU`, `..._VERSION_REQUIRED`, `..._INVALID_SPEC`, `..._IN_USE` to `clusters.zcache.errors.*` under
   `clusters.zcache.saveFailed`; others fall through.
 - `cacheUpgradeErrorMessage`: `21001` and `CACHE_UPGRADE_*` to `clusters.cacheUpgrade.errors.*`. Cache and upgrade
   dialogs show the message inline (`getErrorMessage`, `cacheMessage`).

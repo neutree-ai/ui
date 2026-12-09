@@ -1,4 +1,8 @@
 import { describe, expect, it } from "vitest";
+import {
+  makeNodeResources,
+  makeResourceInfo,
+} from "@/foundation/testing/resource-builders";
 import type { NodeResourceStatus } from "@/foundation/types/resource-types";
 import type { ClusterCacheStatus, ZCacheStatus } from "../types";
 import {
@@ -15,7 +19,9 @@ import {
 describe("cache presentation", () => {
   it("derives sorted cold-start candidates and their reasons", () => {
     const nodeResources = {
-      "worker-b": {} as NodeResourceStatus,
+      "worker-b": makeNodeResources({
+        allocatable: makeResourceInfo(4, 16, { T4: 1 }),
+      }),
       "control-a": { control_plane: true } as NodeResourceStatus,
       "worker-a": { ready: false } as NodeResourceStatus,
     };
@@ -37,27 +43,57 @@ describe("cache presentation", () => {
     ]);
   });
 
-  it("keeps legacy node resources selectable", () => {
-    expect(
-      resolveZCacheCandidates({
-        nodeResources: {
-          legacy: {
-            ready: undefined,
-            control_plane: null,
-          } as NodeResourceStatus,
+  it.each([
+    makeResourceInfo(4, 16),
+    makeResourceInfo(4, 16, { T4: 0 }),
+    {
+      cpu: 4,
+      memory: 16,
+      accelerator_groups: { amd_gpu: { quantity: 1, product_groups: null } },
+    },
+  ])(
+    "disables cold-start nodes without an allocatable NVIDIA GPU",
+    (allocatable) => {
+      expect(
+        resolveZCacheCandidates({
+          nodeResources: { worker: makeNodeResources({ allocatable }) },
+        }),
+      ).toEqual([
+        {
+          name: "worker",
+          selectable: false,
+          reason: {
+            kind: "translation",
+            key: "clusters.zcache.nvidiaGpuRequired",
+          },
         },
-      }),
-    ).toEqual([{ name: "legacy", selectable: true }]);
-  });
+      ]);
+    },
+  );
 
   it("prefers installed cache candidates over node resources", () => {
     expect(
       resolveZCacheCandidates({
         installed: true,
-        candidates: [{ name: "installed", selectable: true }],
+        candidates: [
+          {
+            name: "installed",
+            selectable: false,
+            reason: "An allocatable NVIDIA GPU is required.",
+          },
+        ],
         nodeResources: { fallback: {} as NodeResourceStatus },
       }),
-    ).toEqual([{ name: "installed", selectable: true }]);
+    ).toEqual([
+      {
+        name: "installed",
+        selectable: false,
+        reason: {
+          kind: "translation",
+          key: "clusters.zcache.nvidiaGpuRequired",
+        },
+      },
+    ]);
   });
 
   it("returns no candidates when node resources are missing or empty", () => {

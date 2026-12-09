@@ -12,6 +12,10 @@ describe("clusterCacheErrorMessage", () => {
       "CLUSTER_CACHE_INVALID_TARGET_NODE",
       "clusters.zcache.errors.invalidTargetNode",
     ],
+    [
+      "CLUSTER_CACHE_TARGET_NODE_REQUIRES_NVIDIA_GPU",
+      "clusters.zcache.errors.targetNodeRequiresNvidiaGpu",
+    ],
     ["CLUSTER_CACHE_IN_USE", "clusters.zcache.errors.inUseByEndpoints"],
   ])("translates %s", (code, key) => {
     expect(clusterCacheErrorMessage(t, { code })).toBe(key);

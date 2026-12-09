@@ -3,6 +3,10 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  makeNodeResources,
+  makeResourceInfo,
+} from "@/foundation/testing/resource-builders";
 import type { NodeResourceStatus } from "@/foundation/types/resource-types";
 import type { Cluster, ClusterCacheStatus, ZCacheStatus } from "../types";
 import { ZCacheFields } from "./ZCacheFields";
@@ -274,7 +278,9 @@ describe("ZCacheFields", () => {
         status={undefined}
         nodeResources={{
           "control-a": { control_plane: true } as NodeResourceStatus,
-          "worker-a": {} as NodeResourceStatus,
+          "worker-a": makeNodeResources({
+            allocatable: makeResourceInfo(4, 16, { T4: 1 }),
+          }),
           "worker-b": { ready: false } as NodeResourceStatus,
         }}
       />,

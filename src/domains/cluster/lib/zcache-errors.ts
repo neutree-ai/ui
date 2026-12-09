@@ -7,6 +7,8 @@ import {
 const CLUSTER_CACHE_ERROR_KEYS: Readonly<Record<string, string>> = {
   CLUSTER_CACHE_INVALID_OPTIONS: "clusters.zcache.errors.invalidOptions",
   CLUSTER_CACHE_INVALID_TARGET_NODE: "clusters.zcache.errors.invalidTargetNode",
+  CLUSTER_CACHE_TARGET_NODE_REQUIRES_NVIDIA_GPU:
+    "clusters.zcache.errors.targetNodeRequiresNvidiaGpu",
   CLUSTER_CACHE_UNSUPPORTED_RUNTIME:
     "clusters.zcache.errors.unsupportedRuntime",
   CLUSTER_CACHE_USE_UPGRADE_ACTION: "clusters.zcache.errors.useUpgradeAction",
