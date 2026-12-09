@@ -180,6 +180,8 @@ Capacity pools: `lib/endpoint-deploy-resources.ts`; resolved-model summary, vari
 
 Transport: `src/foundation/contract.md`, “Error toast path”; forms suppress automatic notifications.
 `endpointServerIssue`: explicit path, duplicate name, code step, else confirm; `lib/endpoint-wizard.test.ts`.
+Review shows field errors in their step summaries and server rejections without a field path in the checks section,
+including rejections mapped to earlier steps.
 
 | backend code | target or meaning |
 |---|---|

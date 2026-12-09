@@ -340,7 +340,7 @@ function ReviewStep<T extends FieldValues>({
     (issue) => issue.step === EndpointStep.runtime,
   );
   const reviewIssues = issues.filter(
-    (issue) => issue.step >= LAST_ENDPOINT_STEP,
+    (issue) => issue.source === "server" || issue.step >= LAST_ENDPOINT_STEP,
   );
   const hasAdvancedReviewContent =
     Object.keys(values.spec.variables?.engine_args ?? {}).length > 0 ||
