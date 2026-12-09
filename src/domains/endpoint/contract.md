@@ -115,6 +115,9 @@ type and a positive count); the form and submit transform both normalize `gpu` t
 `useEndpointPerformanceTrends`: GET `/endpoints/<workspace>/<name>/performance-trends`, preset window or Unix-second
 start/end; 15s preset polling unless paused. `observations.RegisterRoutes` requires endpoint:read.
 `EndpointPerformanceCard` reads window latency and hit-rate statistics from `summary`, displaying a dash when absent.
+The Basic tab always shows the local L0 cache hit rate and trend. It also shows L1 when the cluster enables ZCache
+and the endpoint uses it. The runtime replica index appears only for multiple replicas when at least one spans
+multiple devices or nodes.
 Current token throughput uses the latest trend row. Axes use the response bounds.
 `performanceTrendsHandler` returns rolling series and a summary evaluated at the selected end. Custom ranges span up to 30 days.
 

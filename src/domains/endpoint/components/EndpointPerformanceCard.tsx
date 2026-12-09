@@ -28,12 +28,12 @@ export function EndpointPerformanceCard({
   workspace,
   name,
   paused = false,
-  showKvCache = true,
+  showL1HitRate = false,
 }: {
   workspace?: string | null;
   name?: string | null;
   paused?: boolean;
-  showKvCache?: boolean;
+  showL1HitRate?: boolean;
 }) {
   const { t } = useTranslation();
   const [timeRange, setTimeRange] = useState<PerformanceTimeRange>({
@@ -57,7 +57,13 @@ export function EndpointPerformanceCard({
   };
   const latencyLines = useMemo(() => LATENCY_LINES(t), [t]);
   const throughputLines = useMemo(() => THROUGHPUT_LINES(t), [t]);
-  const cacheHitLines = useMemo(() => CACHE_HIT_LINES(t), [t]);
+  const cacheHitLines = useMemo(
+    () =>
+      CACHE_HIT_LINES(t).filter(
+        (line) => line.metric !== "l1_hit_rate" || showL1HitRate,
+      ),
+    [t, showL1HitRate],
+  );
   const throughputCurrent = useMemo(
     () =>
       performanceTrendLatestRow(
@@ -79,12 +85,7 @@ export function EndpointPerformanceCard({
       }
     >
       <ObservationStatus status={trendStatus} />
-      <div
-        className={cn(
-          "grid grid-cols-1 gap-4",
-          showKvCache ? "lg:grid-cols-2 xl:grid-cols-3" : "lg:grid-cols-2",
-        )}
-      >
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
         <MetricTile icon={Clock} title={t("endpoints.performance.latency")}>
           <div className="mt-3 space-y-3">
             <div className="grid grid-cols-2 gap-4">
@@ -164,24 +165,24 @@ export function EndpointPerformanceCard({
           </div>
         </MetricTile>
 
-        {showKvCache && (
-          <MetricTile
-            className="lg:col-span-2 xl:col-span-1"
-            icon={Database}
-            title={t("endpoints.performance.kvCache")}
-          >
-            <div className="mt-3 space-y-2.5">
-              <div className="grid grid-cols-2 gap-3">
-                <MetricStat
-                  label={
-                    <PerformanceMetricLabel
-                      label={t("endpoints.performance.l0HitRate")}
-                      statistic={t("endpoints.performance.avg")}
-                    />
-                  }
-                  testId="perf-l0-hit-rate"
-                  value={formatPercent(summary?.l0_hit_rate)}
-                />
+        <MetricTile
+          className="lg:col-span-2 xl:col-span-1"
+          icon={Database}
+          title={t("endpoints.performance.kvCache")}
+        >
+          <div className="mt-3 space-y-2.5">
+            <div className="grid grid-cols-2 gap-3">
+              <MetricStat
+                label={
+                  <PerformanceMetricLabel
+                    label={t("endpoints.performance.l0HitRate")}
+                    statistic={t("endpoints.performance.avg")}
+                  />
+                }
+                testId="perf-l0-hit-rate"
+                value={formatPercent(summary?.l0_hit_rate)}
+              />
+              {showL1HitRate && (
                 <MetricStat
                   label={
                     <PerformanceMetricLabel
@@ -192,17 +193,17 @@ export function EndpointPerformanceCard({
                   testId="perf-l1-hit-rate"
                   value={formatPercent(summary?.l1_hit_rate)}
                 />
-              </div>
-              <EndpointPerformanceTrendChart
-                ariaLabel={t("endpoints.performance.trendAriaLabel", {
-                  metric: t("endpoints.performance.hitRateMetric"),
-                })}
-                lines={cacheHitLines}
-                {...trendProps}
-              />
+              )}
             </div>
-          </MetricTile>
-        )}
+            <EndpointPerformanceTrendChart
+              ariaLabel={t("endpoints.performance.trendAriaLabel", {
+                metric: t("endpoints.performance.hitRateMetric"),
+              })}
+              lines={cacheHitLines}
+              {...trendProps}
+            />
+          </div>
+        </MetricTile>
       </div>
     </Section>
   );

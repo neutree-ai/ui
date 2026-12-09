@@ -1624,9 +1624,9 @@ export default function EndpointRuntimeResourcesCard({
   const summaryRows = getEndpointResourceSummaryRows(resources);
   const allocatedDeviceCount = devices.length;
   const showAggregate = allocatedDeviceCount > 1;
-  const showReplicaIndex = replicaGroups.some(
-    (group) => group.deviceCount > 1 || group.nodeCount > 1,
-  );
+  const showReplicaIndex =
+    replicaGroups.length > 1 &&
+    replicaGroups.some((group) => group.deviceCount > 1 || group.nodeCount > 1);
 
   if (summaryRows.length === 0 && replicaGroups.length === 0) return null;
 
