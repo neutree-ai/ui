@@ -82,7 +82,13 @@ describe("EndpointPerformanceCard", () => {
   });
 
   it("uses summary for latency and hit rate, latest trend point for throughput, and refetches the selected window", () => {
-    render(<EndpointPerformanceCard workspace="default" name="chat-ep" />);
+    render(
+      <EndpointPerformanceCard
+        workspace="default"
+        name="chat-ep"
+        showL1HitRate
+      />,
+    );
 
     screen.getByText("240 ms");
     screen.getByText("150 ms");
@@ -135,7 +141,13 @@ describe("EndpointPerformanceCard", () => {
         },
       },
     });
-    render(<EndpointPerformanceCard workspace="default" name="chat-ep" />);
+    render(
+      <EndpointPerformanceCard
+        workspace="default"
+        name="chat-ep"
+        showL1HitRate
+      />,
+    );
 
     expect(screen.getByTestId("perf-ttft-value").textContent).toBe("—");
     expect(screen.getByTestId("perf-l1-hit-rate").textContent).toBe("—");
@@ -238,21 +250,22 @@ describe("EndpointPerformanceCard", () => {
     );
   });
 
-  it("omits KV cache metrics when the endpoint cannot use the cache", () => {
+  it("shows the local cache hit rate and trend without ZCache, omitting L1 from both", () => {
     render(
       <EndpointPerformanceCard
-        name="chat-ep"
-        showKvCache={false}
         workspace="default"
+        name="chat-ep"
+        showL1HitRate={false}
       />,
     );
 
-    expect(screen.queryByText("endpoints.performance.kvCache")).toBeNull();
-    expect(screen.queryByText("46.0%")).toBeNull();
+    screen.getByText("46.0%");
+    const chart = screen.getByRole("img", {
+      name: "endpoints.performance.trendAriaLabel:endpoints.performance.hitRateMetric",
+    });
+    within(chart).getByText("endpoints.performance.l0HitRate");
     expect(
-      screen.queryByRole("img", {
-        name: "endpoints.performance.trendAriaLabel:endpoints.performance.kvCache",
-      }),
-    ).toBeNull();
+      screen.queryAllByText("endpoints.performance.l1HitRate"),
+    ).toHaveLength(0);
   });
 });

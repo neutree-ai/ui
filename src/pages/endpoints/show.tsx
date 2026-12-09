@@ -32,6 +32,7 @@ import {
   runtimeCardIdentity,
   shownEngineParameters,
 } from "@/domains/endpoint/lib/endpoint-display-show";
+import { usesZCache } from "@/domains/endpoint/lib/endpoint-form-resources";
 import {
   endpointCacheDashboard,
   endpointZCacheOptions,
@@ -335,7 +336,9 @@ export const EndpointsShow: React.FC<IResourceComponentsProps> = () => {
               workspace={record.metadata.workspace}
               name={record.metadata.name}
               paused={inactive}
-              showKvCache={cacheConfigured}
+              showL1HitRate={
+                cacheConfigured && usesZCache(record.spec.kv_cache)
+              }
             />
             {!inactive && (
               <EndpointRuntimeResourcesCard

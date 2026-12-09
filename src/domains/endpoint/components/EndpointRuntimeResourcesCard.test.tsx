@@ -174,6 +174,29 @@ describe("EndpointRuntimeResourcesCard", () => {
     expect(tooltip.textContent).toContain("6.0 GiB");
   });
 
+  it("only indexes a replica spanning GPUs when there is another replica to distinguish", () => {
+    const spanning = makeReplica({
+      devices: [makeDevice(), makeDevice({ uuid: "GPU-2", order: 2 })],
+    });
+    const index = {
+      name: /observations\.replicaLabel R0.*endpoints\.fields\.cards/,
+    };
+    const { rerender } = render(
+      <EndpointRuntimeResourcesCard resources={withReplicas(spanning)} />,
+    );
+    expect(screen.queryByRole("button", index)).toBeNull();
+
+    rerender(
+      <EndpointRuntimeResourcesCard
+        resources={withReplicas(
+          spanning,
+          makeReplica({ replica_id: "endpoint-abc-1" }),
+        )}
+      />,
+    );
+    screen.getByRole("button", index);
+  });
+
   it("shows an aggregate strip only when multiple physical GPUs are present", () => {
     const { unmount } = render(
       <EndpointRuntimeResourcesCard
