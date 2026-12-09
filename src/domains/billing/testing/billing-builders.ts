@@ -118,7 +118,7 @@ export const makeCostDetailRow = (
   cache_tokens: 0,
   output_tokens: 400_000,
   price: {
-    seq: 1,
+    version: 1,
     mode: "unified",
     currency: "CNY",
     unified: "2",

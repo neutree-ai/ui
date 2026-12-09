@@ -33,7 +33,7 @@ it("shows amount parts for split prices only, and flags degraded rows", () => {
       degraded_rows: 2,
       input_amount: "1",
       price: {
-        seq: 1,
+        version: 1,
         mode: "split",
         currency: "CNY",
         input: "1",

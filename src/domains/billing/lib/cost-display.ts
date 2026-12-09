@@ -101,7 +101,7 @@ export const costDetailRowView = (
     cacheTokens: formatCount(row.cache_tokens),
     outputTokens: formatCount(row.output_tokens),
     price: row.price ? costPriceView(row.price) : null,
-    priceSeq: row.price?.seq ?? null,
+    priceVersion: row.price?.version ?? null,
     priceFrom: row.price?.effective_from ?? null,
     currency: row.price?.currency,
     inputAmount: parts ? row.input_amount : undefined,

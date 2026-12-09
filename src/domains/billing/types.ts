@@ -115,7 +115,7 @@ export interface CostSummary extends CostScope {
 
 /** The price version a detail row was priced with; prices per 1M tokens. */
 export interface CostPrice {
-  seq: number;
+  version: number;
   mode: PriceMode;
   currency: string;
   unified?: string;

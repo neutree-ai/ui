@@ -75,7 +75,7 @@ scope `team`, `org_unit`, `direct`, `user_id`, `service_account_id` (as the usag
 | route | fields | rule |
 |---|---|---|
 | `cost` | `total`, `rows[]` (`key`, `label`, totals), `last_usage_date`, `trend[]` | amounts per currency, 8-decimal strings, never converted; `trend` per currency: the `top` keys by cost, then `_other`; `last_usage_date` only when the range has no usage |
-| `cost/detail` | `rows[]` per day × target (× key), `next_cursor`; `total` on the first page only | token split, price version (`seq`, mode, prices, `effective_from`), amount parts for split prices, `status`, `degraded_rows` |
+| `cost/detail` | `rows[]` per day × target (× key), `next_cursor`; `total` on the first page only | token split, price version (`version`, mode, prices, `effective_from`), amount parts for split prices, `status`, `degraded_rows` |
 | `cost/export` | CSV, `Content-Disposition` filename | same query as the detail, no paging |
 
 Keys: `breakdown` is `unit:<name>` (child or top department), `user:<id>`, `app:<id>`, `_none` (platform, no

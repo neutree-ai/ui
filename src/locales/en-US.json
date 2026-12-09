@@ -2806,10 +2806,10 @@
 			"change": "{{change}} vs. previous period",
 			"noPrevious": "No cost in the previous period",
 			"tokens": "Total tokens",
-			"tokenSplit": "{{priced}} priced · {{notMetered}} not metered",
+			"tokenSplit": "{{priced}} priced · {{notMetered}} not billed",
 			"unpriced": "Unpriced tokens",
 			"setPrices": "Set model prices",
-			"allPriced": "Every metered token has a price."
+			"allPriced": "Every billed token has a price."
 		},
 		"chart": {
 			"title": "Daily cost by {{kind}} ({{currency}})",
@@ -2828,7 +2828,7 @@
 			"scenario": "Scenario",
 			"empty": "There is no cost in the selected range.",
 			"unpriced": "{{tokens}} tokens have no price in force.",
-			"notMetered": "{{tokens}} tokens are not metered."
+			"notMetered": "{{tokens}} tokens are not billed."
 		},
 		"detail": {
 			"title": "Detail",
@@ -2849,7 +2849,7 @@
 			},
 			"failed": "Failed to load the detail",
 			"empty": "No detail rows",
-			"priceVersion": "v{{seq}} · from {{date}}",
+			"priceVersion": "v{{version}} · from {{date}}",
 			"degraded": "{{rows}} requests in this row had no usable cache-hit count, so all of their input tokens are charged at the input price.",
 			"loaded": "{{n}} rows loaded",
 			"loadMore": "Load more",

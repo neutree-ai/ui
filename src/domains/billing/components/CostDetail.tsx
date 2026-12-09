@@ -149,7 +149,7 @@ export const CostDetail = ({
                         <PriceSummary price={row.price} />
                         <div className="text-muted-foreground">
                           {t("billing_cost.detail.priceVersion", {
-                            seq: row.priceSeq,
+                            version: row.priceVersion,
                             date: row.priceFrom,
                           })}
                         </div>

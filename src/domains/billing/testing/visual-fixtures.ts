@@ -222,7 +222,7 @@ export const costDetailPage = {
       cache_tokens: 300_000,
       output_tokens: 400_000,
       price: {
-        seq: 2,
+        version: 2,
         mode: "split",
         currency: "USD",
         input: "0.15",
