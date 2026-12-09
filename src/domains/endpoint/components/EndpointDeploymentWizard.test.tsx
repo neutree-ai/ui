@@ -258,7 +258,7 @@ describe("EndpointDeploymentWizard", () => {
     render(
       <Harness
         errorsByStep={{ 1: ["Resources need attention"], 2: ["Runtime"] }}
-        serverIssue={{ step: 4, message: "Server rejected the deployment" }}
+        serverIssue={{ step: 3, message: "Server rejected the deployment" }}
       />,
     );
 
