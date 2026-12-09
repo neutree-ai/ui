@@ -21,7 +21,7 @@
   "src/pages/model-registries/create.tsx": "41fceea0a53741e3b13b43feddde3611",
   "src/pages/model-registries/edit.tsx": "5c1dcfe342796685b647a44537597a5c",
   "src/pages/model-registries/list.tsx": "38d9c6ff1a24245278aaf8c9c3cca517",
-  "src/pages/model-registries/show.tsx": "de3768d73d6f6a97d22b57e53b9ca6cd",
+  "src/pages/model-registries/show.tsx": "e0e9502994f95c5446612bb1ef9d2934",
   "src/pages/model-catalogs/list.tsx": "d6c0ef58b5455b947a1da8620226c8b3",
   "src/pages/model-catalogs/show.tsx": "4856dede258c1209326cddfd5f22695f",
   "src/pages/image-registries/create.tsx": "62001c49703440a16ad69707146275c3",
@@ -741,5 +741,16 @@
   "src/domains/model-registry/hooks/use-invalidate-registry-models.ts": "f722a6d6b7dc42ceb2188808464260c8",
   "src/domains/model-registry/components/InboxImportAction.tsx": "ca2e25654c39949e847d7c4daa71a3dc",
   "src/domains/model-registry/components/ModelReferenceList.tsx": "aef45b9cfbada1434ebe8135f4632d3c",
-  "src/domains/model-registry/testing/builders.ts": "4a8293d662b00c58e383a02915c40324"
+  "src/domains/model-registry/testing/builders.ts": "4a8293d662b00c58e383a02915c40324",
+  "src/domains/model-registry/lib/model-upload-store.ts": "3cf29036a3cc5d592cc6564864dffb6e",
+  "src/domains/model-registry/lib/model-upload-task.ts": "021ce287593719fa92cc3571ddf0e127",
+  "src/domains/model-registry/lib/model-upload.ts": "405cfca3ec238c72bd1f3966ab7ee4d5",
+  "src/domains/model-registry/lib/model-uploads.ts": "47b27b6a1ec9afd286b3048287a00fe0",
+  "src/domains/model-registry/hooks/use-model-upload.ts": "821cf7a5a0cc659ee9853a67e8df5108",
+  "src/domains/model-registry/components/DirectoryPicker.tsx": "814fd2aa4627f56250f51597d6bab01e",
+  "src/domains/model-registry/components/ModelUploadAction.tsx": "fdcea01942ffc5e75a377fc024540e33",
+  "src/domains/model-registry/components/ModelUploadDialog.tsx": "6ecfa7538c083c490e19c33031acda91",
+  "src/domains/model-registry/components/ModelUploadForm.tsx": "73bdec5f8ae76b98b763e6840540d691",
+  "src/domains/model-registry/components/ModelUploadProgress.tsx": "22b909f64e676d05f13e0f7330aa2186",
+  "src/domains/model-registry/components/UploadFailureAlert.tsx": "801484c4b6ce4fcd63684d15168c2847"
 }

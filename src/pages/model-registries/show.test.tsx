@@ -55,6 +55,12 @@ vi.mock("@/domains/model-registry/components/InboxImportAction", () => ({
 vi.mock("@/domains/model-registry/hooks/use-registry-inbox", () => ({
   useInboxEntryPoint: () => ({ kind: "hidden" }),
 }));
+vi.mock("@/domains/model-registry/components/ModelUploadAction", () => ({
+  ModelUploadAction: () => null,
+}));
+vi.mock("@/domains/model-registry/hooks/use-model-upload", () => ({
+  useUploadEntryPoint: () => ({ kind: "hidden" }),
+}));
 vi.mock("@/domains/model-registry/components/RegistryModelsTable", () => ({
   RegistryModelsTable: ({
     onModelSelect,

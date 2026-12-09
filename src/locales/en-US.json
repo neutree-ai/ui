@@ -982,6 +982,122 @@
 				"description": "The files of the existing version are replaced by this directory. The import is refused if an endpoint uses that version."
 			},
 			"success": "Imported as {{tag}}"
+		},
+		"upload": {
+			"action": "Upload model",
+			"actionProgress": "Uploading {{percent}}%",
+			"registryUnavailable": "The registry is not connected.",
+			"title": "Upload a model",
+			"description": "Upload a model directory from this computer. Each file is uploaded separately and resumes from where it stopped if the connection drops.",
+			"chooseDirectory": "Choose directory",
+			"chooseAgain": "Choose another directory",
+			"noDirectory": "No directory is chosen.",
+			"picked": "{{root}}: {{count}} files, {{size}}",
+			"picked_one": "{{root}}: {{count}} file, {{size}}",
+			"picked_other": "{{root}}: {{count}} files, {{size}}",
+			"skipped": "{{count}} files under .cache/ or .neutree/ are not uploaded.",
+			"skipped_one": "{{count}} file under .cache/ or .neutree/ is not uploaded.",
+			"skipped_other": "{{count}} files under .cache/ or .neutree/ are not uploaded.",
+			"keepTabOpen": "Keep this browser tab open until the upload is complete. Closing the dialog does not stop the upload.",
+			"submit": "Upload",
+			"form": {
+				"name": "Model name",
+				"version": "Version",
+				"versionPlaceholder": "Leave empty to generate one",
+				"autoVersion": "<generated>",
+				"preview": "The model will be published as {{tag}}."
+			},
+			"validation": {
+				"empty": "The directory holds no files to upload.",
+				"tooManyFiles": "The directory holds more than 10000 files, which is more than one upload accepts.",
+				"pathTooLong": "A file path is longer than 1024 characters."
+			},
+			"phase": {
+				"uploading": "Uploading",
+				"paused": "Paused",
+				"completing": "Publishing",
+				"completed": "Published",
+				"failed": "Stopped",
+				"cancelling": "Cancelling",
+				"cancelled": "Cancelled"
+			},
+			"progress": {
+				"bytes": "{{sent}} of {{total}} ({{percent}}%)",
+				"files": "{{done}} of {{total}} files are uploaded.",
+				"files_one": "{{done}} of {{total}} file is uploaded.",
+				"files_other": "{{done}} of {{total}} files are uploaded.",
+				"speed": "{{speed}}/s",
+				"estimating": "Estimating the time left.",
+				"left": "About {{time}} left.",
+				"hours": "{{count}} h",
+				"minutes": "{{count}} min",
+				"seconds": "{{count}} s",
+				"retrying": "The connection was interrupted. The upload retries automatically.",
+				"moreFiles": "{{count}} more files are waiting.",
+				"moreFiles_one": "{{count}} more file is waiting.",
+				"moreFiles_other": "{{count}} more files are waiting."
+			},
+			"fileState": {
+				"waiting": "Waiting",
+				"uploading": "Uploading",
+				"retrying": "Retrying",
+				"done": "Done"
+			},
+			"steps": {
+				"starting": "The server is starting to publish the model.",
+				"checking": "The server is checking the model structure.",
+				"hashing": "The server is computing checksums.",
+				"hashingProgress": "The server is computing checksums: {{done}} of {{total}}.",
+				"publishing": "The server is moving the model into the registry."
+			},
+			"noCancelWhileCompleting": "An upload cannot be cancelled while the server publishes it.",
+			"completed": "The model is published as {{tag}}.",
+			"completedWarnings": "The model is published with these warnings:",
+			"success": "Uploaded and published as {{tag}}",
+			"viewModel": "View model",
+			"uploadAnother": "Upload another model",
+			"pause": "Pause",
+			"resume": "Resume",
+			"retry": "Retry",
+			"completeAgain": "Publish again",
+			"overwrite": "Overwrite",
+			"cancel": "Cancel upload",
+			"close": "Close",
+			"cancelConfirm": {
+				"title": "Cancel the upload of {{tag}}?",
+				"description": "The files uploaded so far are deleted from the server. This cannot be undone.",
+				"keep": "Keep uploading"
+			},
+			"overwriteConfirm": {
+				"title": "Overwrite {{tag}}?",
+				"description": "The files of the existing version are replaced by the uploaded directory. The server refuses this if an endpoint uses that version."
+			},
+			"unfinished": {
+				"title": "Unfinished uploads",
+				"description": "These uploads were started in this browser and are not finished. To continue one, choose the same directory again.",
+				"summary": "{{tag}} from {{root}}: {{sent}} of {{total}} uploaded",
+				"readyToPublish": "{{tag}}: all files are uploaded",
+				"continue": "Continue",
+				"discard": "Discard",
+				"mismatch": "The chosen directory does not match this upload. These files are missing or have a different size: {{paths}}",
+				"loading": "Checking unfinished uploads."
+			},
+			"failures": {
+				"already_exists": "This model version already exists.",
+				"in_use": "This version is used by an endpoint and cannot be overwritten.",
+				"invalid_argument": "The name, version or a file path is not valid.",
+				"not_supported": "This registry does not accept uploads.",
+				"check_failed": "The model failed the structure check. Fix the directory and upload it again.",
+				"complete_interrupted": "Publishing was interrupted because the server that ran it stopped. Publish again to continue.",
+				"complete_failed": "Publishing failed.",
+				"storage_permission_denied": "The platform could not write to the registry's storage. Check the NFS export permissions described in this registry's edit form.",
+				"unavailable": "The registry's storage is not available.",
+				"gone": "The upload no longer exists on the server. It may have been cancelled or cleaned up after a day without activity. Start a new upload.",
+				"too_large": "A proxy in front of the platform refused the request because it is too large. Ask the administrator to remove the request body size limit for uploads.",
+				"forbidden": "You do not have permission to upload models to this registry.",
+				"network": "The server could not be reached. Check the connection and retry.",
+				"other": "The upload failed."
+			}
 		}
 	},
 	"model_catalogs": {

@@ -7,7 +7,10 @@ Backend: `v1.ModelRegistry` (`api/v1/model_registry_types.go`), table `api.model
 `internal/model_registry`. Extra routes (`domains/model-registry/lib/model-registries.ts`): connection check
 (`retryModelRegistryConnection`); inbox list `GET .../model_registries/:registry/inbox` (`model:read`) and import
 `POST .../inbox/:dir/import` body `{name, version?, force?}` (`model:push`) (`fetchRegistryInbox`,
-`importFromRegistryInbox`). Permissions: `model_registry:read|create|update|delete`, `read-credentials` (`037`; the
+`importFromRegistryInbox`); browser upload under `.../model_registries/:registry/uploads` (`model:push` for every
+call, including the status read): session `POST` body `{name, version?, force?, files: [{path, size}]}`, `GET /:id`,
+`DELETE /:id`, `POST /:id/complete` body `{force?}`, and tus 1.0 per file (`POST /:id/files` with `Upload-Length` and
+`Upload-Metadata: path <base64>`, `HEAD`/`PATCH /:id/files/:index`) (`lib/model-uploads.ts` `uploadApi`). Permissions: `model_registry:read|create|update|delete`, `read-credentials` (`037`; the
 guard requires it to change a built-in registry's credentials). Refine resource `model_registries`: workspaced,
 `idColumnName: "metadata->name"`. Shared mechanics: `src/foundation/contract.md`.
 
@@ -80,6 +83,24 @@ Masked: `spec.credentials`, one flat string inside the `spec` composite (Foundat
   (`ValidateNameVersion`). Success shows a toast with the stored `name:version` and the translated warnings, drops the
   directory from the cached inbox listing, and refetches the models listing and the registry row
   (`useImportFromRegistryInbox`, so it holds after the panel unmounts).
+- Model upload (show page header, `ModelUploadAction` / `ModelUploadDialog` / `ModelUploadForm` /
+  `ModelUploadProgress`; rules in `lib/model-upload.ts`, orchestration in `lib/model-upload-task.ts`, tasks and remembered
+  sessions in `lib/model-upload-store.ts`): offered by `uploadEntryPoint` when `registryAcceptsUploads` (type `bentoml` and
+  a `file://` or `nfs://` URL, the server's own gate) and the user has `model:push` in the workspace; disabled while the
+  registry is disabled or unreachable. The user picks a directory (`webkitdirectory`); `readPickedDirectory` strips the
+  picked directory from each path, leaves out top-level `.cache/` and `.neutree/` (the server refuses them), and sorts.
+  Name and version reuse the inbox import rules (`importNameError`, `importVersionError`, `importRequest`); the name
+  defaults to the lowercased directory name. The task uploads 3 files at a time (`UPLOAD_CONCURRENCY`) in 256 MiB PATCHes
+  (`UPLOAD_CHUNK_BYTES`), creates a file only when the session status says it is not created, resumes created files from
+  `HEAD`, retries per `classifyFailure` with `RETRY_DELAYS_S` (reset by any progress), then completes and polls the
+  session every 2 s (the complete's answer is authoritative: a status read that still says `uploading`, or reports an
+  older complete by `completion.started_at`, is ignored, and after 90 s of such reads the complete is sent again), showing `completion.step` and `hashed_bytes / hash_bytes`. Pause aborts the requests; resume reads the
+  session again. Cancel deletes the session after a confirm and is disabled while completing. A task outlives the dialog
+  (closing it keeps uploading; the header button shows the percentage) and the page warns before unload while a task
+  runs. Started sessions are remembered in localStorage per workspace and registry; the dialog lists the unfinished ones
+  and continues one after the same directory is picked again (`matchSessionFiles`: same paths and sizes), or discards it.
+  Success shows a toast with the stored `name:version`, refetches the models listing and the registry row, and offers to
+  open the model in the drawer.
 - Create (`use-model-registry-form.tsx`): `mode: "all"`; payload `{api_version:"v1", kind:"ModelRegistry",
   metadata:{name,workspace}, spec:{type,url,credentials}}`, credentials `""` when untouched
   (`use-model-registry-form.test.tsx`).
@@ -138,6 +159,22 @@ hint): `already_exists` (409, warning tone, offers overwrite = resend with `forc
 `problems`), `storage_permission_denied` (500, points to the export permissions in the edit form), `unavailable` (503), `not_found` (404),
 `not_supported` (400), `invalid_argument` (400); any other reason is `other` (`FAILURE_KINDS` is typed over every
 reason, so a new one must be mapped). The server message is shown under each.
+
+Upload routes answer `{message, reason[, problems | references]}` and tus answers `ERR_CODE: message` as text;
+`parseUploadError` reads both. `classifyFailure`: network errors, 5xx except `storage_permission_denied`, 408, 429,
+`ERR_LOCK_TIMEOUT`, `unavailable` and `ERR_UPLOAD_NOT_FOUND` (a file created through another replica that this one
+does not see yet; a HEAD 404 has no body and is read as this, and the session status tells a missing session apart)
+are retried; `ERR_UPLOAD_EXISTS`, `ERR_MISMATCHED_OFFSET` and
+`ERR_UPLOAD_INTERRUPTED` resume from `HEAD` at once; `upload_busy` follows the session's complete when its status says
+completing, and is retried otherwise (a lock left by a replica that went away), and a complete answered `upload_busy` is
+sent again; a status poll answered `storage_slow` (503: the storage holds the session, as after a server died
+mid-complete) polls on for up to `MAX_SLOW_READS` answers without using the retry budget; a PATCH answered `too_many_uploads` (503: the replica already serves
+as many file transfers as it takes) waits for its `Retry-After` with the file still shown uploading and its tab slot
+freed, without using the retry budget, for up to `MAX_WAIT_MS` without progress; `upload_completed` shows the result; `not_found` ends the task as gone. `uploadFailure` maps reasons to `model_registries.upload.failures.<kind>`
+(404 = gone, 413 = a proxy body size limit, 401/403 = forbidden, no answer = network); a failed complete reads the
+session's `error` (`sessionFailure`). `uploadFailureView`: `already_exists` offers overwrite (create again with `force`, or
+complete again with `force`); a failed complete other than `already_exists`, `in_use` and `check_failed` offers to
+complete again.
 
 ## Known deviations
 
