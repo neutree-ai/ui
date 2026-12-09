@@ -167,6 +167,12 @@ const STALE_RECOMPLETE_MS = 90_000;
  * default); each such answer takes the server's 5-second deadline plus the
  * poll interval, so this rides out about seven minutes. */
 const MAX_SLOW_READS = 60;
+/** How long a file waits without progress on servers busy with other uploads
+ * before it fails. Another tab's files keep their server slots until they
+ * finish, which for a large model can take hours. */
+const MAX_WAIT_MS = 6 * 60 * 60 * 1000;
+/** The wait when a busy server names none. */
+const DEFAULT_WAIT_S = 5;
 
 /** Stops the upload workers and hands the session to another state. */
 class SessionEvent extends Error {
@@ -459,6 +465,11 @@ export class ModelUploadTask {
     let plan = initial;
     let attempt = 0;
     let lastFailedAt = -1;
+    // Waits are counted against bytes the server confirmed: a refused PATCH
+    // still reports some upload progress before its answer.
+    let confirmed = 0;
+    let waitedMs = 0;
+    let waitedAt = -1;
 
     this.setFile(index, { state: "uploading" });
 
@@ -485,6 +496,7 @@ export class ModelUploadTask {
             signal,
           );
         }
+        confirmed = offset;
         this.setFile(index, { sent: offset, state: "uploading" });
 
         while (offset < entry.size) {
@@ -500,6 +512,7 @@ export class ModelUploadTask {
             signal,
             (sent) => this.setFile(index, { sent: start + sent }, false),
           );
+          confirmed = offset;
           this.setFile(index, { sent: offset });
         }
 
@@ -524,6 +537,21 @@ export class ModelUploadTask {
           throw new SessionEvent("gone");
         }
         if (kind === "fatal") throw err;
+
+        if (kind === "wait") {
+          if (confirmed > waitedAt) waitedMs = 0;
+          waitedAt = confirmed;
+        }
+        if (kind === "wait" && waitedMs < MAX_WAIT_MS) {
+          // Still uploading as far as the user is concerned; the slot goes to
+          // another file meanwhile, as in a retry backoff.
+          const ms =
+            ((err as UploadRequestError).retryAfterS ?? DEFAULT_WAIT_S) * 1000;
+          release();
+          await this.sleep(ms, signal);
+          waitedMs += ms;
+          continue;
+        }
 
         // Progress since the last failure earns a fresh set of retries.
         const sent = this.state.files[index].sent;

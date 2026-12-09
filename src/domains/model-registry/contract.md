@@ -168,7 +168,9 @@ are retried; `ERR_UPLOAD_EXISTS`, `ERR_MISMATCHED_OFFSET` and
 `ERR_UPLOAD_INTERRUPTED` resume from `HEAD` at once; `upload_busy` follows the session's complete when its status says
 completing, and is retried otherwise (a lock left by a replica that went away), and a complete answered `upload_busy` is
 sent again; a status poll answered `storage_slow` (503: the storage holds the session, as after a server died
-mid-complete) polls on for up to `MAX_SLOW_READS` answers without using the retry budget; `upload_completed` shows the result; `not_found` ends the task as gone. `uploadFailure` maps reasons to `model_registries.upload.failures.<kind>`
+mid-complete) polls on for up to `MAX_SLOW_READS` answers without using the retry budget; a PATCH answered `too_many_uploads` (503: the replica already serves
+as many file transfers as it takes) waits for its `Retry-After` with the file still shown uploading and its tab slot
+freed, without using the retry budget, for up to `MAX_WAIT_MS` without progress; `upload_completed` shows the result; `not_found` ends the task as gone. `uploadFailure` maps reasons to `model_registries.upload.failures.<kind>`
 (404 = gone, 413 = a proxy body size limit, 401/403 = forbidden, no answer = network); a failed complete reads the
 session's `error` (`sessionFailure`). `uploadFailureView`: `already_exists` offers overwrite (create again with `force`, or
 complete again with `force`); a failed complete other than `already_exists`, `in_use` and `check_failed` offers to

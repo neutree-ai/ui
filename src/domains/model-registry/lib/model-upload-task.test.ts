@@ -376,6 +376,66 @@ describe("ModelUploadTask", () => {
     expect(server.calls.filter((c) => c === "get").length).toBeGreaterThan(10);
   });
 
+  it("waits on a server busy with other uploads without using the retries", async () => {
+    const { server, task, state } = run(fresh([8]));
+    // More busy answers than the retry budget of two.
+    server.fail.patchFile = Array.from(
+      { length: 5 },
+      () =>
+        new UploadRequestError(503, "busy", {
+          reason: "too_many_uploads",
+          retryAfterS: 7,
+        }),
+    );
+    const seen = new Set<string>();
+    task.subscribe(() => {
+      for (const f of state().files) seen.add(f.state);
+      if (state().retrying) seen.add("task-retrying");
+    });
+
+    await task.start();
+
+    expect(state().phase).toBe("completed");
+    expect(delays.slice(0, 5)).toEqual([7000, 7000, 7000, 7000, 7000]);
+    expect(seen.has("retrying")).toBe(false);
+    expect(seen.has("task-retrying")).toBe(false);
+  });
+
+  it("waits a default time when a busy server names none", async () => {
+    const { server, task, state } = run(fresh([4]));
+    server.fail.patchFile = [
+      new UploadRequestError(503, "busy", { reason: "too_many_uploads" }),
+    ];
+
+    await task.start();
+
+    expect(state().phase).toBe("completed");
+    expect(delays[0]).toBe(5000);
+  });
+
+  it("fails a file that waits too long without progress", async () => {
+    const { server, task, state } = run(fresh([4]));
+    // Two 5-hour waits pass the 6-hour cap; then the two retries run out.
+    server.fail.patchFile = Array.from(
+      { length: 5 },
+      () =>
+        new UploadRequestError(503, "busy", {
+          reason: "too_many_uploads",
+          retryAfterS: 5 * 60 * 60,
+        }),
+    );
+
+    await task.start();
+
+    expect(state().phase).toBe("failed");
+    expect(delays).toEqual([
+      5 * 60 * 60 * 1000,
+      5 * 60 * 60 * 1000,
+      1000,
+      3000,
+    ]);
+  });
+
   it("retries a file another replica does not see yet", async () => {
     const { server, task, state } = run(fresh([8]));
     server.fail.patchFile = [
@@ -499,6 +559,41 @@ describe("ModelUploadTask", () => {
     await task.start();
 
     expect(slotFreeDuringBackoff).toBe(true);
+    expect(task.getState().phase).toBe("completed");
+  });
+
+  it("releases a slot while a file waits on a busy server", async () => {
+    const limiter = new UploadLimiter(1);
+    const a = run(fresh([8]), {}, limiter);
+    a.server.fail.patchFile = [
+      new UploadRequestError(503, "busy", {
+        reason: "too_many_uploads",
+        retryAfterS: 1,
+      }),
+    ];
+    let slotFreeDuringWait = false;
+    const task = new ModelUploadTask(
+      target,
+      a.server.session(),
+      blobs([{ path: "f0", size: 8, created: false, offset: 0 }]),
+      {
+        api: a.server.api,
+        limiter,
+        chunkBytes: 4,
+        retryDelaysS: [1],
+        pollMs: 10,
+        progressThrottleMs: 0,
+        sleep: async () => {
+          const release = await limiter.acquire();
+          slotFreeDuringWait = true;
+          release();
+        },
+      },
+    );
+
+    await task.start();
+
+    expect(slotFreeDuringWait).toBe(true);
     expect(task.getState().phase).toBe("completed");
   });
 });
