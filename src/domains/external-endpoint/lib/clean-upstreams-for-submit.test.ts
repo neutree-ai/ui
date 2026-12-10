@@ -4,7 +4,10 @@ import { cleanUpstreamsForSubmit } from "./clean-upstreams-for-submit";
 
 describe("cleanUpstreamsForSubmit", () => {
   const baseUpstream = {
-    upstream: { url: "https://api.openai.com" },
+    upstream: {
+      url: "https://api.openai.com",
+      supported_protocols: ["openai.chat" as const],
+    },
     auth: { type: "bearer", credential: "" },
     model_mapping: { "gpt-4o": "gpt-4o" },
     models: null,
@@ -71,6 +74,32 @@ describe("cleanUpstreamsForSubmit", () => {
   });
 
   describe("mutual exclusion", () => {
+    it("deduplicates supported protocols without adding a default", () => {
+      const result = cleanUpstreamsForSubmit(
+        [
+          {
+            ...baseUpstream,
+            upstream: {
+              url: "https://api.openai.com",
+              supported_protocols: [
+                "anthropic.messages",
+                "openai.chat",
+                "anthropic.messages",
+              ],
+            },
+          },
+          {
+            ...baseUpstream,
+            upstream: { url: "https://empty.example", supported_protocols: [] },
+          },
+        ],
+        false,
+      );
+      expect(
+        result.map((upstream) => upstream.upstream?.supported_protocols),
+      ).toEqual([["anthropic.messages", "openai.chat"], []]);
+    });
+
     it("removes upstream and auth when endpoint_ref is set", () => {
       const upstream = {
         upstream: { url: "https://api.openai.com" },

@@ -15,6 +15,7 @@ import ModelRouteEditor from "@/domains/external-endpoint/components/ModelRouteE
 import QuickUpstreamDialog from "@/domains/external-endpoint/components/QuickUpstreamDialog";
 import TestConnectivityButton from "@/domains/external-endpoint/components/TestConnectivityButton";
 import TimeoutInput from "@/domains/external-endpoint/components/TimeoutInput";
+import UpstreamProtocolsField from "@/domains/external-endpoint/components/UpstreamProtocolsField";
 import { useTestConnectivity } from "@/domains/external-endpoint/hooks/use-test-connectivity";
 import { cleanUpstreamsForSubmit } from "@/domains/external-endpoint/lib/clean-upstreams-for-submit";
 import {
@@ -72,6 +73,11 @@ import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
 import { useRefineFieldArray } from "@/foundation/scene/use-refine-field-array";
 import UpstreamNameLabel from "../components/UpstreamNameLabel";
 import { getUpstreamModelRequest } from "../lib/get-upstream-model-request";
+import {
+  DEFAULT_UPSTREAM_PROTOCOLS,
+  getUpstreamProtocolsError,
+  normalizeUpstreamProtocols,
+} from "../lib/upstream-protocols";
 
 export const useExternalEndpointForm = ({
   action,
@@ -120,6 +126,20 @@ export const useExternalEndpointForm = ({
               ...record,
               spec: {
                 ...record.spec,
+                upstreams: record.spec.upstreams.map((upstream) =>
+                  deriveUpstreamType(upstream) === "external" &&
+                  upstream.upstream
+                    ? {
+                        ...upstream,
+                        upstream: {
+                          ...upstream.upstream,
+                          supported_protocols: normalizeUpstreamProtocols(
+                            upstream.upstream.supported_protocols,
+                          ),
+                        },
+                      }
+                    : upstream,
+                ),
                 model_routes: record.spec.model_routes?.map(routeForForm),
               },
             },
@@ -244,7 +264,10 @@ export const useExternalEndpointForm = ({
         form.setValue(`spec.upstreams.${index}.endpoint_ref`, "");
       } else {
         form.setValue(`spec.upstreams.${index}.endpoint_ref`, undefined);
-        form.setValue(`spec.upstreams.${index}.upstream`, { url: "" });
+        form.setValue(`spec.upstreams.${index}.upstream`, {
+          url: "",
+          supported_protocols: [...DEFAULT_UPSTREAM_PROTOCOLS],
+        });
         form.setValue(`spec.upstreams.${index}.auth`, {
           type: "bearer",
           credential: "",
@@ -558,6 +581,22 @@ export const useExternalEndpointForm = ({
                             )}
                           />
                         </FormFieldGroup>
+                        <FormFieldGroup
+                          {...form}
+                          name={`spec.upstreams.${index}.upstream.supported_protocols`}
+                          label={t(
+                            "external_endpoints.fields.supportedProtocols",
+                          )}
+                          className="sm:col-span-4"
+                          rules={{
+                            validate: (value) => {
+                              const error = getUpstreamProtocolsError(value);
+                              return error === true ? true : t(error);
+                            },
+                          }}
+                        >
+                          <UpstreamProtocolsField />
+                        </FormFieldGroup>
                         <input
                           type="hidden"
                           {...form.register(
@@ -595,6 +634,11 @@ export const useExternalEndpointForm = ({
                                 form.getValues(
                                   `spec.upstreams.${index}.auth.credential`,
                                 ) ?? "";
+                              const protocols = normalizeUpstreamProtocols(
+                                form.getValues(
+                                  `spec.upstreams.${index}.upstream.supported_protocols`,
+                                ),
+                              );
                               const name = isEdit
                                 ? (form.getValues("metadata.name") ?? "")
                                 : "";
@@ -605,6 +649,7 @@ export const useExternalEndpointForm = ({
                                 type: "external",
                                 url,
                                 credential,
+                                protocols,
                                 ...(isEdit
                                   ? {
                                       name,

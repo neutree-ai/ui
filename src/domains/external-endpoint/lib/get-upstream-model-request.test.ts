@@ -32,7 +32,10 @@ describe("upstream model request", () => {
         "default",
       ),
     ).toEqual({
-      upstream: { url: "https://example.com/v1" },
+      upstream: {
+        url: "https://example.com/v1",
+        supported_protocols: ["openai.chat"],
+      },
       auth: { type: "bearer", credential: "new-token" },
       workspace: "default",
     });
@@ -45,7 +48,10 @@ describe("upstream model request", () => {
         { name: "gateway", url: "https://old.example/v1" },
       ),
     ).toEqual({
-      upstream: { url: "https://new.example/v1" },
+      upstream: {
+        url: "https://new.example/v1",
+        supported_protocols: ["openai.chat"],
+      },
       auth: { type: "bearer", credential: "" },
       workspace: "default",
       name: "gateway",

@@ -15,6 +15,7 @@ import {
   externalEndpointPhases,
   upstreamPhases,
 } from "@/domains/external-endpoint/lib/phases";
+import { UPSTREAM_PROTOCOL_LABEL_KEYS } from "@/domains/external-endpoint/lib/upstream-protocols";
 import type { ExternalEndpoint } from "@/domains/external-endpoint/types";
 import { Loader } from "@/foundation/components/Loader";
 import { useTranslation } from "@/foundation/lib/i18n";
@@ -195,6 +196,23 @@ export const ExternalEndpointsShow = () => {
                           </span>
                           <code>{upstream.reference ?? <EmptyValue />}</code>
                         </p>
+                        {upstream.supportedProtocols && (
+                          <p className="mt-2 text-xs text-muted-foreground">
+                            <span className="mr-2">
+                              {t(
+                                "external_endpoints.fields.supportedProtocols",
+                              )}
+                            </span>
+                            {upstream.supportedProtocols.map((protocol) => (
+                              <span
+                                key={protocol}
+                                className="mr-2 inline-block rounded bg-muted px-1.5 py-0.5 text-foreground"
+                              >
+                                {t(UPSTREAM_PROTOCOL_LABEL_KEYS[protocol])}
+                              </span>
+                            ))}
+                          </p>
+                        )}
                         <details className="group mt-3">
                           {/* Muted rather than primary: the primary-coloured
                               text in this section is a real link (the internal

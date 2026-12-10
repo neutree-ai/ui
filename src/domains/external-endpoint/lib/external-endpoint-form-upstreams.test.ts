@@ -14,7 +14,10 @@ describe("quickUpstream", () => {
     {
       type: "external" as const,
       shape: {
-        upstream: { url: "https://x" },
+        upstream: {
+          url: "https://x",
+          supported_protocols: ["openai.chat"],
+        },
         auth: { type: "bearer", credential: "k" },
       },
     },

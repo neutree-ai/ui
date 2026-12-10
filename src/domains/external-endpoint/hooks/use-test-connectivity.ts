@@ -2,6 +2,8 @@ import { useCustomMutation } from "@refinedev/core";
 import { useCallback, useState } from "react";
 import { i18n } from "@/foundation/lib/i18n";
 import { getErrorMessage } from "@/foundation/scene/error-message";
+import { buildExternalConnectivityRequest } from "../lib/get-upstream-model-request";
+import type { UpstreamProtocol } from "../types";
 
 export type TestConnectivityResult = {
   success: boolean;
@@ -15,6 +17,7 @@ type TestConnectivityParams =
       type: "external";
       url: string;
       credential: string;
+      protocols?: UpstreamProtocol[] | null;
       name?: string;
       workspace?: string;
       stored_upstream_url?: string;
@@ -23,15 +26,7 @@ type TestConnectivityParams =
 
 function buildPayload(params: TestConnectivityParams) {
   if (params.type === "external") {
-    return {
-      upstream: { url: params.url },
-      auth: { type: "bearer", credential: params.credential },
-      ...(params.name ? { name: params.name } : {}),
-      ...(params.workspace ? { workspace: params.workspace } : {}),
-      ...(params.stored_upstream_url
-        ? { stored_upstream_url: params.stored_upstream_url }
-        : {}),
-    };
+    return buildExternalConnectivityRequest(params);
   }
   return {
     endpoint_ref: params.endpoint_ref,

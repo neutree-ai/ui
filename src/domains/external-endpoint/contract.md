@@ -22,6 +22,7 @@ UI type: `src/domains/external-endpoint/types.ts`. Owner is user unless noted; "
 | `spec.upstreams[]` | array | yes (may be empty); `[]` | no | yes | `mergekey:"upstream.url,endpoint_ref"` (identity for secret backfill); no other rule |
 | `...upstreams[].name` | string | optional in Go, UI always sets `provider-N`, unique | no | yes | gateway `compileExternalEndpointModelRoutes` errors on duplicate when `model_routes` is set |
 | `...upstreams[].upstream.url` | string | external kind; `""` | no | yes | none at write; gateway resolves per upstream (failure -> upstream `Failed`) |
+| `...upstreams[].upstream.supported_protocols` | `("openai.chat" \| "openai.responses" \| "anthropic.messages")[]` / null | external kind; `['openai.chat']` in the form | no | yes | optional, non-empty when sent; deduplicated and order-preserving; first item is the cross-protocol conversion target |
 | `...upstreams[].auth.type` | `bearer` / `api_key` | no; `bearer` (hidden, `api_key` not offered) | no | no UI | none; `AuthHeaderValue` |
 | `...upstreams[].auth.credential` | string | no; `""` | yes (`api:"-"`) | write-only | none; never returned, not even by the credentials route (`RegisterCredentialsRoutes` omits external endpoints) |
 | `...upstreams[].endpoint_ref` | string | internal kind; absent | no | yes | `Kind()` is `endpoint_ref` when the pointer is non-nil |
@@ -95,6 +96,7 @@ deviations 1, 2).
 - New upstream rows (`blankExternalUpstream`) are named by `newUpstreamName`; removing a row drops its targets and the
   routes left empty (`removeRouteUpstream`). Quick-create (`QuickUpstreamDialog`, `quickUpstream`) refuses
   `takenUpstreamNames` and points the target that opened it at the new row (`setRouteTargetUpstream`).
+- External upstream protocols use `UpstreamProtocolsField` (two-step ecosystem selector): choose `OpenAI` (`Chat` default -> `['openai.chat']`, `Chat + Responses` -> `['openai.responses', 'openai.chat']` so cross-protocol requests prefer Responses, or `Responses` -> `['openai.responses']`) or `Anthropic` (`['anthropic.messages']`). Loaded missing, null, or empty arrays display `OpenAI` -> `Chat`. If an existing record from YAML/API contains both ecosystems, the UI shows a notice and leaves it untouched until the user chooses `OpenAI` or `Anthropic`.
 - Submit adapter (`onFinish` in `useExternalEndpointForm`), in order: `cleanUpstreamsForSubmit` (drop `upstream` and
   `auth` from endpoint_ref entries, `endpoint_ref` from external ones, an empty untouched credential on edit); reject
   blank or duplicate trimmed upstream names (`hasInvalidUpstreamNames`, `duplicateProvider`) and route problems
@@ -102,8 +104,9 @@ deviations 1, 2).
   `model_mapping` = `{}`; `routesForSubmit`: default `strategy` fixed, `priority` 0, `weight` 1 for non-weighted;
   rewrite target upstream names from stored to trimmed; drop `strategyLocked`. Whole record (incl. `id`, `status`,
   `route_type`) is the PATCH body.
-- Connectivity test (`TestConnectivityButton`, `useTestConnectivity`): external entries post `{upstream:{url},
-  auth:{type:"bearer", credential}}`, on edit also `name`, `workspace`, `stored_upstream_url` (URL as first loaded, per
+- Connectivity test (`TestConnectivityButton`, `useTestConnectivity`): external entries post `{upstream:{url,
+  supported_protocols}, auth:{type:"bearer", credential}}`, on edit also `name`, `workspace`,
+  `stored_upstream_url` (URL as first loaded, per
   row by stable field id) so the server backfills the stored credential for the original URL; endpoint_ref entries post
   `{endpoint_ref, workspace}`.
 - Delete: Foundation "Soft delete and force". `validateExternalEndpoint` has no deletion pre-check (name only; soft
@@ -117,6 +120,10 @@ deviations 1, 2).
 - `spec.timeout`: `NumberInput`, unit s / min, empty = nil (default); validated 1..2147483646 ms (`getTimeoutError`). `upstreams[].name`: unique at submit only. `upstream.url`: required
   (`validation.upstreamUrlRequired`). `endpoint_ref`: `EndpointRefSelect` over `useSelect("endpoints")`
   via `endpointRefOptions` (Running first; phase shown only when reported).
+- `upstream.supported_protocols`: external only. The backend accepts any non-empty combination of `openai.chat`,
+  `openai.responses`, and `anthropic.messages`, deduplicates while preserving order, and uses the first value as the
+  cross-protocol conversion target. The UI restricts selection to `OpenAI` (`Chat`, `Chat + Responses`, `Responses`)
+  or `Anthropic` (`Messages`). Stored missing, null, or empty values display as `openai.chat`.
 - Routes: `getRouteStrategyError` (weight integer 0-100 summing to 100; on fixed and priority routes a set
   `max_inflight_requests` is an integer 0..2147483647; priority needs a primary target), shared by inline feedback,
   `submitBlocked` and the submit guard. Model name,

@@ -1,10 +1,17 @@
 import type { UpstreamType } from "@/domains/external-endpoint/lib/derive-upstream-type";
-import type { UpstreamSpec } from "@/domains/external-endpoint/types";
+import type {
+  UpstreamProtocol,
+  UpstreamSpec,
+} from "@/domains/external-endpoint/types";
 import type { BaseStatus } from "@/foundation/types/basic-types";
+import {
+  DEFAULT_UPSTREAM_PROTOCOLS,
+  normalizeUpstreamProtocols,
+} from "./upstream-protocols";
 
 /** A new external upstream: bearer auth, empty URL and credential, no mapping. */
 export const blankExternalUpstream = (): UpstreamSpec => ({
-  upstream: { url: "" },
+  upstream: { url: "", supported_protocols: [...DEFAULT_UPSTREAM_PROTOCOLS] },
   auth: { type: "bearer", credential: "" },
   model_mapping: {},
   models: null,
@@ -13,7 +20,12 @@ export const blankExternalUpstream = (): UpstreamSpec => ({
 /** The quick-create dialog's upstream: an internal endpoint, or a URL with a bearer credential. */
 export function quickUpstream(
   type: UpstreamType,
-  input: { url: string; endpointRef: string; credential: string },
+  input: {
+    url: string;
+    endpointRef: string;
+    credential: string;
+    protocols?: UpstreamProtocol[] | null;
+  },
 ): UpstreamSpec {
   const upstream = blankExternalUpstream();
   if (type === "endpoint_ref") {
@@ -21,7 +33,10 @@ export function quickUpstream(
     upstream.endpoint_ref = input.endpointRef;
     upstream.auth = null;
   } else {
-    upstream.upstream = { url: input.url };
+    upstream.upstream = {
+      url: input.url,
+      supported_protocols: normalizeUpstreamProtocols(input.protocols),
+    };
     upstream.auth = { type: "bearer", credential: input.credential };
   }
   return upstream;

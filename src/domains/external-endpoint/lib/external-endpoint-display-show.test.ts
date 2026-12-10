@@ -55,6 +55,41 @@ describe("externalEndpointShowView", () => {
     ]);
   });
 
+  it("shows ordered external protocols and defaults legacy records", () => {
+    const view = externalEndpointShowView(
+      makeExternalEndpoint({
+        upstreams: [
+          makeUpstream({
+            upstream: {
+              url: "https://legacy.example",
+              supported_protocols: [],
+            },
+          }),
+          makeUpstream({
+            name: "multi",
+            upstream: {
+              url: "https://multi.example",
+              supported_protocols: ["anthropic.messages", "openai.chat"],
+            },
+          }),
+          makeUpstream({
+            name: "internal",
+            endpoint_ref: "endpoint",
+            upstream: null,
+          }),
+        ],
+      }),
+    );
+
+    expect(
+      view.upstreams.map((upstream) => upstream.supportedProtocols),
+    ).toEqual([
+      ["openai.chat"],
+      ["anthropic.messages", "openai.chat"],
+      undefined,
+    ]);
+  });
+
   it("monitors only stored routes and drops the models a failed upstream serves", () => {
     const record = withStatus(
       makeExternalEndpoint({

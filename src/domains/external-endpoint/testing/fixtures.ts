@@ -11,7 +11,10 @@ export function makeUpstream(
 ): UpstreamSpec {
   return {
     name: "a",
-    upstream: { url: "https://example.com" },
+    upstream: {
+      url: "https://example.com",
+      supported_protocols: ["openai.chat"],
+    },
     model_mapping: {},
     models: null,
     ...overrides,

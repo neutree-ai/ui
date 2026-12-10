@@ -33,7 +33,10 @@ describe("useTestConnectivity", () => {
       name: "external upstream",
       params: external(),
       values: {
-        upstream: { url: "https://api.example.com/v1" },
+        upstream: {
+          url: "https://api.example.com/v1",
+          supported_protocols: ["openai.chat"],
+        },
         auth: { type: "bearer", credential: "sk-test" },
       },
     },
@@ -46,7 +49,10 @@ describe("useTestConnectivity", () => {
         stored_upstream_url: "https://api.old.com/v1",
       }),
       values: {
-        upstream: { url: "https://api.example.com/v1" },
+        upstream: {
+          url: "https://api.example.com/v1",
+          supported_protocols: ["openai.chat"],
+        },
         auth: { type: "bearer", credential: "" },
         name: "my-ee",
         workspace: "default",

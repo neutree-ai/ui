@@ -340,6 +340,93 @@ describe("create vs edit", () => {
 });
 
 describe("model services", () => {
+  it.each([undefined, null, []])(
+    "defaults a legacy external upstream (%s) to OpenAI Chat on edit",
+    (supported_protocols) => {
+      const { result } = renderEndpointForm({
+        spec: {
+          upstreams: [
+            makeUpstream({
+              upstream: { url: "https://legacy.example", supported_protocols },
+            }),
+          ],
+          model_routes: [],
+        },
+      });
+
+      expect(
+        result.current.form.getValues(
+          "spec.upstreams.0.upstream.supported_protocols",
+        ),
+      ).toEqual(["openai.chat"]);
+    },
+  );
+
+  it("selects OpenAI modes (preferring Responses for Chat + Responses) and Anthropic ecosystem", async () => {
+    const view = renderEndpointForm({
+      spec: { upstreams: [makeUpstream()], model_routes: [] },
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "external_endpoints.options.protocolModeChatResponses",
+      }),
+    );
+    await submit(view);
+    expect(submitted().upstreams[0].upstream?.supported_protocols).toEqual([
+      "openai.responses",
+      "openai.chat",
+    ]);
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "external_endpoints.options.protocolModeResponses",
+      }),
+    );
+    await submit(view);
+    expect(submitted().upstreams[0].upstream?.supported_protocols).toEqual([
+      "openai.responses",
+    ]);
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "external_endpoints.options.protocolFamilyAnthropic",
+      }),
+    );
+    expect(
+      screen.queryByRole("button", {
+        name: "external_endpoints.options.protocolModeChat",
+      }),
+    ).toBeNull();
+    await submit(view);
+    expect(submitted().upstreams[0].upstream?.supported_protocols).toEqual([
+      "anthropic.messages",
+    ]);
+  });
+
+  it("preserves a YAML/API mixed protocol array untouched unless an ecosystem is selected", async () => {
+    const view = renderEndpointForm({
+      spec: {
+        upstreams: [
+          makeUpstream({
+            upstream: {
+              url: "https://openrouter.example/v1",
+              supported_protocols: ["openai.chat", "anthropic.messages"],
+            },
+          }),
+        ],
+        model_routes: [],
+      },
+    });
+
+    screen.getByText(/external_endpoints\.messages\.mixedProtocolsHint/);
+    await submit(view);
+    expect(submitted().upstreams[0].upstream?.supported_protocols).toEqual([
+      "openai.chat",
+      "anthropic.messages",
+    ]);
+  });
+
   it("adds external channels only on demand", () => {
     renderEndpointForm({ action: "create" });
     expect(
@@ -433,6 +520,7 @@ describe("model services", () => {
         type: "external",
         url: "",
         credential: "",
+        protocols: ["openai.chat"],
       }),
     );
   });
@@ -490,6 +578,7 @@ describe("model services", () => {
       type: "external",
       url: "https://new-b.example/v1",
       credential: "",
+      protocols: ["openai.chat"],
       ...identity,
     });
     fireEvent.click(
@@ -501,7 +590,10 @@ describe("model services", () => {
       expect.objectContaining({
         config: {
           payload: {
-            upstream: { url: "https://new-b.example/v1" },
+            upstream: {
+              url: "https://new-b.example/v1",
+              supported_protocols: ["openai.chat"],
+            },
             auth: { type: "bearer", credential: "" },
             ...identity,
           },
@@ -871,7 +963,10 @@ describe("upstream credentials on edit", () => {
       makeUpstream({ name: "a", auth: { type: "bearer" } }),
       makeUpstream({
         name: "b",
-        upstream: { url: "https://b.example.com" },
+        upstream: {
+          url: "https://b.example.com",
+          supported_protocols: ["openai.chat"],
+        },
         auth: { type: "bearer" },
       }),
       { name: "c", endpoint_ref: "internal", model_mapping: {}, models: null },

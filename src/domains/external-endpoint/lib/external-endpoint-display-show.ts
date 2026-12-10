@@ -5,6 +5,7 @@ import { getUpstreamModelMappings } from "./get-upstream-model-mappings";
 import { isServingPhase } from "./is-serving-phase";
 import { matchUpstreamStatuses } from "./match-upstream-statuses";
 import { routesFromLegacy, upstreamNameAt } from "./routes-from-legacy";
+import { normalizeUpstreamProtocols } from "./upstream-protocols";
 
 /**
  * What the detail page reads from its endpoint. Routes fall back to the legacy
@@ -49,10 +50,14 @@ function upstreamCard(
   unavailable: Set<string>,
 ) {
   const mappings = getUpstreamModelMappings(record.spec, upstream);
+  const internal = !!upstream.endpoint_ref;
   return {
     name: upstreamNameAt(upstream, index),
-    internal: !!upstream.endpoint_ref,
+    internal,
     reference: upstream.endpoint_ref || upstream.upstream?.url || undefined,
+    supportedProtocols: internal
+      ? undefined
+      : normalizeUpstreamProtocols(upstream.upstream?.supported_protocols),
     status,
     failure:
       status?.phase === "Failed" ? upstreamFailure(status, unavailable) : null,

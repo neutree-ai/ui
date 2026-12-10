@@ -3,6 +3,7 @@ import {
   omitEmptyUntouched,
   type TouchedFields,
 } from "@/foundation/role/touched-fields";
+import { sanitizeUpstreamProtocols } from "./upstream-protocols";
 
 /**
  * Strips the fields of the unused upstream kind (endpoint_ref vs upstream/auth).
@@ -21,6 +22,14 @@ export function cleanUpstreamsForSubmit(
       return result;
     }
     delete result.endpoint_ref;
+    if (result.upstream && "supported_protocols" in result.upstream) {
+      result.upstream = {
+        ...result.upstream,
+        supported_protocols: sanitizeUpstreamProtocols(
+          result.upstream.supported_protocols,
+        ),
+      };
+    }
     if (isEdit && result.auth) {
       result.auth = { ...result.auth };
       omitEmptyUntouched(
