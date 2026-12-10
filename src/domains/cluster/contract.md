@@ -125,8 +125,8 @@ Masking and credential export: `src/foundation/contract.md`, “Masked fields”
   `Number`, `version` only when set. `zcacheSaveValues` drops an empty `kubeconfig` itself (no touched tracking, no secret
   input).
 - Version combobox on edit includes the current version though `available_versions` lists upgrade targets only.
-- Model cache fields disabled on edit for ssh only: reason unknown (cluster form fix #115); the API's 10206 / 10207 are
-  not mirrored for kubernetes (deviation 2).
+- Model cache editability follows the version gate described above. On supported edits, immutable cache names and
+  PVC storage classes are still enforced by the API rather than locked in the form (deviation 2).
 - Cache dependents (`lib/cache-endpoints.ts:cacheEndpointRefs`, shared by `ClusterCacheSection` and `ZCacheFields`):
   only endpoints whose `status.kv_cache` reports zcache with `details.in_use === true`; an endpoint that only
   declares the provider in spec does not count. These block disabling the cache and removing applied target nodes.
