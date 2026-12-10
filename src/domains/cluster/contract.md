@@ -74,7 +74,7 @@ Masking and credential export: `src/foundation/contract.md`, “Masked fields”
   replaces `spec.config` with that type's defaults. Versions come from `/clusters/available_versions` for workspace,
   registry and type; the newest is selected, cleared when none.
 - Edit: locked name, workspace, type, image registry, version, head IP, ssh user. SSH model cache fields stay locked for versions <= v1.0.0 or unknown/invalid versions.
-  Cache editing uses `status.version`, falling back to `spec.version` when absent; supported SSH edits warn about
+  Cache editing uses `status.version`, falling back to `spec.version` when absent; Kubernetes and supported SSH edits warn about
   instance redeployment, service interruption, re-downloads and no automatic cache-file migration.
   Secrets start empty. Focus/reconnect refetch is off to avoid overwriting edits with controller updates. Save
   `transformClusterValues(values, true, touchedFields)`; whole record PATCH with `spec.cache` normalized.

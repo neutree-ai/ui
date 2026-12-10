@@ -403,7 +403,7 @@ export const useClusterForm = ({ action }: { action: "create" | "edit" }) => {
         title={t("clusters.sections.modelCaches")}
         variant={sectionVariant}
       >
-        {isEdit && isSSH && !isModelCacheDisabled && (
+        {isEdit && !isModelCacheDisabled && (
           <Alert variant="warning" className="col-span-full">
             <AlertDescription>
               {t("clusters.descriptions.modelCacheEditImpact")}

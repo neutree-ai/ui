@@ -106,11 +106,11 @@ describe("useClusterForm", () => {
   );
 
   it.each([
-    { action: "create", type: "ssh" },
-    { action: "edit", type: "kubernetes" },
+    { action: "create", type: "ssh", warn: false },
+    { action: "edit", type: "kubernetes", warn: true },
   ] as const)(
     "keeps cache configuration available on $action $type",
-    ({ action, type }) => {
+    ({ action, type, warn }) => {
       const { result } = renderCluster(action);
       act(() => result.current.form.setValue("spec.type", type));
       const add = screen.getByRole("button", {
@@ -118,8 +118,9 @@ describe("useClusterForm", () => {
       }) as HTMLButtonElement;
       expect(add.disabled).toBe(false);
       expect(
-        screen.queryByText("clusters.descriptions.modelCacheEditImpact"),
-      ).toBeNull();
+        screen.queryByText("clusters.descriptions.modelCacheEditImpact") !==
+          null,
+      ).toBe(warn);
     },
   );
 
