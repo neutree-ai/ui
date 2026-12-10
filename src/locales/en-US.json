@@ -3344,7 +3344,7 @@
 			"placeholder": "No pool",
 			"invalid": "Must resolve to a positive whole number of tokens",
 			"limit": "{{limit}} tokens, {{period}}",
-			"usage": "{{used}} used, {{remaining}} left. Resets on {{resetsAt}}.",
+			"usage": "{{used}} used, {{remaining}} left. Resets {{resetsAt}}.",
 			"exhausted": "Used up",
 			"userTitle": "Token pools",
 			"userHint": "Usage counts toward the groups the user was in when it happened. Every pool must have tokens left; usage is counted about every 30 seconds, so a pool can go slightly over.",

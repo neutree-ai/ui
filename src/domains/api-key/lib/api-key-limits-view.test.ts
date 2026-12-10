@@ -28,11 +28,11 @@ describe("apiKeyQuotaReadout", () => {
   it("reads the overall quota, falling back to limit - used for remaining", () => {
     const readout = apiKeyQuotaReadout({
       token_quota: { limit: 1000, period: "daily", used: 900 },
-      quota_resets_at: "2026-11-27",
+      quota_resets_at: "2026-11-27T00:00:00+00:00",
     });
     expect(readout).toMatchObject({
       period: "daily",
-      resetsAt: "2026-11-27",
+      resetsAt: "2026-11-27 00:00",
       overall: { used: 900, limit: 1000, remaining: 100, warn: true },
       perModel: [],
     });

@@ -4,7 +4,10 @@ import type {
   GroupTokenQuota,
   ScopeSubjectPolicy,
 } from "@/domains/group-policy/types";
-import { formatTokenQuota } from "@/foundation/token-quota/token-quota";
+import {
+  formatQuotaResetsAt,
+  formatTokenQuota,
+} from "@/foundation/token-quota/token-quota";
 import type { LabeledScope } from "@/foundation/types/group-scope";
 
 type PoolUsage = Pick<GroupTokenPool, "used" | "remaining" | "resets_at">;
@@ -25,7 +28,7 @@ export const tokenPoolView = (
   usage: pool
     ? {
         used: formatTokenQuota(pool.used),
-        resetsAt: pool.resets_at,
+        resetsAt: formatQuotaResetsAt(pool.resets_at),
         ...remainingView(pool.remaining),
       }
     : null,

@@ -3,6 +3,8 @@
 // This module owns both directions of that mapping so the form, the list usage
 // column and the detail consumption bar all agree on how a given integer reads.
 
+import { formatTimestamp } from "@/foundation/role/Timestamp";
+
 export const QUOTA_PERIODS = ["daily", "weekly", "monthly", "yearly"] as const;
 export type QuotaPeriod = (typeof QUOTA_PERIODS)[number];
 
@@ -99,4 +101,16 @@ export const formatTokenQuota = (value: number | null | undefined): string => {
   const { amount, unit } = splitTokenQuota(value);
   const grouped = groupFormatter.format(amount);
   return unit === "tokens" ? grouped : `${grouped}${unit}`;
+};
+
+// The quota renewal moment as local date and time. The server returns a
+// timestamp with an offset; an older server returns a bare date, shown as is
+// because its time of day is unknown.
+export const formatQuotaResetsAt = (
+  value: string | null | undefined,
+  timezone?: string,
+): string | undefined => {
+  if (!value) return undefined;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  return formatTimestamp(value, "YYYY-MM-DD HH:mm", timezone);
 };
