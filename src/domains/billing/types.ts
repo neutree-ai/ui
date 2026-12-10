@@ -28,6 +28,10 @@ export interface BillingTarget extends BillingTargetKey {
   output: number | null;
   cache_read: number | null;
   effective_from: string | null;
+  /** Whether the target has any version, enabled or disabled. */
+  has_versions: boolean;
+  /** The target's first day in the usage ledger; null without usage. */
+  first_usage_date: string | null;
 }
 
 /** A row of api.list_price_versions; a disabled version carries no price. */

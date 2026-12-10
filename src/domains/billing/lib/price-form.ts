@@ -69,10 +69,44 @@ const priceError = (value: string) => {
 export const repricesToday = (date: string, today: string) =>
   date.trim() === today;
 
-export const dateError = (value: string) => {
+/** A first price dated before today also prices the usage since that date. */
+export const pricesPastUsage = (date: string, today: string) => {
+  const v = date.trim();
+  return isValidDate(v) && v < today;
+};
+
+/** The earliest date a new version may take, and the message for earlier. */
+type DateBound = { min: string; tooEarly: string };
+
+/** Disabled versions and later prices start today or later. */
+export const todayBound = (today: string): DateBound => ({
+  min: today,
+  tooEarly: "billing_prices.validation.beforeToday",
+});
+
+/**
+ * Same rule as add_price_version: the first price of a target (no version
+ * yet) may start on the target's first day of usage, so usage recorded before
+ * the price was set gets a cost; every other version starts today or later.
+ */
+export const priceDateBound = (
+  target: BillingTarget,
+  today: string,
+): DateBound => {
+  const firstUsage = target.has_versions ? null : target.first_usage_date;
+  return firstUsage && firstUsage < today
+    ? {
+        min: firstUsage,
+        tooEarly: "billing_prices.validation.beforeFirstUsage",
+      }
+    : todayBound(today);
+};
+
+export const dateError = (value: string, bound: DateBound) => {
   const v = value.trim();
   if (!v) return "billing_prices.validation.required";
-  return isValidDate(v) ? undefined : "billing_prices.validation.date";
+  if (!isValidDate(v)) return "billing_prices.validation.date";
+  return v < bound.min ? bound.tooEarly : undefined;
 };
 
 /** Fields the current mode uses; the others are neither checked nor sent. */
@@ -83,7 +117,10 @@ const priceFields = (values: PriceFormValues): PriceFormField[] =>
       ? ["input", "output", "cacheRead"]
       : ["input", "output"];
 
-export const validatePriceForm = (values: PriceFormValues): PriceFormErrors => {
+export const validatePriceForm = (
+  values: PriceFormValues,
+  bound: DateBound,
+): PriceFormErrors => {
   const errors: PriceFormErrors = {};
   if (!CURRENCY_RE.test(normalizeCurrency(values.currency))) {
     errors.currency = "billing_prices.validation.currency";
@@ -92,7 +129,7 @@ export const validatePriceForm = (values: PriceFormValues): PriceFormErrors => {
     const error = priceError(values[field] as string);
     if (error) errors[field] = error;
   }
-  const date = dateError(values.effectiveFrom);
+  const date = dateError(values.effectiveFrom, bound);
   if (date) errors.effectiveFrom = date;
   return errors;
 };

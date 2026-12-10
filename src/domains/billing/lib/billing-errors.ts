@@ -11,6 +11,7 @@ const BILLING_ERROR_KEYS: Readonly<Record<string, string>> = {
   "10354": "billing_prices.errors.currency",
   "10355": "billing_prices.errors.target",
   "10356": "billing_prices.errors.missingField",
+  "10359": "billing_prices.errors.effectiveDate",
 };
 
 type Translate = (key: string) => string;

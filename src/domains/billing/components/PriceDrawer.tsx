@@ -32,6 +32,8 @@ import {
   initialPriceForm,
   type PriceFormField,
   type PriceFormValues,
+  priceDateBound,
+  pricesPastUsage,
   repricesToday,
   validatePriceForm,
 } from "@/domains/billing/lib/price-form";
@@ -102,8 +104,10 @@ export const PriceDrawer = ({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const row = targetRowView(target);
+  const bound = priceDateBound(target, today);
+  const backdatable = bound.min < today;
 
-  const allErrors = validatePriceForm(values);
+  const allErrors = validatePriceForm(values, bound);
   const errorOf = (field: PriceFormField) =>
     shown.has(field) && allErrors[field] ? t(allErrors[field]) : undefined;
   const set = (change: Partial<PriceFormValues>) =>
@@ -249,17 +253,30 @@ export const PriceDrawer = ({
             id="billing-price-effective-from"
             label={t("billing_prices.drawer.effectiveFrom")}
             error={errorOf("effectiveFrom")}
-            hint={t("billing_prices.drawer.effectiveHint")}
+            hint={
+              backdatable
+                ? t("billing_prices.drawer.firstPriceHint", {
+                    date: bound.min,
+                  })
+                : t("billing_prices.drawer.effectiveHint")
+            }
             notice={
               repricesToday(values.effectiveFrom, today)
                 ? t("billing_prices.drawer.todayNotice")
-                : undefined
+                : backdatable &&
+                    !allErrors.effectiveFrom &&
+                    pricesPastUsage(values.effectiveFrom, today)
+                  ? t("billing_prices.drawer.pastNotice", {
+                      date: values.effectiveFrom.trim(),
+                    })
+                  : undefined
             }
           >
             <DateTextField
               id="billing-price-effective-from"
               value={values.effectiveFrom}
               today={today}
+              min={bound.min}
               invalid={!!errorOf("effectiveFrom")}
               onChange={setEffectiveFrom}
             />

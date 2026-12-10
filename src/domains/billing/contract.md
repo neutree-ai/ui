@@ -13,11 +13,11 @@ domain code below is relative to `src/domains/billing/`.
 
 | RPC | fields | rule |
 |---|---|---|
-| `list_billing_targets` | key, `in_ledger`, `endpoint_exists`, `enabled`, `status`, `price_version`, `currency`, `mode`, `unified`, `input`, `output`, `cache_read`, `effective_from` | candidates = ledger ∪ current endpoints; `status` not_metered / unpriced / priced; price is the version in force today |
+| `list_billing_targets` | key, `in_ledger`, `endpoint_exists`, `enabled`, `status`, `price_version`, `currency`, `mode`, `unified`, `input`, `output`, `cache_read`, `effective_from`, `has_versions`, `first_usage_date` | candidates = ledger ∪ current endpoints; `status` not_metered / unpriced / priced; price is the version in force today; `has_versions` counts disabled versions too; `first_usage_date` is the target's first ledger day, null without usage |
 | `list_price_versions` | key, `version`, price fields, `effective_from`, `enabled`, `created_at`, `created_by`, `current` | newest first; `current` only for an enabled version in force |
-| `add_price_version` | returns the new version | append-only; date before server today becomes today |
+| `add_price_version` | returns the new version | append-only; a version starts on server today or later, except the first enabled price of a target with no version, which may start on its first day of usage; an earlier date is refused with 10359 |
 | `set_target_metering` | returns the switch row | upsert |
-| `billing_today` (GET) | JSON date string | the server's today: ledger day, clamp day |
+| `billing_today` (GET) | JSON date string | the server's today: ledger day, the earliest day of a later version |
 
 ## Scenes
 
@@ -33,9 +33,9 @@ domain code below is relative to `src/domains/billing/`.
   is dimmed and says no cost is counted. `_all_` workspace shows a prompt to pick one.
 - Drawer (`components/PriceDrawer.tsx`): currency (a `FormCombobox` of common codes that also takes any three-letter code; no default: the target's own, else the workspace's last saved one in localStorage, else empty), mode unified/split, prices per 1M tokens,
   kv-cache switch (on when `cache_read` is not null, not stored), effective date (`DateTextField`: text,
-  Today, Tomorrow, calendar; defaults to tomorrow, and a notice shows while today is chosen because that reprices today's usage). Opens on the price in force. Success toast names the new version.
+  Today, Tomorrow, calendar; defaults to tomorrow, and a notice shows while today is chosen because that reprices today's usage). For a first price (`has_versions` false) with `first_usage_date` before today, the date may go back to that day: the hint names it and a notice says the usage since the chosen date is billed at this price; otherwise days before today are refused (`lib/price-form.ts:priceDateBound`) and greyed out in the calendar. Opens on the price in force. Success toast names the new version.
 - History (`components/PriceHistory.tsx`): versions with the in-force one highlighted; a disabled version shows no
-  price and the Disabled state. "Disable price" adds `{p_effective_from, p_enabled:false}` only.
+  price and the Disabled state. "Disable price" adds `{p_effective_from, p_enabled:false}` only, dated today or later.
 - Writes invalidate every `["billing", workspace]` query (`hooks/use-billing.ts`), on failure too, so list and
   history reload and a refused write (e.g. 10351) does not leave a stale switch.
 
@@ -44,7 +44,7 @@ domain code below is relative to `src/domains/billing/`.
 `lib/price-form.ts`: currency is trimmed, upper-cased, three letters; prices `^\d+(\.\d+)?$` (0 allowed), sent as
 text so NUMERIC keeps every digit; only the current mode's fields are checked and sent; `cache_read` only with
 kv-cache on. Dates must be real YYYY-MM-DD days. Today is `billing_today` (`useBillingToday`, `lib/billing-date.ts:resolveToday`);
-the browser's local day stands in while it loads or fails, and the server clamps an earlier date. A default date
+the browser's local day stands in while it loads or fails, and the server refuses a date earlier than its bound. A default date
 (tomorrow) follows today until the user picks one (`useDefaultDate`). Errors show after a save attempt.
 Prices display in plain decimals (`formatPrice`).
 
@@ -58,6 +58,6 @@ The menu entry has no permission gate, like Model Usage; a reader without rights
 ## Error mapping
 
 `lib/billing-errors.ts`: 10350 permission, 10351 not metered, 10352 mode/price mismatch, 10353 negative price,
-10354 currency, 10355 target, 10356 missing value → `billing_prices.errors.*`, without the server hint (it names RPC
+10354 currency, 10355 target, 10356 missing value, 10359 effective date too early → `billing_prices.errors.*`, without the server hint (it names RPC
 arguments); other codes keep the server text.
 Errors show inline (list, history, drawer) or as a toast (metering switch).

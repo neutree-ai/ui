@@ -4,13 +4,20 @@ import {
   makeTarget,
 } from "@/domains/billing/testing/billing-builders";
 import {
+  dateError,
   disablePricePayload,
   initialPriceForm,
   type PriceFormValues,
+  priceDateBound,
+  pricesPastUsage,
   priceVersionPayload,
   repricesToday,
+  todayBound,
   validatePriceForm,
 } from "./price-form";
+
+const TODAY = "2026-11-30";
+const bound = todayBound(TODAY);
 
 const form = (overrides: Partial<PriceFormValues> = {}): PriceFormValues => ({
   ...initialPriceForm(makeTarget(), "2026-11-30", "CNY"),
@@ -115,27 +122,109 @@ describe("validatePriceForm", () => {
       key: "required",
     },
   ])("$name -> $field $key", ({ values, field, key }) => {
-    expect(validatePriceForm(form(values))).toEqual({
+    expect(validatePriceForm(form(values), bound)).toEqual({
       [field]: `billing_prices.validation.${key}`,
     });
   });
 
   it("accepts 0 as a free price and a lowercase currency", () => {
-    expect(validatePriceForm(form({ unified: "0", currency: "usd" }))).toEqual(
-      {},
-    );
+    expect(
+      validatePriceForm(form({ unified: "0", currency: "usd" }), bound),
+    ).toEqual({});
   });
 
   it("checks only the fields of the current mode", () => {
-    expect(validatePriceForm(form({ mode: "split", unified: "bad" }))).toEqual({
+    expect(
+      validatePriceForm(form({ mode: "split", unified: "bad" }), bound),
+    ).toEqual({
       input: "billing_prices.validation.required",
       output: "billing_prices.validation.required",
     });
     expect(
       validatePriceForm(
         form({ mode: "split", input: "1", output: "2", cacheEnabled: true }),
+        bound,
       ),
     ).toEqual({ cacheRead: "billing_prices.validation.required" });
+  });
+
+  it("refuses a date before the bound with the bound's message", () => {
+    expect(
+      validatePriceForm(
+        form({ unified: "1", effectiveFrom: "2026-11-29" }),
+        bound,
+      ),
+    ).toEqual({ effectiveFrom: "billing_prices.validation.beforeToday" });
+    const first = priceDateBound(
+      makeTarget({ first_usage_date: "2026-11-01" }),
+      TODAY,
+    );
+    expect(
+      validatePriceForm(
+        form({ unified: "1", effectiveFrom: "2026-11-01" }),
+        first,
+      ),
+    ).toEqual({});
+    expect(
+      validatePriceForm(
+        form({ unified: "1", effectiveFrom: "2026-10-31" }),
+        first,
+      ),
+    ).toEqual({ effectiveFrom: "billing_prices.validation.beforeFirstUsage" });
+  });
+});
+
+describe("priceDateBound", () => {
+  it("lets the first price start on the first day of usage", () => {
+    expect(
+      priceDateBound(makeTarget({ first_usage_date: "2026-11-01" }), TODAY),
+    ).toEqual({
+      min: "2026-11-01",
+      tooEarly: "billing_prices.validation.beforeFirstUsage",
+    });
+  });
+
+  it("keeps a target without usage at today", () => {
+    expect(priceDateBound(makeTarget(), TODAY)).toEqual(bound);
+  });
+
+  it("keeps a first price at today when usage starts today", () => {
+    expect(
+      priceDateBound(makeTarget({ first_usage_date: TODAY }), TODAY),
+    ).toEqual(bound);
+  });
+
+  it("keeps a target with any version at today, a disabled one included", () => {
+    expect(
+      priceDateBound(
+        makeTarget({ has_versions: true, first_usage_date: "2026-11-01" }),
+        TODAY,
+      ),
+    ).toEqual(bound);
+    expect(priceDateBound(makePricedTarget(), TODAY)).toEqual(bound);
+  });
+});
+
+describe("dateError", () => {
+  it("checks the format before the bound", () => {
+    expect(dateError(" ", bound)).toBe("billing_prices.validation.required");
+    expect(dateError("2026-02-30", bound)).toBe(
+      "billing_prices.validation.date",
+    );
+    expect(dateError("2026-11-29", bound)).toBe(
+      "billing_prices.validation.beforeToday",
+    );
+    expect(dateError(" 2026-11-30 ", bound)).toBeUndefined();
+    expect(dateError("2026-12-01", bound)).toBeUndefined();
+  });
+});
+
+describe("pricesPastUsage", () => {
+  it("is true only for a valid date before today", () => {
+    expect(pricesPastUsage("2026-11-01", TODAY)).toBe(true);
+    expect(pricesPastUsage(TODAY, TODAY)).toBe(false);
+    expect(pricesPastUsage("2026-12-01", TODAY)).toBe(false);
+    expect(pricesPastUsage("2026-11-3", TODAY)).toBe(false);
   });
 });
 

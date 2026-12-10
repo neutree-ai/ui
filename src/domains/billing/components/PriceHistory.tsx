@@ -32,7 +32,7 @@ import {
   versionRowView,
 } from "@/domains/billing/lib/billing-display";
 import { billingErrorMessage } from "@/domains/billing/lib/billing-errors";
-import { dateError } from "@/domains/billing/lib/price-form";
+import { dateError, todayBound } from "@/domains/billing/lib/price-form";
 import type { BillingTarget } from "@/domains/billing/types";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { cn } from "@/foundation/lib/utils";
@@ -57,10 +57,11 @@ const DisablePriceDialog = ({
   const [checked, setChecked] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
-  const error = checked ? dateError(date) : undefined;
+  const bound = todayBound(today);
+  const error = checked ? dateError(date, bound) : undefined;
 
   const confirm = async () => {
-    if (dateError(date)) {
+    if (dateError(date, bound)) {
       setChecked(true);
       return;
     }
@@ -101,6 +102,7 @@ const DisablePriceDialog = ({
             id="billing-disable-date"
             value={date}
             today={today}
+            min={today}
             invalid={!!error}
             onChange={setDate}
           />

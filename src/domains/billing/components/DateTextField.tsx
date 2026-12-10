@@ -15,11 +15,14 @@ import { useTranslation } from "@/foundation/lib/i18n";
 /**
  * A YYYY-MM-DD text box with Today / Tomorrow and a calendar. Typing is the
  * main path: native date inputs differ per browser and are slow to edit.
+ * Days before `min` cannot be picked in the calendar; a typed one is left to
+ * the form's validation.
  */
 export const DateTextField = ({
   id,
   value,
   today,
+  min,
   invalid,
   describedBy,
   onChange,
@@ -27,6 +30,7 @@ export const DateTextField = ({
   id: string;
   value: string;
   today: string;
+  min?: string;
   invalid?: boolean;
   describedBy?: string;
   onChange: (value: string) => void;
@@ -81,6 +85,7 @@ export const DateTextField = ({
             mode="single"
             defaultMonth={dayjs(picked).toDate()}
             selected={dayjs(picked).toDate()}
+            disabled={min ? { before: dayjs(min).toDate() } : undefined}
             onSelect={(day: Date | undefined) => {
               if (!day) return;
               onChange(dayjs(day).format("YYYY-MM-DD"));

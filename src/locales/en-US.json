@@ -2710,8 +2710,10 @@
 			"cacheRead": "Cache hit price",
 			"perMillion": "per 1M tokens",
 			"effectiveFrom": "Effective from",
-			"effectiveHint": "Takes effect from 00:00 of that day. A date before today takes effect today. Saving adds a new version and keeps the earlier ones.",
+			"effectiveHint": "Takes effect from 00:00 of that day, which must be today or later. Saving adds a new version and keeps the earlier ones.",
+			"firstPriceHint": "Takes effect from 00:00 of that day. This is the first price of this target, so the date can be as early as {{date}}, the first day with recorded usage. Saving adds a new version.",
 			"todayNotice": "Usage already recorded today will also be recalculated at the new price.",
+			"pastNotice": "Usage recorded from {{date}} until now will also be billed at this price.",
 			"saved": "New version created (v{{version}})",
 			"saveFailed": "Failed to save the price"
 		},
@@ -2748,7 +2750,7 @@
 		"disable": {
 			"title": "Disable price",
 			"description": "From this date the target has no price, and its usage counts as unpriced. Earlier versions are kept.",
-			"dateHint": "A date before today takes effect today.",
+			"dateHint": "Disabling takes effect from 00:00 of that day, which must be today or later.",
 			"confirm": "Disable",
 			"saved": "Price disabled (v{{version}})",
 			"failed": "Failed to disable the price"
@@ -2757,7 +2759,9 @@
 			"required": "Required",
 			"price": "Enter a number of 0 or more",
 			"currency": "Select a currency, or enter a three-letter ISO 4217 code such as CNY",
-			"date": "Enter a date as YYYY-MM-DD"
+			"date": "Enter a date as YYYY-MM-DD",
+			"beforeToday": "The date cannot be earlier than today. Pick today or a later date.",
+			"beforeFirstUsage": "The date cannot be earlier than the first day with recorded usage of this target. Pick that day or a later date."
 		},
 		"errors": {
 			"permission": "Permission denied. Turning billing on or off and changing prices requires billing:manage in this workspace; reading requires it or a usage read permission.",
@@ -2766,7 +2770,8 @@
 			"negativePrice": "Prices must be 0 or more.",
 			"currency": "The currency must be a three-letter ISO 4217 code, such as CNY.",
 			"target": "This target cannot be configured. Refresh the list and try again.",
-			"missingField": "A required value is missing. Check the effective date and try again."
+			"missingField": "A required value is missing. Check the effective date and try again.",
+			"effectiveDate": "The effective date is too early. A new version takes effect today or later, and only the first price of a target can take effect from its first day of usage. Refresh the list and try again."
 		}
 	},
 	"access_control": {

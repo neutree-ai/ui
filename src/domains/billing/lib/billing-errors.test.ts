@@ -11,6 +11,7 @@ it.each([
   ["10354", "currency"],
   ["10355", "target"],
   ["10356", "missingField"],
+  ["10359", "effectiveDate"],
 ])("maps %s to errors.%s without the server hint", (code, key) => {
   const error = { code, message: "raw", hint: "Pass p_effective_from" };
   expect(billingErrorMessage(t, error, "fallback")).toBe(

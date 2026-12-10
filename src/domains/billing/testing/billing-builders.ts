@@ -21,6 +21,8 @@ export const makeTarget = (
   output: null,
   cache_read: null,
   effective_from: null,
+  has_versions: false,
+  first_usage_date: null,
   ...overrides,
 });
 
@@ -33,6 +35,8 @@ export const makePricedTarget = (overrides: Partial<BillingTarget> = {}) =>
     mode: "unified",
     unified: 2,
     effective_from: "2026-11-01",
+    has_versions: true,
+    first_usage_date: "2026-10-20",
     ...overrides,
   });
 

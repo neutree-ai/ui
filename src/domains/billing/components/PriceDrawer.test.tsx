@@ -7,7 +7,11 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { makeTarget } from "@/domains/billing/testing/billing-builders";
+import {
+  makePricedTarget,
+  makeTarget,
+} from "@/domains/billing/testing/billing-builders";
+import type { BillingTarget } from "@/domains/billing/types";
 import { PriceDrawer } from "./PriceDrawer";
 
 const rpc = vi.hoisted(() => ({
@@ -52,12 +56,12 @@ const pickCurrency = (code: string) => {
   );
 };
 
-const renderDrawer = () => {
+const renderDrawer = (target: BillingTarget = makeTarget()) => {
   const onClose = vi.fn();
   const onSaved = vi.fn();
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <PriceDrawer target={makeTarget()} onClose={onClose} onSaved={onSaved} />
+      <PriceDrawer target={target} onClose={onClose} onSaved={onSaved} />
     </QueryClientProvider>,
   );
   return { onClose, onSaved };
@@ -199,6 +203,53 @@ it("defaults to tomorrow and warns only while today is the chosen date", () => {
   );
   expect(screen.queryByText(todayNotice)).toBeNull();
   screen.getByText("billing_prices.drawer.effectiveHint");
+});
+
+const typeDate = (value: string) =>
+  fireEvent.change(
+    screen.getByLabelText("billing_prices.drawer.effectiveFrom"),
+    { target: { value } },
+  );
+
+it("lets the first price start on the first day of usage and says what it prices", async () => {
+  rpc.serverToday = "2026-11-30";
+  const { onClose } = renderDrawer(
+    makeTarget({ first_usage_date: "2026-11-10" }),
+  );
+  expect(
+    screen.getByLabelText("billing_prices.drawer.effectiveFrom"),
+  ).toHaveProperty("value", "2026-12-01");
+  screen.getByText("billing_prices.drawer.firstPriceHint:2026-11-10");
+  pickCurrency("CNY");
+  fireEvent.change(screen.getByLabelText("billing_prices.drawer.unified"), {
+    target: { value: "2" },
+  });
+
+  typeDate("2026-11-09");
+  save();
+  screen.getByText("billing_prices.validation.beforeFirstUsage");
+  expect(rpc.mutateAsync).not.toHaveBeenCalled();
+
+  typeDate("2026-11-10");
+  screen.getByText("billing_prices.drawer.pastNotice:2026-11-10");
+  save();
+  await waitFor(() => expect(onClose).toHaveBeenCalled());
+  expect(rpc.mutateAsync).toHaveBeenCalledWith(
+    expect.objectContaining({
+      values: expect.objectContaining({ p_effective_from: "2026-11-10" }),
+    }),
+  );
+});
+
+it("blocks a past date for a later version before calling the server", () => {
+  rpc.serverToday = "2026-11-30";
+  renderDrawer(makePricedTarget());
+  screen.getByText("billing_prices.drawer.effectiveHint");
+  typeDate("2026-11-29");
+  save();
+  screen.getByText("billing_prices.validation.beforeToday");
+  expect(screen.queryByText(/billing_prices\.drawer\.pastNotice/)).toBeNull();
+  expect(rpc.mutateAsync).not.toHaveBeenCalled();
 });
 
 it("has no default currency and refuses to save without one", () => {
