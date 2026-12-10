@@ -1,5 +1,6 @@
 import { resolveQuotaPeriod } from "@/domains/api-key/lib/api-key-policy-form";
 import type { ApiKeyLimits } from "@/domains/api-key/types";
+import { formatQuotaResetsAt } from "@/foundation/token-quota/token-quota";
 
 /** Whether the key's gateway access is switched off (limits.disabled). */
 export const apiKeyLimitsDisabled = (
@@ -71,8 +72,8 @@ export function apiKeyQuotaReadout(limits: ApiKeyLimits) {
     // key's single period, token_quota.period the fallback of older responses.
     period: resolveQuotaPeriod(limits.quota_period ?? quota?.period),
     // Server-computed; absent on an older response, in which case the period
-    // name is shown on its own rather than a date this client guessed.
-    resetsAt: limits.quota_resets_at,
+    // name is shown on its own rather than a moment this client guessed.
+    resetsAt: formatQuotaResetsAt(limits.quota_resets_at),
     overall: overallQuota && {
       ...overallQuota,
       ...quotaUsageMeter(overallQuota.used, overallQuota.limit),

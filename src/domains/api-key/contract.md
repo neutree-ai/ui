@@ -45,6 +45,8 @@ of that model has a token limit. Absent dimensions match any endpoint dimension;
 endpoint in the key's workspace. Any entry limit suspends overall quota enforcement, retaining the overall fallback
 (`api.api_key_own_remaining`, `133_group_policies`). `api.get_api_key_limits` (`132`) adds used/remaining,
 quota_granularity, quota_period, quota_period_start and quota_resets_at. Remaining can be negative.
+quota_resets_at is a timestamp at midnight of the database time zone (`148`; a bare date before it), shown as local
+date and time by `foundation/token-quota:formatQuotaResetsAt`; a bare date is shown as is.
 
 ## Roles
 

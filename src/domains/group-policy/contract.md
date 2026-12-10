@@ -41,7 +41,7 @@ keys/exact duplicates, and maps empty arrays to null.
 
 - Token units, integer conversion and formatting: `src/foundation/contract.md`, “Token quotas”.
 - Sources: `displayName`, `PolicySourceLabel`, `tokenPoolSource`, `subjectPolicySource`; tests beside helpers.
-- `TokenPoolSummary` shows quota, usage and the raw reset date. `lib/group-policy-display-pool.ts`: `tokenPoolView`
+- `TokenPoolSummary` shows quota, usage and the reset moment as local date and time (`formatQuotaResetsAt`). `lib/group-policy-display-pool.ts`: `tokenPoolView`
   and `subjectQuotaView` (for `SubjectQuotaCell`) clamp displayed remaining to zero and mark nonpositive remaining
   exhausted; `tokenPoolRows` names each pool's source and marks the subject's own pool in a scope.
 - `lib/model-entries.ts:modelEntryView` shows a blank entry workspace as all workspaces;

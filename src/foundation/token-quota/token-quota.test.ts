@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatQuotaResetsAt,
   formatThousands,
   formatTokenQuota,
   isValidTokenQuota,
@@ -145,5 +146,27 @@ describe("formatTokenQuota", () => {
     expect(formatTokenQuota(-500)).toBe("-500");
     expect(formatTokenQuota(null)).toBe("");
     expect(formatTokenQuota(undefined)).toBe("");
+  });
+});
+
+describe("formatQuotaResetsAt", () => {
+  it("shows a timestamp as local date and time", () => {
+    expect(
+      formatQuotaResetsAt("2026-12-11T00:00:00+00:00", "Asia/Shanghai"),
+    ).toBe("2026-12-11 08:00");
+    expect(formatQuotaResetsAt("2026-12-11T00:00:00+00:00", "UTC")).toBe(
+      "2026-12-11 00:00",
+    );
+  });
+
+  it("shows a bare date from an older server as is", () => {
+    expect(formatQuotaResetsAt("2026-12-11", "Asia/Shanghai")).toBe(
+      "2026-12-11",
+    );
+  });
+
+  it("returns nothing when the value is absent", () => {
+    expect(formatQuotaResetsAt(undefined)).toBeUndefined();
+    expect(formatQuotaResetsAt(null)).toBeUndefined();
   });
 });

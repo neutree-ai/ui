@@ -172,8 +172,9 @@ directory it does not name; a module only one kind uses belongs in that kind's d
 ## Token quotas
 
 API Key and Group Policy use `foundation/token-quota/token-quota.ts` for amount/unit conversion, periods and display.
-`splitTokenQuota`, `toTokenCount` and `formatTokenQuota` are tested in `token-quota.test.ts`; forms permit blank
-as unset and require a positive safe integer after unit conversion. Backend validators accept positive int64 limits
+`splitTokenQuota`, `toTokenCount`, `formatTokenQuota` and `formatQuotaResetsAt` are tested in `token-quota.test.ts`;
+forms permit blank as unset and require a positive safe integer after unit conversion. `formatQuotaResetsAt` shows a
+reset timestamp as local date and time and a bare date (older backends) as is. Backend validators accept positive int64 limits
 (`api.validate_api_key_limits` in `099_apikey_per_model_quota`,
 `api.group_policy_normalize_token_quota` in `133_group_policies`).
 
