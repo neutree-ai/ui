@@ -6,8 +6,8 @@
 			"gpu": "GPU",
 			"cpu": "CPU",
 			"memory": "Memory",
-			"acceleratorType": "Accelerator Type",
-			"acceleratorProduct": "Accelerator Product",
+			"acceleratorType": "Accelerator type",
+			"acceleratorProduct": "Accelerator product",
 			"replica": "Replica",
 			"scheduler": "Scheduler",
 			"variables": "Variables",
@@ -15,7 +15,7 @@
 			"workspace": "Workspace",
 			"createdAt": "Created at",
 			"type": "Type",
-			"imageRegistry": "Image Registry",
+			"imageRegistry": "Image registry",
 			"status": "Status",
 			"model": "Model",
 			"engine": "Engine",
@@ -29,9 +29,9 @@
 			"permissions": "Permissions",
 			"permissionsCount": "{{count}} permissions",
 			"labels": "Labels",
-			"openaiUrl": "OpenAI Compatible URL",
-			"anthropicUrl": "Anthropic Compatible URL",
-			"allReplicas": "All Replicas",
+			"openaiUrl": "OpenAI compatible URL",
+			"anthropicUrl": "Anthropic compatible URL",
+			"allReplicas": "All replicas",
 			"version": "Version",
 			"description": "Description",
 			"intent": "Intent",
@@ -39,7 +39,7 @@
 			"message": "Message"
 		},
 		"sections": {
-			"basicInformation": "Basic Information",
+			"basicInformation": "Basic information",
 			"configuration": "Configuration"
 		},
 		"messages": {
@@ -64,7 +64,7 @@
 			"basic": "Basic",
 			"monitor": "Monitor",
 			"logs": "Logs",
-			"rayDashboard": "Ray Dashboard"
+			"rayDashboard": "Ray dashboard"
 		},
 		"monitor": {
 			"openGrafana": "View detailed monitoring"
@@ -124,9 +124,9 @@
 		}
 	},
 	"appearance": {
-		"light": "Light Mode",
-		"dark": "Dark Mode",
-		"system": "Follow System"
+		"light": "Light mode",
+		"dark": "Dark mode",
+		"system": "Follow system"
 	},
 	"models": {
 		"title": "Models",
@@ -136,9 +136,9 @@
 			"unavailable": "Unavailable"
 		},
 		"tasks": {
-			"text-generation": "Text Generation",
-			"text-embedding": "Text Embedding",
-			"text-rerank": "Text Rerank"
+			"text-generation": "Text generation",
+			"text-embedding": "Text embedding",
+			"text-rerank": "Text rerank"
 		}
 	},
 	"pages": {
@@ -159,7 +159,7 @@
 		"login": {
 			"title": "Sign in to your account",
 			"fields": {
-				"identifier": "Username or Email",
+				"identifier": "Username or email",
 				"identifierPlaceholder": "username or email",
 				"directoryUsername": "Username",
 				"directoryUsernamePlaceholder": "directory username"
@@ -190,10 +190,10 @@
 			}
 		},
 		"updatePassword": {
-			"title": "Set New Password",
+			"title": "Set new password",
 			"fields": {
-				"password": "New Password",
-				"confirmPassword": "Confirm New Password"
+				"password": "New password",
+				"confirmPassword": "Confirm new password"
 			},
 			"buttons": {
 				"submit": "Update"
@@ -205,26 +205,26 @@
 			"info": "You may have forgotten to add the {{action}} component to {{resource}} resource.",
 			"resource404": "Are you sure you have created the {{resource}} resource.",
 			"notFound": "404 not found",
-			"backHome": "Back Home",
-			"unknown": "Unknown Error"
+			"backHome": "Back home",
+			"unknown": "Unknown error"
 		},
 		"vramCalculator": {
-			"title": "VRAM Calculator",
+			"title": "VRAM calculator",
 			"sections": {
-				"performanceMemory": "Performance & Memory Results",
-				"memoryAllocation": "Memory Allocation",
-				"cpuResources": "CPU & Memory Resources"
+				"performanceMemory": "Performance & memory results",
+				"memoryAllocation": "Memory allocation",
+				"cpuResources": "CPU & memory resources"
 			},
 			"fields": {
-				"selectModel": "Select Model",
-				"quantization": "Inference Quantization",
-				"kvQuantization": "KV Cache Quantization",
-				"hardwareConfig": "Hardware Configuration",
-				"gpuCount": "GPU Count",
+				"selectModel": "Select model",
+				"quantization": "Inference quantization",
+				"kvQuantization": "KV cache quantization",
+				"hardwareConfig": "Hardware configuration",
+				"gpuCount": "GPU count",
 				"customVram": "Custom VRAM (GB)",
-				"batchSize": "Batch Size",
-				"sequenceLength": "Sequence Length",
-				"concurrentUsers": "Concurrent Users"
+				"batchSize": "Batch size",
+				"sequenceLength": "Sequence length",
+				"concurrentUsers": "Concurrent users"
 			},
 			"placeholders": {
 				"selectModel": "Select model...",
@@ -237,15 +237,15 @@
 				"selectGpu": "Please select GPU"
 			},
 			"metrics": {
-				"generationSpeed": "Generation Speed",
-				"totalThroughput": "Total Throughput",
-				"recommendedMemory": "Recommended Memory",
-				"recommendedCores": "Recommended Cores",
+				"generationSpeed": "Generation speed",
+				"totalThroughput": "Total throughput",
+				"recommendedMemory": "Recommended memory",
+				"recommendedCores": "Recommended cores",
 				"totalVram": "Total VRAM",
 				"vramUsage": "VRAM",
 				"parameters": "Parameters",
 				"layers": "Layers",
-				"hiddenDim": "Hidden Dimension",
+				"hiddenDim": "Hidden dimension",
 				"attention": "Attention",
 				"mode": "Mode",
 				"batch": "Batch",
@@ -254,11 +254,11 @@
 				"inference": "Inference"
 			},
 			"memoryTypes": {
-				"modelWeights": "Model Weights",
-				"kvCache": "KV Cache",
+				"modelWeights": "Model weights",
+				"kvCache": "KV cache",
 				"activations": "Activations",
-				"multiDeviceOverhead": "Multi-device Overhead",
-				"frameworkOverhead": "Framework Overhead"
+				"multiDeviceOverhead": "Multi-device overhead",
+				"frameworkOverhead": "Framework overhead"
 			}
 		},
 		"ssoCallback": {
@@ -305,7 +305,7 @@
 		"import": "Import",
 		"clone": "Clone",
 		"notAccessTitle": "You don't have permission to access",
-		"updatePassword": "Update Password",
+		"updatePassword": "Update password",
 		"license": "License"
 	},
 	"ui": {
@@ -324,9 +324,9 @@
 		"delete": {
 			"title": "Are you sure?",
 			"description": "This action cannot be undone.",
-			"currentError": "Current Error",
+			"currentError": "Current error",
 			"forceDelete": {
-				"label": "Force Delete",
+				"label": "Force delete",
 				"description": "Use when normal deletion fails. Deletes the record but may not clean up associated external resources."
 			},
 			"typeNameToConfirm": "Type \"{{name}}\" to confirm."
@@ -357,10 +357,10 @@
 		"selected": "selected",
 		"noResultsFound": "No results found",
 		"clearFilters": "Clear filters",
-		"filter": "{{column}} Filter",
+		"filter": "{{column}} filter",
 		"selectAll": "Select all",
 		"selectRow": "Select row",
-		"bulkActions": "Bulk Actions",
+		"bulkActions": "Bulk actions",
 		"batchDelete": "Delete",
 		"selectedCount": "{{count}} selected",
 		"searchPlaceholder": "Search by name...",
@@ -379,10 +379,10 @@
 		"suffix": " | Refine",
 		"post": {
 			"list": "Posts | Refine",
-			"show": "#{{id}} Show Post | Refine",
-			"edit": "#{{id}} Edit Post | Refine",
-			"create": "Create new Post | Refine",
-			"clone": "#{{id}} Clone Post | Refine"
+			"show": "#{{id}} show post | Refine",
+			"edit": "#{{id}} edit post | Refine",
+			"create": "Create new post | Refine",
+			"clone": "#{{id}} clone post | Refine"
 		}
 	},
 	"autoSave": {
@@ -393,20 +393,20 @@
 	},
 	"dashboard": {
 		"title": "Dashboard",
-		"quickStart": "Quick Start",
+		"quickStart": "Quick start",
 		"quickStartDescription": "Deploy your first AI inference endpoint in minutes"
 	},
 	"quick_start": {
-		"title": "Quick Start",
+		"title": "Quick start",
 		"description": "Set up a 1-node SSH cluster with a llama.cpp endpoint running the Tinystories-gpt-0.1-3m model.",
 		"fields": {
-			"serverIp": "Node IP Address",
+			"serverIp": "Node IP address",
 			"serverIpDescription": "The IP address of the node to deploy on",
 			"serverIpPlaceholder": "e.g., 192.168.1.100",
-			"sshUser": "SSH Username",
+			"sshUser": "SSH username",
 			"sshUserDescription": "The SSH user for connecting to the node",
 			"sshUserPlaceholder": "e.g., root",
-			"sshPrivateKey": "SSH Private Key",
+			"sshPrivateKey": "SSH private key",
 			"sshPrivateKeyDescription": "Paste your SSH private key.",
 			"sshPrivateKeyPlaceholder": "-----BEGIN OPENSSH PRIVATE KEY-----\n...\n-----END OPENSSH PRIVATE KEY-----"
 		},
@@ -415,10 +415,10 @@
 			"retry": "Retry"
 		},
 		"steps": {
-			"imageRegistry": "Image Registry",
-			"modelRegistry": "Model Registry",
+			"imageRegistry": "Image registry",
+			"modelRegistry": "Model registry",
 			"cluster": "Cluster",
-			"endpoint": "Inference Endpoint"
+			"endpoint": "Inference endpoint"
 		},
 		"status": {
 			"pending": "Waiting",
@@ -429,7 +429,7 @@
 		},
 		"messages": {
 			"creating": "Setting up your infrastructure...",
-			"success": "All resources created. Cluster provisioning may take several minutes. You can check progress on the Cluster detail page, and then the Endpoint detail page once the cluster is ready.",
+			"success": "All resources created. Cluster provisioning may take several minutes. You can check progress on the cluster detail page, and then the endpoint detail page once the cluster is ready.",
 			"error": "Something went wrong. You can retry — already created resources will be skipped."
 		},
 		"validation": {
@@ -441,7 +441,7 @@
 		"workspaces": "workspace",
 		"title": "Workspaces",
 		"placeholders": {
-			"workspaceName": "Workspace Name",
+			"workspaceName": "Workspace name",
 			"selectWorkspace": "Select a workspace"
 		},
 		"options": {
@@ -451,21 +451,21 @@
 	"clusters": {
 		"clusters": "cluster",
 		"title": "Clusters",
-		"create": "Create Cluster",
-		"edit": "Edit Cluster",
-		"upgrade": "Upgrade Cluster",
+		"create": "Create cluster",
+		"edit": "Edit cluster",
+		"upgrade": "Upgrade cluster",
 		"fields": {
-			"accessMode": "Access Mode",
+			"accessMode": "Access mode",
 			"headIp": "Head IP",
 			"workerIps": "Worker IPs",
 			"nodeName": "Node",
 			"usedSlashTotal": "used / total",
 			"kubeconfig": "Kubeconfig",
-			"acceleratorCount": "Accelerator Count",
-			"acceleratorVirtualization": "Accelerator Virtualization",
+			"acceleratorCount": "Accelerator count",
+			"acceleratorVirtualization": "Accelerator virtualization",
 			"componentName": "Component",
 			"managed": "Managed",
-			"physicalGpu": "Card Count",
+			"physicalGpu": "Card count",
 			"singleCardVram": "Single-card VRAM",
 			"memoryUsage": "VRAM",
 			"coreUsage": "Core",
@@ -474,39 +474,39 @@
 			"vgpuMemoryUsage": "VRAM",
 			"vgpuCoreUsage": "Core",
 			"gpuNumber": "GPU",
-			"gpuType": "GPU Type",
+			"gpuType": "GPU type",
 			"deviceUuid": "Device UUID",
 			"deviceCount": "Devices",
-			"healthyDevices": "Healthy Devices",
+			"healthyDevices": "Healthy devices",
 			"health": "Health",
 			"gpuView": "GPU view",
-			"cardProducts": "Card Products",
+			"cardProducts": "Card products",
 			"cardUsageSummary": "{{product}} · {{used}} in use · {{total}} total",
 			"vramUsed": "VRAM used",
 			"coreUsed": "Core used",
 			"remaining": "Remaining",
 			"selected": "Selected",
-			"resourceScope": "Resource Scope",
+			"resourceScope": "Resource scope",
 			"replicas": "Replicas",
-			"currentVersion": "Current Version",
-			"targetVersion": "Target Version",
-			"sshHeadNodeIP": "Head Node IP",
-			"sshWorkerNodeIPs": "Worker Node IPs",
-			"sshUser": "SSH User",
-			"sshPrivateKey": "SSH Private Key",
+			"currentVersion": "Current version",
+			"targetVersion": "Target version",
+			"sshHeadNodeIP": "Head node IP",
+			"sshWorkerNodeIPs": "Worker node IPs",
+			"sshUser": "SSH user",
+			"sshPrivateKey": "SSH private key",
 			"modelCache": {
-				"title": "Model Cache",
+				"title": "Model cache",
 				"type": {
 					"host_path": "Local",
 					"nfs": "NFS",
 					"pvc": "PVC"
 				},
-				"cacheType": "Cache Type",
-				"modelRegistry": "Model Registry",
-				"cachePath": "Cache Path",
-				"nfsServer": "NFS Server",
+				"cacheType": "Cache type",
+				"modelRegistry": "Model registry",
+				"cachePath": "Cache path",
+				"nfsServer": "NFS server",
 				"storage": "Storage",
-				"storageClassName": "Storage Class Name"
+				"storageClassName": "Storage class name"
 			},
 			"gpuDetails": "GPU details"
 		},
@@ -515,24 +515,24 @@
 			"amd_gpu": "AMD GPU"
 		},
 		"sections": {
-			"clusterConfiguration": "Cluster Configuration",
+			"clusterConfiguration": "Cluster configuration",
 			"provider": "Provider",
 			"router": "Router",
-			"acceleratorVirtualization": "Accelerator Virtualization",
-			"modelCaches": "Model Caches",
-			"nodeAuthentication": "Node Authentication",
+			"acceleratorVirtualization": "Accelerator virtualization",
+			"modelCaches": "Model caches",
+			"nodeAuthentication": "Node authentication",
 			"nodes": "Nodes",
-			"nodeDevices": "Node Devices"
+			"nodeDevices": "Node devices"
 		},
 		"placeholders": {
-			"clusterName": "Cluster Name",
-			"selectImageRegistry": "Select A Image Registry",
-			"selectVersion": "Select A Version",
+			"clusterName": "Cluster name",
+			"selectImageRegistry": "Select a image registry",
+			"selectVersion": "Select a version",
 			"sshHeadNodeExample": "e.g 192.168.1.1",
 			"sshUserExample": "e.g root",
-			"sshAddNewWorkerNode": "Add New Worker Node IP",
+			"sshAddNewWorkerNode": "Add new worker node IP",
 			"nfsServerExample": "192.168.1.1",
-			"modelCacheName": "Model Cache Name",
+			"modelCacheName": "Model cache name",
 			"cachePath": "/path/to/cache",
 			"storage": "10Gi",
 			"storageClassName": "e.g standard, fast",
@@ -543,20 +543,20 @@
 			"nodes": "nodes"
 		},
 		"options": {
-			"multipleStaticNodes": "Static Nodes",
+			"multipleStaticNodes": "Static nodes",
 			"kubernetes": "Kubernetes",
 			"loadBalancer": "LoadBalancer",
 			"nodePort": "NodePort",
 			"ingress": "Ingress",
 			"none": "None",
-			"hostPath": "Host Path",
+			"hostPath": "Host path",
 			"nfs": "NFS",
 			"pvc": "PVC",
 			"healthy": "Healthy",
 			"unhealthy": "Unhealthy",
-			"allGpuProducts": "All Card Products",
-			"allNodes": "All Nodes",
-			"allDevices": "All Devices",
+			"allGpuProducts": "All card products",
+			"allNodes": "All nodes",
+			"allDevices": "All devices",
 			"used": "Used",
 			"usable": "Usable",
 			"free": "Free",
@@ -564,7 +564,7 @@
 			"allocated": "Allocated",
 			"tableView": "Table",
 			"cardView": "Cards",
-			"freeCards": "Free Cards",
+			"freeCards": "Free cards",
 			"usableForRequest": "Usable",
 			"otherType": "Other accelerator"
 		},
@@ -589,17 +589,17 @@
 			"acceleratorVirtualizationUnsupportedVersion": "Accelerator virtualization requires cluster version v1.1.0 or later."
 		},
 		"monitor": {
-			"overviewMetrics": "Cluster Overview",
+			"overviewMetrics": "Cluster overview",
 			"overview": "Overview",
 			"cache": "Cache",
 			"routing": "Router"
 		},
 		"actions": {
-			"addModelCache": "Add Model Cache",
+			"addModelCache": "Add model cache",
 			"copyUuid": "Copy UUID",
 			"toggleNodeDevices": "{{nodeName}} devices",
 			"upgrade": "Upgrade",
-			"upgradeTitle": "Upgrade Cluster"
+			"upgradeTitle": "Upgrade cluster"
 		},
 		"validation": {
 			"versionRequired": "Version is required",
@@ -609,16 +609,16 @@
 			"nfsServerRequired": "Server address is required",
 			"invalidIPAddress": "Invalid IP address",
 			"cachePathRequired": "Cache path is required",
-			"invalidPath": "Invalid path (Must start with /)",
+			"invalidPath": "Invalid path (must start with /)",
 			"storageRequired": "Storage is required",
 			"invalidStorageFormat": "Invalid storage format (e.g., 10Gi, 100Mi, 1Ti)",
 			"invalidK8sName": "Invalid name format (lowercase alphanumeric and hyphens only, max 253 characters)"
 		},
 		"cache": {
-			"title": "KV Cache"
+			"title": "KV cache"
 		},
 		"zcache": {
-			"enable": "Enable KV Cache",
+			"enable": "Enable KV cache",
 			"saveHint": "After saving, check application progress on the cluster details page.",
 			"createHint": "After connecting the cluster, select nodes and enable caching.",
 			"capacity": "L1 capacity per node",
@@ -663,12 +663,12 @@
 			"noOperations": "No recent activity.",
 			"retryHint": "Save again to retry this failed configuration.",
 			"reportedCapacity": "L1 cache usage",
-			"usageAria": "L1 KV Cache usage on {{node}}: {{used}} of {{capacity}} GiB, {{percent}}%",
-			"usageUnavailableAria": "L1 KV Cache usage on {{node}} is unavailable; configured capacity is {{capacity}} GiB",
-			"edit": "Edit KV Cache",
+			"usageAria": "L1 KV cache usage on {{node}}: {{used}} of {{capacity}} GiB, {{percent}}%",
+			"usageUnavailableAria": "L1 KV cache usage on {{node}} is unavailable; configured capacity is {{capacity}} GiB",
+			"edit": "Edit KV cache",
 			"editDescription": "Change cache capacity and selected nodes.",
 			"discardTitle": "Discard changes",
-			"discardDescription": "Your unsaved KV Cache changes will be lost.",
+			"discardDescription": "Your unsaved KV cache changes will be lost.",
 			"currentDetails": "Current configuration diagnostics",
 			"diagnostics": "Diagnostics",
 			"readyCount": "{{ready}} / {{total}} nodes ready",
@@ -683,12 +683,12 @@
 			"pendingNode": "Awaiting deployment",
 			"removingNode": "Removal requested",
 			"nodeTarget": "Target {{size}} GiB",
-			"disabledHint": "Cache is disabled. Edit KV Cache to select nodes and capacity.",
+			"disabledHint": "Cache is disabled. Edit KV cache to select nodes and capacity.",
 			"operationSucceeded": "Succeeded",
 			"operationFailed": "Failed",
 			"operationRunning": "Running",
 			"operationPending": "Pending",
-			"saved": "KV Cache configuration saved; awaiting application",
+			"saved": "KV cache configuration saved; awaiting application",
 			"saving": "Saving…",
 			"save": "Save configuration",
 			"queuedSaved": "Latest target saved; it will be processed after the current operation ends",
@@ -700,10 +700,10 @@
 			"eligibleNode": "Available",
 			"unavailableNode": "Currently unavailable",
 			"cacheEnabledDescription": "Cache nodes provide a shared L1 KV cache pool for this cluster.",
-			"cacheDisabledDescription": "KV Cache is off. Turn it on to configure capacity and node placement.",
-			"dependencyBlockedDescription": "Endpoints still use this cache. See Cache nodes for details.",
+			"cacheDisabledDescription": "KV cache is off. Turn it on to configure capacity and node placement.",
+			"dependencyBlockedDescription": "Endpoints still use this cache. See cache nodes for details.",
 			"dependencyCheckingDescription": "Checking whether endpoints still use this cache.",
-			"dependencyErrorDescription": "Dependency check failed. See Cache nodes for details.",
+			"dependencyErrorDescription": "Dependency check failed. See cache nodes for details.",
 			"disablePendingHint": "Saving will disable the cache and clear cached data.",
 			"dependencyCount": "{{count}} endpoints",
 			"dependencyCount_one": "{{count}} endpoint",
@@ -711,11 +711,11 @@
 			"dependencyCardTitle": "In use by {{count}} endpoints",
 			"dependencyCardTitle_one": "In use by {{count}} endpoint",
 			"dependencyCardTitle_other": "In use by {{count}} endpoints",
-			"dependencyInstruction": "Turn off their KV Cache before removing this node.",
+			"dependencyInstruction": "Turn off their KV cache before removing this node.",
 			"dependencyCheckFailed": "Check failed",
 			"dependencyCheckFailedTitle": "Dependency check failed",
 			"dependencyCheckFailedHint": "Removal is disabled until the dependency check succeeds.",
-			"dependencyDetailHint": "Endpoints must disable KV Cache before cache nodes can be removed.",
+			"dependencyDetailHint": "Endpoints must disable KV cache before cache nodes can be removed.",
 			"actions": {
 				"install": "Initialize cache",
 				"addNodes": "Add cache nodes",
@@ -728,7 +728,7 @@
 			"dependencyChecking": "Cache dependencies could not yet be confirmed. Removal stays disabled until the check succeeds.",
 			"errors": {
 				"invalidOptions": "Invalid cache configuration options.",
-				"invalidTargetNode": "Invalid cache target node \"{{hint}}\". Enter a valid Kubernetes node name.",
+				"invalidTargetNode": "Invalid cache target node \"{{hint}}\". enter a valid Kubernetes node name.",
 				"unsupportedRuntime": "Unsupported cache runtime version.",
 				"useUpgradeAction": "Use the cache upgrade action to change the runtime version.",
 				"versionRequired": "Cache runtime version is required.",
@@ -783,16 +783,16 @@
 	},
 	"model_registries": {
 		"model_registries": "model registry",
-		"title": "Model Registries",
+		"title": "Model registries",
 		"fields": {
-			"modelRegistry": "Model Registry",
+			"modelRegistry": "Model registry",
 			"url": "URL",
 			"credentials": "Credentials",
 			"visibility": "Visibility"
 		},
 		"placeholders": {
-			"registryName": "Model Registry Name",
-			"selectType": "Select Model Registry Type",
+			"registryName": "Model registry name",
+			"selectType": "Select model registry type",
 			"huggingFaceUrl": "e.g https://huggingface.co",
 			"modelScopeUrl": "e.g https://www.modelscope.cn",
 			"fileSystemUrl": "e.g nfs://path/to/registry",
@@ -805,7 +805,7 @@
 		"types": {
 			"huggingFace": "Hugging Face",
 			"modelScope": "ModelScope",
-			"fileSystem": "File System",
+			"fileSystem": "File system",
 			"filterTitle": "Filter by type"
 		},
 		"validation": {
@@ -1144,35 +1144,35 @@
 		}
 	},
 	"model_catalogs": {
-		"title": "Model Catalogs",
+		"title": "Model catalogs",
 		"fields": {
-			"lastTransition": "Last Transition",
-			"errorMessage": "Error Message",
+			"lastTransition": "Last transition",
+			"errorMessage": "Error message",
 			"registry": "Registry",
-			"modelFile": "Model File"
+			"modelFile": "Model file"
 		},
 		"sections": {
-			"keyConfig": "Key Configuration",
-			"env": "Environment Variables",
+			"keyConfig": "Key configuration",
+			"env": "Environment variables",
 			"advanced": "Advanced (all fields)"
 		},
 		"keyConfig": {
-			"contextLength": "Context Length",
-			"tensorParallel": "Tensor Parallel",
-			"dataParallel": "Data Parallel",
-			"pipelineParallel": "Pipeline Parallel",
-			"expertParallel": "Expert Parallel",
+			"contextLength": "Context length",
+			"tensorParallel": "Tensor parallel",
+			"dataParallel": "Data parallel",
+			"pipelineParallel": "Pipeline parallel",
+			"expertParallel": "Expert parallel",
 			"quantization": "Quantization",
-			"kvCacheDtype": "KV Cache Dtype",
-			"reasoningParser": "Reasoning Parser",
-			"toolParser": "Tool Parser",
-			"prefixCaching": "Prefix Caching",
-			"speculative": "Speculative Decoding",
+			"kvCacheDtype": "KV cache dtype",
+			"reasoningParser": "Reasoning parser",
+			"toolParser": "Tool parser",
+			"prefixCaching": "Prefix caching",
+			"speculative": "Speculative decoding",
 			"none": "-"
 		},
 		"recipe": {
 			"variants": "Variants",
-			"servingProfile": "Serving Profile",
+			"servingProfile": "Serving profile",
 			"profile": "Profile",
 			"selectProfile": "Select {{profile}} profile",
 			"defaultProfile": "Default profile",
@@ -1200,7 +1200,7 @@
 			"searchPlaceholder": "Search by name",
 			"empty": "No model catalogs yet. Import one to get started.",
 			"deleteTitle": "Delete model catalog",
-			"deleteDescription": "Delete \"{{name}}\"? This cannot be undone."
+			"deleteDescription": "Delete \"{{name}}\"? this cannot be undone."
 		},
 		"import": {
 			"button": "Import",
@@ -1233,11 +1233,11 @@
 		"edit": {
 			"title": "Edit model catalog",
 			"specLabel": "Catalog (YAML)",
-			"specHint": "Edit the catalog, or paste a whole ModelCatalog document over it. Spec, labels and annotations are applied; name and workspace cannot change. Invalid recipes surface as a Failed status after saving.",
+			"specHint": "Edit the catalog, or paste a whole ModelCatalog document over it. Spec, labels and annotations are applied; name and workspace cannot change. Invalid recipes surface as a failed status after saving.",
 			"saved": "Catalog updated",
 			"invalidSpec": "Spec must be a mapping",
 			"missingSpec": "This looks like a ModelCatalog document but has no spec. Paste the whole document, or just the spec body.",
-			"nameMismatch": "This document is for \"{{actual}}\", but you are editing \"{{expected}}\". Import it as a new catalog instead.",
+			"nameMismatch": "This document is for \"{{actual}}\", but you are editing \"{{expected}}\". import it as a new catalog instead.",
 			"workspaceMismatch": "This document belongs to workspace \"{{actual}}\", but this catalog is in \"{{expected}}\"."
 		},
 		"wrongKind": "Expected kind ModelCatalog, got \"{{kind}}\"",
@@ -1264,22 +1264,22 @@
 	},
 	"image_registries": {
 		"image_registries": "image registry",
-		"title": "Image Registries",
+		"title": "Image registries",
 		"create": {
-			"title": "Create Image Registry"
+			"title": "Create image registry"
 		},
 		"fields": {
 			"url": "URL",
 			"repository": "Repository",
-			"certificateAuthority": "Certificate Authority",
+			"certificateAuthority": "Certificate authority",
 			"authentication": "Authentication",
 			"username": "Username",
 			"password": "Password",
-			"base64Auth": "Base64 Auth",
+			"base64Auth": "Base64 auth",
 			"repo": "Repo"
 		},
 		"placeholders": {
-			"registryName": "Image Registry Name",
+			"registryName": "Image registry name",
 			"dockerUrl": "e.g https://index.docker.io/v1"
 		},
 		"descriptions": {
@@ -1293,10 +1293,10 @@
 	},
 	"log_sinks": {
 		"log_sinks": "destination",
-		"title": "Log Forwarding",
+		"title": "Log forwarding",
 		"empty": "No destinations yet. Add one to copy access logs to a log store or S3 bucket of your own.",
 		"create": {
-			"title": "Add Destination"
+			"title": "Add destination"
 		},
 		"sections": {
 			"destination": "Destination",
@@ -1311,30 +1311,30 @@
 			"username": "Username",
 			"password": "Password",
 			"token": "Token",
-			"caCert": "CA Certificate",
+			"caCert": "CA certificate",
 			"insecureSkipVerify": "Skip TLS verification",
 			"timeoutSeconds": "Timeout (seconds)",
-			"bufferSize": "Buffer Size (GiB)",
-			"extraFields": "Extra Fields",
+			"bufferSize": "Buffer size (GiB)",
+			"extraFields": "Extra fields",
 			"extraFieldKey": "Key",
 			"extraFieldValue": "Value",
-			"sentEvents": "Sent Events",
-			"droppedEvents": "Dropped Events",
-			"lastSentTime": "Last Sent",
-			"lastConnectionTest": "Last Automatic Test",
+			"sentEvents": "Sent events",
+			"droppedEvents": "Dropped events",
+			"lastSentTime": "Last sent",
+			"lastConnectionTest": "Last automatic test",
 			"timeout": "Timeout",
-			"bufferSizeShort": "Buffer Size",
+			"bufferSizeShort": "Buffer size",
 			"endpoint": "Endpoint",
 			"region": "Region",
 			"bucket": "Bucket",
-			"keyPrefix": "Key Prefix",
-			"accessKeyId": "Access Key ID",
-			"secretAccessKey": "Secret Access Key",
+			"keyPrefix": "Key prefix",
+			"accessKeyId": "Access key ID",
+			"secretAccessKey": "Secret access key",
 			"forcePathStyle": "Path-style addressing",
 			"addressing": "Addressing",
 			"compression": "Compression",
-			"flushIntervalSeconds": "Flush Interval (seconds)",
-			"flushInterval": "Flush Interval"
+			"flushIntervalSeconds": "Flush interval (seconds)",
+			"flushInterval": "Flush interval"
 		},
 		"types": {
 			"victorialogs": "VictoriaLogs",
@@ -1446,9 +1446,9 @@
 	"engines": {
 		"title": "Engines",
 		"fields": {
-			"supportedTasks": "Supported Tasks",
-			"engineVersion": "Engine Version",
-			"valuesSchema": "Values Schema"
+			"supportedTasks": "Supported tasks",
+			"engineVersion": "Engine version",
+			"valuesSchema": "Values schema"
 		},
 		"card": {
 			"open": "Open {{name}}"
@@ -1497,8 +1497,8 @@
 	"endpoints": {
 		"endpoints": "endpoint",
 		"title": "Endpoints",
-		"create": "Create Endpoint",
-		"edit": "Edit Endpoint",
+		"create": "Create endpoint",
+		"edit": "Edit endpoint",
 		"access": {
 			"summary": "Access · {{count}} URLs",
 			"hoverTitle": "Access URLs"
@@ -1507,46 +1507,46 @@
 			"servedModels": "Served models",
 			"serviceUrl": "Service URL",
 			"npu": "NPU",
-			"modelRegistry": "Model Registry",
-			"modelCatalog": "Model Catalog (Template)",
+			"modelRegistry": "Model registry",
+			"modelCatalog": "Model catalog (template)",
 			"memoryGb": "Memory (GB)",
-			"acceleratorCount": "Accelerator Count",
+			"acceleratorCount": "Accelerator count",
 			"allocatedCardCount": "{{count}} allocated cards",
 			"allocatedCardCount_one": "{{count}} allocated card",
 			"allocatedCardCount_other": "{{count}} allocated cards",
-			"allocationMode": "Allocation Mode",
+			"allocationMode": "Allocation mode",
 			"cardCount": "{{count}} cards",
 			"cardCount_one": "{{count}} card",
 			"cardCount_other": "{{count}} cards",
 			"cards": "cards",
 			"node": "node",
 			"nodes": "nodes",
-			"fullGpu": "Full Card",
-			"vgpu": "Virtual Card",
+			"fullGpu": "Full card",
+			"vgpu": "Virtual card",
 			"physicalGpuCount": "Full cards",
-			"physicalGpu": "Card Count",
-			"perReplica": "Per Replica",
+			"physicalGpu": "Card count",
+			"perReplica": "Per replica",
 			"perCard": "per card",
 			"vgpuCount": "Virtual cards",
-			"npuCount": "NPU Count",
-			"modelName": "Model Name",
-			"modelVersion": "Model Version",
-			"modelFile": "Model File",
-			"engineVersion": "Engine Version",
-			"taskType": "Task Type",
+			"npuCount": "NPU count",
+			"modelName": "Model name",
+			"modelVersion": "Model version",
+			"modelFile": "Model file",
+			"engineVersion": "Engine version",
+			"taskType": "Task type",
 			"replicas": "Replicas",
-			"schedulingScope": "Scheduling Scope",
+			"schedulingScope": "Scheduling scope",
 			"scheduling": "Scheduling",
-			"schedulerType": "Scheduler Type",
-			"engineVariables": "Engine Variables",
+			"schedulerType": "Scheduler type",
+			"engineVariables": "Engine variables",
 			"parameterValue": "Value",
 			"remaining": "Remaining",
-			"environment": "Environment Variables",
+			"environment": "Environment variables",
 			"accelerator": "Accelerator",
-			"clusterCapability": "Cluster Capability",
-			"vgpuMemoryMode": "VRAM Mode",
+			"clusterCapability": "Cluster capability",
+			"vgpuMemoryMode": "VRAM mode",
 			"vgpuMemory": "VRAM",
-			"vgpuMemoryPercent": "VRAM Percent",
+			"vgpuMemoryPercent": "VRAM percent",
 			"vgpuCoreLimit": "Core",
 			"vgpuCorePercent": "Core",
 			"vgpuCoreUnits": "Core",
@@ -1556,12 +1556,12 @@
 			"virtualCardCount": "Cards",
 			"vgpuMemoryCapacity": "VRAM",
 			"vgpuCoreCapacity": "Core",
-			"matchingGpuCards": "Matching Cards",
+			"matchingGpuCards": "Matching cards",
 			"replicaCount": "{{count}} replicas",
 			"replicaCount_one": "{{count}} replica",
 			"replicaCount_other": "{{count}} replicas",
 			"instance": "Instance",
-			"nodeCount": "Node Count",
+			"nodeCount": "Node count",
 			"restartCount": "Restarts",
 			"actualMemory": "Actual usage",
 			"requestedMemory": "Requested VRAM",
@@ -1572,28 +1572,28 @@
 		"sections": {
 			"clusterSettings": "Cluster",
 			"clusterCapacity": "Capacity",
-			"schedulingTargetResources": "Scheduling Target and Resource Selection",
-			"customizeSettings": "Customize Settings",
-			"configurationDetails": "Configuration Details",
+			"schedulingTargetResources": "Scheduling target and resource selection",
+			"customizeSettings": "Customize settings",
+			"configurationDetails": "Configuration details",
 			"engineSettings": "Engine",
-			"advancedOptions": "Advanced Options",
-			"environmentVariables": "Environment Variables",
-			"currentRequest": "Current Request",
-			"resourcePlan": "Resource Plan",
+			"advancedOptions": "Advanced options",
+			"environmentVariables": "Environment variables",
+			"currentRequest": "Current request",
+			"resourcePlan": "Resource plan",
 			"virtualCardSplitResources": "Virtual card split resources",
 			"access": "Access",
-			"runtimeAllocation": "Runtime Resources",
-			"requestedResources": "Requested Resources",
-			"deploymentConfig": "Deployment Config",
-			"allocatedResources": "Allocated Resources",
-			"clusterDeviceResources": "Cluster Resources",
-			"resourceSummary": "Resource Summary",
+			"runtimeAllocation": "Runtime resources",
+			"requestedResources": "Requested resources",
+			"deploymentConfig": "Deployment config",
+			"allocatedResources": "Allocated resources",
+			"clusterDeviceResources": "Cluster resources",
+			"resourceSummary": "Resource summary",
 			"replicaResources": "Per replica resources",
-			"gpuAllocation": "GPU Allocation & Usage",
-			"weights": "Weights & Cache",
-			"monitoringMetrics": "Monitoring Metrics",
-			"kvCache": "KV Cache",
-			"modelAndProfile": "Model & Profile"
+			"gpuAllocation": "GPU allocation & usage",
+			"weights": "Weights & cache",
+			"monitoringMetrics": "Monitoring metrics",
+			"kvCache": "KV cache",
+			"modelAndProfile": "Model & profile"
 		},
 		"wizard": {
 			"navigation": "Deployment steps",
@@ -1714,29 +1714,29 @@
 			"saveAndRedeploy": "Save and redeploy"
 		},
 		"clusterDetails": {
-			"nodeCount": "{{count}} Nodes",
-			"nodeCount_one": "{{count}} Node"
+			"nodeCount": "{{count}} nodes",
+			"nodeCount_one": "{{count}} node"
 		},
 		"placeholders": {
-			"endpointName": "Endpoint Name",
-			"selectCluster": "Select A Cluster",
-			"selectModelRegistry": "Select A Model Registry",
-			"selectModelCatalog": "Select A Model Catalog",
-			"selectGpuType": "Select Accelerator Type",
-			"selectNpuType": "Select NPU Type",
-			"selectModel": "Select A Model",
-			"selectEngine": "Select An Engine",
-			"selectVersion": "Select A Version",
-			"selectTaskType": "Select A Support Task Type",
-			"selectAccelerator": "Select An Accelerator",
-			"selectSchedulerType": "Select Scheduler Type",
+			"endpointName": "Endpoint name",
+			"selectCluster": "Select a cluster",
+			"selectModelRegistry": "Select a model registry",
+			"selectModelCatalog": "Select a model catalog",
+			"selectGpuType": "Select accelerator type",
+			"selectNpuType": "Select NPU type",
+			"selectModel": "Select a model",
+			"selectEngine": "Select an engine",
+			"selectVersion": "Select a version",
+			"selectTaskType": "Select a support task type",
+			"selectAccelerator": "Select an accelerator",
+			"selectSchedulerType": "Select scheduler type",
 			"workloadImage": "repository:tag",
 			"resourcePlanRequiresCluster": "Select a cluster to configure CPU, memory, accelerator, and GPU resources.",
 			"clusterResourcesRequiresCluster": "Select a cluster to view its available GPU and node resources."
 		},
 		"options": {
 			"generic": "Generic",
-			"clusterScheduling": "Cluster Scheduling",
+			"clusterScheduling": "Cluster scheduling",
 			"mib": "MiB",
 			"gib": "GiB",
 			"percent": "%",
@@ -1749,11 +1749,11 @@
 			"vgpuCorePercentZero": "Optional. Leave disabled or set 0 to share the remaining compute capacity on the assigned card."
 		},
 		"actions": {
-			"openResources": "Open Resources",
+			"openResources": "Open resources",
 			"showDetails": "Show details",
 			"hideDetails": "Hide details",
 			"pause": "Pause",
-			"saveAsCatalog": "Save as Catalog",
+			"saveAsCatalog": "Save as catalog",
 			"resume": "Resume"
 		},
 		"messages": {
@@ -1980,8 +1980,8 @@
 			"containerRun": "Container run",
 			"current": "Current",
 			"previous": "LastContainer",
-			"previousUnavailable": "LastContainer logs are unavailable for the selected container. They may no longer be retained, or the Pod may have been deleted. Switch to Current to view logs from the current run.",
-			"loadError": "Unable to load logs. The Pod or selected log source may no longer be available. {{error}}",
+			"previousUnavailable": "LastContainer logs are unavailable for the selected container. They may no longer be retained, or the pod may have been deleted. Switch to current to view logs from the current run.",
+			"loadError": "Unable to load logs. The pod or selected log source may no longer be available. {{error}}",
 			"httpError": "Request failed (HTTP {{status}}).",
 			"unreadableResponse": "The log response could not be read.",
 			"unknownError": "An unexpected error occurred while loading logs.",
@@ -1993,7 +1993,7 @@
 			"stderrLogsNotAvailable": "Stderr logs not available",
 			"stdoutLogsNotAvailable": "Stdout logs not available",
 			"failedToLoadRayApplication": "Failed to load Ray application information. Please check if the cluster is accessible.",
-			"noBackendDeploymentFound": "No Backend deployment found for this endpoint, or logs are not yet available."
+			"noBackendDeploymentFound": "No backend deployment found for this endpoint, or logs are not yet available."
 		},
 		"simplified": {
 			"autoConfigured": "Model, engine and resources are auto-configured from the selected variant."
@@ -2005,7 +2005,7 @@
 			"resumeDescription": "Resuming \"{{name}}\" restores it to {{count}} replica(s) and allocates compute resources to it again."
 		},
 		"saveAsCatalog": {
-			"title": "Save as Catalog",
+			"title": "Save as catalog",
 			"description": "Creates a new catalog from this endpoint's current configuration. It is not linked to the catalog this endpoint was deployed from, and carries no variants or features.",
 			"nameLabel": "Catalog name",
 			"submit": "Save"
@@ -2025,7 +2025,7 @@
 			"foreignRegistry": "This is not the registry this cluster pulls with. The pull uses the credentials in {{name}}, so an image found here may not be pullable.",
 			"namespaceLabel": "Namespace",
 			"selectNamespace": "Select or type a namespace",
-			"namespaceNote": "Docker Hub cannot list namespaces, so this is not the full set — \"{{official}}\" holds its official images, and the rest are namespaces this deployment already uses. Type any other.",
+			"namespaceNote": "Docker hub cannot list namespaces, so this is not the full set — \"{{official}}\" holds its official images, and the rest are namespaces this deployment already uses. Type any other.",
 			"chooseNamespaceFirst": "Choose a namespace above and its images will be listed here.",
 			"imageLabel": "Image",
 			"selectImage": "Select or type an image",
@@ -2066,7 +2066,7 @@
 			"unavailableAccelerator": "Select an accelerator before enabling KV cache.",
 			"unavailableAcceleratorVendor": "KV cache requires an NVIDIA accelerator.",
 			"unavailableEngine": "Select vLLM as the engine.",
-			"unavailableTask": "Select the Text Generation task.",
+			"unavailableTask": "Select the text generation task.",
 			"unavailableRuntime": "The selected cluster has no ZCache runtime configured.",
 			"checkingManager": "Checking whether ZCache is ready…",
 			"unavailableManager": "ZCache readiness has not been reported by the selected cluster.",
@@ -2142,9 +2142,9 @@
 			"totalTokensPerSecond": "Total tokens/s (TPS)",
 			"promptTokensPerSecond": "Prompt tokens/s",
 			"generationTokensPerSecond": "Generation tokens/s",
-			"l0HitRate": "L0 Hit Rate",
-			"l1HitRate": "L1 Hit Rate",
-			"hitRateMetric": "Hit Rate",
+			"l0HitRate": "L0 hit rate",
+			"l1HitRate": "L1 hit rate",
+			"hitRateMetric": "Hit rate",
 			"viewTrend": "View trend",
 			"trendAriaLabel": "{{metric}} trend for the selected time range",
 			"noTrendData": "No data in this time range.",
@@ -2159,10 +2159,10 @@
 		},
 		"modelSource": {
 			"label": "Model source",
-			"catalog": "Model Catalog",
-			"manual": "Model Registry",
+			"catalog": "Model catalog",
+			"manual": "Model registry",
 			"emptyTitle": "Choose a model source",
-			"emptyDescription": "Select a Model Catalog, or switch to Model Registry to choose the model directly."
+			"emptyDescription": "Select a model catalog, or switch to model registry to choose the model directly."
 		},
 		"resolvedModel": {
 			"title": "Resolved model",
@@ -2174,67 +2174,67 @@
 			"doneEditing": "Done editing",
 			"versionFile": "Version / file",
 			"auto": "Auto",
-			"overrideHint": "Changes here apply only to this endpoint deployment. They do not update the selected Model Catalog.",
+			"overrideHint": "Changes here apply only to this endpoint deployment. They do not update the selected model catalog.",
 			"reset": "Restore catalog defaults",
 			"switched": "Switched to {{variant}}",
-			"resetNotice": "{{count}} deployment-specific model value was reset to the Model Catalog defaults. Endpoint name, cluster, replicas, and cache settings were preserved.",
-			"resetNotice_other": "{{count}} deployment-specific model values were reset to the Model Catalog defaults. Endpoint name, cluster, replicas, and cache settings were preserved.",
+			"resetNotice": "{{count}} deployment-specific model value was reset to the model catalog defaults. Endpoint name, cluster, replicas, and cache settings were preserved.",
+			"resetNotice_other": "{{count}} deployment-specific model values were reset to the model catalog defaults. Endpoint name, cluster, replicas, and cache settings were preserved.",
 			"undo": "Undo"
 		}
 	},
 	"external_endpoints": {
 		"external_endpoints": "external endpoint",
-		"title": "External Endpoints",
-		"create": "Create External Endpoint",
+		"title": "External endpoints",
+		"create": "Create external endpoint",
 		"fields": {
-			"upstreamName": "Upstream Name",
-			"provider": "Upstream Channel",
-			"virtualModel": "Exposed Model Name",
-			"virtualModelName": "Exposed Model Name",
-			"weightRatio": "Weight Ratio",
+			"upstreamName": "Upstream name",
+			"provider": "Upstream channel",
+			"virtualModel": "Exposed model name",
+			"virtualModelName": "Exposed model name",
+			"weightRatio": "Weight ratio",
 			"weight": "Weight",
 			"serviceUrl": "Service URL",
-			"routeType": "Route Type",
+			"routeType": "Route type",
 			"timeout": "Timeout",
 			"timeoutUnitSeconds": "Seconds",
 			"timeoutUnitMinutes": "Minutes",
 			"timeoutDefault": "Default ({{value}})",
-			"upstreamType": "Upstream Type",
-			"endpointRef": "Internal Endpoint",
+			"upstreamType": "Upstream type",
+			"endpointRef": "Internal endpoint",
 			"upstreamUrl": "Upstream URL",
-			"authType": "Auth Type",
-			"credential": "API Key",
-			"modelMapping": "Model Mapping",
-			"exposedModelName": "Exposed Model Name",
-			"upstreamModelName": "Upstream Model Name",
+			"authType": "Auth type",
+			"credential": "API key",
+			"modelMapping": "Model mapping",
+			"exposedModelName": "Exposed model name",
+			"upstreamModelName": "Upstream model name",
 			"models": "Models",
 			"associatedVirtualModels": "Associated exposed models",
 			"unavailableModels": "Unavailable models:",
 			"type": "Type",
 			"role": "Role",
 			"unlimited": "Unlimited",
-			"routingMode": "Routing Strategy",
+			"routingMode": "Routing strategy",
 			"maxInflightRequests": "Max concurrent requests",
-			"nodeRole": "Node Role",
-			"trafficWeight": "Traffic Weight"
+			"nodeRole": "Node role",
+			"trafficWeight": "Traffic weight"
 		},
 		"sections": {
 			"configuration": "Configuration",
 			"routeConfiguration": "Configuration: {{model}}",
 			"upstream": "Upstream {{index}}",
-			"modelService": "Upstream Channel {{index}}",
-			"virtualModels": "Exposed Model Name",
-			"modelServices": "Upstream Channels",
+			"modelService": "Upstream channel {{index}}",
+			"virtualModels": "Exposed model name",
+			"modelServices": "Upstream channels",
 			"primaryTargets": "Primary list",
 			"fallbackTargets": "Fallback list"
 		},
 		"placeholders": {
-			"endpointName": "External Endpoint Name",
-			"selectRouteType": "Select Route Type",
+			"endpointName": "External endpoint name",
+			"selectRouteType": "Select route type",
 			"selectEndpointRef": "Select an internal endpoint",
 			"endpointRef": "e.g. smartdddd",
 			"upstreamUrl": "e.g. https://api.openai.com/v1",
-			"selectAuthType": "Select Auth Type",
+			"selectAuthType": "Select auth type",
 			"credential": "Bearer token for the upstream",
 			"timeout": "e.g. 60",
 			"exposedModelName": "Model name exposed to clients",
@@ -2250,14 +2250,14 @@
 			"description": "Create a channel here and it will be selected for this route automatically."
 		},
 		"options": {
-			"chatCompletions": "Chat Completions",
+			"chatCompletions": "Chat completions",
 			"upstreamTypeExternal": "External",
 			"upstreamTypeInternal": "Internal",
-			"upstreamTypeEndpointRef": "Endpoint Ref",
+			"upstreamTypeEndpointRef": "Endpoint ref",
 			"upstreamTypeMixed": "Mixed",
-			"fixedRouting": "Single Route",
-			"priorityRouting": "Active & Standby",
-			"weightedRouting": "Weighted Routing",
+			"fixedRouting": "Single route",
+			"priorityRouting": "Active & standby",
+			"weightedRouting": "Weighted routing",
 			"fixedRole": "Fixed",
 			"primaryRole": "Primary",
 			"fallbackRole": "Fallback",
@@ -2266,10 +2266,10 @@
 			"deletedEndpointRef": "{{name}} (deleted)"
 		},
 		"actions": {
-			"addUpstream": "Add Upstream",
+			"addUpstream": "Add upstream",
 			"addModelService": "Add model service",
-			"addModelMapping": "Add Model Mapping",
-			"removeUpstream": "Remove Upstream",
+			"addModelMapping": "Add model mapping",
+			"removeUpstream": "Remove upstream",
 			"removeModelMapping": "Remove",
 			"changeStrategy": "Change strategy",
 			"addVirtualModel": "Add exposed model",
@@ -2285,8 +2285,8 @@
 			"hideModelMappings": "Hide model mappings"
 		},
 		"messages": {
-			"upstreamNameHint": "Give this upstream a recognizable name. When configuring routes for an exposed model, select this name in the Upstream Channel field to choose where requests are forwarded.",
-			"curlExample": "Curl Example",
+			"upstreamNameHint": "Give this upstream a recognizable name. When configuring routes for an exposed model, select this name in the upstream channel field to choose where requests are forwarded.",
+			"curlExample": "Curl example",
 			"unnamedModel": "Unnamed model",
 			"mappingSummary": "({{upstream}} / {{exposed}})",
 			"mappingUpstreamCount": "{{count}} upstream models",
@@ -2310,7 +2310,7 @@
 			"upstreamUnavailable": "This upstream is excluded from the gateway configuration. Requests to the models below will fail until it is resolved.",
 			"upstreamUnavailableServedByOther": "This upstream is excluded from the gateway configuration. Its models are still served by other available upstreams.",
 			"testRequiresServing": "Available once the endpoint is serving.",
-			"testConnectivity": "Test Connection",
+			"testConnectivity": "Test connection",
 			"testConnectivityTesting": "Testing...",
 			"testConnectivitySuccess": "Connected — {{latencyMs}}ms, {{modelCount}} model(s) found",
 			"testConnectivityFailed": "Connection failed: {{error}}",
@@ -2356,32 +2356,32 @@
 	"user_profiles": {
 		"user_profiles": "user",
 		"title": "Users",
-		"create": "Create User",
-		"edit": "Edit User",
+		"create": "Create user",
+		"edit": "Edit user",
 		"fields": {
-			"confirmPassword": "Confirm Password",
-			"displayName": "Display Name",
-			"identitySource": "Identity Source",
+			"confirmPassword": "Confirm password",
+			"displayName": "Display name",
+			"identitySource": "Identity source",
 			"department": "Department (optional)",
 			"teams": "Teams / scenarios (optional)"
 		},
 		"filters": {
-			"source": "Filter by Identity Source"
+			"source": "Filter by identity source"
 		},
 		"hints": {
 			"externalEmail": "This user comes from an identity source, which manages the email. Change it there."
 		},
 		"placeholders": {
-			"userName": "User Name",
-			"userEmail": "User Email"
+			"userName": "User name",
+			"userEmail": "User email"
 		},
 		"sections": {
-			"globalRoles": "Global Roles",
-			"joinedWorkspaces": "Joined Workspaces",
+			"globalRoles": "Global roles",
+			"joinedWorkspaces": "Joined workspaces",
 			"department": "Department",
 			"teams": "Teams",
-			"departmentRoles": "Department Roles",
-			"effectiveRoles": "Effective Policies"
+			"departmentRoles": "Department roles",
+			"effectiveRoles": "Effective policies"
 		},
 		"validation": {
 			"passwordMinLength": "Password must be at least 6 characters"
@@ -2393,7 +2393,7 @@
 			"assign": "Assign",
 			"change": "Change",
 			"remove": "Remove",
-			"assignTitle": "Assign Department",
+			"assignTitle": "Assign department",
 			"assignHint": "Pick an active department. It replaces the user's current department.",
 			"selected": "Selected:",
 			"removeTitle": "Remove the department?",
@@ -2408,7 +2408,7 @@
 		"teams": {
 			"none": "Not in a team.",
 			"errors": {
-				"createdNotAssigned": "The user was created, but could not be added to these teams or scenarios: {{teams}}. Add them from the Organization page."
+				"createdNotAssigned": "The user was created, but could not be added to these teams or scenarios: {{teams}}. Add them from the organization page."
 			}
 		}
 	},
@@ -2420,26 +2420,26 @@
 			"customRole": "Custom"
 		},
 		"placeholders": {
-			"roleName": "Role Name"
+			"roleName": "Role name"
 		}
 	},
 	"role_assignments": {
 		"role_assignments": "workspace policy",
-		"title": "Workspace Policies",
+		"title": "Workspace policies",
 		"fields": {
 			"policy": "Policy",
-			"policyScope": "Policy Scope",
+			"policyScope": "Policy scope",
 			"scope": "Scope",
 			"subject": "Subject",
-			"subjectKind": "Subject Type",
+			"subjectKind": "Subject type",
 			"subtreeRoot": "Subtree root department",
 			"scopeTeam": "Scoped team"
 		},
 		"placeholders": {
-			"policyName": "Workspace Policy Name",
-			"selectUser": "Select A User",
-			"selectRole": "Select A Role",
-			"selectTeam": "Select A Team"
+			"policyName": "Workspace policy name",
+			"selectUser": "Select a user",
+			"selectRole": "Select a role",
+			"selectTeam": "Select a team"
 		},
 		"descriptions": {
 			"policyScope": "Global policies apply to all workspaces. Workspace policies only apply to the selected workspace. Organization subtree policies apply to the users of the selected department and its sub-departments. Team policies apply to the selected team only.",
@@ -2494,7 +2494,7 @@
 		},
 		"effective": {
 			"hint": "The policies that apply to this user: granted to the user, or through a team or a department.",
-			"source": "Granted Through",
+			"source": "Granted through",
 			"direct": "This user",
 			"empty": "No policies apply to this user."
 		}
@@ -2502,21 +2502,21 @@
 	"api_keys": {
 		"api_keys": "API key",
 		"title": "API key",
-		"create": "Create API Key",
+		"create": "Create API key",
 		"fields": {
-			"secretKey": "Secret Key",
+			"secretKey": "Secret key",
 			"date": "Date",
 			"endpointType": "Type",
 			"endpoint": "Endpoint",
 			"model": "Model",
-			"promptTokens": "Prompt Tokens",
-			"completionTokens": "Completion Tokens",
-			"usage": "Total Tokens",
+			"promptTokens": "Prompt tokens",
+			"completionTokens": "Completion tokens",
+			"usage": "Total tokens",
 			"displayName": "Name",
 			"description": "Description",
 			"group": "Group",
 			"apiKey": "API key",
-			"currentGroup": "Current Group",
+			"currentGroup": "Current group",
 			"workspace": "Workspace",
 			"status": "Status",
 			"createdAt": "Created at",
@@ -2525,20 +2525,20 @@
 			"application": "Application"
 		},
 		"placeholders": {
-			"selectWorkspace": "Select A Workspace",
-			"search": "Search Group, API key, or description",
-			"searchGroups": "Search Groups",
+			"selectWorkspace": "Select a workspace",
+			"search": "Search group, API key, or description",
+			"searchGroups": "Search groups",
 			"groupName": "Group name",
 			"groupDescription": "Description (optional)"
 		},
 		"messages": {
-			"createSuccess": "API Key created successfully! Please copy your secret key now. You won't be able to see it again.",
+			"createSuccess": "API key created successfully! Please copy your secret key now. You won't be able to see it again.",
 			"createDescription": "Create a new API key for your application.",
 			"loading": "Loading...",
 			"notFound": "404 not found",
 			"createFailed": "Failed to create API key. Please try again.",
 			"operationFailed": "API key operation failed. Please try again.",
-			"noResults": "No matching Groups or API keys",
+			"noResults": "No matching groups or API keys",
 			"deleteKeySuccess": "Successfully deleted API key",
 			"deleteKeysSuccess": "Successfully deleted {{count}} API keys",
 			"deletePartialFailure": "{{failed}} of {{total}} API keys could not be deleted.",
@@ -2553,7 +2553,7 @@
 			"create": "Create"
 		},
 		"usage": {
-			"title": "API Usage Statistics",
+			"title": "API usage statistics",
 			"tokens": "tokens",
 			"endpointTypes": {
 				"endpoint": "Internal",
@@ -2662,34 +2662,34 @@
 		},
 		"groups": {
 			"ungrouped": "Ungrouped",
-			"select": "Select a Group",
-			"notFound": "No Groups found.",
-			"create": "Create Group",
-			"createDescription": "Create a Group in workspace {{workspace}}. Groups only organize API keys; to track usage by scenario, configure teams or scenarios in Organization.",
+			"select": "Select a group",
+			"notFound": "No groups found.",
+			"create": "Create group",
+			"createDescription": "Create a group in workspace {{workspace}}. Groups only organize API keys; to track usage by scenario, configure teams or scenarios in organization.",
 			"creating": "Creating...",
 			"createAndSelect": "Create and select",
-			"edit": "Edit Group",
-			"editDescription": "Renaming does not change API key associations or usage history. Groups only organize API keys; to track usage by scenario, configure teams or scenarios in Organization.",
-			"delete": "Delete Group",
-			"deleteDescription": "Delete {{name}}? Only an empty Group can be deleted.",
+			"edit": "Edit group",
+			"editDescription": "Renaming does not change API key associations or usage history. Groups only organize API keys; to track usage by scenario, configure teams or scenarios in organization.",
+			"delete": "Delete group",
+			"deleteDescription": "Delete {{name}}? Only an empty group can be deleted.",
 			"deleteBlocked": "Move or delete the {{count}} API key(s) first",
-			"deleteSuccess": "Successfully deleted Group",
+			"deleteSuccess": "Successfully deleted group",
 			"duplicateName": "Group name already exists. Choose another name.",
-			"loadFailed": "Unable to load Group",
-			"empty": "This Group has no API keys",
+			"loadFailed": "Unable to load group",
+			"empty": "This group has no API keys",
 			"createKey": "Create API key",
 			"countLabel": "{{groups}} groups, {{keys}} API keys"
 		},
 		"move": {
-			"action": "Move to Group",
+			"action": "Move to group",
 			"title": "Move API keys",
 			"description": "{{count}} selected. The operation is atomic.",
 			"confirm": "Move",
 			"success": "Moved {{count}} API key(s)",
 			"failed": "Failed to move API keys. Please try again.",
 			"multipleWorkspaces": "Selected API keys span multiple workspaces. Move one workspace at a time.",
-			"alreadyInGroup": "The selected API keys already belong to this Group.",
-			"unknownGroup": "Unknown Group"
+			"alreadyInGroup": "The selected API keys already belong to this group.",
+			"unknownGroup": "Unknown group"
 		},
 		"label": {
 			"technicalName": "Technical name"
@@ -2726,7 +2726,7 @@
 			"application": "Application"
 		},
 		"serviceAccount": {
-			"title": "API Keys",
+			"title": "API keys",
 			"hint": "Keys of {{name}}. Copy a key's secret when you create it: it is shown only once.",
 			"empty": "This application has no API keys yet.",
 			"models": "Models",
@@ -2736,7 +2736,7 @@
 			"editLimits": "Edit limits",
 			"deleteTitle": "Delete API key {{name}}?",
 			"deleteHint": "Programs using this key can no longer call models. This cannot be undone.",
-			"createTitle": "Create Application API Key",
+			"createTitle": "Create application API key",
 			"createHint": "The key belongs to {{name}}, not to you. Copy the secret key after creating it: it is shown only once.",
 			"modelsHint": "Listed: the models this application may call in the workspace. An empty list means the team's application permissions hold no role that calls models there; the key can be created but cannot call models.",
 			"usageTitle": "Usage",
@@ -2791,16 +2791,16 @@
 		"title": "Infrastructure"
 	},
 	"model_service": {
-		"title": "Model Service"
+		"title": "Model service"
 	},
 	"model_gateway": {
-		"title": "Model Gateway"
+		"title": "Model gateway"
 	},
 	"billing": {
 		"title": "Billing"
 	},
 	"billing_prices": {
-		"title": "Model Prices",
+		"title": "Model prices",
 		"hint": "Turn on metering and set a price for each model behind each endpoint. Cost is counted only for targets with metering on and a price in force on that day. Turning metering off also excludes earlier usage in a queried range from cost.",
 		"search": "Search model or endpoint",
 		"filters": {
@@ -2881,7 +2881,7 @@
 		},
 		"mode": {
 			"unified": "Unified",
-			"split": "Input/Output"
+			"split": "Input/output"
 		},
 		"price": {
 			"unified": "{{price}} {{currency}} / 1M tokens",
@@ -2900,7 +2900,7 @@
 			"currencyPlaceholder": "Select a currency",
 			"mode": "Pricing mode",
 			"unifiedMode": "Unified price",
-			"splitMode": "Input/Output prices",
+			"splitMode": "Input/output prices",
 			"unified": "Unified price",
 			"input": "Input price",
 			"output": "Output price",
@@ -3011,7 +3011,7 @@
 		"models": {
 			"title": "Cost by model"
 		},
-		"teamHint": "Usage counts toward every Team the user belonged to at the time, so Team amounts can add up to more than the total.",
+		"teamHint": "Usage counts toward every team the user belonged to at the time, so team amounts can add up to more than the total.",
 		"table": {
 			"cost": "Cost",
 			"shareIn": "Share ({{currency}})",
@@ -3026,7 +3026,7 @@
 			"columns": {
 				"date": "Date",
 				"workspace": "Workspace",
-				"target": "Endpoint / Model",
+				"target": "Endpoint / model",
 				"tokens": "Tokens",
 				"inputTokens": "Input (uncached)",
 				"cacheTokens": "Cache hits",
@@ -3059,7 +3059,7 @@
 		}
 	},
 	"access_control": {
-		"title": "Access Control"
+		"title": "Access control"
 	},
 	"components": {
 		"ui": {
@@ -3081,37 +3081,37 @@
 			"sidebar": {
 				"title": "Sidebar",
 				"description": "Displays the mobile sidebar.",
-				"toggle": "Toggle Sidebar"
+				"toggle": "Toggle sidebar"
 			},
 			"filter": {
 				"selectAll": "All",
 				"modelTask": {
-					"title": "Filter by Task"
+					"title": "Filter by task"
 				}
 			}
 		},
 		"yamlImport": {
 			"importYaml": "Import YAML",
-			"title": "Import Resources from YAML",
+			"title": "Import resources from YAML",
 			"description": "Import multiple resources from a YAML file or URL.",
-			"uploadYamlFile": "Upload YAML File",
+			"uploadYamlFile": "Upload YAML file",
 			"importFromUrl": "Import from URL",
 			"urlPlaceholder": "https://example.com/resources.yaml",
 			"fetch": "Fetch",
 			"or": "Or",
-			"pasteYamlContent": "Paste YAML Content",
+			"pasteYamlContent": "Paste YAML content",
 			"pasteYamlPlaceholder": "Paste your YAML content here...",
 			"importingResources": "Importing resources...",
 			"importing": "Importing...",
-			"importResources": "Import Resources",
-			"importResults": "Import Results",
+			"importResources": "Import resources",
+			"importResults": "Import results",
 			"success": "Success",
 			"error": "Error",
 			"skipped": "Skipped",
 			"errorLabel": "Error",
 			"successfullyCreated": "Successfully created",
 			"skippedExisting": "Skipped (already exists)",
-			"importMore": "Import More",
+			"importMore": "Import more",
 			"errors": {
 				"processingYamlContent": "Error processing YAML content",
 				"invalidResourceStructure": "Invalid resource structure",
@@ -3125,13 +3125,13 @@
 		},
 		"yamlExport": {
 			"exportYaml": "Export YAML",
-			"title": "Export Resources to YAML",
+			"title": "Export resources to YAML",
 			"description": "Select resources and entities to export as YAML. Configure export options to customize the output format.",
-			"exportOptions": "Export Options",
-			"resourceSelection": "Resource Selection",
-			"selectAll": "Select All",
-			"deselectAll": "Deselect All",
-			"loadingAll": "Loading All...",
+			"exportOptions": "Export options",
+			"resourceSelection": "Resource selection",
+			"selectAll": "Select all",
+			"deselectAll": "Deselect all",
+			"loadingAll": "Loading all...",
 			"entitiesSelected": "entities selected",
 			"loading": "Loading",
 			"noEntitiesFound": "No entities found",
@@ -3139,11 +3139,11 @@
 			"exporting": "Exporting...",
 			"generateYaml": "Generate YAML",
 			"generatedYaml": "Generated YAML",
-			"copyToClipboard": "Copy to Clipboard",
+			"copyToClipboard": "Copy to clipboard",
 			"copied": "Copied",
-			"downloadFile": "Download File",
+			"downloadFile": "Download file",
 			"yamlContentPlaceholder": "Generated YAML content will appear here...",
-			"backToSelection": "Back to Selection",
+			"backToSelection": "Back to selection",
 			"reset": "Reset",
 			"copySuccess": "Copied to clipboard",
 			"copySuccessDescription": "YAML content has been copied to your clipboard",
@@ -3177,7 +3177,7 @@
 			"selectFromSchema": "Select from schema",
 			"orTypeCustomKey": "Or type custom key",
 			"newKey": "New key",
-			"addVariable": "Add Variable",
+			"addVariable": "Add variable",
 			"selectOrTypeKey": "Select from schema or type custom key",
 			"noSchemaKeys": "No schema keys available",
 			"invalidJsonValue": "Enter a valid JSON object or array",
@@ -3191,37 +3191,37 @@
 				"stop": "Stop",
 				"send": "Send",
 				"images": "Images",
-				"uploadImages": "Upload Images",
+				"uploadImages": "Upload images",
 				"removeImage": "Remove image",
 				"unsupportedImage": "Not added: {{files}}. Supported image formats: {{formats}}.",
-				"systemMessage": "System Message",
+				"systemMessage": "System message",
 				"systemMessagePlaceholder": "Enter system message to set behavior and context...",
 				"functions": "Functions",
-				"createFunction": "Create Function",
-				"editFunction": "Edit Function",
-				"functionName": "Function Name",
+				"createFunction": "Create function",
+				"editFunction": "Edit function",
+				"functionName": "Function name",
 				"functionNamePlaceholder": "Enter function name...",
 				"functionDescription": "Description",
 				"functionDescriptionPlaceholder": "Enter function description...",
 				"parameters": "Parameters",
 				"parametersPlaceholder": "Enter JSON schema for parameters...",
 				"loadFromExample": "Load from example:",
-				"chooseExample": "Choose Example",
-				"weatherFunction": "Weather Function",
-				"stockPriceFunction": "Stock Price Function",
+				"chooseExample": "Choose example",
+				"weatherFunction": "Weather function",
+				"stockPriceFunction": "Stock price function",
 				"delete": "Delete",
-				"noFunctions": "No functions defined. Click 'Create Function' to add one.",
+				"noFunctions": "No functions defined. Click 'Create function' to add one.",
 				"invalidJsonSchema": "Invalid JSON schema",
-				"toggleSidebar": "Toggle Sidebar",
-				"clearChat": "Clear Chat",
+				"toggleSidebar": "Toggle sidebar",
+				"clearChat": "Clear chat",
 				"latest": "Latest",
 				"jumpToLatest": "Jump to latest messages",
-				"modelParameters": "Model & Parameters",
+				"modelParameters": "Model & parameters",
 				"error": "Error",
 				"reasoning": "Thinking...",
 				"temperature": "Temperature",
 				"temperatureDescription": "Controls randomness: lowering results in less random completions. As the temperature approaches zero, the model will become deterministic and repetitive.",
-				"maximumLength": "Maximum Length",
+				"maximumLength": "Maximum length",
 				"maximumLengthDescription": "The maximum number of tokens to generate. Range: 1K to 1M, shared between prompt and completion. The exact limit varies by model.",
 				"topP": "Top P",
 				"topPDescription": "Control diversity via nucleus sampling: 0.5 means half of all likelihood-weighted options are considered."
@@ -3231,9 +3231,9 @@
 				"generate": "Generate",
 				"selectModel": "Select a model",
 				"selectModelFirst": "Please select a model first",
-				"batchInputMode": "Batch Input Mode",
+				"batchInputMode": "Batch input mode",
 				"documents": "Documents",
-				"addText": "Add Text",
+				"addText": "Add text",
 				"enterText": "Enter text...",
 				"chart": "Chart",
 				"json": "JSON",
@@ -3252,7 +3252,7 @@
 				"documents": "Documents",
 				"results": "Results",
 				"json": "JSON",
-				"addDocument": "Add Document",
+				"addDocument": "Add document",
 				"enterDocumentText": "Enter document text...",
 				"noResults": "No results yet. Add documents and click \"Rerank\" to see results.",
 				"failedRerank": "Failed to rerank documents. Please check the console for details.",
@@ -3262,7 +3262,7 @@
 		},
 		"grafanaPanels": {
 			"timeRange": {
-				"title": "Time Range",
+				"title": "Time range",
 				"last5minutes": "Last 5 minutes",
 				"last15minutes": "Last 15 minutes",
 				"last30minutes": "Last 30 minutes",
@@ -3280,7 +3280,7 @@
 				"autoRefresh": "Auto-refresh:",
 				"off": "Off"
 			},
-			"defaultPanelTitle": "Grafana Panel {{id}}"
+			"defaultPanelTitle": "Grafana panel {{id}}"
 		},
 		"jsonSchemaVisualizer": {
 			"empty": "This version declares no values schema.",
@@ -3295,12 +3295,12 @@
 			"startTime": "Start",
 			"endTime": "End",
 			"download": "Download",
-			"fontSize": "Font Size",
+			"fontSize": "Font size",
 			"noLogs": "No logs available",
 			"loading": "Loading logs...",
 			"loadMore": "Load more logs",
 			"searchPlaceholder": "Enter search term...",
-			"timeFilter": "Time Filter"
+			"timeFilter": "Time filter"
 		}
 	},
 	"status": {
@@ -3338,7 +3338,7 @@
 			"endpoint": {
 				"Pending": "Pending",
 				"Deploying": "Deploying",
-				"ModelDownloading": "Model Downloading",
+				"ModelDownloading": "Model downloading",
 				"Running": "Running",
 				"Degraded": "Degraded",
 				"Paused": "Paused",
@@ -3377,23 +3377,23 @@
 			}
 		},
 		"accessModes": {
-			"LoadBalancer": "Load Balancer",
+			"LoadBalancer": "Load balancer",
 			"NodePort": "NodePort",
 			"Ingress": "Ingress"
 		},
-		"last_transition": "Last Transition Time: "
+		"last_transition": "Last transition time: "
 	},
 	"settings": {
 		"title": "Settings"
 	},
 	"vram_calculator": {
-		"title": "VRAM Calculator"
+		"title": "VRAM calculator"
 	},
 	"identity_sources": {
 		"identity_sources": "identity source",
-		"title": "Identity Sources",
+		"title": "Identity sources",
 		"create": {
-			"title": "Create Identity Source"
+			"title": "Create identity source"
 		},
 		"types": {
 			"ldap": "LDAP",
@@ -3429,58 +3429,58 @@
 		},
 		"sections": {
 			"state": "State",
-			"ldapConnection": "Directory Connection",
-			"ldapBind": "Service Account",
-			"ldapUsers": "User Lookup",
+			"ldapConnection": "Directory connection",
+			"ldapBind": "Service account",
+			"ldapUsers": "User lookup",
 			"oidcProvider": "Provider",
 			"oidcRedirects": "Redirects",
 			"oidcClaims": "Claims",
-			"orgSync": "Organization Sync",
+			"orgSync": "Organization sync",
 			"orgSyncAdvanced": "Advanced sync settings"
 		},
 		"fields": {
-			"displayName": "Display Name",
+			"displayName": "Display name",
 			"enabled": "Enabled",
-			"lastTest": "Last Connection Test",
+			"lastTest": "Last connection test",
 			"ldapUrl": "Server URL",
-			"startTls": "Use StartTLS",
+			"startTls": "Use startTLS",
 			"insecureSkipVerify": "Skip certificate verification",
-			"caCert": "CA Certificate (PEM)",
+			"caCert": "CA certificate (PEM)",
 			"timeout": "Timeout (seconds)",
 			"bindDn": "Bind DN",
-			"bindPassword": "Bind Password",
-			"userBaseDn": "User Base DN",
-			"userFilter": "User Filter",
-			"attrId": "ID Attribute",
-			"attrUsername": "Username Attribute",
-			"attrEmail": "Email Attribute",
-			"attrDisplayName": "Display Name Attribute",
-			"attrMemberOf": "Group Attribute",
+			"bindPassword": "Bind password",
+			"userBaseDn": "User base DN",
+			"userFilter": "User filter",
+			"attrId": "ID attribute",
+			"attrUsername": "Username attribute",
+			"attrEmail": "Email attribute",
+			"attrDisplayName": "Display name attribute",
+			"attrMemberOf": "Group attribute",
 			"issuer": "Issuer URL",
 			"clientId": "Client ID",
-			"clientSecret": "Client Secret",
+			"clientSecret": "Client secret",
 			"scopes": "Scopes",
 			"redirectUrl": "Redirect URL",
-			"allowedRedirects": "Allowed UI Redirects",
-			"claimUsername": "Username Claim",
-			"claimDisplayName": "Display Name Claim",
-			"claimEmail": "Email Claim",
-			"syncEnabled": "Sync Organization",
-			"syncInterval": "Sync Interval (seconds)",
-			"orgUnitBaseDn": "Department Base DN",
-			"orgUnitFilter": "Department Filter",
-			"orgUnitNameAttribute": "Department Name Attribute",
-			"groupBaseDn": "Group Base DN",
-			"groupFilter": "Group Filter",
-			"groupNameAttribute": "Group Name Attribute",
-			"groupMemberAttribute": "Group Member Attribute",
-			"userListFilter": "User List Filter",
-			"disabledUserFilter": "Disabled User Filter",
-			"pageSize": "Page Size",
-			"lastSync": "Last Sync",
-			"lastSyncResult": "Last Result",
-			"lastSuccess": "Last Successful Sync",
-			"syncRequestedAt": "Last Requested",
+			"allowedRedirects": "Allowed UI redirects",
+			"claimUsername": "Username claim",
+			"claimDisplayName": "Display name claim",
+			"claimEmail": "Email claim",
+			"syncEnabled": "Sync organization",
+			"syncInterval": "Sync interval (seconds)",
+			"orgUnitBaseDn": "Department base DN",
+			"orgUnitFilter": "Department filter",
+			"orgUnitNameAttribute": "Department name attribute",
+			"groupBaseDn": "Group base DN",
+			"groupFilter": "Group filter",
+			"groupNameAttribute": "Group name attribute",
+			"groupMemberAttribute": "Group member attribute",
+			"userListFilter": "User list filter",
+			"disabledUserFilter": "Disabled user filter",
+			"pageSize": "Page size",
+			"lastSync": "Last sync",
+			"lastSyncResult": "Last result",
+			"lastSuccess": "Last successful sync",
+			"syncRequestedAt": "Last requested",
 			"syncStartedAt": "Started",
 			"syncFinishedAt": "Finished",
 			"syncSchedule": "Schedule"
@@ -3584,7 +3584,7 @@
 			"Inactive": "Inactive"
 		},
 		"filters": {
-			"searchDepartments": "Search by path, e.g. Engineering / Platform",
+			"searchDepartments": "Search by path, e.g. engineering / platform",
 			"searchTeams": "Search teams or scenarios",
 			"allSources": "All identity sources",
 			"showInactive": "Show inactive",
@@ -3603,22 +3603,22 @@
 			"title": "Teams & scenarios",
 			"empty": "No teams or scenarios yet.",
 			"noMatch": "No teams or scenarios match the filter.",
-			"create": "Create Team",
-			"createTitle": "Create Team",
-			"createScenario": "Create Scenario",
+			"create": "Create team",
+			"createTitle": "Create team",
+			"createScenario": "Create scenario",
 			"createHint": "A team created in Neutree. Add any user, local or from an identity source.",
-			"editTitle": "Edit Team",
+			"editTitle": "Edit team",
 			"editHint": "Change the display name of the team, or whether it is a scenario.",
 			"markProject": "Mark as scenario",
 			"markProjectHint": "A scenario works like any other team; it is only shown apart.",
 			"namePlaceholder": "e.g. ml-platform",
 			"nameHint": "Lowercase letters, digits, '-' and '.'. It cannot be changed later.",
 			"nameFixed": "The name cannot be changed.",
-			"displayNamePlaceholder": "e.g. ML Platform",
+			"displayNamePlaceholder": "e.g. ML platform",
 			"manualSource": "Created in Neutree · {{name}}",
 			"syncedSource": "Synced from {{source}} · read-only",
-			"addMembers": "Add Members",
-			"addMembersTitle": "Add Members",
+			"addMembers": "Add members",
+			"addMembersTitle": "Add members",
 			"addMembersHint": "Select the users to add to {{team}}.",
 			"searchUsers": "Search by name or email",
 			"filterDepartment": "Department",
@@ -3638,8 +3638,8 @@
 			"deleteTitleProject": "Delete scenario {{team}}?",
 			"deleteHint": "The team is deleted together with its member list ({{count}} members). This cannot be undone.",
 			"deleteHintProject": "The scenario is deleted together with its member list ({{count}} members). This cannot be undone.",
-			"deleteBlocked": "{{count}} policies still grant roles to this team. Delete them in Workspace Policies first, then delete the team.",
-			"deleteBlockedProject": "{{count}} policies still grant roles to this scenario. Delete them in Workspace Policies first, then delete the scenario.",
+			"deleteBlocked": "{{count}} policies still grant roles to this team. Delete them in workspace policies first, then delete the team.",
+			"deleteBlockedProject": "{{count}} policies still grant roles to this scenario. Delete them in workspace policies first, then delete the scenario.",
 			"deleteChecking": "Checking the policies granted to this team…",
 			"deleteCheckingProject": "Checking the policies granted to this scenario…",
 			"deletePolicyHint": "Its model access and token pool are deleted with it.",
@@ -3669,7 +3669,7 @@
 			"source": "Source",
 			"assignedAt": "Assigned",
 			"joinedAt": "Joined",
-			"displayName": "Display Name"
+			"displayName": "Display name"
 		},
 		"values": {
 			"manual": "Assigned by hand",
@@ -3682,7 +3682,7 @@
 			"identityRequired": "A department or team needs its identity source and directory ID. {{hint}}",
 			"unknownIdentitySource": "The identity source does not exist. {{hint}}",
 			"identityImmutable": "The name, identity source and directory ID cannot be changed. {{hint}}",
-			"invalidPhase": "The status must be Active or Inactive.",
+			"invalidPhase": "The status must be active or inactive.",
 			"invalidParent": "The change to the department tree is not allowed. {{hint}}",
 			"cycle": "A department cannot be placed under itself or one of its sub-departments.",
 			"inactiveOrgUnit": "Users cannot be added to an inactive department.",
@@ -3691,13 +3691,13 @@
 			"reservedTeamName": "Names ending in '-' and 12 hexadecimal digits are reserved for synced teams. Choose another name.",
 			"syncedTeamReadOnly": "A team synced from an identity source is read-only. Change it in the directory.",
 			"syncedTeamMembersReadOnly": "The members of a team synced from an identity source are read-only. Change the group in the directory, or use a team created in Neutree.",
-			"manualTeamAlwaysActive": "A team created in Neutree is always Active. Delete the team instead.",
+			"manualTeamAlwaysActive": "A team created in Neutree is always active. Delete the team instead.",
 			"teamHasRoleAssignments": "Policies are still granted to this team. Delete those policies first, then delete the team.",
 			"memberGrantExceeds": "This change would give the user the policies of the team or department, and you cannot grant all of them. Ask an administrator who can.",
 			"teamHasApplications": "The team still has applications. Delete them first."
 		},
 		"picker": {
-			"title": "Select Department",
+			"title": "Select department",
 			"hint": "Pick an active department.",
 			"placeholder": "Select a department"
 		},
@@ -3713,7 +3713,7 @@
 		"title": "Teams"
 	},
 	"group_policies": {
-		"title": "Model Access",
+		"title": "Model access",
 		"permissionTitle": "Model access policy",
 		"groupHint": {
 			"Team": "Limits the models every member of this team can call. Teams of a user combine: a model allowed by any team is allowed.",
@@ -3818,13 +3818,13 @@
 		}
 	},
 	"oem_configs": {
-		"title": "Customize Appearance",
+		"title": "Customize appearance",
 		"description": "Customize your application's appearance",
 		"fields": {
-			"brandName": "Brand Name",
-			"mainLogo": "Main Logo",
-			"collapsedLogo": "Collapsed Logo",
-			"brandSettings": "Brand Settings"
+			"brandName": "Brand name",
+			"mainLogo": "Main logo",
+			"collapsedLogo": "Collapsed logo",
+			"brandSettings": "Brand settings"
 		},
 		"placeholders": {
 			"brandName": "Enter brand name"
@@ -3835,10 +3835,10 @@
 			"collapsedLogo": "Used when the sidebar is collapsed. If not provided, the main logo will be used."
 		},
 		"buttons": {
-			"uploadLogo": "Upload Logo",
-			"uploadCollapsedLogo": "Upload Collapsed Logo",
-			"resetToDefault": "Reset to Default",
-			"saveConfiguration": "Save Configuration"
+			"uploadLogo": "Upload logo",
+			"uploadCollapsedLogo": "Upload collapsed logo",
+			"resetToDefault": "Reset to default",
+			"saveConfiguration": "Save configuration"
 		},
 		"labels": {
 			"optional": "(Optional)"
@@ -3848,7 +3848,7 @@
 		"title": "Observability"
 	},
 	"ai_traces": {
-		"title": "Access Log",
+		"title": "Access log",
 		"empty": "No access logs in the selected window.",
 		"forbidden": "You do not have permission to view access logs.",
 		"refresh": "Refresh",
@@ -3864,7 +3864,7 @@
 		"export": {
 			"button": "Export",
 			"exporting": "Exporting…",
-			"csv": "CSV (Excel)",
+			"csv": "CSV (excel)",
 			"jsonl": "JSONL",
 			"hint": "Exports the current filters and time range, up to 100,000 rows. Request and response bodies are not included.",
 			"failed": "Export failed"
@@ -4024,21 +4024,21 @@
 		"delete": "Delete",
 		"push": "Push",
 		"pull": "Pull",
-		"system_admin": "System Admin",
-		"read-credentials": "Read Credentials",
-		"trace-read": "Access Log Read",
-		"usage-read": "Usage Read",
+		"system_admin": "System admin",
+		"read-credentials": "Read credentials",
+		"trace-read": "Access log read",
+		"usage-read": "Usage read",
 		"requiredBy": "Required by: {{actions}}",
 		"dependenciesAdded": "Added required permissions: {{actions}}",
-		"assign-member": "Assign Member",
+		"assign-member": "Assign member",
 		"invoke": "Invoke",
 		"resources": {
-			"team_usage": "Team Usage",
+			"team_usage": "Team usage",
 			"service_account": "Applications",
 			"billing": "Billing"
 		},
 		"labels": {
-			"modelInvoke": "Models:Invoke (call models with an API key; does not show endpoints)"
+			"modelInvoke": "Models:invoke (call models with an API key; does not show endpoints)"
 		},
 		"manage": "Manage"
 	},
@@ -4055,22 +4055,22 @@
 		"fields": {
 			"edition": "Edition",
 			"vendor": "Vendor",
-			"licenseType": "License Type",
-			"signDate": "Sign Date",
-			"period": "Valid Period",
-			"expirationDate": "Expiration Date",
+			"licenseType": "License type",
+			"signDate": "Sign date",
+			"period": "Valid period",
+			"expirationDate": "Expiration date",
 			"days": "days",
 			"maxGpus": "Max GPUs",
-			"serial": "Serial Number"
+			"serial": "Serial number"
 		},
 		"usage": {
-			"title": "Resource Usage"
+			"title": "Resource usage"
 		},
 		"update": {
-			"title": "Update License",
-			"codeLabel": "License Code",
+			"title": "Update license",
+			"codeLabel": "License code",
 			"codePlaceholder": "Enter your license code here...",
-			"submit": "Update License",
+			"submit": "Update license",
 			"updating": "Updating..."
 		},
 		"errors": {
@@ -4115,7 +4115,7 @@
 		}
 	},
 	"model_usage": {
-		"title": "Model Usage",
+		"title": "Model usage",
 		"refresh": "Refresh",
 		"empty": "No usage in the selected window.",
 		"filters": {
@@ -4190,13 +4190,13 @@
 			"title": "Scope",
 			"platform": "Entire platform",
 			"unassigned": "No department",
-			"hint": "Departments follow the organization structure, and a user belongs to at most one. Teams are groups across departments, and a user can be in several.\n\nUsage is counted separately by department and by Team, so the same usage can appear in both. The platform total counts it once.\n\nUsage counts toward the department and Teams the user was in at the time. A department includes its sub-departments. Applications count toward their Team and belong to no department.",
+			"hint": "Departments follow the organization structure, and a user belongs to at most one. Teams are groups across departments, and a user can be in several.\n\nUsage is counted separately by department and by team, so the same usage can appear in both. The platform total counts it once.\n\nUsage counts toward the department and teams the user was in at the time. A department includes its sub-departments. Applications count toward their team and belong to no department.",
 			"teams": "Teams",
 			"visible": "All usage you can see",
 			"applications": "All applications",
 			"scenarios": "Scenarios",
 			"empty": "No departments or teams yet. Create them to view usage by department or team.",
-			"goToOrganization": "Go to Organization",
+			"goToOrganization": "Go to organization",
 			"collapse": "Collapse scope",
 			"expand": "Expand scope"
 		},
@@ -4211,8 +4211,8 @@
 			"activity": "{{users}} active users · {{applications}} applications"
 		},
 		"trend": {
-			"otherTeams": "Other {{n}} Teams and scenarios",
-			"barHint": "Bars show departments only; Teams and scenarios overlap departments, so stacking them would double count.",
+			"otherTeams": "Other {{n}} teams and scenarios",
+			"barHint": "Bars show departments only; teams and scenarios overlap departments, so stacking them would double count.",
 			"titleMixed": "Daily tokens",
 			"titleRequestsMixed": "Daily requests"
 		},
@@ -4223,9 +4223,9 @@
 			"overlapHint": "Teams and scenarios can overlap, so the shares may add up to more than 100%.",
 			"others": "Other {{n}}",
 			"viewAll": "View all",
-			"noTeams": "No Teams yet.",
+			"noTeams": "No teams yet.",
 			"noScenarios": "No scenarios yet.",
-			"goToTeams": "Go to Teams and scenarios"
+			"goToTeams": "Go to teams and scenarios"
 		},
 		"modelShare": {
 			"title": "Usage by model",
@@ -4255,13 +4255,13 @@
 			"teams": "By team & scenario",
 			"apiKeys": "By API key",
 			"detail": "Daily detail",
-			"teamHint": "A user may be in several Teams, so the Teams' totals can add up to more than the scope's total. Usage counts toward the Teams the user was in at the time; a Team's total includes its applications.",
+			"teamHint": "A user may be in several teams, so the teams' totals can add up to more than the scope's total. Usage counts toward the teams the user was in at the time; a team's total includes its applications.",
 			"applications": "By application",
 			"users": "By user",
 			"membersAndApplications": "By member and application",
 			"apiKeyCoverageHint": "Per-key breakdown only covers usage recorded after it was enabled, so it can add up to less than the total."
 		},
-		"openTeam": "Open in Model Usage",
+		"openTeam": "Open in model usage",
 		"viewCost": "View cost"
 	},
 	"observations": {
@@ -4278,19 +4278,19 @@
 		"reservedOfPhysical": "Reserved",
 		"physicalVram": "Physical VRAM",
 		"physicalVramUnavailable": "Physical VRAM unavailable",
-		"otherEndpoints": "Other Endpoints",
+		"otherEndpoints": "Other endpoints",
 		"thisEndpoint": "This endpoint",
 		"unallocated": "Unallocated",
-		"noEndpointAllocation": "No Endpoint allocation",
-		"allocationByEndpoint": "GPU allocation by Endpoint",
+		"noEndpointAllocation": "No endpoint allocation",
+		"allocationByEndpoint": "GPU allocation by endpoint",
 		"allocationUnknown": "Allocation unknown",
-		"allocationInconsistent": "Other Endpoint allocations exceed this GPU's capacity and are hidden until the data refreshes.",
+		"allocationInconsistent": "Other endpoint allocations exceed this GPU's capacity and are hidden until the data refreshes.",
 		"endpointAllocationUnavailable": "Endpoint allocation unavailable",
 		"reservedLower": "reserved",
-		"moreAllocations_one": "{{count}} more Endpoint",
-		"moreAllocations_other": "{{count}} more Endpoints",
-		"moreAllocations": "More Endpoints",
-		"moreAllocationsLabel": "{{count}} more Endpoints, {{memory}} reserved",
+		"moreAllocations_one": "{{count}} more endpoint",
+		"moreAllocations_other": "{{count}} more endpoints",
+		"moreAllocations": "More endpoints",
+		"moreAllocationsLabel": "{{count}} more endpoints, {{memory}} reserved",
 		"moreReplicas": "More replicas",
 		"moreReplicasLabel": "{{count}} more replicas, {{memory}} reserved",
 		"memoryBreakdown": "Memory breakdown",
@@ -4318,7 +4318,7 @@
 		"replicaUtilization": "Replica GPU utilization",
 		"peakReplicaUtilization": "Peak replica utilization",
 		"utilizationByReplica": "Utilization by replica",
-		"utilizationAcrossGpus": "Average across GPUs / Peak",
+		"utilizationAcrossGpus": "Average across GPUs / peak",
 		"assignments": "Allocated inference instances",
 		"replicaUsage": "Replica usage",
 		"deviceUsage": "Physical device usage",
@@ -4341,9 +4341,9 @@
 		"ageHours": "{{count}}h",
 		"fp16Estimate": "FP16 estimate",
 		"tflopsPeak": "TFLOPS peak",
-		"endpointCount_one": "{{count}} Endpoint",
-		"endpointCount_other": "{{count}} Endpoints",
-		"endpointCount": "{{count}} Endpoints",
+		"endpointCount_one": "{{count}} endpoint",
+		"endpointCount_other": "{{count}} endpoints",
+		"endpointCount": "{{count}} endpoints",
 		"reservedAmount": "{{memory}} reserved",
 		"reservedTotal": "Reserved {{memory}}",
 		"expandAllocation": "Expand {{endpoint}} allocation",
@@ -4403,8 +4403,8 @@
 		"hintProject": "Applications of {{team}}. Each one calls models with its own API keys, holds the scenario's application permissions, stays within the scenario's model access and token pool, and keeps working when members leave.",
 		"empty": "This team has no applications yet.",
 		"emptyProject": "This scenario has no applications yet.",
-		"create": "Create Application",
-		"createTitle": "Create Application",
+		"create": "Create application",
+		"createTitle": "Create application",
 		"createHint": "An application belongs to the team, not to you. It holds the team's application permissions at once.",
 		"createHintProject": "An application belongs to the scenario, not to you. It holds the scenario's application permissions at once.",
 		"back": "Applications",
