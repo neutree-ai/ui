@@ -4,9 +4,12 @@ import { CheckIcon, XIcon } from "lucide-react";
 import {
   type FC,
   isValidElement,
+  type MouseEvent,
   type ReactElement,
   type ReactNode,
   useMemo,
+  useRef,
+  useState,
 } from "react";
 import {
   AlertDialog,
@@ -33,7 +36,12 @@ type ConfirmDialogProps = AlertDialogProps & {
   cancelText?: string;
   loading?: boolean;
   okDisabled?: boolean;
-  onConfirm: () => void;
+  /**
+   * When it returns a promise, the dialog stays open with the confirm button
+   * loading and ignores close requests until the promise settles, then closes.
+   * The caller reports failures; a rejection only closes the dialog.
+   */
+  onConfirm: () => void | Promise<unknown>;
   children?: ReactElement<SVGSVGElement>;
   content?: ReactNode;
   okButtonVariant?: VariantProps<typeof buttonVariants>["variant"];
@@ -64,6 +72,37 @@ export const ConfirmDialog: FC<ConfirmDialogProps> = ({
   defaultOpen,
   content,
 }) => {
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(
+    defaultOpen ?? false,
+  );
+  const isOpen = open ?? uncontrolledOpen;
+  const [confirming, setConfirming] = useState(false);
+  // The action button closes the dialog in the same click that starts the
+  // call; a ref sees the pending state before React re-renders.
+  const confirmingRef = useRef(false);
+  const busy = loading || confirming;
+
+  const setOpen = (next: boolean) => {
+    if (!next && confirmingRef.current) return;
+    if (open === undefined) setUncontrolledOpen(next);
+    onOpenChange?.(next);
+  };
+
+  const handleConfirm = (event: MouseEvent<HTMLButtonElement>) => {
+    const result = onConfirm();
+    if (!(result instanceof Promise)) return;
+    event.preventDefault();
+    confirmingRef.current = true;
+    setConfirming(true);
+    void result
+      .catch(() => {})
+      .finally(() => {
+        confirmingRef.current = false;
+        setConfirming(false);
+        setOpen(false);
+      });
+  };
+
   const CancelIcon = useMemo(() => {
     if (isValidElement(cancelIcon)) {
       return cancelIcon;
@@ -73,7 +112,7 @@ export const ConfirmDialog: FC<ConfirmDialogProps> = ({
   }, [cancelIcon]);
 
   const OkIcon = useMemo(() => {
-    if (loading) {
+    if (busy) {
       return <LoadingIcon className="mr-2" />;
     }
     if (isValidElement(okIcon)) {
@@ -81,14 +120,10 @@ export const ConfirmDialog: FC<ConfirmDialogProps> = ({
     }
 
     return <CheckIcon className="mr-2 h-4 w-4" />;
-  }, [okIcon, loading]);
+  }, [okIcon, busy]);
 
   return (
-    <AlertDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      defaultOpen={defaultOpen}
-    >
+    <AlertDialog open={isOpen} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>{children}</AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -102,7 +137,7 @@ export const ConfirmDialog: FC<ConfirmDialogProps> = ({
           <AlertDialogCancel
             variant={cancelButtonVariant}
             size={cancelButtonSize}
-            disabled={loading}
+            disabled={busy}
           >
             {cancelIconSide === "left" && CancelIcon}
             {cancelText}
@@ -111,8 +146,8 @@ export const ConfirmDialog: FC<ConfirmDialogProps> = ({
           <AlertDialogAction
             variant={okButtonVariant}
             size={okButtonSize}
-            disabled={loading || okDisabled}
-            onClick={onConfirm}
+            disabled={busy || okDisabled}
+            onClick={handleConfirm}
           >
             {okIconSide === "left" && OkIcon}
             {okText}

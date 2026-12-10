@@ -1,6 +1,5 @@
 import { useCustomMutation, useInvalidate } from "@refinedev/core";
 import { useForm } from "@refinedev/react-hook-form";
-import { Check, Copy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FieldValues } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -11,6 +10,7 @@ import { Form } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiKeyPolicyFields } from "@/domains/api-key/components/ApiKeyPolicyFields";
+import { ApiKeySecret } from "@/domains/api-key/components/ApiKeySecret";
 import { CreatedKeySummary } from "@/domains/api-key/components/CreatedKeySummary";
 import { ProjectPicker } from "@/domains/api-key/components/ProjectPicker";
 import { useApiKeyProjects } from "@/domains/api-key/hooks/use-api-key-projects";
@@ -25,7 +25,6 @@ import {
   createdKeySummary,
 } from "@/domains/api-key/lib/created-key-summary";
 import type { ApiKey } from "@/domains/api-key/types";
-import { useCopyToClipboard } from "@/foundation/hooks/use-copy-to-clipboard";
 import {
   ALL_WORKSPACES,
   useWorkspace,
@@ -103,18 +102,10 @@ export const CreateApiKeyForm = ({
     serviceAccountId === undefined ? selectedWorkspace : undefined,
   );
   const [submitError, setSubmitError] = useState("");
-  const { copy, copied } = useCopyToClipboard();
   const onKeyDown = useFormEnterSubmitGuard();
 
   const { mutateAsync } = useCustomMutation();
   const invalidate = useInvalidate();
-
-  const handleCopy = (text: string) =>
-    copy(text, {
-      successMessage: t("components.apiKey.copySuccess"),
-      successDescription: t("components.apiKey.copySuccessDescription"),
-      errorMessage: t("components.apiKey.errors.copyFailed"),
-    });
 
   const onSubmit = async (formValue: FieldValues) => {
     // Create with limits in one atomic call — quota + access live on the key's
@@ -181,37 +172,7 @@ export const CreateApiKeyForm = ({
           </AlertDescription>
         </Alert>
 
-        <div className="space-y-2">
-          <div className="relative">
-            <div className="p-3 bg-muted rounded-md border min-h-[60px] flex items-center">
-              <code className="text-sm break-all font-mono leading-relaxed">
-                {createdKeySecret(apiKey)}
-              </code>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="absolute top-2 right-2"
-              onClick={() => {
-                const secret = createdKeySecret(apiKey);
-                if (secret) handleCopy(secret);
-              }}
-            >
-              {copied ? (
-                <>
-                  <Check className="h-4 w-4 mr-1" />
-                  {t("api_keys.buttons.copied")}
-                </>
-              ) : (
-                <>
-                  <Copy className="h-4 w-4 mr-1" />
-                  {t("api_keys.buttons.copy")}
-                </>
-              )}
-            </Button>
-          </div>
-        </div>
+        <ApiKeySecret secret={createdKeySecret(apiKey)} />
 
         <CreatedKeySummary
           summary={createdKeySummary(apiKey, {

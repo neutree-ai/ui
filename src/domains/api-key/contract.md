@@ -104,6 +104,14 @@ to teams/scenarios in Organization. Locale keys follow (`api_keys.groups.*`, `fi
   disabled is preserved. Name/workspace/owner/expiry/status are absent. Blank description is sent as an empty string.
 - `buildApiKeyLimits`: drops blanks, deduplicates model/type/endpoint, omits empty numbers and computed usage;
   per-model-only quotas send token_quota with period alone.
+- Regenerate (`components/RotateApiKeyDialog.tsx`, from the detail page's action menu via `ApiKeyRotateProvider`):
+  after confirmation posts `rotate_api_key` with `{p_id}`; the returned text is the new secret (`rotatedKeySecret`),
+  shown once with copy (`ApiKeySecret`, shared with the create success view) in a dialog that closes only explicitly.
+  Id, usage and logs stay.
+- Quota reset (`components/QuotaResetAction.tsx`): an overall quota offers the whole key; per-model consumption offers
+  each row's model and all models. After a confirmation that warns the group token pool is not reset, posts
+  `reset_api_key_quota` with `{p_id,p_model}` (null for the key or all models), then reloads only the limits readout,
+  keeping unsaved form edits. Entries show for every reader of the page, like Save and Disable; the RPCs check rights.
 - Enable/disable (`useApiKeyDisable`): read current limits, remove computed fields (`limitsWithDisabled`), then
   `set_api_key_limits` with `{p_id,p_limits}`. Disable adds true; enable removes disabled. Empty allowed_models is retained here.
 - Delete mechanics: `src/foundation/contract.md`, “Soft delete and force”. Personal list/show retain force controls;
@@ -156,6 +164,8 @@ Transport decoding: `src/foundation/contract.md`, “Error toast path”. No ser
 Personal create displays `getErrorMessage` inline; application actions use `serviceAccountKeyErrorMessage`:
 10044 workspace, shared SERVICE_ACCOUNT_ERROR_KEYS for 10316/10317/10318/10319/10320. Edit uses success/error toasts.
 Project actions show raw errors inline: 22023 invalid data, 23505 duplicate, 23503 live keys, 42501 permission.
+Regenerate and quota reset toast `rotateResetErrorMessage` (`lib/api-key-rotate-reset.ts`): 42501 permission or
+missing key, 10335 being deleted, 10336 expired, 10337 model without token limit, 10338 key without token quota.
 Force 10226 has no translation mapping; list deletion reports partial-failure counts. Other server text is retained.
 
 ## Known deviations
