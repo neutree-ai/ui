@@ -28,6 +28,7 @@ test.describe("clusters", () => {
 
     await api.createCluster(clNames.ssh, {
       type: "ssh",
+      version: "v1.2.1",
       imageRegistry: irName.value,
     });
     await api.createCluster(clNames.k8s, {
@@ -70,6 +71,7 @@ test.describe("clusters", () => {
             metadata: { name, workspace },
             spec: {
               type: "ssh",
+              version: "v1.2.1",
               image_registry: imageRegistry,
               config: {
                 ssh_config: {
@@ -392,7 +394,7 @@ test.describe("clusters", () => {
       await expect(irButton).toBeDisabled();
     });
 
-    test("SSH edit: provider, auth, and cache fields disabled", {
+    test("SSH edit: provider and auth field restrictions", {
       tag: "@C2612829",
     }, async ({ clusters }) => {
       await clusters.goToEdit(clNames.ssh);
@@ -407,7 +409,7 @@ test.describe("clusters", () => {
 
       // Provider: Worker IP "Add" section should be hidden (disabled hides it)
       await expect(
-        clusters.page.getByRole("button", { name: /add/i }).filter({
+        clusters.page.getByRole("button", { name: /^add$/i }).filter({
           has: clusters.page.locator("svg"),
         }),
       ).toBeHidden();
@@ -428,11 +430,52 @@ test.describe("clusters", () => {
       await expect(
         clusters.page.getByText(/leave empty to keep/i).first(),
       ).toBeVisible();
+    });
 
-      // Cache: "Add Model Cache" button should not be visible when disabled
+    test("SSH edit: a supported cluster without a cache can add one", {
+      tag: "@C2612829",
+    }, async ({ clusters }) => {
+      await clusters.goToEdit(clNames.ssh);
+      await expect(clusters.page.getByTestId("form-submit")).toBeEnabled();
+      await clusters.page
+        .getByRole("button", { name: /add model cache/i })
+        .click();
       await expect(
-        clusters.page.getByRole("button", { name: /add model cache/i }),
-      ).toBeHidden();
+        clusters.form
+          .field("spec.config.model_caches.0.host_path.path")
+          .locator("input"),
+      ).toBeEnabled();
+      await expect(clusters.page.getByRole("alert")).toContainText(
+        "may redeploy",
+      );
+    });
+
+    test("SSH edit: model cache path changes persist", {
+      tag: "@C2612829",
+    }, async ({ clusters }) => {
+      const pathField = "spec.config.model_caches.0.host_path.path";
+      const newPath = "/data/models-updated";
+      await clusters.goToEdit(clNames.sshWithCache);
+      await expect(clusters.page.getByTestId("form-submit")).toBeEnabled();
+      const originalPath = await clusters.form
+        .field(pathField)
+        .locator("input")
+        .inputValue();
+      try {
+        await clusters.form.fillInput(pathField, newPath);
+        await clusters.form.submit();
+        await expect(clusters.page).not.toHaveURL(/\/edit\//);
+        await clusters.goToEdit(clNames.sshWithCache);
+        await expect(
+          clusters.form.field(pathField).locator("input"),
+        ).toHaveValue(newPath);
+      } finally {
+        await clusters.goToEdit(clNames.sshWithCache);
+        await expect(clusters.page.getByTestId("form-submit")).toBeEnabled();
+        await clusters.form.fillInput(pathField, originalPath);
+        await clusters.form.submit();
+        await expect(clusters.page).not.toHaveURL(/\/edit\//);
+      }
     });
 
     test("K8s edit: name, workspace, type disabled; kubeconfig disabled", {

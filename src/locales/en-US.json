@@ -554,6 +554,7 @@
 			"noNodeResources": "No node resources found"
 		},
 		"descriptions": {
+			"modelCacheEditImpact": "Changing the model cache configuration may redeploy running inference instances and interrupt service. Models may need to be downloaded again at the new path. Existing cache files are not moved automatically.",
 			"acceleratorVirtualization": "Enable accelerator virtualization for Kubernetes clusters.",
 			"acceleratorVirtualizationUnsupportedVersion": "Accelerator virtualization requires cluster version v1.1.0 or later."
 		},

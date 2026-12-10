@@ -35,10 +35,6 @@ vi.mock("@/domains/cluster/components/NodeIPsField", () => ({
   },
 }));
 
-vi.mock("@/domains/cluster/components/ModelCacheFields", () => ({
-  ModelCacheFields: () => <div data-testid="model-cache-fields-mock" />,
-}));
-
 import { useWorkspace } from "@/foundation/hooks/use-workspace";
 import { useClusterForm } from "./use-cluster-form";
 
@@ -57,6 +53,7 @@ const renderCluster = (action: "create" | "edit" = "create") =>
         {r.routerFields}
         {r.acceleratorVirtualizationFields}
         {r.authFields}
+        {r.modelCacheFields}
       </>
     ),
   );
@@ -81,6 +78,50 @@ describe("useClusterForm", () => {
     expect(!!props?.headIpDisabled).toBe(locked);
     expect(props?.disabled).toBeUndefined();
   });
+
+  it.each([
+    { observedVersion: "v1.3.0", editable: true },
+    { observedVersion: "v1.0.0", editable: false },
+  ])(
+    "SSH cache editing with observed $observedVersion: $editable",
+    ({ observedVersion, editable }) => {
+      refineForm.queryData = { status: { version: observedVersion } };
+      const { result } = renderCluster("edit");
+      act(() => {
+        result.current.form.setValue("spec.version", "v1.3.0");
+        result.current.form.setValue("spec.config.model_caches", [
+          { name: "models", host_path: { path: "/data/models" } },
+        ]);
+      });
+
+      const input = screen.getByLabelText(
+        "clusters.fields.modelCache.cachePath",
+      ) as HTMLInputElement;
+      expect(input.disabled).toBe(!editable);
+      expect(
+        screen.queryByText("clusters.descriptions.modelCacheEditImpact") !==
+          null,
+      ).toBe(editable);
+    },
+  );
+
+  it.each([
+    { action: "create", type: "ssh" },
+    { action: "edit", type: "kubernetes" },
+  ] as const)(
+    "keeps cache configuration available on $action $type",
+    ({ action, type }) => {
+      const { result } = renderCluster(action);
+      act(() => result.current.form.setValue("spec.type", type));
+      const add = screen.getByRole("button", {
+        name: "clusters.actions.addModelCache",
+      }) as HTMLButtonElement;
+      expect(add.disabled).toBe(false);
+      expect(
+        screen.queryByText("clusters.descriptions.modelCacheEditImpact"),
+      ).toBeNull();
+    },
+  );
 
   it("defaults to SSH with node IPs and auth fields", () => {
     renderCluster();

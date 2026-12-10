@@ -178,7 +178,7 @@
   "src/domains/model-registry/hooks/use-model-registry-form.tsx": "b0728e76b0474b9b477b412f9a54014a",
   "src/domains/image-registry/lib/transform-image-registry-values.ts": "1fb699105473c475682130a51d49a123",
   "src/domains/image-registry/hooks/use-image-registry-form.tsx": "47537e421a0661c60add25f6457cc4ad",
-  "src/domains/cluster/hooks/use-cluster-form.tsx": "7af360eeade812905df1fa25dc11c809",
+  "src/domains/cluster/hooks/use-cluster-form.tsx": "34b101350e8bb8dbf11403af454736e9",
   "src/foundation/types/resource-types.ts": "fc6140c326d22d966e3d4e78d5567240",
   "src/domains/endpoint/lib/cluster-resources.ts": "673b5939fb6557ae9f74aebfae28a152",
   "src/domains/endpoint/lib/endpoint-form-helpers.ts": "a608c6c4c183dede18746da39c1af35e",
@@ -748,5 +748,6 @@
   "src/domains/api-key/components/RotateApiKeyDialog.tsx": "4ef2949329871c4fcba548a60801258d",
   "src/domains/api-key/hooks/use-api-key-quota-reset.ts": "19d946e4d14140ebf173abab17af692f",
   "src/domains/api-key/hooks/use-api-key-rotate.ts": "df7fa79e9381c547a74266e683df2bc6",
-  "src/domains/api-key/lib/api-key-rotate-reset.ts": "082b55fad06b79d708985555b01a75ca"
+  "src/domains/api-key/lib/api-key-rotate-reset.ts": "082b55fad06b79d708985555b01a75ca",
+  "src/domains/cluster/lib/model-cache-edit.ts": "23cc2066b2b2ebde3c736fd9bc0e8c26"
 }
