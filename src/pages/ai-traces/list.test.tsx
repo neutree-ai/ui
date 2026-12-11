@@ -79,15 +79,9 @@ vi.mock("@/foundation/scene/ListPage", () => ({
   ),
 }));
 
-vi.mock("@/foundation/role/DateRangePicker", async () => {
-  const actual = await vi.importActual<
-    typeof import("@/foundation/role/DateRangePicker")
-  >("@/foundation/role/DateRangePicker");
-  return {
-    ...actual,
-    DateRangePicker: () => <button type="button">range</button>,
-  };
-});
+vi.mock("@/pages/ai-traces/components/TraceTimeRangePicker", () => ({
+  TraceTimeRangePicker: () => <button type="button">range</button>,
+}));
 
 vi.mock("@/pages/ai-traces/components/StatusCodeFilter", () => ({
   StatusCodeFilter: () => null,

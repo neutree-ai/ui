@@ -4,7 +4,6 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import dayjs from "dayjs";
 import { RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -23,6 +22,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  presetWindow,
+  refreshedWindow,
+  type TraceWindow,
+} from "@/domains/ai-traces/lib/time-window";
 import { ApiKeyLabel } from "@/domains/api-key/components/ApiKeyLabel";
 import {
   type AITrace,
@@ -35,11 +39,6 @@ import { Loader } from "@/foundation/components/Loader";
 import { ALL_WORKSPACES } from "@/foundation/hooks/use-workspace";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { cn } from "@/foundation/lib/utils";
-import {
-  type DateRange,
-  DateRangePicker,
-  trailingRange,
-} from "@/foundation/role/DateRangePicker";
 import Timestamp from "@/foundation/role/Timestamp";
 import { formatTokens } from "@/foundation/role/unit";
 import { EmptyState } from "@/foundation/scene/EmptyState";
@@ -51,13 +50,10 @@ import { TraceDetailDrawer } from "./components/TraceDetailDrawer";
 import { TraceExportButton } from "./components/TraceExportButton";
 import { TraceNameFilter } from "./components/TraceNameFilter";
 import { TraceStatsChart } from "./components/TraceStatsChart";
+import { TraceTimeRangePicker } from "./components/TraceTimeRangePicker";
 import { StatusBadge } from "./status";
 
 const LIMIT = 50;
-
-// Traces are retained for at most 30 days, so a longer quick pick would only
-// ever return a partial window.
-const TRACE_RANGE_PRESETS = [7, 30];
 
 export const AITracesList = () => {
   const { t } = useTranslation();
@@ -78,7 +74,9 @@ export const AITracesList = () => {
     () => (params?.api_key_id as string) ?? "",
   );
   const [finishReason, setFinishReason] = useState<string>("");
-  const [range, setRange] = useState<DateRange>(() => trailingRange(7));
+  const [range, setRange] = useState<TraceWindow>(() =>
+    presetWindow({ days: 7 }),
+  );
   const scoped = Boolean(
     endpointName || endpointType || status || model || apiKeyId || finishReason,
   );
@@ -103,8 +101,7 @@ export const AITracesList = () => {
   // stays in the list, where there is room for it.
   const selectedKey = keys.find((key) => key.id === apiKeyId);
 
-  const start = dayjs(range.start).startOf("day").toISOString();
-  const end = dayjs(range.end).endOf("day").toISOString();
+  const { start, end } = range;
 
   // What the endpoint and model filters suggest: the names found in the
   // window's traces. Suggestions only — a failed request leaves the filters
@@ -170,8 +167,15 @@ export const AITracesList = () => {
       !isAITraceForbidden(error) && failureCount < 3,
   });
 
+  // A preset window moves up to now, which is a new query; a picked window
+  // is the same one fetched again.
   const handleRefresh = () => {
-    refetch();
+    const next = refreshedWindow(range);
+    if (next.start === start && next.end === end) {
+      refetch();
+    } else {
+      setRange(next);
+    }
     queryClient.invalidateQueries({ queryKey: ["ai-trace-stats"] });
     queryClient.invalidateQueries({ queryKey: ["ai-trace-filter-options"] });
   };
@@ -231,14 +235,15 @@ export const AITracesList = () => {
         </div>
       }
     >
-      {!scoped && <TraceStatsChart workspace={workspace} range={range} />}
+      {!scoped && (
+        <TraceStatsChart workspace={workspace} start={start} end={end} />
+      )}
 
       <div className="mb-4 flex flex-wrap items-center gap-2 [&>button]:h-8 [&_input]:h-8 [&_[role=combobox]]:h-8">
-        <DateRangePicker
+        <TraceTimeRangePicker
           className="h-8"
           value={range}
           onChange={setRange}
-          presets={TRACE_RANGE_PRESETS}
         />
         <TraceNameFilter
           className="w-[200px]"

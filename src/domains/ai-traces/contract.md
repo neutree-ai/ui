@@ -56,14 +56,20 @@ No masked fields or secret writes; bodies return as stored.
 - List (`src/pages/ai-traces/list.tsx:AITracesList`): time, workspace in All, endpoint/type, app, model, routing target,
   HTTP status, key, tokens, throughput, duration, finish reason. Model prefers request then response.
 - Query: route workspace enables reads; URL api_key_id initializes once, other filters stay local. Initial range is
-  seven local days including today; presets seven/thirty days.
+  seven local days including today.
+- Time range (`TraceTimeRangePicker`, rules in `src/domains/ai-traces/lib/time-window.ts`): presets last 15 minutes,
+  1, 6 and 24 hours end at the moment they are picked; presets seven/thirty days cover whole local days through the end
+  of today. Calendar days select whole days; start/end time inputs (local HH:mm) narrow them on Apply, from the start
+  of the first minute through the end of the last; a backwards pair is swapped. A minute preset is labelled by name,
+  whole days by the date-range label, other windows by local date and time.
 - Paging: `fetchAITraces` sends limit 50 and subsequent `before` from `next_before`; pages are concatenated unchanged.
   No offset, total or client sort. `traceStore.List` always sorts `_time` descending.
-- Refresh refetches list and invalidates stats/options. No polling or batch actions.
+- Refresh moves a preset window up to now, otherwise refetches the list; it invalidates stats/options. No polling or
+  batch actions.
 - Show (`TraceDetailDrawer`): row metadata plus lazily fetched bodies by the row's actual workspace/request id,
   including from All workspaces. Links use technical identities; no standalone show route.
-- Stats (`TraceStatsChart`): unfiltered only, same workspace/start/end. `statsWindow` expands to UTC days, caps at
-  90 buckets and counts through the following midnight.
+- Stats (`TraceStatsChart`): unfiltered only, same workspace/start/end as the list. `statsWindow` expands to UTC days,
+  caps at 90 buckets and counts through the following midnight.
 - Suggestions: `fetchAITraceFilterOptions` / `handleAITraceFilterOptions` apply workspace/start/end/endpoint_type only;
   options include retained traces.
 - Export (`TraceExportButton`): same six filters and time window as list, plus csv/jsonl; no list limit or cursor.
@@ -85,7 +91,7 @@ body or sort is sent. `traceListQuery` trims inputs; `traceFilters.clauses` appl
 | `model` | selected or typed full name | exact request_model or response_model |
 | `api_key_id` | selected UUID or URL initial value | exact api_key_id |
 | `finish_reason` | stop, length, tool_calls, content_filter | exact finish_reason |
-| `start`, `end` | local day bounds serialized to UTC ISO | VictoriaLogs start/end parameters |
+| `start`, `end` | local minute or day bounds, or a preset's instants, serialized to UTC ISO | VictoriaLogs start/end parameters |
 | `limit` | 50 | integer 1 through 500; otherwise default 50 |
 | `before` | previous next_before | replaces end; forwarded without timestamp adjustment |
 | `request_id`, `request_model`, `upstream`, `upstream_model` | API helper only; no page input | exact corresponding fields |
@@ -104,9 +110,9 @@ free typing available.
 ## Overrides
 
 - Dedicated cursor table has no offset/total; reason otherwise unknown. Aggregate workspace column disambiguates rows.
-- Range presets follow the list comment about thirty-day retention.
+- Range presets stop at thirty days because of thirty-day retention (`time-window.ts`).
 - HTTP badges use existing Badge variants rather than STATUS_TONE; substituting it would change presentation.
-- Local-day list bounds versus UTC chart buckets: reason unknown; deviation 3.
+- Local list bounds versus UTC chart buckets: the chart keeps day buckets; deviation 3.
 
 ## Error mapping
 
@@ -129,9 +135,10 @@ unconfigured. Store errors: 502; `handleGetAITrace`: 404 absent trace. JSON erro
    Users can see repeated boundary rows or repeatedly load the same full timestamp page. Ticket: TBD
 3. Chart counts can exceed the list window.
    UI: `src/pages/ai-traces/components/TraceStatsChart.tsx:TraceStatsChart`
-   and `src/pages/ai-traces/list.tsx:AITracesList` serialize local-day bounds.
+   and `src/pages/ai-traces/list.tsx:AITracesList` send the same minute or day bounds.
    API: `statsWindow` and `handleAITraceStats` expand those instants to complete UTC days; `traceStore.List` forwards
-   the original bounds. Outside UTC, users can see a chart total that includes requests outside the list window.
+   the original bounds. For a window shorter than whole UTC days, users can see a chart total that includes requests
+   outside the list window.
    Ticket: TBD
 
 ## Open points

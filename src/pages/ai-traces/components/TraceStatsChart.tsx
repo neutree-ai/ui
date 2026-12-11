@@ -17,21 +17,19 @@ import {
   CHART_BRAND,
   CHART_SERIES_SEPARATOR,
 } from "@/foundation/role/chart-palette";
-import type { DateRange } from "@/foundation/role/DateRangePicker";
 
 export const TraceStatsChart = ({
   workspace,
-  range,
+  start,
+  end,
 }: {
   workspace: string;
-  range: DateRange;
+  start: string;
+  end: string;
 }) => {
   const { t } = useTranslation();
 
-  // Mirror the list's [start-of-day, end-of-day] window so the chart follows
-  // the same date-range filter (backend clamps the span to 90 day buckets).
-  const start = dayjs(range.start).startOf("day").toISOString();
-  const end = dayjs(range.end).endOf("day").toISOString();
+  // The list's window; the backend counts it in whole UTC days, at most 90.
 
   const { data } = useQuery({
     queryKey: ["ai-trace-stats", workspace, start, end],
