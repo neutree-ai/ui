@@ -75,7 +75,7 @@ mark missing directory objects Inactive rather than deleting them.
 - Usage picker (`useReadableUsageTeams`): POST `{}` to `get_readable_usage_teams` (`136`); returns identity/status
   without spec, under global workspace-usage or readable-Team usage rights.
 - URL selections: `useOrganizationView`; groups are named by `groupViewName` / `findViewGroup`; tests in
-  `lib/organization-view.test.ts`. Filters stay local.
+  `lib/organization-view.test.ts`. Filters stay local. `teamViewPath` links to one Team (role-assignment Create from a Team returns there).
 - Create (`TeamFormDialog`, `useTeamWrites.create`): name/display name trimmed, project false unless scenario preset;
   POST headers are `api_version:"v1"`, `kind:"Team"`; metadata has name/display_name/labels,
   spec is `{identity_source:null,external_id:null}`. Creation resets filters that would hide the new Team.

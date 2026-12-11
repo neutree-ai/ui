@@ -70,11 +70,18 @@ const TeamFieldMock = React.forwardRef<
 
 let formRef: UseFormReturn<RoleAssignment> | undefined;
 
-function TestForm({ action = "create" }: { action?: "create" | "edit" }) {
+function TestForm({
+  action = "create",
+  ...options
+}: { action?: "create" | "edit" } & Pick<
+  Parameters<typeof useRoleAssignmentForm>[0],
+  "prefill" | "onCreated"
+>) {
   const { form, metadataFields, specFields } = useRoleAssignmentForm({
     action,
     orgUnitField: <OrgUnitFieldMock />,
     teamField: <TeamFieldMock />,
+    ...options,
   });
   formRef = form as unknown as UseFormReturn<RoleAssignment>;
   return (
@@ -458,6 +465,35 @@ describe("useRoleAssignmentForm", () => {
         subject_name: null,
       });
     });
+  });
+
+  it("starts from the prefill", () => {
+    render(
+      <TestForm
+        prefill={{
+          subject_kind: "Team",
+          subject_name: "ml",
+          user_id: null,
+          global: false,
+          team: "ml",
+        }}
+      />,
+    );
+    expect(kindTrigger().textContent).toBe(TEAM);
+    expect(scopeTrigger().textContent).toBe(TEAM_SCOPE);
+    expect(spec()).toMatchObject({ subject_name: "ml", team: "ml" });
+  });
+
+  it("hands a create to onCreated instead of redirecting", () => {
+    const onCreated = vi.fn();
+    render(<TestForm onCreated={onCreated} />);
+    const core = refineForm.options?.refineCoreProps as {
+      redirect?: false;
+      onMutationSuccess?: () => void;
+    };
+    core.onMutationSuccess?.();
+    expect(core.redirect).toBe(false);
+    expect(onCreated).toHaveBeenCalledTimes(1);
   });
 
   describe("available scopes", () => {

@@ -3,6 +3,7 @@ import {
   findViewGroup,
   groupViewName,
   readOrganizationView,
+  teamViewPath,
   writeOrganizationView,
 } from "./organization-view";
 
@@ -66,6 +67,14 @@ describe("organization view in the URL", () => {
     expect(
       readOrganizationView(writeOrganizationView(new URLSearchParams(), view)),
     ).toEqual(view);
+  });
+});
+
+describe("teamViewPath", () => {
+  it("opens the Teams tab on the Team", () => {
+    const [path, query] = teamViewPath("ml ops").split("?");
+    expect(path).toBe("/organization");
+    expect(read(query)).toMatchObject({ tab: "teams", team: "ml ops" });
   });
 });
 

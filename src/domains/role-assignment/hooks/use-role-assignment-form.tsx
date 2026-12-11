@@ -52,12 +52,18 @@ export const useRoleAssignmentForm = ({
   action,
   orgUnitField,
   teamField,
+  prefill,
+  onCreated,
 }: {
   action: "create" | "edit";
   /** The department picker, from the organization domain. */
   orgUnitField: ReactElement;
   /** The Team picker, from the organization domain. */
   teamField: ReactElement;
+  /** Spec fields a new assignment starts with, e.g. from a link. */
+  prefill?: Partial<RoleAssignmentSpec>;
+  /** Replaces the redirect to the list after a create. */
+  onCreated?: () => void;
 }) => {
   const { t } = useTranslation();
   const { supportMultiWorkspace } = useLicense();
@@ -85,9 +91,12 @@ export const useRoleAssignmentForm = ({
         org_unit: null,
         subject_kind: "User",
         subject_name: null,
+        ...prefill,
       },
     },
     refineCoreProps: {
+      ...(action === "create" &&
+        onCreated && { redirect: false, onMutationSuccess: onCreated }),
       errorNotification: (error) => {
         const description = roleAssignmentErrorMessage(t, error);
         return description

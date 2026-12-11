@@ -67,6 +67,7 @@ export function UserEffectiveRoleAssignments({
         emptyText={t("role_assignments.effective.empty")}
         sourceHeader={t("role_assignments.effective.source")}
         renderOrgUnit={renderOrgUnit}
+        renderTeam={renderTeam}
         data-testid="user-effective-roles"
       />
     </ShowPage.Section>

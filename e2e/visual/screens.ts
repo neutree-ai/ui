@@ -613,7 +613,7 @@ export const screens: Screen[] = [
   organizationTeam("manual", researchTeam, {
     policy: researchPolicy,
     pool: researchPool,
-    assignments: researchAssignments,
+    assignments: [...researchAssignments, researchTeamAdminAssignment],
   }),
   organizationTeam("project", pilotTeam, {
     policy: pilotPolicy,
@@ -659,6 +659,13 @@ export const screens: Screen[] = [
   {
     id: "role-assignment-create",
     route: "/role-assignments/create",
+    data: roleAssignmentData([]),
+    ready: FORM_READY,
+  },
+  {
+    // Started from a Team's Policies section: the Team is subject and scope.
+    id: "role-assignment-create-team",
+    route: `/role-assignments/create?team=${researchTeam.metadata.name}`,
     data: roleAssignmentData([]),
     ready: FORM_READY,
   },
