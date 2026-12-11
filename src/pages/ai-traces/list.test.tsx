@@ -1,7 +1,11 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import {
+  presetWindow,
+  type TraceWindow,
+} from "@/domains/ai-traces/lib/time-window";
 import {
   type AITrace,
   type AITraceFilterOptions,
@@ -79,8 +83,12 @@ vi.mock("@/foundation/scene/ListPage", () => ({
   ),
 }));
 
+const picker = vi.hoisted(() => ({ props: vi.fn() }));
 vi.mock("@/pages/ai-traces/components/TraceTimeRangePicker", () => ({
-  TraceTimeRangePicker: () => <button type="button">range</button>,
+  TraceTimeRangePicker: (props: unknown) => {
+    picker.props(props);
+    return <button type="button">range</button>;
+  },
 }));
 
 vi.mock("@/pages/ai-traces/components/StatusCodeFilter", () => ({
@@ -418,5 +426,32 @@ describe("AITracesList log forwarding entry", () => {
     renderList();
 
     expect(screen.queryByText("forwarding")).toBeNull();
+  });
+});
+
+describe("AITracesList refresh", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("moves a preset window up to the current time", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-11T10:00:00.000Z"));
+    renderList();
+    type PickerProps = {
+      value: TraceWindow;
+      onChange: (w: TraceWindow) => void;
+    };
+    const pickerProps = () => picker.props.mock.lastCall?.[0] as PickerProps;
+    act(() => pickerProps().onChange(presetWindow({ minutes: 15 })));
+
+    vi.setSystemTime(new Date("2026-12-11T10:05:00.000Z"));
+    fireEvent.click(screen.getByRole("button", { name: "ai_traces.refresh" }));
+
+    expect(pickerProps().value).toEqual({
+      start: "2026-12-11T09:50:00.000Z",
+      end: "2026-12-11T10:05:00.000Z",
+      preset: { minutes: 15 },
+    });
   });
 });

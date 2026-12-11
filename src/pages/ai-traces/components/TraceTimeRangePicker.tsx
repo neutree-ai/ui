@@ -15,8 +15,7 @@ import {
   formatWindowLabel,
   minuteWindow,
   presetWindow,
-  TRACE_DAY_PRESETS,
-  TRACE_MINUTE_PRESETS,
+  TRACE_PRESETS,
   type TracePreset,
   type TraceWindow,
   windowDays,
@@ -24,6 +23,17 @@ import {
 } from "@/domains/ai-traces/lib/time-window";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { cn } from "@/foundation/lib/utils";
+
+type Translate = ReturnType<typeof useTranslation>["t"];
+
+const presetLabel = (t: Translate, preset: TracePreset) => {
+  if ("days" in preset) {
+    return t("common.dateRange.lastDays", { days: preset.days });
+  }
+  return preset.minutes < 60
+    ? t("ai_traces.timeRange.lastMinutes", { count: preset.minutes })
+    : t("ai_traces.timeRange.lastHours", { count: preset.minutes / 60 });
+};
 
 // The access-log time range: minute and day quick picks, a calendar for the
 // days and two time inputs that narrow the picked days to the minute.
@@ -37,64 +47,23 @@ export function TraceTimeRangePicker({
   className?: string;
 }) {
   const { t, i18n } = useTranslation();
-  // As in the shared date-range picker, the first calendar click only anchors
-  // a new start day and the second one commits the days.
-  const [anchorDay, setAnchorDay] = useState<string | null>(null);
-  const [times, setTimes] = useState(() => windowTimes(value));
-  const startTimeId = useId();
-  const endTimeId = useId();
-
-  const presetLabel = (preset: TracePreset) => {
-    if ("days" in preset) {
-      return t("common.dateRange.lastDays", { days: preset.days });
-    }
-    return preset.minutes < 60
-      ? t("ai_traces.timeRange.lastMinutes", { count: preset.minutes })
-      : t("ai_traces.timeRange.lastHours", { count: preset.minutes / 60 });
-  };
+  // Bumped on every commit to remount the panel, so its draft restarts from
+  // the committed window even when that window is unchanged.
+  const [commits, setCommits] = useState(0);
 
   // A minute preset keeps its name; anything else names its dates and times.
   const label =
     value.preset && "minutes" in value.preset
-      ? presetLabel(value.preset)
+      ? presetLabel(t, value.preset)
       : formatWindowLabel(value, i18n?.language);
 
-  const days = windowDays(value);
-  const selected: RdpRange = anchorDay
-    ? { from: dayjs(anchorDay).toDate(), to: undefined }
-    : { from: dayjs(days.start).toDate(), to: dayjs(days.end).toDate() };
-
   const commit = (next: TraceWindow) => {
-    setAnchorDay(null);
-    setTimes(windowTimes(next));
+    setCommits((n) => n + 1);
     onChange(next);
   };
 
-  // Picking days selects them whole, as the day-only picker always has; the
-  // time inputs then narrow them.
-  const pickDay = (day: Date) => {
-    const picked = dayjs(day).format("YYYY-MM-DD");
-    if (!anchorDay) {
-      setAnchorDay(picked);
-      return;
-    }
-    commit(minuteWindow({ start: anchorDay, end: picked }));
-  };
-
-  const applyTimes = (event: FormEvent) => {
-    event.preventDefault();
-    commit(minuteWindow(days, times.start, times.end));
-  };
-
   return (
-    // Reopening starts from the committed window: a half-picked day range and
-    // unapplied times are dropped.
-    <Popover
-      onOpenChange={() => {
-        setAnchorDay(null);
-        setTimes(windowTimes(value));
-      }}
-    >
+    <Popover>
       <PopoverTrigger asChild>
         <Button
           variant="outline"
@@ -105,77 +74,102 @@ export function TraceTimeRangePicker({
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto p-0">
-        <div className="flex max-w-[280px] flex-wrap gap-1 border-b p-2">
-          {[
-            ...TRACE_MINUTE_PRESETS.map((minutes) => ({ minutes })),
-            ...TRACE_DAY_PRESETS.map((days) => ({ days })),
-          ].map((preset) => (
-            <Button
-              key={presetLabel(preset)}
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-7 px-2 text-xs"
-              onClick={() => commit(presetWindow(preset))}
-            >
-              {presetLabel(preset)}
-            </Button>
-          ))}
-        </div>
-        <Calendar
-          mode="range"
-          defaultMonth={selected.from}
-          selected={selected}
-          onSelect={(_r: RdpRange | undefined, day: Date) => pickDay(day)}
-        />
-        <form
-          className="flex items-end gap-2 border-t p-2"
-          onSubmit={applyTimes}
-        >
-          <div className="grid gap-1">
-            <Label
-              htmlFor={startTimeId}
-              className="text-xs text-muted-foreground"
-            >
-              {t("ai_traces.timeRange.startTime")}
-            </Label>
-            <Input
-              id={startTimeId}
-              type="time"
-              step={60}
-              required
-              className="w-[104px]"
-              value={times.start}
-              onChange={(e) => setTimes({ ...times, start: e.target.value })}
-            />
-          </div>
-          <div className="grid gap-1">
-            <Label
-              htmlFor={endTimeId}
-              className="text-xs text-muted-foreground"
-            >
-              {t("ai_traces.timeRange.endTime")}
-            </Label>
-            <Input
-              id={endTimeId}
-              type="time"
-              step={60}
-              required
-              className="w-[104px]"
-              value={times.end}
-              onChange={(e) => setTimes({ ...times, end: e.target.value })}
-            />
-          </div>
-          <Button
-            type="submit"
-            size="sm"
-            className="h-8"
-            disabled={!times.start || !times.end || anchorDay !== null}
-          >
-            {t("ai_traces.timeRange.apply")}
-          </Button>
-        </form>
+        {/* Mounted only while open, so each visit starts from the committed window. */}
+        <TimeRangePanel key={commits} value={value} onCommit={commit} />
       </PopoverContent>
     </Popover>
+  );
+}
+
+function TimeRangePanel({
+  value,
+  onCommit,
+}: {
+  value: TraceWindow;
+  onCommit: (window: TraceWindow) => void;
+}) {
+  const { t } = useTranslation();
+  // As in the shared date-range picker, the first calendar click only anchors
+  // a new start day and the second one commits the days.
+  const [anchorDay, setAnchorDay] = useState<string | null>(null);
+  const [times, setTimes] = useState(() => windowTimes(value));
+  const timeId = useId();
+  const timeLabels = {
+    start: t("ai_traces.timeRange.startTime"),
+    end: t("ai_traces.timeRange.endTime"),
+  };
+
+  const days = windowDays(value);
+  const selected: RdpRange = anchorDay
+    ? { from: dayjs(anchorDay).toDate(), to: undefined }
+    : { from: dayjs(days.start).toDate(), to: dayjs(days.end).toDate() };
+
+  // Picking days selects them whole; the time inputs then narrow them.
+  const pickDay = (day: Date) => {
+    const picked = dayjs(day).format("YYYY-MM-DD");
+    if (!anchorDay) {
+      setAnchorDay(picked);
+      return;
+    }
+    onCommit(minuteWindow({ start: anchorDay, end: picked }));
+  };
+
+  const applyTimes = (event: FormEvent) => {
+    event.preventDefault();
+    onCommit(minuteWindow(days, times.start, times.end));
+  };
+
+  return (
+    <>
+      <div className="flex max-w-[280px] flex-wrap gap-1 border-b p-2">
+        {TRACE_PRESETS.map((preset) => (
+          <Button
+            key={presetLabel(t, preset)}
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-7 px-2 text-xs"
+            onClick={() => onCommit(presetWindow(preset))}
+          >
+            {presetLabel(t, preset)}
+          </Button>
+        ))}
+      </div>
+      <Calendar
+        mode="range"
+        defaultMonth={selected.from}
+        selected={selected}
+        onSelect={(_r: RdpRange | undefined, day: Date) => pickDay(day)}
+      />
+      <form className="flex items-end gap-2 border-t p-2" onSubmit={applyTimes}>
+        {(["start", "end"] as const).map((edge) => (
+          <div key={edge} className="grid gap-1">
+            <Label
+              htmlFor={`${timeId}-${edge}`}
+              className="text-xs text-muted-foreground"
+            >
+              {timeLabels[edge]}
+            </Label>
+            <Input
+              id={`${timeId}-${edge}`}
+              type="time"
+              step={60}
+              required
+              className="w-[104px]"
+              value={times[edge]}
+              onChange={(e) => setTimes({ ...times, [edge]: e.target.value })}
+            />
+          </div>
+        ))}
+        <Button
+          type="submit"
+          size="sm"
+          className="h-8"
+          disabled={!times.start || !times.end || anchorDay !== null}
+        >
+          {t("ai_traces.timeRange.apply")}
+        </Button>
+      </form>
+    </>
   );
 }

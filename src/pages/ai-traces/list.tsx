@@ -74,7 +74,7 @@ export const AITracesList = () => {
     () => (params?.api_key_id as string) ?? "",
   );
   const [finishReason, setFinishReason] = useState<string>("");
-  const [range, setRange] = useState<TraceWindow>(() =>
+  const [timeWindow, setTimeWindow] = useState<TraceWindow>(() =>
     presetWindow({ days: 7 }),
   );
   const scoped = Boolean(
@@ -101,7 +101,7 @@ export const AITracesList = () => {
   // stays in the list, where there is room for it.
   const selectedKey = keys.find((key) => key.id === apiKeyId);
 
-  const { start, end } = range;
+  const { start, end } = timeWindow;
 
   // What the endpoint and model filters suggest: the names found in the
   // window's traces. Suggestions only — a failed request leaves the filters
@@ -167,15 +167,15 @@ export const AITracesList = () => {
       !isAITraceForbidden(error) && failureCount < 3,
   });
 
-  // A preset window moves up to now, which is a new query; a picked window
-  // is the same one fetched again.
+  // A moved preset window is a new query key for the list, stats and
+  // options, so only an unchanged window needs refetching.
   const handleRefresh = () => {
-    const next = refreshedWindow(range);
-    if (next.start === start && next.end === end) {
-      refetch();
-    } else {
-      setRange(next);
+    const next = refreshedWindow(timeWindow);
+    if (next !== timeWindow) {
+      setTimeWindow(next);
+      return;
     }
+    refetch();
     queryClient.invalidateQueries({ queryKey: ["ai-trace-stats"] });
     queryClient.invalidateQueries({ queryKey: ["ai-trace-filter-options"] });
   };
@@ -242,8 +242,8 @@ export const AITracesList = () => {
       <div className="mb-4 flex flex-wrap items-center gap-2 [&>button]:h-8 [&_input]:h-8 [&_[role=combobox]]:h-8">
         <TraceTimeRangePicker
           className="h-8"
-          value={range}
-          onChange={setRange}
+          value={timeWindow}
+          onChange={setTimeWindow}
         />
         <TraceNameFilter
           className="w-[200px]"

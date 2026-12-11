@@ -55,17 +55,13 @@ No masked fields or secret writes; bodies return as stored.
 
 - List (`src/pages/ai-traces/list.tsx:AITracesList`): time, workspace in All, endpoint/type, app, model, routing target,
   HTTP status, key, tokens, throughput, duration, finish reason. Model prefers request then response.
-- Query: route workspace enables reads; URL api_key_id initializes once, other filters stay local. Initial range is
-  seven local days including today.
-- Time range (`TraceTimeRangePicker`, rules in `src/domains/ai-traces/lib/time-window.ts`): presets last 15 minutes,
-  1, 6 and 24 hours end at the moment they are picked; presets seven/thirty days cover whole local days through the end
-  of today. Calendar days select whole days; start/end time inputs (local HH:mm) narrow them on Apply, from the start
-  of the first minute through the end of the last; a backwards pair is swapped. A minute preset is labelled by name,
-  whole days by the date-range label, other windows by local date and time.
+- Query: route workspace enables reads; URL api_key_id initializes once, other filters stay local.
+- Time range (`src/domains/ai-traces/lib/time-window.ts`): the window is a local start/end at minute precision, sent
+  as UTC ISO. Presets: last 15 minutes, 1, 6 and 24 hours end at the exact moment of choosing; last 7 and 30 days
+  cover whole days through the end of today. Initial window is the 7-day preset. A backwards start/end is swapped.
+  Refresh moves only a preset window; otherwise it refetches list, stats and options. No polling or batch actions.
 - Paging: `fetchAITraces` sends limit 50 and subsequent `before` from `next_before`; pages are concatenated unchanged.
   No offset, total or client sort. `traceStore.List` always sorts `_time` descending.
-- Refresh moves a preset window up to now, otherwise refetches the list; it invalidates stats/options. No polling or
-  batch actions.
 - Show (`TraceDetailDrawer`): row metadata plus lazily fetched bodies by the row's actual workspace/request id,
   including from All workspaces. Links use technical identities; no standalone show route.
 - Stats (`TraceStatsChart`): unfiltered only, same workspace/start/end as the list. `statsWindow` expands to UTC days,
@@ -110,9 +106,7 @@ free typing available.
 ## Overrides
 
 - Dedicated cursor table has no offset/total; reason otherwise unknown. Aggregate workspace column disambiguates rows.
-- Range presets stop at thirty days because of thirty-day retention (`time-window.ts`).
 - HTTP badges use existing Badge variants rather than STATUS_TONE; substituting it would change presentation.
-- Local list bounds versus UTC chart buckets: the chart keeps day buckets; deviation 3.
 
 ## Error mapping
 

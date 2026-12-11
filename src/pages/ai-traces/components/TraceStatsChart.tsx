@@ -24,12 +24,11 @@ export const TraceStatsChart = ({
   end,
 }: {
   workspace: string;
+  // The list's window; the backend widens it to whole UTC days, at most 90.
   start: string;
   end: string;
 }) => {
   const { t } = useTranslation();
-
-  // The list's window; the backend counts it in whole UTC days, at most 90.
 
   const { data } = useQuery({
     queryKey: ["ai-trace-stats", workspace, start, end],

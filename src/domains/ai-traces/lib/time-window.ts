@@ -4,24 +4,24 @@ import {
   formatRangeLabel,
 } from "@/foundation/role/DateRangePicker";
 
-// A quick pick of the access-log time range. Minute presets end at the moment
+// Quick picks of the access-log time range. Minute presets end at the moment
 // they are picked; day presets cover whole local days up to the end of today.
 // Traces are retained for at most 30 days, so no longer pick is offered.
-export type TracePreset = { minutes: 15 | 60 | 360 | 1440 } | { days: 7 | 30 };
+export const TRACE_PRESETS = [
+  { minutes: 15 },
+  { minutes: 60 },
+  { minutes: 360 },
+  { minutes: 1440 },
+  { days: 7 },
+  { days: 30 },
+] as const;
 
-export const TRACE_MINUTE_PRESETS = [15, 60, 360, 1440] as const;
-export const TRACE_DAY_PRESETS = [7, 30] as const;
+export type TracePreset = (typeof TRACE_PRESETS)[number];
 
 // TraceWindow is the [start, end] instant pair the list, export and filter
 // suggestions query with, as UTC ISO 8601 strings. `preset` records the quick
 // pick it came from, so a refresh can move a trailing window up to now.
 export type TraceWindow = { start: string; end: string; preset?: TracePreset };
-
-// HH:mm in the browser's time zone, the format of an <input type="time">.
-type ClockTime = string;
-
-const DAY_START: ClockTime = "00:00";
-const DAY_END: ClockTime = "23:59";
 
 export function presetWindow(preset: TracePreset, now = dayjs()): TraceWindow {
   if ("minutes" in preset) {
@@ -47,8 +47,8 @@ export function presetWindow(preset: TracePreset, now = dayjs()): TraceWindow {
 // pair is swapped so the earlier minute always starts the window.
 export function minuteWindow(
   days: DateRange,
-  startTime: ClockTime = DAY_START,
-  endTime: ClockTime = DAY_END,
+  startTime = "00:00",
+  endTime = "23:59",
 ): TraceWindow {
   const a = dayjs(`${days.start}T${startTime}`);
   const b = dayjs(`${days.end}T${endTime}`);
@@ -65,17 +65,20 @@ export const windowDays = (window: TraceWindow): DateRange => ({
   end: dayjs(window.end).format("YYYY-MM-DD"),
 });
 
-// The local clock times a window starts and ends at, for the time inputs.
-export const windowTimes = (
-  window: TraceWindow,
-): { start: ClockTime; end: ClockTime } => ({
+// The local HH:mm a window starts and ends at, for the time inputs.
+export const windowTimes = (window: TraceWindow) => ({
   start: dayjs(window.start).format("HH:mm"),
   end: dayjs(window.end).format("HH:mm"),
 });
 
-// What a refresh queries: a preset window moves up to now, a picked one stays.
-export const refreshedWindow = (window: TraceWindow, now = dayjs()) =>
-  window.preset ? presetWindow(window.preset, now) : window;
+// What a refresh queries: a preset window moves up to now. The same object
+// comes back when nothing moves (a picked window, or a day preset on the same
+// day), so callers can tell a move by identity.
+export function refreshedWindow(window: TraceWindow, now = dayjs()) {
+  if (!window.preset) return window;
+  const next = presetWindow(window.preset, now);
+  return next.start === window.start && next.end === window.end ? window : next;
+}
 
 const isWholeDays = (start: Dayjs, end: Dayjs) =>
   start.isSame(start.startOf("day")) && end.isSame(end.endOf("day"));

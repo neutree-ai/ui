@@ -222,9 +222,9 @@
   "src/pages/dashboard/QuickStartDialog.tsx": "342dbfe661601f06ab1ac6bd13b31c7d",
   "src/domains/external-endpoint/components/TestConnectivityButton.tsx": "8e580fedb30e8e802c5060d25a886a99",
   "src/domains/external-endpoint/hooks/use-test-connectivity.ts": "1af0c202e0f10486a1bd7ef7a36f165b",
-  "src/pages/ai-traces/list.tsx": "5ea66899032678fd05abf6be6bf7d444",
+  "src/pages/ai-traces/list.tsx": "b3079d3e26b68b3104696e8301bac3e7",
   "src/pages/ai-traces/components/TraceDetailDrawer.tsx": "57f45fc11ff6f1f996ffff8472fd5035",
-  "src/pages/ai-traces/components/TraceStatsChart.tsx": "9860554dea1805cbba70f1599e7eb710",
+  "src/pages/ai-traces/components/TraceStatsChart.tsx": "50929a0dfe62281b5d0005e48be9801c",
   "src/pages/model-usage/list.tsx": "8c35ac64a60191339e6f4a4729d646fb",
   "src/domains/api-key/hooks/use-usage-by-dimension.ts": "8382415b07ff22c5e0fd372976849e38",
   "src/domains/api-key/hooks/use-workspace-usage.ts": "caf2d9d9863cb3c64eaacd6a62c05be3",
@@ -750,6 +750,6 @@
   "src/domains/api-key/hooks/use-api-key-rotate.ts": "df7fa79e9381c547a74266e683df2bc6",
   "src/domains/api-key/lib/api-key-rotate-reset.ts": "082b55fad06b79d708985555b01a75ca",
   "src/domains/cluster/lib/model-cache-edit.ts": "23cc2066b2b2ebde3c736fd9bc0e8c26",
-  "src/domains/ai-traces/lib/time-window.ts": "b819d49d621fbe56fb5656c9543ca77a",
-  "src/pages/ai-traces/components/TraceTimeRangePicker.tsx": "70d1b52766f36d0f45c033d47b8f2672"
+  "src/domains/ai-traces/lib/time-window.ts": "d4c943667f3bbfa62c82da93e1ba30e4",
+  "src/pages/ai-traces/components/TraceTimeRangePicker.tsx": "71336c2c9324e75b7650a8f624a15fb5"
 }

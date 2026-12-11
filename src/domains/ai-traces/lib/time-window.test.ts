@@ -5,6 +5,7 @@ import {
   minuteWindow,
   presetWindow,
   refreshedWindow,
+  type TracePreset,
   windowDays,
   windowTimes,
 } from "./time-window";
@@ -13,23 +14,24 @@ import {
 const now = dayjs("2026-12-11T10:31:20.500Z");
 
 describe("presetWindow", () => {
-  it.each([
-    { preset: { minutes: 15 as const }, start: "2026-12-11T10:16:20.500Z" },
-    { preset: { minutes: 1440 as const }, start: "2026-12-10T10:31:20.500Z" },
-  ])("ends a $preset.minutes minute window now", ({ preset, start }) => {
-    expect(presetWindow(preset, now)).toEqual({
-      start,
+  it.each<{ preset: TracePreset; start: string; end: string }>([
+    {
+      preset: { minutes: 15 },
+      start: "2026-12-11T10:16:20.500Z",
       end: "2026-12-11T10:31:20.500Z",
-      preset,
-    });
-  });
-
-  it("covers whole days through the end of today for a day preset", () => {
-    expect(presetWindow({ days: 7 }, now)).toEqual({
+    },
+    {
+      preset: { minutes: 1440 },
+      start: "2026-12-10T10:31:20.500Z",
+      end: "2026-12-11T10:31:20.500Z",
+    },
+    {
+      preset: { days: 7 },
       start: "2026-12-05T00:00:00.000Z",
       end: "2026-12-11T23:59:59.999Z",
-      preset: { days: 7 },
-    });
+    },
+  ])("$preset -> $start .. $end", ({ preset, start, end }) => {
+    expect(presetWindow(preset, now)).toEqual({ start, end, preset });
   });
 });
 
@@ -59,12 +61,11 @@ describe("minuteWindow", () => {
   });
 });
 
-it("reads back the days and clock times a window covers", () => {
-  const window = minuteWindow(
-    { start: "2026-12-10", end: "2026-12-11" },
-    "22:05",
-    "01:40",
-  );
+it("reads the local days and clock times a window covers", () => {
+  const window = {
+    start: "2026-12-10T22:05:00.000Z",
+    end: "2026-12-11T01:40:59.999Z",
+  };
   expect(windowDays(window)).toEqual({
     start: "2026-12-10",
     end: "2026-12-11",
@@ -72,36 +73,59 @@ it("reads back the days and clock times a window covers", () => {
   expect(windowTimes(window)).toEqual({ start: "22:05", end: "01:40" });
 });
 
-it("moves only a preset window up to now on refresh", () => {
-  const picked = minuteWindow({ start: "2026-12-11", end: "2026-12-11" });
-  expect(refreshedWindow(picked, now)).toBe(picked);
+describe("refreshedWindow", () => {
+  it("moves a preset window up to now", () => {
+    const trailing = {
+      start: "2026-12-11T09:26:20.500Z",
+      end: "2026-12-11T10:26:20.500Z",
+      preset: { minutes: 60 },
+    } as const;
+    expect(refreshedWindow(trailing, now)).toEqual({
+      start: "2026-12-11T09:31:20.500Z",
+      end: "2026-12-11T10:31:20.500Z",
+      preset: { minutes: 60 },
+    });
+  });
 
-  const trailing = presetWindow({ minutes: 60 }, now.subtract(5, "minute"));
-  expect(refreshedWindow(trailing, now)).toEqual(
-    presetWindow({ minutes: 60 }, now),
-  );
+  it.each([
+    {
+      name: "a picked window",
+      window: {
+        start: "2026-12-11T00:00:00.000Z",
+        end: "2026-12-11T23:59:59.999Z",
+      },
+    },
+    {
+      name: "a day preset on the same day",
+      window: {
+        start: "2026-12-05T00:00:00.000Z",
+        end: "2026-12-11T23:59:59.999Z",
+        preset: { days: 7 },
+      } as const,
+    },
+  ])("returns $name unchanged", ({ window }) => {
+    expect(refreshedWindow(window, now)).toBe(window);
+  });
 });
 
 describe("formatWindowLabel", () => {
   it.each([
     {
-      times: [] as string[],
-      days: ["2026-12-05", "2026-12-11"],
+      start: "2026-12-05T00:00:00.000Z",
+      end: "2026-12-11T23:59:59.999Z",
       label: "Dec 5 – Dec 11",
     },
     {
-      times: ["10:15", "10:30"],
-      days: ["2026-12-11", "2026-12-11"],
+      start: "2026-12-11T10:15:00.000Z",
+      end: "2026-12-11T10:30:59.999Z",
       label: "Dec 11, 10:15 – 10:30",
     },
     {
-      times: ["22:00", "02:00"],
-      days: ["2026-12-10", "2026-12-11"],
+      start: "2026-12-10T22:00:00.000Z",
+      end: "2026-12-11T02:00:59.999Z",
       label: "Dec 10, 22:00 – Dec 11, 02:00",
     },
-  ])("$label", ({ times, days: [start, end], label }) => {
-    expect(formatWindowLabel(minuteWindow({ start, end }, ...times))).toBe(
-      label,
-    );
+  ])("$label", ({ start, end, label }) => {
+    expect(formatWindowLabel({ start, end })).toBe(label);
   });
 });

@@ -10,26 +10,23 @@ function openPicker() {
   render(
     <TraceTimeRangePicker value={minuteWindow(day)} onChange={onChange} />,
   );
-  fireEvent.click(screen.getAllByRole("button")[0]);
+  fireEvent.click(screen.getByRole("button", { name: /Dec 11/ }));
   return onChange;
 }
 
+const applyButton = () =>
+  screen.getByRole("button", { name: "ai_traces.timeRange.apply" });
+
 describe("TraceTimeRangePicker", () => {
-  it("offers minute and day quick picks", () => {
+  it("commits a quick pick with its preset", () => {
     const onChange = openPicker();
 
-    for (const label of [
-      "ai_traces.timeRange.lastMinutes:15",
-      "ai_traces.timeRange.lastHours:1",
-      "ai_traces.timeRange.lastHours:6",
-      "ai_traces.timeRange.lastHours:24",
-      "common.dateRange.lastDays:7",
-      "common.dateRange.lastDays:30",
-    ]) {
-      screen.getByText(label);
-    }
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "ai_traces.timeRange.lastMinutes:15",
+      }),
+    );
 
-    fireEvent.click(screen.getByText("ai_traces.timeRange.lastMinutes:15"));
     expect(onChange.mock.lastCall?.[0].preset).toEqual({ minutes: 15 });
   });
 
@@ -42,8 +39,21 @@ describe("TraceTimeRangePicker", () => {
     fireEvent.change(screen.getByLabelText("ai_traces.timeRange.endTime"), {
       target: { value: "10:30" },
     });
-    fireEvent.click(screen.getByText("ai_traces.timeRange.apply"));
+    fireEvent.click(applyButton());
 
     expect(onChange).toHaveBeenCalledWith(minuteWindow(day, "10:15", "10:30"));
+  });
+
+  it("holds Apply until a second calendar click commits whole days", () => {
+    const onChange = openPicker();
+
+    fireEvent.click(screen.getByRole("button", { name: /December 3rd/ }));
+    expect(applyButton()).toHaveProperty("disabled", true);
+    expect(onChange).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: /December 5th/ }));
+    expect(onChange).toHaveBeenCalledWith(
+      minuteWindow({ start: "2026-12-03", end: "2026-12-05" }),
+    );
   });
 });
