@@ -1,10 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/foundation/lib/i18n", () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
-}));
 vi.mock("@/foundation/scene/ShowButton", () => ({
   ShowButton: ({ children }: { children: ReactNode }) => (
     <span>{children}</span>
@@ -25,11 +23,6 @@ vi.mock("@/foundation/scene/ShowPage", () => ({
       </section>
     ),
   },
-}));
-vi.mock("react-router-dom", () => ({
-  Link: ({ to, children }: { to: string; children: ReactNode }) => (
-    <a href={to}>{children}</a>
-  ),
 }));
 vi.mock("@/domains/role-assignment/components/UserCell", () => ({
   default: ({ id }: { id: string }) => <span>user:{id}</span>,
@@ -94,6 +87,18 @@ describe("RoleAssignmentSubjectLabel", () => {
   });
 });
 
+// The page's renderers, so a raw name and a rendered label differ.
+const renderGroup = (kind: "Team" | "OrgUnit", name: string) =>
+  render(
+    <GroupRoleAssignments
+      kind={kind}
+      name={name}
+      renderTeam={(team) => `team:${team}`}
+      renderOrgUnit={(unit) => `dept:${unit}`}
+    />,
+    { wrapper: MemoryRouter },
+  );
+
 describe("GroupRoleAssignments", () => {
   beforeEach(() => {
     vi.mocked(useGroupRoleAssignments).mockReturnValue({
@@ -101,7 +106,13 @@ describe("GroupRoleAssignments", () => {
         {
           id: 7,
           metadata: { name: "sre-viewer" },
-          spec: { ...spec, subject_kind: "Team", subject_name: "sre" },
+          spec: {
+            ...spec,
+            global: false,
+            team: "sre",
+            subject_kind: "Team",
+            subject_name: "sre",
+          },
         } as RoleAssignment,
       ],
       isLoading: false,
@@ -111,59 +122,54 @@ describe("GroupRoleAssignments", () => {
 
   it("lists a Team's assignments with a global role_assignment:read", () => {
     grant({ global: true, any: true });
-    render(<GroupRoleAssignments kind="Team" name="sre" />);
+    renderGroup("Team", "sre");
     expect(useGroupRoleAssignments).toHaveBeenCalledWith("Team", "sre", true);
     screen.getByText("sre-viewer");
   });
 
   it("shows a Team scope through the page's renderer", () => {
-    vi.mocked(useGroupRoleAssignments).mockReturnValue({
-      rows: [
-        {
-          id: 8,
-          metadata: { name: "sre-scoped" },
-          spec: { ...spec, global: false, team: "sre" },
-        } as RoleAssignment,
-      ],
-      isLoading: false,
-      error: null,
-    });
     grant({ global: true, any: true });
-    render(
-      <GroupRoleAssignments
-        kind="Team"
-        name="sre"
-        renderTeam={(name) => `team:${name}`}
-      />,
-    );
+    renderGroup("Team", "sre");
     expect(screen.getByTestId("role-assignment-scope").textContent).toContain(
       "team:sre",
     );
   });
 
-  it("offers a Team a new policy of its own", () => {
-    grant({ global: true, any: true });
-    render(<GroupRoleAssignments kind="Team" name="sre" />);
-    expect(
-      screen.getByRole("link", { name: "buttons.create" }).getAttribute("href"),
-    ).toBe("/role-assignments/create?team=sre");
-  });
-
-  it("offers no new policy on a department", () => {
-    grant({ global: true, any: true });
-    render(<GroupRoleAssignments kind="OrgUnit" name="rnd" />);
-    expect(screen.queryByRole("link", { name: "buttons.create" })).toBeNull();
-  });
+  it.each([
+    { kind: "Team", create: true, teamRead: true, shown: true },
+    { kind: "Team", create: true, teamRead: false, shown: false },
+    { kind: "Team", create: false, teamRead: true, shown: false },
+    { kind: "OrgUnit", create: true, teamRead: true, shown: false },
+  ] as const)(
+    "$kind with create $create, team:read $teamRead -> new policy link: $shown",
+    ({ kind, create, teamRead, shown }) => {
+      grant({ global: true, any: true });
+      vi.mocked(useHasGlobalPermission).mockImplementation((permission) => ({
+        allowed:
+          permission === "role_assignment:create"
+            ? create
+            : permission === "team:read"
+              ? teamRead
+              : true,
+        isLoading: false,
+      }));
+      renderGroup(kind, "sre");
+      const link = screen.queryByRole("link", { name: "buttons.create" });
+      expect(link?.getAttribute("href") ?? null).toBe(
+        shown ? "/role-assignments/create?team=sre" : null,
+      );
+    },
+  );
 
   it("hides a Team's assignments from a subtree grant", () => {
     grant({ global: false, any: true });
-    render(<GroupRoleAssignments kind="Team" name="sre" />);
+    renderGroup("Team", "sre");
     expect(screen.queryByTestId("group-role-assignments")).toBeNull();
   });
 
   it("shows a department's assignments to a subtree grant", () => {
     grant({ global: false, any: true });
-    render(<GroupRoleAssignments kind="OrgUnit" name="rnd" />);
+    renderGroup("OrgUnit", "rnd");
     screen.getByTestId("group-role-assignments");
   });
 });

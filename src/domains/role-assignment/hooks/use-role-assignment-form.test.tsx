@@ -30,7 +30,6 @@ vi.mock("@/foundation/role/WorkspaceField", () => ({
   default: React.forwardRef(() => <div data-testid="workspace-field-mock" />),
 }));
 
-import { teamPolicyPrefill } from "@/domains/role-assignment/lib/team-policy";
 import type { RoleAssignment } from "@/domains/role-assignment/types";
 import {
   useHasGlobalPermission,
@@ -468,21 +467,33 @@ describe("useRoleAssignmentForm", () => {
     });
   });
 
-  it("starts from a prefill and hands a create to onCreated", () => {
-    const onCreated = vi.fn();
+  it("starts from the prefill", () => {
     render(
       <TestForm
-        prefill={teamPolicyPrefill(new URLSearchParams("team=ml"))}
-        onCreated={onCreated}
+        prefill={{
+          subject_kind: "Team",
+          subject_name: "ml",
+          user_id: null,
+          global: false,
+          team: "ml",
+        }}
       />,
     );
     expect(kindTrigger().textContent).toBe(TEAM);
     expect(scopeTrigger().textContent).toBe(TEAM_SCOPE);
     expect(spec()).toMatchObject({ subject_name: "ml", team: "ml" });
-    expect(refineForm.options?.refineCoreProps).toMatchObject({
-      redirect: false,
-      onMutationSuccess: onCreated,
-    });
+  });
+
+  it("hands a create to onCreated instead of redirecting", () => {
+    const onCreated = vi.fn();
+    render(<TestForm onCreated={onCreated} />);
+    const core = refineForm.options?.refineCoreProps as {
+      redirect?: false;
+      onMutationSuccess?: () => void;
+    };
+    core.onMutationSuccess?.();
+    expect(core.redirect).toBe(false);
+    expect(onCreated).toHaveBeenCalledTimes(1);
   });
 
   describe("available scopes", () => {

@@ -95,7 +95,8 @@ export const useRoleAssignmentForm = ({
       },
     },
     refineCoreProps: {
-      ...(onCreated && { redirect: false, onMutationSuccess: onCreated }),
+      ...(action === "create" &&
+        onCreated && { redirect: false, onMutationSuccess: onCreated }),
       errorNotification: (error) => {
         const description = roleAssignmentErrorMessage(t, error);
         return description

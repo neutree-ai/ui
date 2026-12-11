@@ -24,7 +24,11 @@ type RoleAssignmentRow = {
   source?: ReactNode;
 };
 
-/** A compact, unpaged list of role assignments for a detail panel. */
+/**
+ * A compact, unpaged list of role assignments for a detail panel. The group
+ * renderers are required: a Team or department shown by its name alone is
+ * the raw identifier.
+ */
 export function RoleAssignmentTable({
   rows,
   isLoading,
@@ -41,7 +45,7 @@ export function RoleAssignmentTable({
   emptyText: string;
   sourceHeader?: string;
   "data-testid"?: string;
-} & GroupRenderers) {
+} & Required<GroupRenderers>) {
   const { t } = useTranslation();
 
   if (isLoading) {

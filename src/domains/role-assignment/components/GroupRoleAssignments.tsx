@@ -47,7 +47,7 @@ export function GroupRoleAssignments({
 }: {
   kind: "Team" | "OrgUnit";
   name: string;
-} & GroupRenderers) {
+} & Required<GroupRenderers>) {
   const { t } = useTranslation();
   const { allowed: global } = useHasGlobalPermission("role_assignment:read");
   const { allowed: anyScope } = useHasPermission("role_assignment:read");
