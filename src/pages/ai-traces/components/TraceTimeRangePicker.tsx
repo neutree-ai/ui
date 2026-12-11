@@ -169,6 +169,7 @@ export function TraceTimeRangePicker({
           <Button
             type="submit"
             size="sm"
+            className="h-8"
             disabled={!times.start || !times.end || anchorDay !== null}
           >
             {t("ai_traces.timeRange.apply")}
