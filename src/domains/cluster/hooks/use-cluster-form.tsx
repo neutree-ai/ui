@@ -2,6 +2,7 @@ import { useSelect } from "@refinedev/core";
 import { useForm } from "@refinedev/react-hook-form";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -9,6 +10,7 @@ import { ModelCacheFields } from "@/domains/cluster/components/ModelCacheFields"
 import NodeIPsField from "@/domains/cluster/components/NodeIPsField";
 import { useAvailableVersions } from "@/domains/cluster/hooks/use-available-versions";
 import { isAcceleratorVirtualizationSupported } from "@/domains/cluster/lib/accelerator-virtualization";
+import { isModelCacheEditSupported } from "@/domains/cluster/lib/model-cache-edit";
 import { transformClusterValues } from "@/domains/cluster/lib/transform-cluster-values";
 import { clusterCacheErrorMessage } from "@/domains/cluster/lib/zcache-errors";
 import type { Cluster } from "@/domains/cluster/types";
@@ -91,7 +93,6 @@ export const useClusterForm = ({ action }: { action: "create" | "edit" }) => {
   const type = form.watch("spec.type");
   const isKubernetes = type === "kubernetes";
   const isSSH = type === "ssh";
-  const isModelCacheDisabled = isEdit && isSSH;
 
   const meta = { workspace };
 
@@ -109,6 +110,13 @@ export const useClusterForm = ({ action }: { action: "create" | "edit" }) => {
   } = useAvailableVersions({ workspace, imageRegistry, type });
 
   const specVersion = form.watch("spec.version");
+  const isModelCacheDisabled =
+    isEdit &&
+    isSSH &&
+    !isModelCacheEditSupported(
+      specVersion,
+      form.refineCore.query?.data?.data?.status?.version,
+    );
   const acceleratorVirtualizationSupported =
     isKubernetes && isAcceleratorVirtualizationSupported(specVersion);
 
@@ -395,6 +403,13 @@ export const useClusterForm = ({ action }: { action: "create" | "edit" }) => {
         title={t("clusters.sections.modelCaches")}
         variant={sectionVariant}
       >
+        {isEdit && !isModelCacheDisabled && (
+          <Alert variant="warning" className="col-span-full">
+            <AlertDescription>
+              {t("clusters.descriptions.modelCacheEditImpact")}
+            </AlertDescription>
+          </Alert>
+        )}
         <ModelCacheFields
           form={form}
           disabled={isModelCacheDisabled}

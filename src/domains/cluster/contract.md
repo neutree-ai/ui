@@ -73,7 +73,9 @@ Masking and credential export: `src/foundation/contract.md`, “Masked fields”
 - Create (`use-cluster-form.tsx`): `mode: "all"`; payload `transformClusterValues(values, false)`. Switching type
   replaces `spec.config` with that type's defaults. Versions come from `/clusters/available_versions` for workspace,
   registry and type; the newest is selected, cleared when none.
-- Edit: locked name, workspace, type, image registry, version, head IP, ssh user, model cache fields of ssh clusters.
+- Edit: locked name, workspace, type, image registry, version, head IP, ssh user. SSH model cache fields stay locked for versions <= v1.0.0 or unknown/invalid versions.
+  Cache editing uses `status.version`, falling back to `spec.version` when absent; Kubernetes and supported SSH edits warn about
+  instance redeployment, service interruption, re-downloads and no automatic cache-file migration.
   Secrets start empty. Focus/reconnect refetch is off to avoid overwriting edits with controller updates. Save
   `transformClusterValues(values, true, touchedFields)`; whole record PATCH with `spec.cache` normalized.
 - Upgrade (`ClusterUpgradeAction`): `available_versions` (`clusterVersionQuery`: with `accelerator_type` when known),
@@ -123,8 +125,8 @@ Masking and credential export: `src/foundation/contract.md`, “Masked fields”
   `Number`, `version` only when set. `zcacheSaveValues` drops an empty `kubeconfig` itself (no touched tracking, no secret
   input).
 - Version combobox on edit includes the current version though `available_versions` lists upgrade targets only.
-- Model cache fields disabled on edit for ssh only: reason unknown (cluster form fix #115); the API's 10206 / 10207 are
-  not mirrored for kubernetes (deviation 2).
+- Model cache editability follows the version gate described above. On supported edits, immutable cache names and
+  PVC storage classes are still enforced by the API rather than locked in the form (deviation 2).
 - Cache dependents (`lib/cache-endpoints.ts:cacheEndpointRefs`, shared by `ClusterCacheSection` and `ZCacheFields`):
   only endpoints whose `status.kv_cache` reports zcache with `details.in_use === true`; an endpoint that only
   declares the provider in spec does not count. These block disabling the cache and removing applied target nodes.
@@ -154,8 +156,8 @@ No field mapping; Foundation "Error toast path". Exceptions:
    - API: `ValidateAcceleratorVirtualizationClusterSupport` -> `SupportsVirtualizationClusterVersion`
      (`internal/cluster/version/hami.go`) requires >= `MinVirtualizationClusterVersion` (`v1.1.0`), else 10208.
    - Effect: on v1.0.2-v1.0.x the box can be ticked and save fails with a 10208 toast. Ticket: TBD
-2. Kubernetes model cache name and PVC storage class stay editable on edit.
-   - UI: `ModelCacheFields` disabled only for `isEdit && isSSH` (`isModelCacheDisabled` in `useClusterForm`).
+2. Model cache name and Kubernetes PVC storage class stay editable on supported edits.
+   - UI: `ModelCacheFields` is enabled for Kubernetes edits and SSH edits above v1.0.0 (`isModelCacheDisabled` in `useClusterForm`).
    - API: `validate_cluster_modelcache_config` (049) rejects a changed `model_caches[0].name` (10206) and
      `pvc.storageClassName` (10207) on UPDATE.
    - Effect: the edit looks accepted and fails at save with a generic toast. Ticket: TBD
