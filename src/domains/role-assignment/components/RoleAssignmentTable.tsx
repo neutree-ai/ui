@@ -32,6 +32,7 @@ export function RoleAssignmentTable({
   emptyText,
   sourceHeader,
   renderOrgUnit,
+  renderTeam,
   "data-testid": testId,
 }: {
   rows: RoleAssignmentRow[];
@@ -40,7 +41,7 @@ export function RoleAssignmentTable({
   emptyText: string;
   sourceHeader?: string;
   "data-testid"?: string;
-} & Pick<GroupRenderers, "renderOrgUnit">) {
+} & GroupRenderers) {
   const { t } = useTranslation();
 
   if (isLoading) {
@@ -95,6 +96,7 @@ export function RoleAssignmentTable({
               <RoleAssignmentScopeLabel
                 spec={row.spec}
                 renderOrgUnit={renderOrgUnit}
+                renderTeam={renderTeam}
               />
             </TableCell>
             {sourceHeader && <TableCell>{row.source}</TableCell>}

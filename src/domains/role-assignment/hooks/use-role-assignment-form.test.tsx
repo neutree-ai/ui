@@ -30,6 +30,7 @@ vi.mock("@/foundation/role/WorkspaceField", () => ({
   default: React.forwardRef(() => <div data-testid="workspace-field-mock" />),
 }));
 
+import { teamPolicyPrefill } from "@/domains/role-assignment/lib/team-policy";
 import type { RoleAssignment } from "@/domains/role-assignment/types";
 import {
   useHasGlobalPermission,
@@ -70,11 +71,18 @@ const TeamFieldMock = React.forwardRef<
 
 let formRef: UseFormReturn<RoleAssignment> | undefined;
 
-function TestForm({ action = "create" }: { action?: "create" | "edit" }) {
+function TestForm({
+  action = "create",
+  ...options
+}: { action?: "create" | "edit" } & Pick<
+  Parameters<typeof useRoleAssignmentForm>[0],
+  "prefill" | "onCreated"
+>) {
   const { form, metadataFields, specFields } = useRoleAssignmentForm({
     action,
     orgUnitField: <OrgUnitFieldMock />,
     teamField: <TeamFieldMock />,
+    ...options,
   });
   formRef = form as unknown as UseFormReturn<RoleAssignment>;
   return (
@@ -457,6 +465,23 @@ describe("useRoleAssignmentForm", () => {
         subject_kind: "User",
         subject_name: null,
       });
+    });
+  });
+
+  it("starts from a prefill and hands a create to onCreated", () => {
+    const onCreated = vi.fn();
+    render(
+      <TestForm
+        prefill={teamPolicyPrefill(new URLSearchParams("team=ml"))}
+        onCreated={onCreated}
+      />,
+    );
+    expect(kindTrigger().textContent).toBe(TEAM);
+    expect(scopeTrigger().textContent).toBe(TEAM_SCOPE);
+    expect(spec()).toMatchObject({ subject_name: "ml", team: "ml" });
+    expect(refineForm.options?.refineCoreProps).toMatchObject({
+      redirect: false,
+      onMutationSuccess: onCreated,
     });
   });
 

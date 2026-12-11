@@ -68,3 +68,7 @@ export const findViewGroup = <G extends NamedGroup>(
   name: string | undefined,
 ): G | undefined =>
   name ? groups.find((group) => group.metadata.name === name) : undefined;
+
+/** The Organization page with a Team open. */
+export const teamViewPath = (team: string) =>
+  `/organization?${writeOrganizationView(new URLSearchParams(), { tab: "teams", team })}`;

@@ -4,6 +4,7 @@ import { useSubjectQuotaColumn } from "@/domains/group-policy/hooks/use-subject-
 import type { PolicySubject } from "@/domains/group-policy/types";
 import { DepartmentsPanel } from "@/domains/organization/components/DepartmentsPanel";
 import { OrgUnitLabel } from "@/domains/organization/components/OrgUnitField";
+import { TeamLabel } from "@/domains/organization/components/TeamField";
 import { TeamsPanel } from "@/domains/organization/components/TeamsPanel";
 import { useOrganizationView } from "@/domains/organization/hooks/use-organization-view";
 import {
@@ -19,6 +20,7 @@ import { TeamDetailTabs } from "@/pages/organization/team-detail-tabs";
 import { useTeamDeleteCheck } from "@/pages/organization/use-team-delete-check";
 
 const renderOrgUnit = (name: string) => <OrgUnitLabel name={name} />;
+const renderTeam = (name: string) => <TeamLabel name={name} />;
 
 const memberSubject = (row: MemberRow): PolicySubject => ({
   kind: "User",
@@ -78,6 +80,7 @@ export const OrganizationList = () => {
                   kind="OrgUnit"
                   name={name}
                   renderOrgUnit={renderOrgUnit}
+                  renderTeam={renderTeam}
                 />
                 <GroupModelAccess kind="OrgUnit" name={name} label={label} />
               </>
@@ -98,6 +101,7 @@ export const OrganizationList = () => {
                     kind="Team"
                     name={name}
                     renderOrgUnit={renderOrgUnit}
+                    renderTeam={renderTeam}
                   />
                   <GroupModelAccess kind="Team" name={name} label={label} />
                 </>
