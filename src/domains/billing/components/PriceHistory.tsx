@@ -1,4 +1,3 @@
-import { useNotification } from "@refinedev/core";
 import { useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -27,6 +26,7 @@ import {
   useDefaultDate,
   usePriceVersions,
 } from "@/domains/billing/hooks/use-billing";
+import { useBillingSubmit } from "@/domains/billing/hooks/use-billing-submit";
 import {
   versionBlockedReason,
   versionRowView,
@@ -50,39 +50,25 @@ const DisablePriceDialog = ({
   onClose: () => void;
 }) => {
   const { t } = useTranslation();
-  const { open: notify } = useNotification();
   const { disablePrice } = useBillingWrites();
+  const { saving, saveError, submit } = useBillingSubmit(
+    "billing_prices.disable.failed",
+  );
   const today = useBillingToday();
   const [date, setDate] = useDefaultDate(today);
   const [checked, setChecked] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState("");
   const bound = todayBound(today);
   const error = checked ? dateError(date, bound) : undefined;
 
-  const confirm = async () => {
+  const confirm = () => {
     if (dateError(date, bound)) {
       setChecked(true);
       return;
     }
-    setSaving(true);
-    setSaveError("");
-    try {
+    return submit(async () => {
       const version = await disablePrice(target, date);
-      notify?.({
-        type: "success",
-        message: t("billing_prices.disable.saved", {
-          version: version.version,
-        }),
-      });
-      onClose();
-    } catch (cause) {
-      setSaveError(
-        billingErrorMessage(t, cause, "billing_prices.disable.failed"),
-      );
-    } finally {
-      setSaving(false);
-    }
+      return t("billing_prices.disable.saved", { version: version.version });
+    }, onClose);
   };
 
   return (
@@ -104,9 +90,17 @@ const DisablePriceDialog = ({
             today={today}
             min={today}
             invalid={!!error}
+            describedBy={error ? "billing-disable-date-error" : undefined}
             onChange={setDate}
           />
-          {error && <p className="text-sm text-destructive">{t(error)}</p>}
+          {error && (
+            <p
+              id="billing-disable-date-error"
+              className="text-sm text-destructive"
+            >
+              {t(error)}
+            </p>
+          )}
           <p className="text-xs text-muted-foreground">
             {t("billing_prices.disable.dateHint")}
           </p>

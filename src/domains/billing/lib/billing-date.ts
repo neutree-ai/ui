@@ -21,8 +21,8 @@ export const localToday = (now: Date = new Date()): string =>
   dayjs(now).format("YYYY-MM-DD");
 
 /**
- * The server's today (api.billing_today, the day the ledger and the price
- * clamp use), or `fallback` while it is missing or malformed.
+ * The server's today (api.billing_today, the ledger's day and the earliest
+ * date a later version may take), or `fallback` while it is missing or malformed.
  */
 export const resolveToday = (server: unknown, fallback: string): string =>
   typeof server === "string" && isValidDate(server) ? server : fallback;

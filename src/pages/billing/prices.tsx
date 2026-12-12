@@ -1,8 +1,7 @@
 import { useNotification, useParsed } from "@refinedev/core";
 import { ChevronDown, ChevronRight, History, Search } from "lucide-react";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -25,7 +24,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { EndpointKindBadge } from "@/domains/billing/components/EndpointKindBadge";
+import { EndpointName } from "@/domains/billing/components/EndpointName";
 import { PriceDrawer } from "@/domains/billing/components/PriceDrawer";
 import { PriceHistory } from "@/domains/billing/components/PriceHistory";
 import { PriceSummary } from "@/domains/billing/components/PriceSummary";
@@ -39,9 +38,10 @@ import {
   type EndpointKindFilter,
   filterTargets,
   groupByEndpoint,
+  KIND_FILTERS,
   type PriceListFilters,
   readPriceListFilters,
-  type StatusFilter,
+  STATUS_FILTERS,
   targetId,
   targetRowView,
   versionBlockedReason,
@@ -49,6 +49,7 @@ import {
 } from "@/domains/billing/lib/billing-display";
 import { billingErrorMessage } from "@/domains/billing/lib/billing-errors";
 import type { BillingTarget } from "@/domains/billing/types";
+import { useDebouncedValue } from "@/foundation/hooks/use-debounced-value";
 import { useHasWorkspacePermission } from "@/foundation/hooks/use-has-permission";
 import { isValidWorkspace } from "@/foundation/hooks/use-workspace";
 import { useTranslation } from "@/foundation/lib/i18n";
@@ -59,33 +60,6 @@ import { EmptyValue } from "@/foundation/type/EmptyValue";
 import { SegmentedControl } from "@/foundation/type/SegmentedControl";
 
 const COLUMNS = 6;
-
-const STATUS_FILTERS: StatusFilter[] = [
-  "all",
-  "priced",
-  "unpriced",
-  "not_metered",
-];
-const KIND_FILTERS: EndpointKindFilter[] = ["all", "internal", "external"];
-
-const EndpointName = ({
-  group,
-}: {
-  group: Pick<EndpointGroup, "endpoint" | "endpointKind" | "deleted">;
-}) => {
-  const { t } = useTranslation();
-  return (
-    <span className="inline-flex items-center gap-2 whitespace-nowrap">
-      <span className="font-medium">{group.endpoint}</span>
-      <EndpointKindBadge kind={group.endpointKind} />
-      {group.deleted && (
-        <Badge variant="outline" className="text-muted-foreground">
-          {t("billing_prices.deleted")}
-        </Badge>
-      )}
-    </span>
-  );
-};
 
 export const BillingPricesList = () => {
   const { t } = useTranslation();
@@ -121,6 +95,16 @@ export const BillingPricesList = () => {
     setSearchParams((previous) => writePriceListFilters(previous, change), {
       replace: true,
     });
+
+  // The box keeps its own text; the URL, and so the rows, follow it debounced.
+  const [search, setSearch] = useState(query);
+  const debouncedSearch = useDebouncedValue(search);
+  const writtenSearch = useRef(debouncedSearch);
+  useEffect(() => {
+    if (writtenSearch.current === debouncedSearch) return;
+    writtenSearch.current = debouncedSearch;
+    setFilters({ query: debouncedSearch });
+  });
 
   const toggle = (set: Set<string>, id: string, on: boolean) => {
     const next = new Set(set);
@@ -232,6 +216,14 @@ export const BillingPricesList = () => {
     ];
   };
 
+  const endpointName = (group: EndpointGroup) => (
+    <EndpointName
+      endpoint={group.endpoint}
+      endpointKind={group.endpointKind}
+      deleted={group.deleted}
+    />
+  );
+
   const body = () => {
     if (isLoading) {
       return Array.from({ length: 4 }, (_, i) => (
@@ -273,7 +265,7 @@ export const BillingPricesList = () => {
     }
     return groups.flatMap((group) => {
       if (group.targets.length === 1) {
-        return targetRows(group.targets[0], <EndpointName group={group} />);
+        return targetRows(group.targets[0], endpointName(group));
       }
       const open = !collapsed.has(group.id);
       return [
@@ -304,7 +296,7 @@ export const BillingPricesList = () => {
                   <ChevronRight className="size-4" />
                 )}
               </Button>
-              <EndpointName group={group} />
+              {endpointName(group)}
               <span className="text-xs text-muted-foreground">
                 {t("billing_prices.group.models", {
                   count: group.targets.length,
@@ -341,11 +333,11 @@ export const BillingPricesList = () => {
               <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 type="search"
-                value={query}
+                value={search}
                 placeholder={t("billing_prices.search")}
                 aria-label={t("billing_prices.search")}
                 className="pl-8"
-                onChange={(event) => setFilters({ query: event.target.value })}
+                onChange={(event) => setSearch(event.target.value)}
               />
             </div>
             <Select

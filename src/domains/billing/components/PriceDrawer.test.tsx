@@ -7,30 +7,28 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { ADD_VERSION_URL } from "@/domains/billing/lib/billing-rpc";
+import { makeTarget } from "@/domains/billing/testing/billing-builders";
 import {
-  makePricedTarget,
-  makeTarget,
-} from "@/domains/billing/testing/billing-builders";
+  billingApi as api,
+  callsTo,
+  resetBillingApi,
+} from "@/domains/billing/testing/fake-billing-api";
 import type { BillingTarget } from "@/domains/billing/types";
+import { pickOption } from "@/foundation/testing/interactions";
 import { PriceDrawer } from "./PriceDrawer";
 
-const rpc = vi.hoisted(() => ({
-  mutateAsync: vi.fn(),
-  notify: vi.fn(),
-  serverToday: undefined as string | undefined,
-}));
-
-vi.mock("@refinedev/core", () => ({
-  useCustom: () => ({
-    data: rpc.serverToday ? { data: rpc.serverToday } : undefined,
-  }),
-  useCustomMutation: () => ({ mutateAsync: rpc.mutateAsync }),
-  useNotification: () => ({ open: rpc.notify }),
-}));
+vi.mock("@refinedev/core", async () => {
+  const { billingRefineCore } = await import(
+    "@/domains/billing/testing/fake-billing-api"
+  );
+  return billingRefineCore;
+});
 
 const storage = vi.hoisted(() => ({ data: new Map<string, string>() }));
 
 beforeEach(() => {
+  resetBillingApi();
   // Node 26 has no usable localStorage under jsdom; an in-memory one keeps
   // the remembered currency testable.
   storage.data.clear();
@@ -39,22 +37,12 @@ beforeEach(() => {
     setItem: (key: string, value: string) => storage.data.set(key, value),
     removeItem: (key: string) => storage.data.delete(key),
   });
-  rpc.mutateAsync.mockReset().mockResolvedValue({ data: { version: 7 } });
-  rpc.notify.mockReset();
-  rpc.serverToday = undefined;
 });
 
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
-
-const pickCurrency = (code: string) => {
-  fireEvent.click(screen.getByRole("combobox"));
-  fireEvent.click(
-    screen.getByText(`${code} · billing_prices.currencies.${code}`),
-  );
-};
 
 const renderDrawer = (target: BillingTarget = makeTarget()) => {
   const onClose = vi.fn();
@@ -67,8 +55,27 @@ const renderDrawer = (target: BillingTarget = makeTarget()) => {
   return { onClose, onSaved };
 };
 
+const pickCurrency = (code: string) =>
+  pickOption(
+    screen.getByRole("combobox"),
+    `${code} · billing_prices.currencies.${code}`,
+  );
+
+const fillPrice = (value: string, field = "unified") =>
+  fireEvent.change(screen.getByLabelText(`billing_prices.drawer.${field}`), {
+    target: { value },
+  });
+
+const dateField = () =>
+  screen.getByLabelText("billing_prices.drawer.effectiveFrom");
+
+const typeDate = (value: string) =>
+  fireEvent.change(dateField(), { target: { value } });
+
 const save = () =>
   fireEvent.click(screen.getByRole("button", { name: "buttons.save" }));
+
+const savedValues = () => callsTo(ADD_VERSION_URL)[0]?.values;
 
 it("shows a field error only after a save attempt, and clears it on input", () => {
   renderDrawer();
@@ -76,11 +83,9 @@ it("shows a field error only after a save attempt, and clears it on input", () =
 
   save();
   screen.getByText("billing_prices.validation.required");
-  expect(rpc.mutateAsync).not.toHaveBeenCalled();
+  expect(savedValues()).toBeUndefined();
 
-  fireEvent.change(screen.getByLabelText("billing_prices.drawer.unified"), {
-    target: { value: "2" },
-  });
+  fillPrice("2");
   expect(screen.queryByText("billing_prices.validation.required")).toBeNull();
 });
 
@@ -90,50 +95,38 @@ it("split mode with kv-cache saves input, output and cache prices", async () => 
     screen.getByRole("button", { name: "billing_prices.drawer.splitMode" }),
   );
   expect(screen.queryByLabelText("billing_prices.drawer.unified")).toBeNull();
-  fireEvent.change(screen.getByLabelText("billing_prices.drawer.input"), {
-    target: { value: "1" },
-  });
-  fireEvent.change(screen.getByLabelText("billing_prices.drawer.output"), {
-    target: { value: "4" },
-  });
+  fillPrice("1", "input");
+  fillPrice("4", "output");
   pickCurrency("CNY");
   fireEvent.click(screen.getByLabelText("billing_prices.drawer.cacheToggle"));
-  fireEvent.change(screen.getByLabelText("billing_prices.drawer.cacheRead"), {
-    target: { value: "0.2" },
-  });
+  fillPrice("0.2", "cacheRead");
 
   save();
 
   await waitFor(() => expect(onClose).toHaveBeenCalled());
-  expect(rpc.mutateAsync).toHaveBeenCalledWith(
-    expect.objectContaining({
-      url: "/rpc/add_price_version",
-      values: expect.objectContaining({
-        p_mode: "split",
-        p_input: "1",
-        p_output: "4",
-        p_cache_read: "0.2",
-        p_currency: "CNY",
-      }),
-    }),
-  );
-  expect(rpc.notify).toHaveBeenCalledWith(
+  expect(savedValues()).toMatchObject({
+    p_mode: "split",
+    p_input: "1",
+    p_output: "4",
+    p_cache_read: "0.2",
+    p_currency: "CNY",
+  });
+  expect(api.notify).toHaveBeenCalledWith(
     expect.objectContaining({ message: "billing_prices.drawer.saved:7" }),
   );
   expect(onSaved).toHaveBeenCalled();
 });
 
 it("shows a refused save as the mapped message and stays open", async () => {
-  rpc.mutateAsync.mockRejectedValue({ code: "10351", message: "not metered" });
+  api.writeError = { code: "10351", message: "not metered" };
   const { onClose } = renderDrawer();
   pickCurrency("CNY");
-  fireEvent.change(screen.getByLabelText("billing_prices.drawer.unified"), {
-    target: { value: "2" },
-  });
+  fillPrice("2");
 
   save();
 
-  await screen.findByText("billing_prices.errors.notMetered");
+  // The test `t` appends interpolation values, here the empty server hint.
+  await screen.findByText("billing_prices.errors.notMetered:");
   expect(onClose).not.toHaveBeenCalled();
 });
 
@@ -142,114 +135,34 @@ it("shows a refused save as the mapped message and stays open", async () => {
 it("dates follow the server's today, not the browser's", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 11, 1, 1, 0));
-  rpc.serverToday = "2026-11-30";
+  api.today = "2026-11-30";
   const { onClose } = renderDrawer();
   pickCurrency("CNY");
-  const date = screen.getByLabelText("billing_prices.drawer.effectiveFrom");
-  expect(date).toHaveProperty("value", "2026-12-01");
+  fillPrice("2");
+  expect(dateField()).toHaveProperty("value", "2026-12-01");
 
-  fireEvent.click(
-    screen.getByRole("button", { name: "billing_prices.date.tomorrow" }),
-  );
-  expect(date).toHaveProperty("value", "2026-12-01");
   fireEvent.click(
     screen.getByRole("button", { name: "billing_prices.date.today" }),
   );
-  fireEvent.change(screen.getByLabelText("billing_prices.drawer.unified"), {
-    target: { value: "2" },
-  });
   save();
 
   await waitFor(() => expect(onClose).toHaveBeenCalled());
-  expect(rpc.mutateAsync).toHaveBeenCalledWith(
-    expect.objectContaining({
-      values: expect.objectContaining({ p_effective_from: "2026-11-30" }),
-    }),
-  );
+  expect(savedValues()).toMatchObject({ p_effective_from: "2026-11-30" });
 });
 
-it("falls back to the browser's day until the server's today loads", () => {
-  vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(new Date(2026, 11, 1, 1, 0));
-  renderDrawer();
-  expect(
-    screen.getByLabelText("billing_prices.drawer.effectiveFrom"),
-  ).toHaveProperty("value", "2026-12-02");
-});
-
-const todayNotice = "billing_prices.drawer.todayNotice";
-
-it("defaults to tomorrow and warns only while today is the chosen date", () => {
-  rpc.serverToday = "2026-11-30";
-  renderDrawer();
-  expect(
-    screen.getByLabelText("billing_prices.drawer.effectiveFrom"),
-  ).toHaveProperty("value", "2026-12-01");
-  expect(screen.queryByText(todayNotice)).toBeNull();
-
-  fireEvent.click(
-    screen.getByRole("button", { name: "billing_prices.date.today" }),
-  );
-  screen.getByText(todayNotice);
-
-  fireEvent.click(
-    screen.getByRole("button", { name: "billing_prices.date.tomorrow" }),
-  );
-  expect(screen.queryByText(todayNotice)).toBeNull();
-
-  fireEvent.change(
-    screen.getByLabelText("billing_prices.drawer.effectiveFrom"),
-    { target: { value: "2026-11-01" } },
-  );
-  expect(screen.queryByText(todayNotice)).toBeNull();
-  screen.getByText("billing_prices.drawer.effectiveHint");
-});
-
-const typeDate = (value: string) =>
-  fireEvent.change(
-    screen.getByLabelText("billing_prices.drawer.effectiveFrom"),
-    { target: { value } },
-  );
-
-it("lets the first price start on the first day of usage and says what it prices", async () => {
-  rpc.serverToday = "2026-11-30";
-  const { onClose } = renderDrawer(
-    makeTarget({ first_usage_date: "2026-11-10" }),
-  );
-  expect(
-    screen.getByLabelText("billing_prices.drawer.effectiveFrom"),
-  ).toHaveProperty("value", "2026-12-01");
-  screen.getByText("billing_prices.drawer.firstPriceHint:2026-11-10");
+it("blocks a date before the target's bound with its message", () => {
+  api.today = "2026-11-30";
+  renderDrawer(makeTarget({ first_usage_date: "2026-11-10" }));
   pickCurrency("CNY");
-  fireEvent.change(screen.getByLabelText("billing_prices.drawer.unified"), {
-    target: { value: "2" },
-  });
+  fillPrice("2");
 
   typeDate("2026-11-09");
   save();
-  screen.getByText("billing_prices.validation.beforeFirstUsage");
-  expect(rpc.mutateAsync).not.toHaveBeenCalled();
 
-  typeDate("2026-11-10");
-  screen.getByText("billing_prices.drawer.pastNotice:2026-11-10");
-  save();
-  await waitFor(() => expect(onClose).toHaveBeenCalled());
-  expect(rpc.mutateAsync).toHaveBeenCalledWith(
-    expect.objectContaining({
-      values: expect.objectContaining({ p_effective_from: "2026-11-10" }),
-    }),
-  );
-});
-
-it("blocks a past date for a later version before calling the server", () => {
-  rpc.serverToday = "2026-11-30";
-  renderDrawer(makePricedTarget());
-  screen.getByText("billing_prices.drawer.effectiveHint");
-  typeDate("2026-11-29");
-  save();
-  screen.getByText("billing_prices.validation.beforeToday");
-  expect(screen.queryByText(/billing_prices\.drawer\.pastNotice/)).toBeNull();
-  expect(rpc.mutateAsync).not.toHaveBeenCalled();
+  expect(
+    screen.getByText("billing_prices.validation.beforeFirstUsage").id,
+  ).toBe(dateField().getAttribute("aria-describedby"));
+  expect(savedValues()).toBeUndefined();
 });
 
 it("has no default currency and refuses to save without one", () => {
@@ -257,29 +170,21 @@ it("has no default currency and refuses to save without one", () => {
   expect(screen.getByRole("combobox").textContent).toContain(
     "billing_prices.drawer.currencyPlaceholder",
   );
-  fireEvent.change(screen.getByLabelText("billing_prices.drawer.unified"), {
-    target: { value: "2" },
-  });
+  fillPrice("2");
 
   save();
 
   screen.getByText("billing_prices.validation.currency");
-  expect(rpc.mutateAsync).not.toHaveBeenCalled();
+  expect(savedValues()).toBeUndefined();
 });
 
 it("remembers the saved currency for the workspace and offers it next time", async () => {
   const first = renderDrawer();
   pickCurrency("USD");
-  fireEvent.change(screen.getByLabelText("billing_prices.drawer.unified"), {
-    target: { value: "2" },
-  });
+  fillPrice("2");
   save();
   await waitFor(() => expect(first.onClose).toHaveBeenCalled());
-  expect(rpc.mutateAsync).toHaveBeenCalledWith(
-    expect.objectContaining({
-      values: expect.objectContaining({ p_currency: "USD" }),
-    }),
-  );
+  expect(savedValues()).toMatchObject({ p_currency: "USD" });
 
   cleanup();
   renderDrawer();
@@ -289,13 +194,11 @@ it("remembers the saved currency for the workspace and offers it next time", asy
 });
 
 it("does not remember a currency when the save is refused", async () => {
-  rpc.mutateAsync.mockRejectedValue({ code: "10351", message: "off" });
+  api.writeError = { code: "10351", message: "off" };
   renderDrawer();
   pickCurrency("EUR");
-  fireEvent.change(screen.getByLabelText("billing_prices.drawer.unified"), {
-    target: { value: "2" },
-  });
+  fillPrice("2");
   save();
-  await screen.findByText("billing_prices.errors.notMetered");
+  await screen.findByText("billing_prices.errors.notMetered:");
   expect(storage.data.size).toBe(0);
 });

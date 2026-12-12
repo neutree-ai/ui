@@ -10,8 +10,6 @@ export const makeTarget = (
   in_ledger: true,
   endpoint_exists: true,
   enabled: true,
-  updated_at: null,
-  updated_by: null,
   status: "unpriced",
   price_version: null,
   currency: null,

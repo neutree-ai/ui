@@ -22,14 +22,14 @@ export type PriceView = {
   cacheRead: string | null;
 };
 
+const PRICE_FORMAT = new Intl.NumberFormat("en-US", {
+  useGrouping: false,
+  maximumFractionDigits: 20,
+});
+
 /** Plain decimal text, never exponent notation such as 1e-7. */
 export const formatPrice = (value: number | null): string | null =>
-  value == null
-    ? null
-    : value.toLocaleString("en-US", {
-        useGrouping: false,
-        maximumFractionDigits: 20,
-      });
+  value == null ? null : PRICE_FORMAT.format(value);
 
 const priceView = (price: PriceFields): PriceView | null =>
   price.mode && price.currency
@@ -66,12 +66,14 @@ export const priceText = (
       };
 };
 
+export type EndpointKind = "internal" | "external";
+
 export const targetId = (key: BillingTargetKey) =>
   [key.endpoint_type, key.endpoint_name, key.model].join("\u0000");
 
 type TargetRowView = {
   id: string;
-  endpointKind: "internal" | "external";
+  endpointKind: EndpointKind;
   endpoint: string;
   deleted: boolean;
   /** Null when the ledger recorded no model name. */
@@ -95,7 +97,19 @@ export const targetRowView = (target: BillingTarget): TargetRowView => ({
 });
 
 export type StatusFilter = "all" | BillingTargetStatus;
-export type EndpointKindFilter = "all" | "internal" | "external";
+export type EndpointKindFilter = "all" | EndpointKind;
+
+export const STATUS_FILTERS: readonly StatusFilter[] = [
+  "all",
+  "priced",
+  "unpriced",
+  "not_metered",
+];
+export const KIND_FILTERS: readonly EndpointKindFilter[] = [
+  "all",
+  "internal",
+  "external",
+];
 
 /** The list filters, kept in the URL query. */
 export type PriceListFilters = {
@@ -105,7 +119,7 @@ export type PriceListFilters = {
   status: StatusFilter;
 };
 
-const endpointKind = (target: BillingTargetKey) =>
+const endpointKind = (target: BillingTargetKey): EndpointKind =>
   target.endpoint_type === "external-endpoint" ? "external" : "internal";
 
 /**
@@ -153,7 +167,7 @@ export const filterTargets = (
 /** The rows of one endpoint, in the order the server sent them. */
 export type EndpointGroup = {
   id: string;
-  endpointKind: "internal" | "external";
+  endpointKind: EndpointKind;
   endpoint: string;
   deleted: boolean;
   targets: BillingTarget[];
@@ -202,9 +216,6 @@ export const versionRowView = (version: PriceVersion): VersionRowView => ({
   price: version.enabled ? priceView(version) : null,
 });
 
-/** The URL flag the cost page links with to open on unpriced rows. */
-const UNPRICED_PARAM = "unpriced";
-
 const FILTER_PARAMS = {
   query: "q",
   kind: "type",
@@ -212,30 +223,18 @@ const FILTER_PARAMS = {
   status: "status",
 } as const;
 
-const STATUS_FILTERS: readonly StatusFilter[] = [
-  "all",
-  "priced",
-  "unpriced",
-  "not_metered",
-];
-
 const isOn = (value: string | null) => value === "1" || value === "true";
 
 export const readPriceListFilters = (
   params: URLSearchParams,
 ): PriceListFilters => {
-  const kind = params.get(FILTER_PARAMS.kind);
+  const kind = params.get(FILTER_PARAMS.kind) as EndpointKindFilter | null;
   const status = params.get(FILTER_PARAMS.status) as StatusFilter | null;
   return {
     query: params.get(FILTER_PARAMS.query) ?? "",
-    kind: kind === "internal" || kind === "external" ? kind : "all",
+    kind: kind && KIND_FILTERS.includes(kind) ? kind : "all",
     showDeleted: isOn(params.get(FILTER_PARAMS.showDeleted)),
-    status:
-      status && STATUS_FILTERS.includes(status)
-        ? status
-        : isOn(params.get(UNPRICED_PARAM))
-          ? "unpriced"
-          : "all",
+    status: status && STATUS_FILTERS.includes(status) ? status : "all",
   };
 };
 
@@ -254,11 +253,8 @@ export const writePriceListFilters = (
     set(FILTER_PARAMS.kind, change.kind === "all" ? null : change.kind);
   if (change.showDeleted !== undefined)
     set(FILTER_PARAMS.showDeleted, change.showDeleted ? "1" : null);
-  if (change.status !== undefined) {
-    // The status param replaces the legacy flag once the user picks a status.
-    next.delete(UNPRICED_PARAM);
+  if (change.status !== undefined)
     set(FILTER_PARAMS.status, change.status === "all" ? null : change.status);
-  }
   return next;
 };
 

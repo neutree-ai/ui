@@ -1,4 +1,3 @@
-import { useNotification } from "@refinedev/core";
 import { type ReactNode, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -14,17 +13,17 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
-import { EndpointKindBadge } from "@/domains/billing/components/EndpointKindBadge";
 import {
   useBillingToday,
   useBillingWrites,
   useDefaultDate,
 } from "@/domains/billing/hooks/use-billing";
+import { useBillingSubmit } from "@/domains/billing/hooks/use-billing-submit";
 import { addDays } from "@/domains/billing/lib/billing-date";
 import { targetRowView } from "@/domains/billing/lib/billing-display";
-import { billingErrorMessage } from "@/domains/billing/lib/billing-errors";
 import {
   COMMON_CURRENCIES,
+  normalizeCurrency,
   readLastCurrency,
   rememberCurrency,
 } from "@/domains/billing/lib/currency";
@@ -43,6 +42,9 @@ import { FormCombobox } from "@/foundation/role/FormCombobox";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
 import { SegmentedControl } from "@/foundation/type/SegmentedControl";
 import { DateTextField } from "./DateTextField";
+import { EndpointName } from "./EndpointName";
+
+const fieldErrorId = (id: string) => `${id}-error`;
 
 const Field = ({
   id,
@@ -64,7 +66,7 @@ const Field = ({
     <Label htmlFor={id}>{label}</Label>
     {children}
     {error && (
-      <p id={`${id}-error`} className="text-sm text-destructive">
+      <p id={fieldErrorId(id)} className="text-sm text-destructive">
         {error}
       </p>
     )}
@@ -91,18 +93,18 @@ export const PriceDrawer = ({
   onSaved: (target: BillingTarget) => void;
 }) => {
   const { t } = useTranslation();
-  const { open: notify } = useNotification();
   const { addPrice } = useBillingWrites();
+  const { saving, saveError, submit } = useBillingSubmit(
+    "billing_prices.drawer.saveFailed",
+  );
   const today = useBillingToday();
   const [effectiveFrom, setEffectiveFrom] = useDefaultDate(addDays(today, 1));
-  const [fields, setValues] = useState<PriceFormValues>(() =>
-    initialPriceForm(target, today, readLastCurrency(target.workspace)),
+  const [fields, setValues] = useState(() =>
+    initialPriceForm(target, readLastCurrency(target.workspace)),
   );
-  const values = { ...fields, effectiveFrom };
+  const values: PriceFormValues = { ...fields, effectiveFrom };
   // Errors show after a save attempt, then follow the input.
   const [shown, setShown] = useState<Set<PriceFormField>>(() => new Set());
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState("");
   const row = targetRowView(target);
   const bound = priceDateBound(target, today);
   const backdatable = bound.min < today;
@@ -110,33 +112,27 @@ export const PriceDrawer = ({
   const allErrors = validatePriceForm(values, bound);
   const errorOf = (field: PriceFormField) =>
     shown.has(field) && allErrors[field] ? t(allErrors[field]) : undefined;
-  const set = (change: Partial<PriceFormValues>) =>
+  const dateFieldError = errorOf("effectiveFrom");
+  const set = (change: Partial<typeof fields>) =>
     setValues((previous) => ({ ...previous, ...change }));
 
-  const save = async () => {
-    const fields = Object.keys(allErrors) as PriceFormField[];
-    if (fields.length) {
-      setShown(new Set(fields));
+  const save = () => {
+    const invalid = Object.keys(allErrors) as PriceFormField[];
+    if (invalid.length) {
+      setShown(new Set(invalid));
       return;
     }
-    setSaving(true);
-    setSaveError("");
-    try {
-      const version = await addPrice(target, values);
-      rememberCurrency(target.workspace, values.currency.trim().toUpperCase());
-      notify?.({
-        type: "success",
-        message: t("billing_prices.drawer.saved", { version: version.version }),
-      });
-      onSaved(target);
-      onClose();
-    } catch (error) {
-      setSaveError(
-        billingErrorMessage(t, error, "billing_prices.drawer.saveFailed"),
-      );
-    } finally {
-      setSaving(false);
-    }
+    return submit(
+      async () => {
+        const version = await addPrice(target, values);
+        rememberCurrency(target.workspace, normalizeCurrency(values.currency));
+        return t("billing_prices.drawer.saved", { version: version.version });
+      },
+      () => {
+        onSaved(target);
+        onClose();
+      },
+    );
   };
 
   const priceInput = (
@@ -153,7 +149,7 @@ export const PriceDrawer = ({
             inputMode="decimal"
             value={values[field]}
             aria-invalid={!!error || undefined}
-            aria-describedby={error ? `${id}-error` : undefined}
+            aria-describedby={error ? fieldErrorId(id) : undefined}
             className="w-40"
             onChange={(event) => set({ [field]: event.target.value })}
           />
@@ -178,8 +174,11 @@ export const PriceDrawer = ({
             <span className="font-medium text-foreground">
               {row.model ?? <EmptyValue />}
             </span>
-            <EndpointKindBadge kind={row.endpointKind} />
-            <span>{row.endpoint}</span>
+            <EndpointName
+              endpoint={row.endpoint}
+              endpointKind={row.endpointKind}
+              deleted={row.deleted}
+            />
           </SheetDescription>
         </SheetHeader>
         <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
@@ -200,7 +199,7 @@ export const PriceDrawer = ({
                 label: `${code} · ${t(nameKey)}`,
               }))}
               onChange={(currency) =>
-                set({ currency: String(currency).toUpperCase() })
+                set({ currency: normalizeCurrency(String(currency)) })
               }
             />
           </Field>
@@ -252,7 +251,7 @@ export const PriceDrawer = ({
           <Field
             id="billing-price-effective-from"
             label={t("billing_prices.drawer.effectiveFrom")}
-            error={errorOf("effectiveFrom")}
+            error={dateFieldError}
             hint={
               backdatable
                 ? t("billing_prices.drawer.firstPriceHint", {
@@ -277,7 +276,12 @@ export const PriceDrawer = ({
               value={values.effectiveFrom}
               today={today}
               min={bound.min}
-              invalid={!!errorOf("effectiveFrom")}
+              invalid={!!dateFieldError}
+              describedBy={
+                dateFieldError
+                  ? fieldErrorId("billing-price-effective-from")
+                  : undefined
+              }
               onChange={setEffectiveFrom}
             />
           </Field>

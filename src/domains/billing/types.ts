@@ -17,8 +17,6 @@ export interface BillingTarget extends BillingTargetKey {
   in_ledger: boolean;
   endpoint_exists: boolean;
   enabled: boolean;
-  updated_at: string | null;
-  updated_by: string | null;
   status: BillingTargetStatus;
   price_version: number | null;
   currency: string | null;

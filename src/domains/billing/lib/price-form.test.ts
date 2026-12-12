@@ -20,7 +20,7 @@ const TODAY = "2026-11-30";
 const bound = todayBound(TODAY);
 
 const form = (overrides: Partial<PriceFormValues> = {}): PriceFormValues => ({
-  ...initialPriceForm(makeTarget(), "2026-11-30", "CNY"),
+  ...initialPriceForm(makeTarget(), "CNY"),
   effectiveFrom: "2026-11-30",
   ...overrides,
 });
@@ -33,25 +33,25 @@ const KEY_ARGS = {
 };
 
 describe("initialPriceForm", () => {
-  it("opens a target without a price on a blank unified price starting tomorrow", () => {
-    expect(initialPriceForm(makeTarget(), "2026-11-30")).toMatchObject({
+  it("opens a target without a price on a blank unified price", () => {
+    expect(initialPriceForm(makeTarget())).toEqual({
       mode: "unified",
       currency: "",
       unified: "",
+      input: "",
+      output: "",
       cacheEnabled: false,
-      effectiveFrom: "2026-12-01",
+      cacheRead: "",
     });
   });
 
   it("takes the currency from the workspace's last choice when the target has none", () => {
-    expect(initialPriceForm(makeTarget(), "2026-11-30", "EUR").currency).toBe(
-      "EUR",
-    );
+    expect(initialPriceForm(makeTarget(), "EUR").currency).toBe("EUR");
   });
 
   it("prefers the target's own currency over the last choice", () => {
     const target = makePricedTarget({ currency: "USD" });
-    expect(initialPriceForm(target, "2026-11-30", "EUR").currency).toBe("USD");
+    expect(initialPriceForm(target, "EUR").currency).toBe("USD");
   });
 
   it("starts from the price in force, kv-cache on when cache_read is set, 0 included", () => {
@@ -64,7 +64,6 @@ describe("initialPriceForm", () => {
         output: 3,
         cache_read: 0,
       }),
-      "2026-11-30",
     );
     expect(values).toMatchObject({
       mode: "split",
@@ -148,23 +147,11 @@ describe("validatePriceForm", () => {
     ).toEqual({ cacheRead: "billing_prices.validation.required" });
   });
 
-  it("refuses a date before the bound with the bound's message", () => {
-    expect(
-      validatePriceForm(
-        form({ unified: "1", effectiveFrom: "2026-11-29" }),
-        bound,
-      ),
-    ).toEqual({ effectiveFrom: "billing_prices.validation.beforeToday" });
+  it("checks the date against the bound it is given", () => {
     const first = priceDateBound(
       makeTarget({ first_usage_date: "2026-11-01" }),
       TODAY,
     );
-    expect(
-      validatePriceForm(
-        form({ unified: "1", effectiveFrom: "2026-11-01" }),
-        first,
-      ),
-    ).toEqual({});
     expect(
       validatePriceForm(
         form({ unified: "1", effectiveFrom: "2026-10-31" }),
@@ -206,25 +193,33 @@ describe("priceDateBound", () => {
 });
 
 describe("dateError", () => {
-  it("checks the format before the bound", () => {
-    expect(dateError(" ", bound)).toBe("billing_prices.validation.required");
-    expect(dateError("2026-02-30", bound)).toBe(
-      "billing_prices.validation.date",
-    );
-    expect(dateError("2026-11-29", bound)).toBe(
-      "billing_prices.validation.beforeToday",
-    );
-    expect(dateError(" 2026-11-30 ", bound)).toBeUndefined();
-    expect(dateError("2026-12-01", bound)).toBeUndefined();
+  it.each([
+    { name: "blank", value: " ", error: "billing_prices.validation.required" },
+    {
+      name: "not a real day",
+      value: "2026-02-30",
+      error: "billing_prices.validation.date",
+    },
+    {
+      name: "before the bound",
+      value: "2026-11-29",
+      error: "billing_prices.validation.beforeToday",
+    },
+    { name: "the bound, padded", value: " 2026-11-30 ", error: undefined },
+    { name: "after the bound", value: "2026-12-01", error: undefined },
+  ])("$name -> $error", ({ value, error }) => {
+    expect(dateError(value, bound)).toBe(error);
   });
 });
 
 describe("pricesPastUsage", () => {
-  it("is true only for a valid date before today", () => {
-    expect(pricesPastUsage("2026-11-01", TODAY)).toBe(true);
-    expect(pricesPastUsage(TODAY, TODAY)).toBe(false);
-    expect(pricesPastUsage("2026-12-01", TODAY)).toBe(false);
-    expect(pricesPastUsage("2026-11-3", TODAY)).toBe(false);
+  it.each([
+    { name: "a day before today", date: "2026-11-01", past: true },
+    { name: "today", date: TODAY, past: false },
+    { name: "tomorrow", date: "2026-12-01", past: false },
+    { name: "a malformed date", date: "2026-11-3", past: false },
+  ])("$name -> $past", ({ date, past }) => {
+    expect(pricesPastUsage(date, TODAY)).toBe(past);
   });
 });
 
@@ -279,10 +274,12 @@ it("a disabled version carries only its date", () => {
 });
 
 describe("repricesToday", () => {
-  it("is true only for today's date", () => {
-    expect(repricesToday("2026-11-30", "2026-11-30")).toBe(true);
-    expect(repricesToday(" 2026-11-30 ", "2026-11-30")).toBe(true);
-    expect(repricesToday("2026-12-01", "2026-11-30")).toBe(false);
-    expect(repricesToday("2026-11-29", "2026-11-30")).toBe(false);
+  it.each([
+    { name: "today", date: TODAY, reprices: true },
+    { name: "today, padded", date: ` ${TODAY} `, reprices: true },
+    { name: "tomorrow", date: "2026-12-01", reprices: false },
+    { name: "yesterday", date: "2026-11-29", reprices: false },
+  ])("$name -> $reprices", ({ date, reprices }) => {
+    expect(repricesToday(date, TODAY)).toBe(reprices);
   });
 });

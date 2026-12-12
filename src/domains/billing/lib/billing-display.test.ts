@@ -6,8 +6,10 @@ import {
 } from "@/domains/billing/testing/billing-builders";
 import {
   filterTargets,
+  formatPrice,
   groupByEndpoint,
   type PriceListFilters,
+  type PriceView,
   priceText,
   readPriceListFilters,
   targetRowView,
@@ -122,28 +124,64 @@ describe("targetRowView", () => {
       ),
     ).toMatchObject({ endpointKind: "external", model: null, price: null });
   });
+
+  it("shows no price for a target that is not metered, even with price fields", () => {
+    expect(
+      targetRowView(
+        makePricedTarget({ enabled: false, status: "not_metered" }),
+      ),
+    ).toMatchObject({ metered: false, price: null, effectiveFrom: null });
+  });
+});
+
+it.each([
+  {
+    name: "a tiny price without exponent",
+    value: 0.0000001,
+    text: "0.0000001",
+  },
+  {
+    name: "a large price without grouping",
+    value: 1234567.5,
+    text: "1234567.5",
+  },
+  { name: "no price", value: null, text: null },
+])("formatPrice: $name", ({ value, text }) => {
+  expect(formatPrice(value)).toBe(text);
 });
 
 describe("priceText", () => {
+  const view = (overrides: Partial<PriceView>): PriceView => ({
+    mode: "split",
+    currency: "CNY",
+    unified: null,
+    input: "1",
+    output: "2",
+    cacheRead: null,
+    ...overrides,
+  });
+
   it.each([
-    [makePricedTarget(), "billing_prices.price.unified"],
-    [
-      makePricedTarget({ mode: "split", unified: null, input: 1, output: 2 }),
-      "billing_prices.price.split",
-    ],
-    [
-      makePricedTarget({
-        mode: "split",
-        unified: null,
-        input: 1,
-        output: 2,
-        cache_read: 0,
-      }),
-      "billing_prices.price.splitCache",
-    ],
-  ])("%#: %s", (target, key) => {
-    const price = targetRowView(target).price;
-    expect(price && priceText(price).key).toBe(key);
+    {
+      name: "unified",
+      price: view({ mode: "unified", unified: "2", input: null, output: null }),
+      key: "billing_prices.price.unified",
+      values: { price: "2", currency: "CNY" },
+    },
+    {
+      name: "input and output",
+      price: view({}),
+      key: "billing_prices.price.split",
+      values: { input: "1", output: "2", currency: "CNY" },
+    },
+    {
+      name: "input, output and a free cache price",
+      price: view({ cacheRead: "0" }),
+      key: "billing_prices.price.splitCache",
+      values: { input: "1", output: "2", cacheRead: "0", currency: "CNY" },
+    },
+  ])("$name", ({ price, key, values }) => {
+    expect(priceText(price)).toEqual({ key, values });
   });
 });
 
@@ -171,10 +209,6 @@ it.each([
 describe("price list filters in the URL", () => {
   it.each([
     ["", { query: "", kind: "all", showDeleted: false, status: "all" }],
-    ["?unpriced=1", { status: "unpriced" }],
-    ["?unpriced=true", { status: "unpriced" }],
-    ["?unpriced=0", { status: "all" }],
-    ["?status=priced&unpriced=1", { status: "priced" }],
     ["?status=bogus", { status: "all" }],
     [
       "?q=qwen&type=external&deleted=1&status=not_metered",
@@ -192,8 +226,8 @@ describe("price list filters in the URL", () => {
     );
   });
 
-  it("writes only non-default values and drops the legacy flag on a status pick", () => {
-    const next = writePriceListFilters(new URLSearchParams("unpriced=1&x=y"), {
+  it("writes only non-default values and keeps other params", () => {
+    const next = writePriceListFilters(new URLSearchParams("x=y"), {
       status: "all",
       kind: "external",
       showDeleted: true,

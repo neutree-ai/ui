@@ -18,7 +18,11 @@ export const COMMON_CURRENCIES = [
 ] as const;
 
 const STORAGE_KEY = "neutree_billing_last_currency";
-const CURRENCY_RE = /^[A-Z]{3}$/;
+
+/** A three-letter ISO 4217 code, after normalizeCurrency. */
+export const CURRENCY_RE = /^[A-Z]{3}$/;
+
+export const normalizeCurrency = (value: string) => value.trim().toUpperCase();
 
 type LastCurrencies = Record<string, string>;
 

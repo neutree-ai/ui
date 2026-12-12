@@ -4,8 +4,9 @@ import type {
   BillingTargetKey,
   PriceMode,
 } from "@/domains/billing/types";
-import { addDays, isValidDate } from "./billing-date";
+import { isValidDate } from "./billing-date";
 import { formatPrice } from "./billing-display";
+import { CURRENCY_RE, normalizeCurrency } from "./currency";
 
 /** The drawer's inputs, kept as typed text until saved. */
 export type PriceFormValues = {
@@ -32,21 +33,18 @@ export type PriceFormField =
 type PriceFormErrors = Partial<Record<PriceFormField, string>>;
 
 const PRICE_RE = /^\d+(\.\d+)?$/;
-const CURRENCY_RE = /^[A-Z]{3}$/;
 
 const text = (value: number | null) => formatPrice(value) ?? "";
 
 /**
  * Opens on the price in force, or on a blank unified price. The currency has
  * no default: it is the target's own, else the one last saved in the
- * workspace, else empty and the user must choose. A new price starts
- * tomorrow, so usage already recorded today keeps the price it had.
+ * workspace, else empty and the user must choose. The date is the drawer's.
  */
 export const initialPriceForm = (
   target: BillingTarget,
-  today: string,
   lastCurrency: string | null = null,
-): PriceFormValues => ({
+): Omit<PriceFormValues, "effectiveFrom"> => ({
   mode: target.mode ?? "unified",
   currency: target.currency ?? lastCurrency ?? "",
   unified: text(target.unified),
@@ -54,10 +52,7 @@ export const initialPriceForm = (
   output: text(target.output),
   cacheEnabled: target.cache_read != null,
   cacheRead: text(target.cache_read),
-  effectiveFrom: addDays(today, 1),
 });
-
-const normalizeCurrency = (value: string) => value.trim().toUpperCase();
 
 const priceError = (value: string) => {
   const v = value.trim();

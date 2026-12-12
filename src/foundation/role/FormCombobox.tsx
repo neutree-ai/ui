@@ -79,10 +79,7 @@ type ComboboxProps = ComponentPropsWithoutRef<typeof Command> & {
    * repeat one id.
    */
   asField?: boolean;
-  /**
-   * Make the popover modal. Needed inside a modal dialog or sheet, whose scroll
-   * lock otherwise blocks wheel events on the portalled list.
-   */
+  /** Make the popover modal inside a dialog or sheet; see `Combobox.modal`. */
   modal?: boolean;
 };
 

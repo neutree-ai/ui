@@ -1,8 +1,7 @@
-import { getApiErrorCode } from "@/foundation/scene/api-error-code";
-import { getErrorMessage } from "@/foundation/scene/error-message";
+import { translateApiErrorOr } from "@/foundation/scene/api-error-code";
 
 // Codes raised by the billing RPCs (migration billing_config). The server
-// hint names RPC arguments, so it is never shown.
+// hint names RPC arguments, so no key uses {{hint}}.
 const BILLING_ERROR_KEYS: Readonly<Record<string, string>> = {
   "10350": "billing_prices.errors.permission",
   "10351": "billing_prices.errors.notMetered",
@@ -14,15 +13,10 @@ const BILLING_ERROR_KEYS: Readonly<Record<string, string>> = {
   "10359": "billing_prices.errors.effectiveDate",
 };
 
-type Translate = (key: string) => string;
+type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 export const billingErrorMessage = (
   t: Translate,
   error: unknown,
   fallbackKey: string,
-): string => {
-  const code = getApiErrorCode(error);
-  return code && code in BILLING_ERROR_KEYS
-    ? t(BILLING_ERROR_KEYS[code])
-    : getErrorMessage(error, t(fallbackKey));
-};
+): string => translateApiErrorOr(t, error, BILLING_ERROR_KEYS, fallbackKey);
