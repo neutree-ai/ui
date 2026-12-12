@@ -121,7 +121,17 @@ describe("useWorkspaceUsage", () => {
       p_service_account_id: "sa1",
     });
     expect(result.current.usageData).toEqual([{ owner: "sa1" }]);
-    expect(mockMutateAsync).toHaveBeenCalledTimes(3);
+
+    // Without a department, `direct` is the usage under none.
+    rerender({ filter: { direct: true } });
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(mockMutateAsync.mock.lastCall?.[0].values).toEqual({
+      p_start_date: "2025-01-01",
+      p_end_date: "2025-02-01",
+      p_workspace: "default",
+      p_direct: true,
+    });
+    expect(mockMutateAsync).toHaveBeenCalledTimes(4);
   });
 
   it("yields no cached rows while disabled", async () => {

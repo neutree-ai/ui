@@ -200,12 +200,14 @@ export const ModelUsageList = () => {
   // A Team named in the URL takes its label from the Teams the caller reads.
   const scope = useMemo<UsageScope | null>(() => {
     if (!picked) return null;
+    const group = groupOf(picked);
     const allowed =
       picked.type === "platform" ||
       picked.type === "applications" ||
-      (picked.type === "application" && !picked.from)
+      (picked.type === "application" && !picked.from) ||
+      group?.type === "unassigned"
         ? canReadAllGroups
-        : canReadGroups || groupOf(picked)?.type === "team";
+        : canReadGroups || group?.type === "team";
     if (!allowed) return null;
     const labeled = <S extends UsageScope | null>(s: S): S => {
       const team = s?.type === "team" ? teamsByName.get(s.name) : undefined;
@@ -230,7 +232,9 @@ export const ModelUsageList = () => {
     if (!scope) return ["apiKey", "detail"];
     if (isOwnerScope(scope)) return ["apiKey", "detail"];
     if (scope.type === "applications") return ["breakdown", "detail"];
-    if (scope.type === "team") return ["breakdown", "apiKey", "detail"];
+    if (scope.type === "team" || scope.type === "unassigned") {
+      return ["breakdown", "apiKey", "detail"];
+    }
     return [
       ...(scope.type === "platform" ? (["overview"] as const) : []),
       "breakdown",
@@ -463,8 +467,9 @@ export const ModelUsageList = () => {
         nodesById,
         platformLabel: t("model_usage.scope.platform"),
         applicationsLabel: t("model_usage.scope.applications"),
+        unassignedLabel: breakdownLabels.unassigned,
       }),
-    [scope, canReadAllGroups, nodesByName, nodesById, t],
+    [scope, canReadAllGroups, nodesByName, nodesById, breakdownLabels, t],
   );
 
   // What the page is counting, named in the heading: the breadcrumb leads
@@ -477,6 +482,8 @@ export const ModelUsageList = () => {
     switch (scope.type) {
       case "applications":
         return named("applications", breakdownLabels.applications);
+      case "unassigned":
+        return named("unassigned", breakdownLabels.unassigned);
       case "orgUnit":
         return named(
           "department",

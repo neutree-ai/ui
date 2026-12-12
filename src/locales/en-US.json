@@ -3780,6 +3780,7 @@
 			"scenario": "{{title}} · {{name}} (Scenario)",
 			"department": "{{title}} · {{name}} (Department)",
 			"applications": "{{title}} · {{name}}",
+			"unassigned": "{{title}} · {{name}}",
 			"application": "{{title}} · {{name}} (Application)",
 			"user": "{{title}} · {{name}} (User)"
 		},
@@ -3816,6 +3817,7 @@
 			"model": "model",
 			"apiKey": "API key",
 			"application": "application",
+			"user": "user",
 			"memberOrApplication": "member or application"
 		},
 		"columns": {
@@ -3832,6 +3834,7 @@
 			"detail": "Daily detail",
 			"teamHint": "A user may be in several Teams, so the Teams' totals can add up to more than the scope's total. Usage counts toward the Teams the user was in at the time; a Team's total includes its applications.",
 			"applications": "By application",
+			"users": "By user",
 			"membersAndApplications": "By member and application",
 			"apiKeyCoverageHint": "Per-key breakdown only covers usage recorded after it was enabled, so it can add up to less than the total."
 		},

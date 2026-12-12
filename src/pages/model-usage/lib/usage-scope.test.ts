@@ -156,6 +156,18 @@ describe("scopeQueries", () => {
     expect(scopeQueries(application(null)).apps).toEqual({ name: "sa1" });
   });
 
+  it("reads the users under no department by user and by API key", () => {
+    const unassigned = { type: "unassigned" } as const;
+    expect(scopeQueries(unassigned)).toEqual({
+      user: { direct: true },
+      keys: { direct: true },
+    });
+    expect(scopeQueries(user(unassigned))).toEqual({
+      user: { name: "u1", direct: true },
+      keys: { direct: true, user: "u1" },
+    });
+  });
+
   it("narrows usage by API key to a Team or a department scope", () => {
     expect(scopeQueries(team).keys).toEqual({ team: "t1" });
     expect(scopeQueries(rnd).keys).toEqual({ orgUnit: "rnd" });
@@ -191,6 +203,7 @@ describe("scopeTrail", () => {
       nodesById,
       platformLabel: "Platform",
       applicationsLabel: "Applications",
+      unassignedLabel: "No department",
     }).map((crumb) => crumb.label);
 
   it("leads up from a department through the departments above", () => {
@@ -228,6 +241,18 @@ describe("scopeTrail", () => {
     expect(
       trail({ type: "application", id: "sa1", label: "SA1", from: null }),
     ).toEqual(["Platform", "Applications", "SA1"]);
+    expect(
+      trail({
+        type: "user",
+        id: "u1",
+        label: "U1",
+        from: { type: "unassigned" },
+      }),
+    ).toEqual(["Platform", "No department", "U1"]);
+    expect(trail({ type: "unassigned" })).toEqual([
+      "Platform",
+      "No department",
+    ]);
     expect(trail({ type: "platform" })).toEqual(["Platform"]);
     expect(trail({ type: "applications" })).toEqual([
       "Platform",
@@ -245,6 +270,7 @@ describe("scopeTrail", () => {
         nodesById,
         platformLabel: "Platform",
         applicationsLabel: "Applications",
+        unassignedLabel: "No department",
       },
     );
     expect(platform.scope).toEqual({ type: "platform" });
@@ -359,7 +385,7 @@ describe("buildBreakdown", () => {
     });
     expect(facts.find((f) => f.entry === UNASSIGNED_KEY)).toMatchObject({
       label: "No department",
-      target: null,
+      target: { type: "unassigned" },
     });
     expect(facts.find((f) => f.entry === APPLICATIONS_KEY)).toMatchObject({
       label: "Applications",
@@ -458,6 +484,16 @@ describe("buildBreakdown", () => {
       label: "sa1 display",
       from: team,
     });
+  });
+
+  it("splits the users under no department into each user, who lead back there", () => {
+    const unassigned = { type: "unassigned" } as const;
+    const facts = breakdown(unassigned, {
+      userRows: [row("User", "u1", 100), row("User", "u2", 40)],
+    });
+
+    expect(totalsByEntry(facts)).toEqual({ "user:u1": 100, "user:u2": 40 });
+    expect(facts[0].target).toMatchObject({ type: "user", from: unassigned });
   });
 
   it("splits an application into the models it used", () => {

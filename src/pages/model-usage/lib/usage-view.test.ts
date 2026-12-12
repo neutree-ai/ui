@@ -13,6 +13,20 @@ describe("usage view in the URL", () => {
       type: "applications",
     });
     expect(roundTrip(null)).toBeNull();
+    expect(roundTrip({ type: "unassigned" })).toEqual({ type: "unassigned" });
+    expect(
+      roundTrip({
+        type: "user",
+        id: "u1",
+        label: "Ann",
+        from: { type: "unassigned" },
+      }),
+    ).toEqual({
+      type: "user",
+      id: "u1",
+      label: "Ann",
+      from: { type: "unassigned" },
+    });
     expect(roundTrip({ type: "orgUnit", name: "rnd" })).toEqual({
       type: "orgUnit",
       name: "rnd",

@@ -761,6 +761,30 @@ export const screens: Screen[] = [
     userUsageRows(averyProfile.id, "Avery Chen"),
     "Endpoint type",
   ),
+  modelUsage(
+    "platform-departments",
+    "scope=platform&tab=breakdown",
+    userUsageRows(averyProfile.id, "Avery Chen"),
+    "No department",
+  ),
+  modelUsage(
+    "unassigned",
+    "scope=unassigned",
+    userUsageRows(averyProfile.id, "Avery Chen"),
+    "Total tokens",
+  ),
+  modelUsage(
+    "unassigned-keys",
+    "scope=unassigned&tab=apiKey",
+    userUsageRows(averyProfile.id, "Avery Chen"),
+    "CI pipeline",
+  ),
+  modelUsage(
+    "unassigned-user",
+    `scope=unassigned&user=${averyProfile.id}&userName=Avery%20Chen`,
+    userUsageRows(averyProfile.id, "Avery Chen"),
+    "CI pipeline",
+  ),
   modelUsage("team", `team=${researchTeam.metadata.name}`, [], "Research Lab"),
   modelUsage(
     "scenario",

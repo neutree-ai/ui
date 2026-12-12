@@ -177,9 +177,12 @@ export const UsageScopePanel = ({
         <div className="mb-0.5">
           {canReadPlatform ? (
             <ScopeButton
-              // The platform's applications are a part of the platform.
+              // The platform's applications and its users under no
+              // department are a part of the platform.
               selected={
-                scope?.type === "platform" || scope?.type === "applications"
+                scope?.type === "platform" ||
+                scope?.type === "applications" ||
+                group?.type === "unassigned"
               }
               icon={<Globe className="size-4 shrink-0 text-muted-foreground" />}
               label={t("model_usage.scope.platform")}

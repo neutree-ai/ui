@@ -13,10 +13,14 @@ import {
   type UsageSeries,
 } from "@/pages/model-usage/lib/usage-series";
 
-/** A department with its sub-departments, or a Team. */
+/**
+ * A department with its sub-departments, a Team, or the platform's users
+ * that no department holds.
+ */
 export type GroupScope =
   | { type: "orgUnit"; name: string }
-  | { type: "team"; name: string; label: string };
+  | { type: "team"; name: string; label: string }
+  | { type: "unassigned" };
 
 /**
  * What the page counts: the whole platform, every application on it, a
@@ -52,14 +56,26 @@ export const groupOf = (scope: UsageScope): GroupScope | null =>
       ? null
       : scope;
 
-const groupFilter = (group: GroupScope | null): GroupUsageFilter =>
-  group?.type === "orgUnit"
-    ? { orgUnit: group.name }
-    : group?.type === "team"
-      ? { team: group.name }
-      : {};
+/** Both usage RPCs read `direct` without a department as under none. */
+const groupFilter = (
+  group: GroupScope | null,
+): GroupUsageFilter & KeyUsageFilter => {
+  switch (group?.type) {
+    case "orgUnit":
+      return { orgUnit: group.name };
+    case "team":
+      return { team: group.name };
+    case "unassigned":
+      return { direct: true };
+    default:
+      return {};
+  }
+};
 
-/** A department's own usage, not its sub-departments': only OrgUnits count direct. */
+/**
+ * A department's own usage, not its sub-departments'. The users under no
+ * department are direct by their group filter already.
+ */
 const directIn = (group: GroupScope | null): { direct?: true } =>
   group?.type === "orgUnit" ? { direct: true } : {};
 
@@ -134,6 +150,8 @@ export function scopeQueries(scope: UsageScope | null): ScopeQueries {
         apps: { team: scope.name },
         keys: { team: scope.name },
       };
+    case "unassigned":
+      return { user: { direct: true }, keys: { direct: true } };
     case "user":
       return { user: userUsageFilter(scope), keys: ownerKeyFilter(scope) };
     case "application":
@@ -158,12 +176,14 @@ export function scopeTrail(
     nodesById,
     platformLabel,
     applicationsLabel,
+    unassignedLabel,
   }: {
     canReadAllGroups: boolean;
     nodesByName: ReadonlyMap<string, OrgTreeNode>;
     nodesById: ReadonlyMap<number, OrgTreeNode>;
     platformLabel: string;
     applicationsLabel: string;
+    unassignedLabel: string;
   },
 ): ScopeCrumb[] {
   if (!scope) return [];
@@ -193,6 +213,8 @@ export function scopeTrail(
     }
   } else if (group?.type === "team") {
     crumbs.push({ label: group.label, scope: group });
+  } else if (group?.type === "unassigned") {
+    crumbs.push({ label: unassignedLabel, scope: group });
   }
   if (isOwnerScope(scope)) {
     crumbs.push({ label: scope.label, scope });
@@ -236,6 +258,13 @@ export function breakdownLabelKeys(scope: UsageScope | null): {
         series: "model_usage.series.memberOrApplication",
         tab: "model_usage.tabs.membersAndApplications",
         column: "model_usage.columns.memberOrApplication",
+      };
+    case "unassigned":
+      return {
+        who: user,
+        series: "model_usage.series.user",
+        tab: "model_usage.tabs.users",
+        column: user,
       };
     case "orgUnit":
       return {
@@ -345,7 +374,7 @@ export type UsageTotals = {
   requests?: number;
 };
 
-/** The usage of the platform's users that no department holds. */
+/** The platform's entry for its users' usage that no department holds. */
 export const UNASSIGNED_KEY = "__unassigned";
 
 /** The platform's application usage, which no department holds either. */
@@ -435,6 +464,7 @@ const userEntry = (id: string, label: string, from: GroupScope): Entry => ({
  * - every application on the platform into each application;
  * - a department into its child departments, plus its direct users;
  * - a Team into its users and its applications;
+ * - the users under no department into each user;
  * - a user or an application into the models they used.
  * Usage counts toward the department a user was in at the time.
  */
@@ -475,6 +505,10 @@ export function buildBreakdown({
     return appRows.map((r) => byApp(r, null));
   }
 
+  if (scope.type === "unassigned") {
+    return userRows.map((r) => byUser(r, scope));
+  }
+
   if (scope.type === "team") {
     return [
       ...userRows.map((r) => byUser(r, scope)),
@@ -500,7 +534,7 @@ export function buildBreakdown({
         entry: UNASSIGNED_KEY,
         label: labels.unassigned,
         description: null,
-        target: null,
+        target: { type: "unassigned" } as const,
       })),
       ...appRows.map((r) => ({
         ...r,
