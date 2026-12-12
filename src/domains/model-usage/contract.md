@@ -1,6 +1,6 @@
 # Model Usage contract
 
-Backend: SQL rows; no Go resource. `api.get_usage_by_dimension` (`147_usage_by_key_unassigned`),
+Backend: SQL rows; no Go resource. `api.get_usage_by_dimension` (`151_usage_by_key_unassigned`),
 `api.get_usage_by_group`, `api.get_readable_usage_teams` (`136_usage_center`). Tables: `api.api_daily_usage`,
 `api.group_daily_usage`; no analytics view. POST `/api/v1/rpc/` serves reads.
 Backend: `origin/main@062192f6`; migrations below are in `db/migrations/`.
@@ -84,7 +84,7 @@ with `useHasPermission("org_unit:usage-read")`. `useOrgTree` supplies readable d
 
 `get_usage_by_group` (`136`) checks global rights, `can_read_team_usage`, or `readable_usage_org_unit_ids`. Unassigned
 direct reads require global rights. `usage_filter_org_unit_ids` / `usage_filter_team_id` resolve names; unknown
-departments return no rows, unknown Teams can fail permission. `get_usage_by_dimension` (`147`) calls
+departments return no rows, unknown Teams can fail permission. `get_usage_by_dimension` (`151`) calls
 `can_read_key_usage` (`136`), which accepts owner or workspace usage rights. `can_read_api_key_owner_usage` /
 `can_read_service_account_usage` (`132`): self, account read or Team usage read. Unscoped readable live keys use full
 `api_daily_usage`; scoped reads use group rows. Others intersect `readable_usage_team_ids` /
@@ -153,11 +153,11 @@ current-query error inline. Identity/comparison failures are excluded. Group err
 ## Known deviations
 
 1. Additional usage dimensions are discarded. UI: `lib/usage-scope.ts:usageFields` drops cache, reasoning and cost;
-   API: `api.get_usage_by_dimension` (`147`) and `api.get_usage_by_group` (`136`) return all four.
+   API: `api.get_usage_by_dimension` (`151`) and `api.get_usage_by_group` (`136`) return all four.
    Users cannot inspect these reported counts or cost here. Ticket: TBD
 2. Legacy usage loses its single-day bar height. UI: `lib/usage-series.ts:aggregateSeries` converts null splits to zero;
    `components/UsageChart.tsx:UsageChart` draws only prompt/completion in day bars. API:
-   `api.get_usage_by_dimension.old_dimension_data` (`147`) returns nonzero usage with null splits.
+   `api.get_usage_by_dimension.old_dimension_data` (`151`) returns nonzero usage with null splits.
    Users can see a nonzero total without a matching bar for legacy key usage. Ticket: TBD
 
 ## Open points
