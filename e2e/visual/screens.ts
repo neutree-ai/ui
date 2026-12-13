@@ -667,7 +667,7 @@ export const screens: Screen[] = [
     ready: FORM_READY,
   },
   {
-    // Started from a Team's Policies section: the Team is subject and scope.
+    // Started from a Team's Policies section: the Team is the subject.
     id: "role-assignment-create-team",
     route: `/role-assignments/create?team=${researchTeam.metadata.name}`,
     data: roleAssignmentData([]),

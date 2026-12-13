@@ -1,10 +1,11 @@
 import { useSelect } from "@refinedev/core";
 import { useForm } from "@refinedev/react-hook-form";
-import { type ReactElement, useEffect } from "react";
+import { type ReactElement, useEffect, useRef } from "react";
 import { Input } from "@/components/ui/input";
 import { SUBJECT_KIND_KEYS } from "@/domains/role-assignment/components/RoleAssignmentSubjectLabel";
 import { roleAssignmentErrorMessage } from "@/domains/role-assignment/lib/role-assignment-errors";
 import {
+  isTeamAdminRole,
   roleOptions,
   scopeNameError,
   scopeWrites,
@@ -22,6 +23,10 @@ import {
   subjectFields,
   subjectKindOf,
 } from "@/domains/role-assignment/lib/subject";
+import {
+  teamPolicyPrefill,
+  teamPolicyScopeWrites,
+} from "@/domains/role-assignment/lib/team-policy";
 import type {
   RoleAssignment,
   RoleAssignmentSpec,
@@ -52,7 +57,7 @@ export const useRoleAssignmentForm = ({
   action,
   orgUnitField,
   teamField,
-  prefill,
+  fromTeam,
   onCreated,
 }: {
   action: "create" | "edit";
@@ -60,8 +65,12 @@ export const useRoleAssignmentForm = ({
   orgUnitField: ReactElement;
   /** The Team picker, from the organization domain. */
   teamField: ReactElement;
-  /** Spec fields a new assignment starts with, e.g. from a link. */
-  prefill?: Partial<RoleAssignmentSpec>;
+  /**
+   * On create, the Team the policy is started from: preset as the subject,
+   * and the scope follows the picked role (`teamPolicyScopeWrites`) until the
+   * user picks a scope.
+   */
+  fromTeam?: string;
   /** Replaces the redirect to the list after a create. */
   onCreated?: () => void;
 }) => {
@@ -91,7 +100,7 @@ export const useRoleAssignmentForm = ({
         org_unit: null,
         subject_kind: "User",
         subject_name: null,
-        ...prefill,
+        ...teamPolicyPrefill(action === "create" ? fromTeam : undefined),
       },
     },
     refineCoreProps: {
@@ -181,10 +190,27 @@ export const useRoleAssignmentForm = ({
   }>({
     resource: "roles",
   });
-  const roleChoices = roleOptions(roles.query.data?.data || [], {
+  const roleList = roles.query.data?.data || [];
+  const roleChoices = roleOptions(roleList, {
     isGlobalAdmin,
     currentRole: spec.role,
   });
+
+  // A policy started from a Team takes its scope from the role, until the
+  // user picks a scope. A delegated administrator keeps the subtree scope.
+  const scopePicked = useRef(false);
+  const followTeam = !isEdit && !delegated ? fromTeam : undefined;
+  const pickRole = (role: string) => {
+    writeSpec({ role });
+    if (!followTeam || scopePicked.current) return;
+    writeSpec(
+      teamPolicyScopeWrites(
+        followTeam,
+        isTeamAdminRole(roleList, role),
+        form.getValues("spec"),
+      ),
+    );
+  };
 
   return {
     form,
@@ -269,6 +295,7 @@ export const useRoleAssignmentForm = ({
             placeholder={t("role_assignments.placeholders.selectRole")}
             disabled={roles.query.isLoading}
             options={roleChoices}
+            onChange={(value) => pickRole(String(value))}
           />
         </FormFieldGroup>
         <div />
@@ -288,7 +315,9 @@ export const useRoleAssignmentForm = ({
             onChange={(value) => {
               // Radix reports "" when the value leaves the options.
               const next = scopes.find((item) => item === value);
-              if (next) setScope(next);
+              if (!next) return;
+              scopePicked.current = true;
+              setScope(next);
             }}
           />
         </FormFieldGroup>

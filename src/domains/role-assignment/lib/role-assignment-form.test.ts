@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  isTeamAdminRole,
   roleOptions,
   scopeNameError,
   scopeWrites,
@@ -50,6 +51,17 @@ describe("roleOptions", () => {
         roleOptions(roles, { isGlobalAdmin: false, currentRole: "team-admin" }),
       ),
     ).toEqual(["viewer", "team-admin"]);
+  });
+});
+
+describe("isTeamAdminRole", () => {
+  it("reads the preset, not the name", () => {
+    const roles = [
+      { metadata: { name: "team-admin" }, spec: {} },
+      { metadata: { name: "lead" }, spec: { preset_key: "team-admin" } },
+    ];
+    expect(isTeamAdminRole(roles, "lead")).toBe(true);
+    expect(isTeamAdminRole(roles, "team-admin")).toBe(false);
   });
 });
 

@@ -36,6 +36,13 @@ type RoleChoice = {
   spec?: { preset_key?: string | null };
 };
 
+const isTeamAdminPreset = (role: RoleChoice) =>
+  role.spec?.preset_key === TEAM_ADMIN_PRESET;
+
+/** Whether `name` is a Team administrator role, by its preset. */
+export const isTeamAdminRole = (roles: RoleChoice[], name: string) =>
+  roles.some((role) => role.metadata.name === name && isTeamAdminPreset(role));
+
 /**
  * The role options by technical name. A caller without a global grant cannot
  * pick the Team administrator preset, except the role the assignment holds.
@@ -51,7 +58,7 @@ export const roleOptions = (
     .filter(
       (role) =>
         isGlobalAdmin ||
-        role.spec?.preset_key !== TEAM_ADMIN_PRESET ||
+        !isTeamAdminPreset(role) ||
         role.metadata.name === currentRole,
     )
     .map((role) => ({ label: role.metadata.name, value: role.metadata.name }));
