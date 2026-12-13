@@ -156,14 +156,22 @@ describe("EndpointRuntimeResourcesCard", () => {
     copyMock.mockClear();
   });
 
-  it("groups shared Replica allocations under one physical GPU", () => {
+  it("shows observed host reservations beside shared GPU allocations", () => {
     render(
       <EndpointRuntimeResourcesCard
         endpointName="endpoint-abc"
+        requestedResources={{
+          cpu: 8,
+          memory: 16,
+          gpu: 1,
+          accelerator: { type: "nvidia_gpu", product: "Tesla-T4" },
+        }}
         resources={withReplicas(
-          makeReplica(),
+          makeReplica({ cpu_cores: 1.5, memory_gib: 2 }),
           makeReplica({
             replica_id: "endpoint-abc-1",
+            cpu_cores: 1.5,
+            memory_gib: 2,
             devices: [makeDevice()],
           }),
         )}
@@ -181,6 +189,10 @@ describe("EndpointRuntimeResourcesCard", () => {
     );
     screen.getByText("endpoints.sections.runtimeAllocation");
     screen.getByText("gpu-node-01");
+    screen.getByText("- / 3.00");
+    screen.getByText("- / 4.0");
+    expect(screen.queryByText(/^common\.fields\.cpu 8/)).toBeNull();
+    expect(screen.queryByText(/common\.fields\.memory 16/)).toBeNull();
   });
 
   it("keeps multi-replica bars reserved-only until hover adds usage and details", async () => {

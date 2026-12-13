@@ -69,6 +69,7 @@ type and a positive count); the form and submit transform both normalize `gpu` t
 - Runtime allocations: `lib/resource-status.ts`, `EndpointRuntimeResourcesCard`; their tests. One summary row
   compares this Endpoint's total monitored CPU/memory usage with its scheduler reservations in cores/GiB, counting
   each replica once across nodes regardless of GPU count. CPU-only endpoints use the same row without GPU cards.
+  Requested CPU/memory values from the spec are not shown as runtime allocations beneath GPU nodes.
   Missing replica values keep the corresponding total unknown; explicit zero remains zero. CPU labels use two fixed
   decimal places and memory one; calculations retain full precision. CPU uses the latest scrape-interval rate of
   cumulative CPU seconds and memory the container working set converted from bytes to GiB. Samples match node/replica

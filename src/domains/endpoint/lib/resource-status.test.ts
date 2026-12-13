@@ -76,7 +76,13 @@ describe("endpoint resource status helpers", () => {
     );
     expect(summary).toMatchObject({
       cpu: { used: 0.875, allocated: 4.5 },
-      memory: { used: 2.75, allocated: 8 },
+      memory: {
+        used: 2.75,
+        allocated: 8,
+        usedLabel: "2.8",
+        allocatedLabel: "8.0",
+        percent: 34.375,
+      },
     });
   });
 
@@ -166,14 +172,6 @@ describe("endpoint resource status helpers", () => {
       expect(`${summary?.cpu.usedLabel} / ${summary?.cpu.allocatedLabel}`).toBe(
         shown,
       );
-      if (used !== undefined)
-        expect(summary?.memory).toMatchObject({
-          used: 1,
-          allocated: 4,
-          percent: 25,
-          usedLabel: "1.0",
-          allocatedLabel: "4.0",
-        });
     },
   );
 

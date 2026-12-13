@@ -56,11 +56,7 @@ import {
 } from "@/foundation/role/chart-palette";
 import { MetricBar } from "@/foundation/role/MetricBar";
 import { ObservationStatus } from "@/foundation/role/ObservationStatus";
-import {
-  formatMiBAsGiB,
-  formatMiBAsGiBValue,
-  formatToDecimal,
-} from "@/foundation/role/unit";
+import { formatMiBAsGiB, formatMiBAsGiBValue } from "@/foundation/role/unit";
 import { Section } from "@/foundation/scene/Section";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
 import type {
@@ -1696,12 +1692,6 @@ export default function EndpointRuntimeResourcesCard({
     });
   const nodes = nodeGroups(devices);
   const identity = { endpointName, workspace, modelName };
-  const requestedCpu = formatToDecimal(requestedResources?.cpu) ?? (
-    <EmptyValue />
-  );
-  const requestedMemory = formatToDecimal(requestedResources?.memory) ?? (
-    <EmptyValue />
-  );
   const hostSummary = getEndpointHostResourceSummary(resources, samples);
   const summaryRows = getEndpointResourceSummaryRows(resources);
   const allocatedDeviceCount = devices.length;
@@ -1821,12 +1811,6 @@ export default function EndpointRuntimeResourcesCard({
                     </span>
                     <span className="text-[11px] leading-5 text-muted-foreground">
                       {node.devices[0]?.product}
-                    </span>
-                  </div>
-                  <div className="mb-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-                    <span>
-                      {t("common.fields.cpu")} {requestedCpu} ·{" "}
-                      {t("common.fields.memory")} {requestedMemory} GiB
                     </span>
                   </div>
                   <div
