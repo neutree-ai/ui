@@ -7,6 +7,7 @@ import {
 import { lazy, Suspense, useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { EndpointActiveAlerts } from "@/domains/alert/components/EndpointActiveAlerts";
 import { getRayDashboardProxy } from "@/domains/cluster/lib/get-ray-dashboard-proxy";
 import { type Cluster, zcacheStatus } from "@/domains/cluster/types";
 import { EndpointAccessSummary } from "@/domains/endpoint/components/EndpointAccessSummary";
@@ -290,11 +291,14 @@ export const EndpointsShow: React.FC<IResourceComponentsProps> = () => {
               </span>
             }
             status={
-              <PhaseStatus
-                status={record.status}
-                phases={endpointPhases}
-                hideWhenAbsent
-              />
+              <span className="inline-flex flex-wrap items-center gap-2">
+                <PhaseStatus
+                  status={record.status}
+                  phases={endpointPhases}
+                  hideWhenAbsent
+                />
+                <EndpointActiveAlerts endpoint={record.metadata} />
+              </span>
             }
           />
           <TabsList className={detailTabsListClassName}>

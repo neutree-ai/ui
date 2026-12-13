@@ -1,5 +1,6 @@
 import {
   Activity,
+  BellRing,
   BookOpen,
   Box,
   Cpu,
@@ -70,6 +71,7 @@ const resourceIcons: Record<string, ReactNode> = {
   service_account: <KeyRound className="h-5 w-5" />,
   team_usage: <Gauge className="h-5 w-5" />,
   billing: <Receipt className="h-5 w-5" />,
+  alert: <BellRing className="h-5 w-5" />,
   alert_receiver: <Webhook className="h-5 w-5" />,
 };
 

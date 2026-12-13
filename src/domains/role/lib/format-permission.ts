@@ -15,6 +15,8 @@ const RESOURCE_LABEL_KEYS: Record<string, string> = {
 // Permissions whose resource:action reading is ambiguous. model:invoke sits
 // next to the model registry actions but means calling models.
 const PERMISSION_LABEL_KEYS: Record<string, string> = {
+  // Alerts are created by senders through the ingest API, not in the UI.
+  "alert:create": "permissions.labels.alertCreate",
   "model:invoke": "permissions.labels.modelInvoke",
 };
 

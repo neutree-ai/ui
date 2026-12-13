@@ -68,6 +68,8 @@ export const ALL_PERMISSIONS = [
   "log_sink:create",
   "log_sink:update",
   "log_sink:delete",
+  "alert:read",
+  "alert:create",
   "alert_receiver:read",
   "alert_receiver:create",
   "alert_receiver:update",

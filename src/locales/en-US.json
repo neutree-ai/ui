@@ -4046,7 +4046,8 @@
 			"billing": "Billing"
 		},
 		"labels": {
-			"modelInvoke": "Models:Invoke (call models with an API key; does not show endpoints)"
+			"modelInvoke": "Models:Invoke (call models with an API key; does not show endpoints)",
+			"alertCreate": "Alerts:Send (report alerts through the ingest API)"
 		},
 		"manage": "Manage"
 	},
@@ -4473,6 +4474,70 @@
 	},
 	"alerting": {
 		"title": "Alerting"
+	},
+	"alerts": {
+		"title": "Alerts",
+		"hint": "Alerts reported by the built-in rules and by external senders through the ingest API. An alert stays active while its sender keeps reporting it. Resolved alerts are kept for 30 days.",
+		"emptyActive": "No active alerts. Nothing needs attention right now.",
+		"emptyFiltered": "No alerts match the selected state.",
+		"activeCount": "{{count}} active alerts",
+		"activeCount_one": "{{count}} active alert",
+		"activeCount_other": "{{count}} active alerts",
+		"states": {
+			"firing": "Firing",
+			"stale": "Stale",
+			"resolved": "Resolved"
+		},
+		"stateDescriptions": {
+			"firing": "The sender is still reporting this alert.",
+			"stale": "Source stopped reporting; state unknown. The alert stays open until its sender reports it again or resolves it.",
+			"resolved": "The sender reported that the problem has ended."
+		},
+		"filters": {
+			"active": "Active",
+			"firing": "Firing",
+			"stale": "Stale",
+			"resolved": "Resolved",
+			"all": "All",
+			"endpoint": "Endpoint: {{endpoint}}",
+			"clearEndpoint": "Show alerts of all endpoints"
+		},
+		"fields": {
+			"state": "State",
+			"alertname": "Alert",
+			"severity": "Severity",
+			"endpoint": "Endpoint",
+			"startsAt": "Started",
+			"duration": "Duration",
+			"labels": "Labels",
+			"annotations": "Annotations",
+			"source": "Source",
+			"lastReceivedAt": "Last Reported",
+			"staleAfter": "Becomes Stale At",
+			"staleAt": "Stale Since",
+			"endsAt": "Ended",
+			"resolvedAt": "Resolved At",
+			"fingerprint": "Fingerprint",
+			"generatorUrl": "Source Link"
+		},
+		"values": {
+			"global": "Global"
+		},
+		"duration": {
+			"days": "{{days}}d {{hours}}h",
+			"hours": "{{hours}}h {{minutes}}m",
+			"minutes": "{{minutes}}m",
+			"lessThanMinute": "Less than 1m"
+		},
+		"sources": {
+			"core": "Built-in rule ({{rule}})",
+			"external": "Ingest API",
+			"other": "{{source}}"
+		},
+		"detail": {
+			"noSummary": "The sender did not provide a summary.",
+			"staleNotice": "Source stopped reporting; state unknown. The problem may have ended or may still be going on. The alert becomes firing again when its sender reports it, and closes only when the sender resolves it."
+		}
 	},
 	"alert_receivers": {
 		"title": "Alert Receivers",

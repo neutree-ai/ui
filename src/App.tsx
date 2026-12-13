@@ -24,6 +24,7 @@ import "./variables.css";
 import {
   Activity,
   BarChart3,
+  BellRing,
   BookOpen,
   Cpu,
   Database,
@@ -68,6 +69,9 @@ const SsoCallbackPage = lazy(() =>
 );
 const Dashboard = lazy(() => import("./pages/dashboard/Dashboard"));
 
+const AlertsList = lazy(() =>
+  import("./pages/alerts/list").then((m) => ({ default: m.AlertsList })),
+);
 const AlertReceiversList = lazy(() =>
   import("./pages/alert-receivers/list").then((m) => ({
     default: m.AlertReceiversList,
@@ -505,6 +509,16 @@ export const resources: ResourceProps[] = [
     name: "alerting",
   },
   {
+    name: "alerts",
+    list: "/:workspace/alerts",
+    meta: {
+      icon: <BellRing />,
+      workspaced: true,
+      parent: "alerting",
+      requiredPermission: "alert:read",
+    },
+  },
+  {
     name: "alert_receivers",
     // A receiver without a workspace is global; its routes use the
     // GLOBAL_WORKSPACE segment.
@@ -822,6 +836,16 @@ function App({ i18nProvider }: { i18nProvider: I18nProvider }) {
                 </Route>
                 <Route path="/:workspace/billing/cost">
                   <Route index element={<BillingCostList />} />
+                </Route>
+                <Route
+                  path="/:workspace/alerts"
+                  element={
+                    <PermissionGate permission="alert:read">
+                      <Outlet />
+                    </PermissionGate>
+                  }
+                >
+                  <Route index element={<AlertsList />} />
                 </Route>
                 <Route
                   path="/:workspace/alert-receivers"
