@@ -44,7 +44,8 @@ type ScopeFilter = Pick<
 
 /**
  * The cost query parameters of a scope: what the usage page asks the usage
- * RPCs for, so both pages count the same usage.
+ * RPCs for, so both pages count the same usage. `direct` without a department
+ * is the users under no department.
  */
 export function costScopeFilter(scope: UsageScope | null): ScopeFilter {
   // Every application: the usage no department holds because it is theirs.
@@ -60,16 +61,6 @@ export function costScopeFilter(scope: UsageScope | null): ScopeFilter {
     ...(keys.serviceAccount ? { service_account_id: keys.serviceAccount } : {}),
   };
 }
-
-/**
- * The scope the Cost page opens from its URL. The cost routes read `direct`
- * only with a department, so the users under no department, alone or as a
- * user's group, fall back to the default scope.
- */
-export const costPickedScope = (
-  picked: UsageScope | null | undefined,
-): UsageScope | null | undefined =>
-  picked && groupOf(picked)?.type === "unassigned" ? undefined : picked;
 
 /** What the trend and the first table split a scope's cost by. */
 export const costSplit = (
@@ -95,6 +86,8 @@ export function costTabs(
       return ["breakdown", ...teams, "detail"];
     case "team":
       return ["breakdown", "applications", "detail"];
+    case "unassigned":
+      return ["breakdown", "detail"];
     case "applications":
       return ["applications", "detail"];
     default:
@@ -162,7 +155,7 @@ function breakdownEntry(
       key: UNASSIGNED_KEY,
       name: names.labels.unassigned,
       description: null,
-      target: null,
+      target: { type: "unassigned" },
     };
   }
   if (row.key === APPLICATION_KEY) {

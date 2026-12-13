@@ -54,7 +54,6 @@ import {
   costDetailDimension,
   costEntries,
   costEntryName,
-  costPickedScope,
   costTabs,
   coveredAmounts,
   pickCurrency,
@@ -112,7 +111,7 @@ export const BillingCostList = () => {
     });
   const model = view.model;
 
-  const access = useUsageScopes(costPickedScope(view.scope));
+  const access = useUsageScopes(view.scope);
   const {
     scope,
     canReadAllGroups,

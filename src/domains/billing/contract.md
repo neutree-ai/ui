@@ -78,7 +78,8 @@ scope `team`, `org_unit`, `direct`, `user_id`, `service_account_id` (as the usag
 | `cost/detail` | `rows[]` per day × target (× key), `next_cursor`; `total` on the first page only | token split, price version (`version`, mode, prices, `effective_from`), amount parts for split prices, `status`, `degraded_rows` |
 | `cost/export` | CSV, `Content-Disposition` filename | same query as the detail, no paging |
 
-Keys: `breakdown` is `unit:<name>` (child or top department), `user:<id>`, `app:<id>`, `_none` (platform, no
+Keys: `breakdown` is `unit:<name>` (child or top department), `user:<id>` (a department's direct users, a Team's
+members, the users under no department), `app:<id>`, `_none` (platform, no
 department), `_app` (platform, applications); `consumer` is `user:<id>` or `app:<id>`; `team` is the Team name;
 `label` is the server's name, absent for the `_` groups and deleted ones.
 
@@ -88,12 +89,13 @@ pages show the same scopes to the same caller and link to each other with scope,
 
 - Scope to query: `pages/model-usage/lib/cost-scope.ts:costScopeFilter`; `applications` is
   `within_dim=department&within_key=_app`. The default range is the 30 days to `billing_today`. The users under
-  no department (`scope=unassigned`, alone or as a user's group) open the default scope (`costPickedScope`): the
-  cost routes read `direct` only with a department.
+  no department (`scope=unassigned`, alone or as a user's group) are `direct=true` without `org_unit`: the users'
+  usage under no department or a deleted one, without application usage. Only a global `workspace:usage-read`
+  opens it; the platform's `_none` row leads there.
 - Trend, model card and shares are of one currency (`pickCurrency`: the picked one, else CNY, else the first),
   with a switch when the scope has several. Tables list every currency of a row.
-- Tabs (`costTabs`): overview (platform), breakdown, Team and scenario (global `workspace:usage-read` only),
-  applications (platform, Team), daily detail (prices and amount parts; CSV export has the same query).
+- Tabs (`costTabs`): overview (platform), breakdown, Team and scenario (global `workspace:usage-read` only; not
+  under no department), applications (platform, Team), daily detail (prices and amount parts; CSV export has the same query).
 - Amounts (`lib/cost-amount.ts`): rounded half away from zero on the digits to 2 decimals; a positive amount below
   0.01 shows `<0.01` with the full value in a tooltip.
 - Cards: total by currency with its change from the previous period, tokens, unpriced tokens (links to prices

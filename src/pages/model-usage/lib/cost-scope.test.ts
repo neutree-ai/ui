@@ -5,7 +5,6 @@ import {
   type CostNames,
   costChart,
   costEntries,
-  costPickedScope,
   costScopeFilter,
   costTabs,
   coveredAmounts,
@@ -17,6 +16,7 @@ import type { GroupScope, UsageScope } from "./usage-scope";
 import { OTHER_SERIES_KEY } from "./usage-series";
 
 const unit: GroupScope = { type: "orgUnit", name: "rd" };
+const unassigned: GroupScope = { type: "unassigned" };
 const team: GroupScope = { type: "team", name: "infra", label: "Infra" };
 
 const names: CostNames = {
@@ -53,6 +53,12 @@ describe("costScopeFilter", () => {
       { type: "user", id: "u1", label: "Ann", from: team },
       { team: "infra", user_id: "u1" },
     ],
+    ["the users under no department", unassigned, { direct: true }],
+    [
+      "a user under no department",
+      { type: "user", id: "u1", label: "Ann", from: unassigned },
+      { direct: true, user_id: "u1" },
+    ],
     [
       "an application",
       { type: "application", id: "a1", label: "Bot", from: null },
@@ -63,26 +69,21 @@ describe("costScopeFilter", () => {
   });
 });
 
-const unassigned: GroupScope = { type: "unassigned" };
-
-it.each<[string, UsageScope | null | undefined, UsageScope | null | undefined]>(
-  [
-    ["no picked scope", undefined, undefined],
-    ["the key reader's own keys", null, null],
-    ["a department", unit, unit],
-    ["the users under no department", unassigned, undefined],
-    [
-      "a user under no department",
-      { type: "user", id: "u1", label: "Ann", from: unassigned },
-      undefined,
-    ],
-  ],
-)(
-  "opens %s from the URL as the cost routes can read it",
-  (_, picked, opened) => {
-    expect(costPickedScope(picked)).toEqual(opened);
-  },
-);
+it("lists the users under no department by user, without Teams or applications", () => {
+  expect(costTabs(unassigned, true)).toEqual(["breakdown", "detail"]);
+  const [entry] = costEntries(
+    [makeCostRow("user:u1", { label: "Ann" })],
+    "breakdown",
+    unassigned,
+    names,
+  );
+  expect(entry.target).toEqual({
+    type: "user",
+    id: "u1",
+    label: "Ann",
+    from: unassigned,
+  });
+});
 
 it("offers the Team tab to global readers only", () => {
   expect(costTabs(unit, false)).toEqual(["breakdown", "detail"]);
@@ -107,7 +108,7 @@ it("opens each breakdown entry as the usage page does", () => {
     ["ML", { type: "orgUnit", name: "ml" }],
     ["Ann", { type: "user", id: "u1", label: "Ann", from: unit }],
     ["Bot", { type: "application", id: "a1", label: "Bot", from: unit }],
-    ["No department", null],
+    ["No department", { type: "unassigned" }],
     ["Applications", { type: "applications" }],
   ]);
 });

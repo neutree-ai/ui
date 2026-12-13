@@ -54,7 +54,9 @@ const summary = (url: string) => {
           ? [row("unit:ml", "ML")]
           : query.get("org_unit") === "ml"
             ? [row("user:u1", "Ann")]
-            : [row("unit:rnd", "R&D")]
+            : query.get("direct") === "true"
+              ? [row("user:u2", "Bo")]
+              : [row("unit:rnd", "R&D"), row("_none", "")]
         : [];
   return makeCostSummary({
     total: makeCostTotals({
@@ -217,6 +219,29 @@ it("drills from a department down to one user and their daily detail", async () 
     `/billing/cost/detail?workspace=default&from=2026-11-01&to=2026-11-30&${user}&limit=100`,
   );
   expect(screen.getByTestId("search").textContent).toContain("user=u1");
+});
+
+it("opens the users under no department, then one of them", async () => {
+  renderPage("?tab=breakdown&from=2026-11-01&to=2026-11-30");
+  await openRow(/model_usage.scope.unassigned/);
+  await asked(`${BASE}&direct=true&dimension=breakdown&top=8`);
+  expect(screen.getByTestId("search").textContent).toContain(
+    "scope=unassigned",
+  );
+  await openRow(/Bo/);
+
+  const user = "direct=true&user_id=u2";
+  await asked(`${BASE}&${user}&dimension=model&top=8`);
+  await asked(
+    `/billing/cost/detail?workspace=default&from=2026-11-01&to=2026-11-30&${user}&limit=100`,
+  );
+});
+
+it("keeps the users under no department from a reader of their own keys", async () => {
+  api.canReadAll = false;
+  renderPage("?scope=unassigned");
+  await asked(`${BASE}&dimension=model&top=8`);
+  expect(api.urls.some((u) => u.includes("direct=true"))).toBe(false);
 });
 
 it("carries the scope and range to Model Usage", async () => {
