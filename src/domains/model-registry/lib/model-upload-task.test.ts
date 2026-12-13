@@ -7,6 +7,7 @@ import {
   type UploadTaskState,
 } from "@/domains/model-registry/lib/model-upload-task";
 import {
+  STALLED_REASON,
   UploadAbortedError,
   type UploadApi,
   UploadRequestError,
@@ -561,6 +562,45 @@ describe("ModelUploadTask", () => {
 
     expect(slotFreeDuringBackoff).toBe(true);
     expect(task.getState().phase).toBe("completed");
+  });
+
+  it("retries a stalled PATCH as Retrying, with its slot free meanwhile", async () => {
+    const limiter = new UploadLimiter(1);
+    const a = run(fresh([8]), {}, limiter);
+    a.server.fail.patchFile = [
+      new UploadRequestError(0, "no answer", { reason: STALLED_REASON }),
+    ];
+    const seen: string[] = [];
+    const task = new ModelUploadTask(
+      target,
+      a.server.session(),
+      blobs([{ path: "f0", size: 8, created: false, offset: 0 }]),
+      {
+        api: a.server.api,
+        limiter,
+        chunkBytes: 4,
+        retryDelaysS: [1],
+        pollMs: 10,
+        progressThrottleMs: 0,
+        sleep: async () => {
+          const s = task.getState();
+          if (s.phase === "uploading") {
+            seen.push(`${s.files[0].state}:${s.retrying}`);
+            const release = await limiter.acquire();
+            seen.push("slot free");
+            release();
+          }
+        },
+      },
+    );
+
+    await task.start();
+
+    expect(seen).toEqual(["retrying:true", "slot free"]);
+    expect(task.getState().phase).toBe("completed");
+    expect(
+      a.server.calls.filter((c) => /^(create|head|patch)/.test(c)),
+    ).toEqual(["create:f0", "patch:0@0", "head:0", "patch:0@0", "patch:0@4"]);
   });
 
   it("releases a slot while a file waits on a busy server", async () => {

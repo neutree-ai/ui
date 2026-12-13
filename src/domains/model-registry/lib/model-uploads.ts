@@ -93,6 +93,42 @@ export class UploadRequestError extends Error {
   }
 }
 
+/**
+ * How long an upload request may go without progress (bytes sent or an answer)
+ * before it is given up and retried. A connection to a replica that vanished
+ * without closing it never fails on its own, and the proxies in front of the
+ * API allow an hour. A moving link reports progress many times a second.
+ */
+export const UPLOAD_STALL_MS = 60_000;
+
+/**
+ * How long a PATCH waits for its answer once its body is handed to the
+ * network: the socket buffer still drains over a slow link, and the server
+ * then flushes the bytes to storage and saves their checksum.
+ */
+export const UPLOAD_ANSWER_MS = 180_000;
+
+/** The `reason` of a request given up by `UPLOAD_STALL_MS`/`UPLOAD_ANSWER_MS`.
+ * Its status is 0, so it is retried like any lost connection. */
+export const STALLED_REASON = "request_stalled";
+
+/**
+ * Bounds complete and delete, which first take every lock of the session: the
+ * server takes them 16 at a time and waits up to 20 seconds per batch for a
+ * replica that went away.
+ */
+export function sessionLockTimeoutMs(files: number): number {
+  return UPLOAD_STALL_MS + Math.ceil((files + 1) / 16) * 20_000;
+}
+
+function stalledError(ms: number): UploadRequestError {
+  return new UploadRequestError(
+    0,
+    `no answer from the server for ${Math.round(ms / 1000)} s`,
+    { reason: STALLED_REASON },
+  );
+}
+
 /** The request was aborted on purpose: pause, cancel or close. */
 export class UploadAbortedError extends Error {
   constructor() {
@@ -167,39 +203,77 @@ function uploadsUrl(workspace: string, registry: string): string {
   )}/model_registries/${encodeURIComponent(registry)}/uploads`;
 }
 
+/**
+ * Runs `send` with a signal that ends when `signal` does or after `timeoutMs`,
+ * whichever is first; the timeout rejects with the stalled error rather than as
+ * an abort, so the caller retries.
+ */
+async function withTimeout<T>(
+  signal: AbortSignal | null | undefined,
+  timeoutMs: number,
+  send: (signal: AbortSignal) => Promise<T>,
+): Promise<T> {
+  if (signal?.aborted) throw new UploadAbortedError();
+
+  const ctrl = new AbortController();
+  const onAbort = () => ctrl.abort();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    ctrl.abort();
+  }, timeoutMs);
+
+  signal?.addEventListener("abort", onAbort, { once: true });
+
+  try {
+    return await send(ctrl.signal);
+  } catch (err) {
+    if (timedOut && !signal?.aborted) throw stalledError(timeoutMs);
+    throw err;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", onAbort);
+  }
+}
+
 async function request<T>(
   url: string,
   init: RequestInit & { json?: unknown },
+  timeoutMs = UPLOAD_STALL_MS,
 ): Promise<T | null> {
-  const { json, ...rest } = init;
-  let res: Response;
+  const { json, signal: callerSignal, ...rest } = init;
 
-  try {
-    res = await fetch(url, {
-      ...rest,
-      headers: {
-        ...authHeaders(),
-        ...(json === undefined ? {} : { "Content-Type": "application/json" }),
-      },
-      body: json === undefined ? undefined : JSON.stringify(json),
-    });
-  } catch (err) {
-    if (rest.signal?.aborted) throw new UploadAbortedError();
-    throw new UploadRequestError(0, String(err));
-  }
+  return withTimeout(callerSignal, timeoutMs, async (signal) => {
+    let res: Response;
 
-  if (!res.ok) {
-    throw parseUploadError(
-      res.status,
-      res.statusText,
-      await res.text(),
-      res.headers.get("Retry-After"),
-    );
-  }
+    try {
+      res = await fetch(url, {
+        ...rest,
+        signal,
+        headers: {
+          ...authHeaders(),
+          ...(json === undefined ? {} : { "Content-Type": "application/json" }),
+        },
+        body: json === undefined ? undefined : JSON.stringify(json),
+      });
+    } catch (err) {
+      if (signal.aborted) throw new UploadAbortedError();
+      throw new UploadRequestError(0, String(err));
+    }
 
-  if (res.status === 204) return null;
+    if (!res.ok) {
+      throw parseUploadError(
+        res.status,
+        res.statusText,
+        await res.text(),
+        res.headers.get("Retry-After"),
+      );
+    }
 
-  return (await res.json()) as T;
+    if (res.status === 204) return null;
+
+    return (await res.json()) as T;
+  });
 }
 
 /** Where one session lives; every session call takes it. */
@@ -232,11 +306,13 @@ export type UploadApi = {
     id: string,
     signal?: AbortSignal,
   ): Promise<UploadSession>;
-  remove(target: UploadTarget, id: string): Promise<void>;
+  /** `files`, the session's file count, bounds the wait for its locks. */
+  remove(target: UploadTarget, id: string, files?: number): Promise<void>;
   complete(
     target: UploadTarget,
     id: string,
     force?: boolean,
+    files?: number,
   ): Promise<UploadSession>;
   /** tus creation of one file. */
   createFile(
@@ -253,7 +329,9 @@ export type UploadApi = {
     signal: AbortSignal,
   ): Promise<number>;
   /** tus PATCH of `blob` at `offset`; resolves to the new offset. `onProgress`
-   * receives the bytes of this request sent so far. */
+   * receives the bytes of this request sent so far. A PATCH without progress
+   * for `UPLOAD_STALL_MS`, or without an answer for `UPLOAD_ANSWER_MS` after
+   * its body is sent, is given up with a stalled error. */
   patchFile(
     target: UploadTarget,
     id: string,
@@ -281,6 +359,19 @@ function patchWithProgress(
 
     const xhr = new XMLHttpRequest();
     const abort = () => xhr.abort();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let stalledAfter = 0;
+    const watch = (ms: number) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        stalledAfter = ms;
+        xhr.abort();
+      }, ms);
+    };
+    const settle = () => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", abort);
+    };
 
     signal.addEventListener("abort", abort, { once: true });
     xhr.open("PATCH", url);
@@ -292,9 +383,13 @@ function patchWithProgress(
     })) {
       xhr.setRequestHeader(k, v);
     }
-    xhr.upload.onprogress = (e) => onProgress(e.loaded);
+    xhr.upload.onprogress = (e) => {
+      onProgress(e.loaded);
+      watch(UPLOAD_STALL_MS);
+    };
+    xhr.upload.onload = () => watch(UPLOAD_ANSWER_MS);
     xhr.onload = () => {
-      signal.removeEventListener("abort", abort);
+      settle();
       if (xhr.status === 204 || xhr.status === 200) {
         const next = Number(xhr.getResponseHeader("Upload-Offset"));
         resolve(Number.isFinite(next) ? next : offset + blob.size);
@@ -310,13 +405,18 @@ function patchWithProgress(
       );
     };
     xhr.onerror = () => {
-      signal.removeEventListener("abort", abort);
+      settle();
       reject(new UploadRequestError(0, "network error"));
     };
     xhr.onabort = () => {
-      signal.removeEventListener("abort", abort);
-      reject(new UploadAbortedError());
+      settle();
+      reject(
+        stalledAfter && !signal.aborted
+          ? stalledError(stalledAfter)
+          : new UploadAbortedError(),
+      );
     };
+    watch(UPLOAD_STALL_MS);
     xhr.send(blob);
   });
 }
@@ -324,31 +424,33 @@ function patchWithProgress(
 async function tusRequest(
   url: string,
   init: RequestInit,
-  signal: AbortSignal,
+  callerSignal: AbortSignal,
 ): Promise<Response> {
-  let res: Response;
+  return withTimeout(callerSignal, UPLOAD_STALL_MS, async (signal) => {
+    let res: Response;
 
-  try {
-    res = await fetch(url, {
-      ...init,
-      signal,
-      headers: { ...authHeaders(), ...TUS_HEADERS, ...init.headers },
-    });
-  } catch (err) {
-    if (signal.aborted) throw new UploadAbortedError();
-    throw new UploadRequestError(0, String(err));
-  }
+    try {
+      res = await fetch(url, {
+        ...init,
+        signal,
+        headers: { ...authHeaders(), ...TUS_HEADERS, ...init.headers },
+      });
+    } catch (err) {
+      if (signal.aborted) throw new UploadAbortedError();
+      throw new UploadRequestError(0, String(err));
+    }
 
-  if (!res.ok) {
-    throw parseUploadError(
-      res.status,
-      res.statusText,
-      await res.text(),
-      res.headers.get("Retry-After"),
-    );
-  }
+    if (!res.ok) {
+      throw parseUploadError(
+        res.status,
+        res.statusText,
+        await res.text(),
+        res.headers.get("Retry-After"),
+      );
+    }
 
-  return res;
+    return res;
+  });
 }
 
 export const uploadApi: UploadApi = {
@@ -364,14 +466,19 @@ export const uploadApi: UploadApi = {
       signal,
     })) as UploadSession;
   },
-  async remove(target, id) {
-    await request(sessionUrl(target, id), { method: "DELETE" });
+  async remove(target, id, files = 0) {
+    await request(
+      sessionUrl(target, id),
+      { method: "DELETE" },
+      sessionLockTimeoutMs(files),
+    );
   },
-  async complete(target, id, force) {
-    return (await request<UploadSession>(`${sessionUrl(target, id)}/complete`, {
-      method: "POST",
-      json: force ? { force: true } : undefined,
-    })) as UploadSession;
+  async complete(target, id, force, files = 0) {
+    return (await request<UploadSession>(
+      `${sessionUrl(target, id)}/complete`,
+      { method: "POST", json: force ? { force: true } : undefined },
+      sessionLockTimeoutMs(files),
+    )) as UploadSession;
   },
   async createFile(target, id, file, signal) {
     await tusRequest(
