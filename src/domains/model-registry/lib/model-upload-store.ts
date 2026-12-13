@@ -1,10 +1,15 @@
 import {
   ModelUploadTask,
+  readSession,
+  type SessionReadDeps,
   type UploadTaskDeps,
 } from "@/domains/model-registry/lib/model-upload-task";
-import type {
-  UploadSession,
-  UploadTarget,
+import {
+  UploadAbortedError,
+  type UploadApi,
+  UploadRequestError,
+  type UploadSession,
+  type UploadTarget,
 } from "@/domains/model-registry/lib/model-uploads";
 
 /**
@@ -61,6 +66,51 @@ export function forgetUpload(target: UploadTarget, id: string) {
     target,
     rememberedUploads(target).filter((u) => u.id !== id),
   );
+}
+
+export type UnfinishedUpload = {
+  remembered: RememberedUpload;
+  session: UploadSession;
+};
+
+/**
+ * The sessions this browser started on the registry and did not finish, as the
+ * server sees them now. Sessions the server no longer has, or that were
+ * published meanwhile, are forgotten; one that cannot be read is left out
+ * this time. Aborting `signal` stops the reads with `UploadAbortedError`.
+ */
+export async function readUnfinishedUploads(
+  api: UploadApi,
+  target: UploadTarget,
+  signal?: AbortSignal,
+  deps?: SessionReadDeps,
+): Promise<UnfinishedUpload[]> {
+  const found = await Promise.all(
+    rememberedUploads(target).map(async (remembered) => {
+      try {
+        const session = await readSession(
+          api,
+          target,
+          remembered.id,
+          signal,
+          deps,
+        );
+        if (session.phase === "completed") {
+          forgetUpload(target, remembered.id);
+          return null;
+        }
+        return { remembered, session };
+      } catch (err) {
+        if (err instanceof UploadAbortedError) throw err;
+        if (err instanceof UploadRequestError && err.status === 404) {
+          forgetUpload(target, remembered.id);
+        }
+        return null;
+      }
+    }),
+  );
+
+  return found.filter((u): u is UnfinishedUpload => u !== null);
 }
 
 const tasks = new Map<string, ModelUploadTask>();

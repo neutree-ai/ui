@@ -174,6 +174,67 @@ const MAX_WAIT_MS = 6 * 60 * 60 * 1000;
 /** The wait when a busy server names none. */
 const DEFAULT_WAIT_S = 5;
 
+export type SessionReadDeps = {
+  sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
+  retryDelaysS?: number[];
+};
+
+/**
+ * Reads a session's status before deciding what to do with it: on opening the
+ * upload dialog and on resume. A slow or busy server is waited out per its
+ * `Retry-After` within the same limits as the upload's own reads; other
+ * retryable failures follow the retry delays. Aborting `signal` stops the
+ * wait with `UploadAbortedError`.
+ */
+export async function readSession(
+  api: UploadApi,
+  target: UploadTarget,
+  id: string,
+  signal?: AbortSignal,
+  { sleep = defaultSleep, retryDelaysS = RETRY_DELAYS_S }: SessionReadDeps = {},
+): Promise<UploadSession> {
+  let misses = 0;
+  let slow = 0;
+  let waitedMs = 0;
+
+  for (;;) {
+    try {
+      const session = await api.get(target, id, signal);
+      if (signal?.aborted) throw new UploadAbortedError();
+      return session;
+    } catch (err) {
+      if (err instanceof UploadAbortedError || signal?.aborted) {
+        throw new UploadAbortedError();
+      }
+
+      const kind = classifyFailure(err);
+      const waitMs =
+        ((err as UploadRequestError).retryAfterS ?? DEFAULT_WAIT_S) * 1000;
+
+      if (
+        err instanceof UploadRequestError &&
+        err.reason === "storage_slow" &&
+        slow < MAX_SLOW_READS
+      ) {
+        slow += 1;
+        await sleep(waitMs, signal);
+        continue;
+      }
+      if (kind === "wait" && waitedMs < MAX_WAIT_MS) {
+        waitedMs += waitMs;
+        await sleep(waitMs, signal);
+        continue;
+      }
+      if (kind === "retry" && misses < retryDelaysS.length) {
+        await sleep(retryDelaysS[misses] * 1000, signal);
+        misses += 1;
+        continue;
+      }
+      throw err;
+    }
+  }
+}
+
 /** Stops the upload workers and hands the session to another state. */
 class SessionEvent extends Error {
   constructor(readonly event: "completing" | "completed" | "gone") {
@@ -333,7 +394,11 @@ export class ModelUploadTask {
 
     try {
       const current =
-        session ?? (await this.api.get(this.target, this.state.id));
+        session ??
+        (await readSession(this.api, this.target, this.state.id, signal, {
+          sleep: this.sleep,
+          retryDelaysS: this.retryDelays,
+        }));
 
       if (signal.aborted) return;
       if (current.phase !== "uploading" && current.phase !== "failed") {

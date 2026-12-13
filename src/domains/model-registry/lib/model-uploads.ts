@@ -189,7 +189,12 @@ async function request<T>(
   }
 
   if (!res.ok) {
-    throw parseUploadError(res.status, res.statusText, await res.text());
+    throw parseUploadError(
+      res.status,
+      res.statusText,
+      await res.text(),
+      res.headers.get("Retry-After"),
+    );
   }
 
   if (res.status === 204) return null;
@@ -222,7 +227,11 @@ export function tusMetadata(path: string): string {
  * server. `uploadApi` is the real one. */
 export type UploadApi = {
   create(target: UploadTarget, body: CreateUploadBody): Promise<UploadSession>;
-  get(target: UploadTarget, id: string): Promise<UploadSession>;
+  get(
+    target: UploadTarget,
+    id: string,
+    signal?: AbortSignal,
+  ): Promise<UploadSession>;
   remove(target: UploadTarget, id: string): Promise<void>;
   complete(
     target: UploadTarget,
@@ -331,7 +340,12 @@ async function tusRequest(
   }
 
   if (!res.ok) {
-    throw parseUploadError(res.status, res.statusText, await res.text());
+    throw parseUploadError(
+      res.status,
+      res.statusText,
+      await res.text(),
+      res.headers.get("Retry-After"),
+    );
   }
 
   return res;
@@ -344,9 +358,10 @@ export const uploadApi: UploadApi = {
       { method: "POST", json: body },
     )) as UploadSession;
   },
-  async get(target, id) {
+  async get(target, id, signal) {
     return (await request<UploadSession>(sessionUrl(target, id), {
       method: "GET",
+      signal,
     })) as UploadSession;
   },
   async remove(target, id) {
