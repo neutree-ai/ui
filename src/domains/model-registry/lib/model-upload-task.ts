@@ -361,7 +361,11 @@ export class ModelUploadTask {
     this.update({ phase: "cancelling", speed: null, secondsLeft: null });
 
     try {
-      await this.api.remove(this.target, this.state.id);
+      await this.api.remove(
+        this.target,
+        this.state.id,
+        this.state.files.length,
+      );
       this.update({ phase: "cancelled", failure: null });
     } catch (err) {
       const kind = classifyFailure(err);
@@ -667,6 +671,7 @@ export class ModelUploadTask {
           this.target,
           this.state.id,
           force,
+          this.state.files.length,
         );
         if (signal.aborted) return;
         // The answer to complete is authoritative; status reads through other
@@ -734,7 +739,12 @@ export class ModelUploadTask {
           stale += 1;
           if (stale * this.pollMs >= STALE_RECOMPLETE_MS) {
             stale = 0;
-            const answer = await this.api.complete(this.target, this.state.id);
+            const answer = await this.api.complete(
+              this.target,
+              this.state.id,
+              false,
+              this.state.files.length,
+            );
             if (signal.aborted) return;
             this.completeStartedAt = answer.completion?.started_at ?? null;
             this.applySession(answer, "complete");
