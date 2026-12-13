@@ -12,6 +12,7 @@ export type PermissionDependencyRule = {
  *  A guard test in use-permission-dependencies.test.ts will fail if this drifts.
  *  @see use-permission-dependencies.test.ts "WORKSPACED_RESOURCES guard" */
 export const WORKSPACED_RESOURCES = new Set([
+  "alert_receiver",
   "cluster",
   "endpoint",
   "external_endpoint",

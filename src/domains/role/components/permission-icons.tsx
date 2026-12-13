@@ -29,6 +29,7 @@ import {
   UserPlus,
   Users,
   UsersRound,
+  Webhook,
   Zap,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -69,6 +70,7 @@ const resourceIcons: Record<string, ReactNode> = {
   service_account: <KeyRound className="h-5 w-5" />,
   team_usage: <Gauge className="h-5 w-5" />,
   billing: <Receipt className="h-5 w-5" />,
+  alert_receiver: <Webhook className="h-5 w-5" />,
 };
 
 export const permissionActionIcon = (action: string): ReactNode =>

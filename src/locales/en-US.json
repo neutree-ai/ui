@@ -3375,6 +3375,13 @@
 				"Failed": "Failed",
 				"Disabled": "Disabled",
 				"Deleted": "Deleted"
+			},
+			"alertReceiver": {
+				"Pending": "Pending",
+				"Ready": "Ready",
+				"Disabled": "Disabled",
+				"Failed": "Failed",
+				"Deleted": "Deleted"
 			}
 		},
 		"accessModes": {
@@ -4462,6 +4469,87 @@
 			"managementRole": "A role that manages access cannot be in the application permissions: one with role, role assignment, user, identity source, department, team, group policy or application management permissions, or system:admin.",
 			"nameTaken": "The name is already taken in this team.",
 			"gone": "The application no longer exists, or you are not allowed to change it. Refresh the page."
+		}
+	},
+	"alerting": {
+		"title": "Alerting"
+	},
+	"alert_receivers": {
+		"title": "Alert Receivers",
+		"hint": "A receiver gets a webhook call when an alert fires, becomes stale, or is resolved. A workspace receiver gets the alerts of its workspace. A global receiver gets every alert.",
+		"empty": "No receivers yet. Add one to send alerts to your own webhook.",
+		"create": {
+			"title": "Add Receiver"
+		},
+		"buttons": {
+			"add": "Add Receiver",
+			"addLabel": "Add Label",
+			"removeLabel": "Remove label"
+		},
+		"sections": {
+			"webhook": "Webhook",
+			"routing": "Alert Matching"
+		},
+		"fields": {
+			"displayName": "Display Name",
+			"scope": "Scope",
+			"enabled": "Enabled",
+			"url": "URL",
+			"secret": "Signing Secret",
+			"timeoutSeconds": "Timeout (seconds)",
+			"timeout": "Timeout",
+			"labelName": "Label name",
+			"labelValue": "Label value",
+			"matchLabels": "Matching Labels",
+			"receives": "Receives"
+		},
+		"scopes": {
+			"workspace": "Workspace",
+			"global": "Global"
+		},
+		"descriptions": {
+			"name": "Used to identify the receiver. It cannot be changed later.",
+			"displayName": "The name shown in lists. Leave it empty to show the name.",
+			"scope_workspace": "The receiver gets the alerts of the selected workspace.",
+			"scope_global": "The receiver gets the alerts of every workspace and the alerts that belong to no workspace.",
+			"enabled": "When off, no alerts are sent to this receiver. Alerts that occur while it is off are not sent later.",
+			"secret": "Optional. When set, every request is signed with it.",
+			"secretKeep": "Leave it empty to keep the current secret.",
+			"timeoutSeconds": "A whole number from 1 to 60. Leave it empty to use the default ({{count}} seconds).",
+			"matchLabels": "Only alerts that carry all of these labels are sent. Leave the list empty to send every alert in the scope."
+		},
+		"placeholders": {
+			"name": "Receiver name",
+			"displayName": "e.g. On-call team",
+			"url": "e.g. https://hooks.example.com/alerts",
+			"labelName": "e.g. severity",
+			"labelValue": "e.g. critical"
+		},
+		"validation": {
+			"nameRequired": "Name is required.",
+			"namePattern": "Use lowercase letters, digits, hyphens and dots, and start and end with a letter or digit.",
+			"nameTaken": "A receiver with this name already exists in this scope.",
+			"urlRequired": "URL is required.",
+			"urlScheme": "The URL must start with http:// or https:// and include a host.",
+			"urlInvalid": "The URL is not valid.",
+			"timeoutRange": "Enter a whole number from 1 to 60.",
+			"secretInvalid": "The secret must be text.",
+			"matchLabelsInvalid": "Each matching label needs a name and a text value.",
+			"labelKeyRequired": "Label name is required.",
+			"labelValueRequired": "Label value is required.",
+			"labelKeyDuplicate": "This label is already in the list."
+		},
+		"values": {
+			"seconds": "{{count}}s",
+			"secondsDefault": "{{count}}s (default)",
+			"receivesGlobal": "Alerts of every workspace and alerts that belong to no workspace",
+			"receivesWorkspace": "Alerts of the {{workspace}} workspace",
+			"matchAll": "All alerts in the scope"
+		},
+		"help": {
+			"payload": "Each request is a POST with a JSON body in the Alertmanager webhook format (version 4), so existing Alertmanager receivers can handle it.",
+			"headers": "The X-Neutree-Event header names the event, and the X-Neutree-Delivery header identifies the delivery so that a retried request can be recognized.",
+			"signature": "When a signing secret is set, the X-Neutree-Signature header carries a timestamp and an HMAC-SHA256 of the timestamp and the body. Verify it before you trust the request:"
 		}
 	}
 }

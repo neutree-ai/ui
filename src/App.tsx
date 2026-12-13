@@ -43,6 +43,7 @@ import {
   Tag,
   User,
   UserCheck,
+  Webhook,
 } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { Loader } from "@/foundation/components/Loader";
@@ -66,6 +67,27 @@ const SsoCallbackPage = lazy(() =>
   })),
 );
 const Dashboard = lazy(() => import("./pages/dashboard/Dashboard"));
+
+const AlertReceiversList = lazy(() =>
+  import("./pages/alert-receivers/list").then((m) => ({
+    default: m.AlertReceiversList,
+  })),
+);
+const AlertReceiversShow = lazy(() =>
+  import("./pages/alert-receivers/show").then((m) => ({
+    default: m.AlertReceiversShow,
+  })),
+);
+const AlertReceiversEdit = lazy(() =>
+  import("./pages/alert-receivers/edit").then((m) => ({
+    default: m.AlertReceiversEdit,
+  })),
+);
+const AlertReceiversCreate = lazy(() =>
+  import("./pages/alert-receivers/create").then((m) => ({
+    default: m.AlertReceiversCreate,
+  })),
+);
 
 const AITracesList = lazy(() =>
   import("./pages/ai-traces/list").then((m) => ({ default: m.AITracesList })),
@@ -480,6 +502,25 @@ export const resources: ResourceProps[] = [
     },
   },
   {
+    name: "alerting",
+  },
+  {
+    name: "alert_receivers",
+    // A receiver without a workspace is global; its routes use the
+    // GLOBAL_WORKSPACE segment.
+    list: "/:workspace/alert-receivers",
+    create: "/:workspace/alert-receivers/create",
+    edit: "/:workspace/alert-receivers/edit/:id",
+    show: "/:workspace/alert-receivers/show/:id",
+    meta: {
+      icon: <Webhook />,
+      workspaced: true,
+      idColumnName: "metadata->name",
+      parent: "alerting",
+      requiredPermission: "alert_receiver:read",
+    },
+  },
+  {
     name: "access_control",
   },
   {
@@ -781,6 +822,19 @@ function App({ i18nProvider }: { i18nProvider: I18nProvider }) {
                 </Route>
                 <Route path="/:workspace/billing/cost">
                   <Route index element={<BillingCostList />} />
+                </Route>
+                <Route
+                  path="/:workspace/alert-receivers"
+                  element={
+                    <PermissionGate permission="alert_receiver:read">
+                      <Outlet />
+                    </PermissionGate>
+                  }
+                >
+                  <Route index element={<AlertReceiversList />} />
+                  <Route path="show/:id" element={<AlertReceiversShow />} />
+                  <Route path="edit/:id" element={<AlertReceiversEdit />} />
+                  <Route path="create" element={<AlertReceiversCreate />} />
                 </Route>
                 <Route
                   path="/organization"
