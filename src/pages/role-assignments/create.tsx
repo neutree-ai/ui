@@ -10,7 +10,7 @@ export const RoleAssignmentsCreate = () => {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const prefill = teamPolicyPrefill(params);
-  const team = prefill?.team;
+  const team = prefill?.subject_name;
   const { form, metadataFields, specFields } = useRoleAssignmentForm({
     action: "create",
     orgUnitField: <OrgUnitField />,

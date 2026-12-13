@@ -62,8 +62,9 @@ Live indexes constrain subject/role/scope (`131`). UI type omits status.
   `mode:"all"`, unsaved warning; no submit transform.
 - Create: `{api_version:"v1",kind:"RoleAssignment",metadata:{name},spec}` with Type defaults.
   Global sends workspace `""` until explicitly selected, then null.
-- Create from a Team (`lib/team-policy.ts`): `?team=<name>` presets the Team as subject and scope; saving returns
-  to that Team on the Organization page.
+- Create from a Team (`lib/team-policy.ts`): `?team=<name>` presets the Team as subject; the scope keeps the
+  default, since a Team scope grants only on the Team, never in a workspace (`model:invoke` included). Saving
+  returns to that Team on the Organization page.
 - Edit locks name, retains null/unknown fields and offers loaded choices even if current permissions exclude them.
 - Edit mechanics: `src/foundation/contract.md`, “Edit PATCH”.
 - Delete mechanics: `src/foundation/contract.md`, “Soft delete and force”. No assignment-specific proxy pre-check;
@@ -72,7 +73,7 @@ Live indexes constrain subject/role/scope (`131`). UI type omits status.
   exportable, no credentials.
 - Group detail (`GroupRoleAssignments`, `useGroupRoleAssignments`): subject kind/name filters, name ascending,
   unpaged; Team requires global assignment read, department any-scope read. A Team's section links to Create from a Team
-  for callers who may grant a Team subject and scope (Overrides).
+  for callers who may grant a Team subject (Overrides).
 - User detail (`UserEffectiveRoleAssignments`, `useUserEffectiveRoleAssignments`): POST RPC `{p_user_id:userId}`;
   id/name/spec/via_kind/via_name rows, ordered by kind/group/name; origin shown, denial hidden, other errors inline.
 - Both detail tables take the page's `renderTeam`/`renderOrgUnit` (required on `RoleAssignmentTable`): display name,

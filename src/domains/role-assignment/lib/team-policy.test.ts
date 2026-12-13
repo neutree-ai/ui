@@ -5,15 +5,11 @@ const prefillOf = (path: string) =>
   teamPolicyPrefill(new URLSearchParams(path.split("?")[1]));
 
 describe("team policy link", () => {
-  it("presets the Team as subject and scope", () => {
+  it("presets the Team as subject and leaves the scope to the form", () => {
     expect(prefillOf(teamPolicyCreatePath("ml ops"))).toEqual({
       subject_kind: "Team",
       subject_name: "ml ops",
       user_id: null,
-      global: false,
-      workspace: null,
-      org_unit: null,
-      team: "ml ops",
     });
   });
 
