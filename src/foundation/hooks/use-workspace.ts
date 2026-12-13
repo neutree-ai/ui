@@ -6,11 +6,31 @@ import { useDebouncedValue } from "@/foundation/hooks/use-debounced-value";
 const WORKSPACE_STORAGE_KEY = "__workspace__";
 export const ALL_WORKSPACES = "_all_";
 
+/**
+ * The route segment of a record that belongs to no workspace (a global one) in
+ * a workspaced resource, whose routes all carry `:workspace`.
+ */
+export const GLOBAL_WORKSPACE = "_global_";
+
 export const isValidWorkspace = (
   workspace: string | undefined | null,
 ): boolean => {
-  return !!workspace && workspace !== ALL_WORKSPACES;
+  return (
+    !!workspace &&
+    workspace !== ALL_WORKSPACES &&
+    workspace !== GLOBAL_WORKSPACE
+  );
 };
+
+/** A record's workspace as its route segment: a global record has none. */
+export const workspaceRouteParam = (
+  workspace: string | null | undefined,
+): string => workspace || GLOBAL_WORKSPACE;
+
+/** Whether a route's workspace (or a record's) names the global scope. */
+export const isGlobalWorkspace = (
+  workspace: string | null | undefined,
+): boolean => workspace === null || workspace === GLOBAL_WORKSPACE;
 
 // Workspace names live in a JSON column, so this is the field both the list
 // page search and the pickers filter on.

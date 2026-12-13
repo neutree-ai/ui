@@ -112,6 +112,44 @@ function AppSidebarMenuLink({ item, state }: AppSidebarMenuItemProps) {
   );
 }
 
+/**
+ * The permissions that list a group: when every entry in it names a
+ * requiredPermission, the group is listed only for users holding one of
+ * them, so its label never stands over an empty list. Undefined when an entry
+ * is listed for everyone.
+ */
+export const groupRequiredPermissions = (
+  children: TreeMenuItem[],
+): string[] | undefined => {
+  const required = children.map(
+    (child) => child.meta?.requiredPermission as string | string[] | undefined,
+  );
+  if (!required.length || required.some((p) => p === undefined)) {
+    return undefined;
+  }
+  return required.flatMap((p) => (Array.isArray(p) ? p : [p as string]));
+};
+
+function AppSidebarGroup({ item, state }: AppSidebarMenuItemProps) {
+  const children = item.children.filter((i) => !i.meta?.hide);
+  const { allowed } = useHasAnyPermission(groupRequiredPermissions(children));
+  if (!allowed) {
+    return null;
+  }
+  return (
+    <SidebarGroup>
+      <SidebarGroupLabel>{item.meta?.title ?? item.name}</SidebarGroupLabel>
+      <SidebarGroupContent>
+        <SidebarMenu>
+          {children.map((childItem, key) => (
+            <AppSidebarMenuItem key={key} item={childItem} state={state} />
+          ))}
+        </SidebarMenu>
+      </SidebarGroupContent>
+    </SidebarGroup>
+  );
+}
+
 type AppSidebarProps = {
   logo?: {
     collapsed?: React.ReactElement | React.ReactNode;
@@ -137,28 +175,7 @@ export function AppSidebar({ logo }: AppSidebarProps) {
             .filter((i) => !i.meta?.hide)
             .map((item, key) => {
               if (item.children.length) {
-                return (
-                  <SidebarGroup key={key}>
-                    <SidebarGroupLabel>
-                      {item.meta?.title ?? item.name}
-                    </SidebarGroupLabel>
-                    <SidebarGroupContent>
-                      <SidebarMenu>
-                        {item.children
-                          .filter((i) => !i.meta?.hide)
-                          .map((childItem, key) => {
-                            return (
-                              <AppSidebarMenuItem
-                                key={key}
-                                item={childItem}
-                                state={state}
-                              />
-                            );
-                          })}
-                      </SidebarMenu>
-                    </SidebarGroupContent>
-                  </SidebarGroup>
-                );
+                return <AppSidebarGroup key={key} item={item} state={state} />;
               }
 
               return (

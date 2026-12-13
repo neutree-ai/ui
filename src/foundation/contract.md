@@ -63,6 +63,15 @@ default engine). Edit forms' scalar fields are not seeded once: Refine's `useFor
 each query data change, so a refetch replaces unsaved edits (Cluster edit turns off focus and reconnect refetch for
 this reason). Tests: `scene/use-seed-once.test.ts`, `scene/use-refine-field-array.test.ts`.
 
+## Global records of a workspaced resource
+
+A workspaced kind may keep records without a workspace (Alert Receiver). Their routes carry the `GLOBAL_WORKSPACE`
+segment (`_global_`, `foundation/hooks/use-workspace.ts`): `workspaceRouteParam` builds it for the shared name link
+(`metadata-columns`) and edit action (`Table.EditAction`), and `isValidWorkspace` rejects it as a form default. The
+data provider reads `_global_` or a null workspace as `metadata->>workspace=is.null` (`matchWorkspace`) in `getOne`,
+update and soft delete; a list for one workspace does not include global records. `WorkspaceSelect` shows the global
+label on such a show page.
+
 ## Backfill preconditions
 
 `handlePatchWithBackfill` fetches the stored row from the query-string filters and requires exactly one match; a PATCH

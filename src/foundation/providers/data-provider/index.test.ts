@@ -177,3 +177,29 @@ describe("soft-delete payloads", () => {
     },
   );
 });
+
+describe("global records of a workspaced resource", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each(["_global_", null])(
+    "reads the record with no workspace for %j",
+    async (workspace) => {
+      const fetchMock = vi.fn().mockResolvedValue(
+        new Response(JSON.stringify([]), {
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+      vi.stubGlobal("fetch", fetchMock);
+
+      await dataProvider(new PostgrestClient(client.url)).getOne({
+        resource: "alert_receivers",
+        id: "ops",
+        meta: { idColumnName: "metadata->name", workspaced: true, workspace },
+      });
+
+      const params = new URL(fetchMock.mock.calls[0][0]).searchParams;
+      expect(params.get("metadata->>workspace")).toBe("is.null");
+      expect(params.has("metadata->workspace")).toBe(false);
+    },
+  );
+});

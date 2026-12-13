@@ -1,6 +1,10 @@
 import type { Column } from "@tanstack/react-table";
 import { describe, expect, it, vi } from "vitest";
-import { getColumnViewOptionsLabel, mapTableColumn } from "./Table";
+import {
+  getColumnViewOptionsLabel,
+  hasUserFilters,
+  mapTableColumn,
+} from "./Table";
 
 vi.mock("@refinedev/react-table", () => ({
   useTable: vi.fn(),
@@ -96,4 +100,23 @@ describe("Table", () => {
     });
     expect(statusColumn?.meta).toBeUndefined();
   });
+});
+
+describe("hasUserFilters", () => {
+  const state = { field: "state", operator: "eq", value: "firing" } as const;
+  const search = { field: "name", operator: "contains", value: "x" } as const;
+
+  it.each([
+    { filters: [], permanent: [], expected: false },
+    { filters: [state], permanent: [state], expected: false },
+    { filters: [state, search], permanent: [state], expected: true },
+    { filters: [search], permanent: undefined, expected: true },
+  ])(
+    "$filters.length filters, $permanent.length permanent -> $expected",
+    ({ filters, permanent, expected }) => {
+      expect(hasUserFilters([...filters], permanent && [...permanent])).toBe(
+        expected,
+      );
+    },
+  );
 });

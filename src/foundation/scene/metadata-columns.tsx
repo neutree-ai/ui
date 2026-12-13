@@ -1,6 +1,7 @@
 import { useResource, useTranslation } from "@refinedev/core";
 import { Edit, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
+import { workspaceRouteParam } from "@/foundation/hooks/use-workspace";
 import Timestamp from "@/foundation/role/Timestamp";
 import { ShowButton } from "@/foundation/scene/ShowButton";
 import { Table } from "@/foundation/scene/Table";
@@ -31,7 +32,7 @@ export const useMetadataColumns = (options?: MetadataColumnOptions) => {
               recordItemId={name}
               variant="link"
               meta={{
-                workspace,
+                workspace: workspaceRouteParam(workspace),
               }}
               resource={resource}
             >

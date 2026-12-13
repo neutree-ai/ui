@@ -445,7 +445,8 @@
 			"selectWorkspace": "Select a workspace"
 		},
 		"options": {
-			"allWorkspaces": "All workspaces"
+			"allWorkspaces": "All workspaces",
+			"global": "Global"
 		}
 	},
 	"clusters": {

@@ -1,9 +1,22 @@
 import type { DataProvider, HttpError } from "@refinedev/core";
 import { type PostgrestClient, PostgrestError } from "@supabase/postgrest-js";
-import { ALL_WORKSPACES } from "@/foundation/hooks/use-workspace";
+import {
+  ALL_WORKSPACES,
+  isGlobalWorkspace,
+} from "@/foundation/hooks/use-workspace";
 import { cleanInternalFields } from "./utils/clean-internal-fields";
 import { generateFilter } from "./utils/generate-filter";
 import { handleError } from "./utils/handle-error";
+
+// biome-ignore lint/suspicious/noExplicitAny: postgrest-js filter builders are generic
+const matchWorkspace = (query: any, workspace: unknown) => {
+  // A global record stores no workspace; `->>` reads both an absent key and
+  // a JSON null as NULL.
+  if (isGlobalWorkspace(workspace as string | null | undefined)) {
+    return query.is("metadata->>workspace", null);
+  }
+  return query.eq("metadata->workspace", JSON.stringify(workspace));
+};
 
 export const dataProvider = (
   postgrestClient: PostgrestClient<any, any, any>,
@@ -18,7 +31,7 @@ export const dataProvider = (
     if (meta?.idColumnName) {
       query.eq(meta.idColumnName as string, JSON.stringify(id));
       if (meta.workspaced) {
-        query.eq("metadata->workspace", JSON.stringify(meta.workspace));
+        matchWorkspace(query, meta.workspace);
       }
     } else {
       query.match({ id });
@@ -83,7 +96,7 @@ export const dataProvider = (
     if (meta?.idColumnName) {
       query.eq(meta.idColumnName as string, JSON.stringify(id));
       if (meta.workspaced) {
-        query.eq("metadata->workspace", JSON.stringify(meta.workspace));
+        matchWorkspace(query, meta.workspace);
       }
     } else {
       query.match({ id });
@@ -139,14 +152,7 @@ export const dataProvider = (
         meta.workspace &&
         meta.workspace !== ALL_WORKSPACES
       ) {
-        generateFilter(
-          {
-            operator: "eq",
-            field: "metadata->workspace",
-            value: JSON.stringify(meta.workspace),
-          },
-          query,
-        );
+        matchWorkspace(query, meta.workspace);
       }
 
       const { data, count, error } = await query;
@@ -268,7 +274,7 @@ export const dataProvider = (
       if (meta?.idColumnName) {
         query.eq(meta.idColumnName as string, JSON.stringify(id));
         if (meta.workspaced) {
-          query.eq("metadata->workspace", JSON.stringify(meta.workspace));
+          matchWorkspace(query, meta.workspace);
         }
       } else {
         query.match({ id });
@@ -298,7 +304,7 @@ export const dataProvider = (
           if (meta?.idColumnName) {
             query.eq(meta.idColumnName as string, JSON.stringify(id));
             if (meta.workspaced) {
-              query.eq("metadata->workspace", JSON.stringify(meta.workspace));
+              matchWorkspace(query, meta.workspace);
             }
           } else {
             query.match({ id });

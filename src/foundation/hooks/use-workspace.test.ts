@@ -247,4 +247,21 @@ describe("isValidWorkspace", () => {
     const { isValidWorkspace } = await import("./use-workspace");
     expect(isValidWorkspace(null)).toBe(false);
   });
+
+  it("returns false for the global route segment", async () => {
+    const { GLOBAL_WORKSPACE, isValidWorkspace } = await import(
+      "./use-workspace"
+    );
+    expect(isValidWorkspace(GLOBAL_WORKSPACE)).toBe(false);
+  });
+});
+
+describe("workspaceRouteParam", () => {
+  it("names a global record with the global segment and keeps a workspace", async () => {
+    const { GLOBAL_WORKSPACE, isGlobalWorkspace, workspaceRouteParam } =
+      await import("./use-workspace");
+    expect(workspaceRouteParam(null)).toBe(GLOBAL_WORKSPACE);
+    expect(workspaceRouteParam("team-a")).toBe("team-a");
+    expect(isGlobalWorkspace(workspaceRouteParam(null))).toBe(true);
+  });
 });

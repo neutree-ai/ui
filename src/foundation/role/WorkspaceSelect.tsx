@@ -4,6 +4,7 @@ import { Combobox } from "@/components/ui/combobox";
 import { Form } from "@/components/ui/form";
 import {
   ALL_WORKSPACES,
+  isGlobalWorkspace,
   useWorkspace,
   useWorkspaceSearch,
 } from "@/foundation/hooks/use-workspace";
@@ -30,7 +31,9 @@ export default function WorkspaceSelect() {
           {t("common.fields.workspace")}:
         </span>
         <span className="min-w-0 truncate text-base font-semibold text-foreground">
-          {current}
+          {isGlobalWorkspace(current)
+            ? t("workspaces.options.global")
+            : current}
         </span>
       </div>
     );

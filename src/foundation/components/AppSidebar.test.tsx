@@ -65,7 +65,7 @@ vi.mock("@refinedev/core", () => ({
 }));
 
 import { useHasAnyPermission } from "@/foundation/hooks/use-has-permission";
-import { AppSidebar } from "./AppSidebar";
+import { AppSidebar, groupRequiredPermissions } from "./AppSidebar";
 
 const permissionState = (granted: Record<string, boolean | undefined>) =>
   vi
@@ -107,5 +107,25 @@ describe("AppSidebar permission gating", () => {
     permissionState({ "identity_source:read": undefined });
     renderSidebar();
     expect(screen.queryByText("Identity Sources")).toBeNull();
+  });
+});
+
+describe("groupRequiredPermissions", () => {
+  const entry = (requiredPermission?: string | string[]) =>
+    ({ meta: { requiredPermission } }) as never;
+
+  it("gates a group whose every entry is gated, by any of their permissions", () => {
+    expect(
+      groupRequiredPermissions([
+        entry("alert:read"),
+        entry(["alert_receiver:read", "x:read"]),
+      ]),
+    ).toEqual(["alert:read", "alert_receiver:read", "x:read"]);
+  });
+
+  it("lists a group with an ungated entry for everyone", () => {
+    expect(
+      groupRequiredPermissions([entry("identity_source:read"), entry()]),
+    ).toBeUndefined();
   });
 });

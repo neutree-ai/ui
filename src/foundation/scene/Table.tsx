@@ -66,6 +66,7 @@ import {
 } from "@/components/ui/tooltip";
 import { Link } from "@/foundation/components/Link";
 import { Loader } from "@/foundation/components/Loader";
+import { workspaceRouteParam } from "@/foundation/hooks/use-workspace";
 import { LIST_POLL_QUERY_OPTIONS } from "@/foundation/lib/constant";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { cn } from "@/foundation/lib/utils";
@@ -354,7 +355,10 @@ export function EditAction({
   ...props
 }: EditActionProps) {
   const navigation = useNavigation();
-  const editUrl = navigation.editUrl(resource, row.metadata.name, row.metadata);
+  const editUrl = navigation.editUrl(resource, row.metadata.name, {
+    ...row.metadata,
+    workspace: workspaceRouteParam(row.metadata.workspace),
+  });
 
   return (
     <RowAction {...props} disabled={disabled} title={title} to={editUrl} />
@@ -482,6 +486,21 @@ function DataTableToolbar<TData>({
     </div>
   );
 }
+
+/**
+ * Whether the user narrowed the list. A permanent filter is part of what the
+ * page lists, so it alone keeps the page's empty text instead of "No results".
+ */
+export const hasUserFilters = (
+  filters: CrudFilter[],
+  permanent: CrudFilter[] = [],
+): boolean =>
+  filters.some(
+    (filter) =>
+      !permanent.some(
+        (fixed) => JSON.stringify(fixed) === JSON.stringify(filter),
+      ),
+  );
 
 // ============================================================================
 // Main Table Component
@@ -697,7 +716,11 @@ export function Table<
                     colSpan={columns.length}
                     className="h-24 text-center"
                   >
-                    {emptyText && table.refineCore.filters.length === 0
+                    {emptyText &&
+                    !hasUserFilters(
+                      table.refineCore.filters,
+                      props.refineCoreProps?.filters?.permanent,
+                    )
                       ? emptyText
                       : t("table.noResults")}
                   </TableCell>
