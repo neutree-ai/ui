@@ -6,6 +6,7 @@ type Translate = ReturnType<typeof useTranslation>["t"];
 // Resources whose page title reads wrong as a permission label: "Model access:
 // Read" sounds like calling models, not reading the policy.
 const RESOURCE_LABEL_KEYS: Record<string, string> = {
+  billing: "permissions.resources.billing",
   group_policy: "group_policies.permissionTitle",
   service_account: "permissions.resources.service_account",
   team_usage: "permissions.resources.team_usage",

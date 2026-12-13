@@ -37,6 +37,7 @@ import {
   Server,
   Settings,
   ShieldCheck,
+  Tag,
   User,
   UserCheck,
 } from "lucide-react";
@@ -73,6 +74,11 @@ const ApiKeysList = lazy(() =>
 const ModelUsageList = lazy(() =>
   import("./pages/model-usage/list").then((m) => ({
     default: m.ModelUsageList,
+  })),
+);
+const BillingPricesList = lazy(() =>
+  import("./pages/billing/prices").then((m) => ({
+    default: m.BillingPricesList,
   })),
 );
 const ApiKeysShow = lazy(() =>
@@ -445,6 +451,18 @@ export const resources: ResourceProps[] = [
     },
   },
   {
+    name: "billing",
+  },
+  {
+    name: "billing_prices",
+    list: "/:workspace/billing/prices",
+    meta: {
+      icon: <Tag />,
+      workspaced: true,
+      parent: "billing",
+    },
+  },
+  {
     name: "access_control",
   },
   {
@@ -738,6 +756,9 @@ function App({ i18nProvider }: { i18nProvider: I18nProvider }) {
                 </Route>
                 <Route path="/:workspace/model-usage">
                   <Route index element={<ModelUsageList />} />
+                </Route>
+                <Route path="/:workspace/billing/prices">
+                  <Route index element={<BillingPricesList />} />
                 </Route>
                 <Route
                   path="/organization"

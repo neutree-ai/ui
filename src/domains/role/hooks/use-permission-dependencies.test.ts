@@ -87,6 +87,7 @@ describe("usePermissionDependencies", () => {
       { perm: "model:delete", commits: ["model_registry:read"] },
       { perm: "model:read", commits: ["model_registry:read"] },
       { perm: "model:invoke", commits: ["workspace:read"] },
+      { perm: "billing:manage", commits: ["workspace:read"] },
       { perm: "workspace:usage-read", commits: ["workspace:read"] },
       { perm: "workspace:read", commits: [] },
     ])("$perm -> $commits", ({ perm, commits }) => {
@@ -375,7 +376,13 @@ describe("usePermissionDependencies", () => {
 
       // Workspaced views with no permission_action entries (API keys and the
       // observability pages) are not RBAC resources — exclude from comparison.
-      const permissionless = new Set(["api_key", "ai_trace", "model_usage"]);
+      // billing_prices is guarded by billing:manage, not a billing_price resource.
+      const permissionless = new Set([
+        "api_key",
+        "ai_trace",
+        "model_usage",
+        "billing_price",
+      ]);
       const filtered = workspacedFromApp.filter((r) => !permissionless.has(r));
 
       expect([...WORKSPACED_RESOURCES].sort()).toEqual(filtered.sort());

@@ -17,10 +17,12 @@ import {
   Package,
   Pencil,
   Plus,
+  Receipt,
   ScrollText,
   Server,
   Settings,
   ShieldCheck,
+  SlidersHorizontal,
   Trash,
   Upload,
   UserCheck,
@@ -42,6 +44,7 @@ const actionIcons: Record<string, ReactNode> = {
   "usage-read": <Gauge className="h-4 w-4" />,
   "assign-member": <UserPlus className="h-4 w-4" />,
   invoke: <Zap className="h-4 w-4" />,
+  manage: <SlidersHorizontal className="h-4 w-4" />,
 };
 
 // Workspace and role match their sidebar icons.
@@ -65,6 +68,7 @@ const resourceIcons: Record<string, ReactNode> = {
   team: <UsersRound className="h-5 w-5" />,
   service_account: <KeyRound className="h-5 w-5" />,
   team_usage: <Gauge className="h-5 w-5" />,
+  billing: <Receipt className="h-5 w-5" />,
 };
 
 export const permissionActionIcon = (action: string): ReactNode =>

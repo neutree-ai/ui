@@ -1,0 +1,63 @@
+# Billing contract
+
+Backend: SQL tables and RPCs; no Go resource, controller or status. `api.billing_metered_targets`,
+`api.billing_price_versions`, reached only through `api.list_billing_targets`, `api.set_target_metering`,
+`api.add_price_version`, `api.list_price_versions` (migration `billing_config`). POST `/api/v1/rpc/<name>`.
+Permission: `billing:manage` per workspace for writes; reads accept it or any usage read permission.
+UI paths: `src/pages/billing/prices.tsx` (route `/:workspace/billing/prices`, menu Billing › Model Prices);
+domain code below is relative to `src/domains/billing/`.
+
+## Type
+
+`types.ts`. A target is `(workspace, endpoint_type, endpoint_name, model)`, matched by name; `model` may be `""`.
+
+| RPC | fields | rule |
+|---|---|---|
+| `list_billing_targets` | key, `in_ledger`, `endpoint_exists`, `enabled`, `status`, `price_version`, `currency`, `mode`, `unified`, `input`, `output`, `cache_read`, `effective_from`, `has_versions`, `first_usage_date` | candidates = ledger ∪ current endpoints; `status` not_metered / unpriced / priced; price is the version in force today; `has_versions` counts disabled versions too; `first_usage_date` is the target's first ledger day, null without usage |
+| `list_price_versions` | key, `version`, price fields, `effective_from`, `enabled`, `created_at`, `created_by`, `current` | newest first; `current` only for an enabled version in force |
+| `add_price_version` | returns the new version | append-only; a version starts on server today or later, except the first enabled price of a target with no version, which may start on its first day of usage; an earlier date is refused with 10359 |
+| `set_target_metering` | returns the switch row | upsert |
+| `billing_today` (GET) | JSON date string | the server's today: ledger day, the earliest day of a later version |
+
+## Scenes
+
+- List: endpoint (name, type badge, Deleted badge), model, metering switch, current price (mode, prices, currency,
+  date), status, actions. Rows are grouped by endpoint type + name (`groupByEndpoint`, server order); an endpoint
+  with several visible models gets a collapsible header (expanded by default, "N models · M with no price"), one
+  with a single visible model is a plain row. Price history opens below its row from the row's own button.
+- Filters (`lib/billing-display.ts:filterTargets`, all local, kept in the URL by `read/writePriceListFilters`):
+  `q` search on model or endpoint, `type` internal/external, `deleted=1` shows deleted endpoints, `status`
+  priced/unpriced/not_metered (segmented, with counts under the other filters). The search box keeps its own
+  text and writes `q` debounced. A deleted endpoint (`endpoint_exists` false) is hidden unless shown or still
+  metered. A not-metered row is dimmed and says no cost is counted. `_all_` workspace shows a prompt to pick one.
+- Drawer (`components/PriceDrawer.tsx`): currency (a `FormCombobox` of common codes that also takes any three-letter code; no default: the target's own, else the workspace's last saved one in localStorage, else empty), mode unified/split, prices per 1M tokens,
+  kv-cache switch (on when `cache_read` is not null, not stored), effective date (`DateTextField`: text,
+  Today, Tomorrow, calendar; defaults to tomorrow, and a notice shows while today is chosen because that reprices today's usage). For a first price (`has_versions` false) with `first_usage_date` before today, the date may go back to that day: the hint names it and a notice says the usage since the chosen date is billed at this price; otherwise days before today are refused (`lib/price-form.ts:priceDateBound`) and greyed out in the calendar. Opens on the price in force. Success toast names the new version.
+- History (`components/PriceHistory.tsx`): versions with the in-force one highlighted; a disabled version shows no
+  price and the Disabled state. "Disable price" adds `{p_effective_from, p_enabled:false}` only, dated today or later.
+- Writes reload the targets query, and a new version also that target's versions query (`hooks/use-billing.ts`),
+  on failure too, so a refused write (e.g. 10351) does not leave a stale switch. Drawer and disable dialog share
+  `hooks/use-billing-submit.ts`: success toast, then close; a refusal shows inline.
+
+## Descriptions
+
+`lib/price-form.ts`: currency is trimmed, upper-cased, three letters; prices `^\d+(\.\d+)?$` (0 allowed), sent as
+text so NUMERIC keeps every digit; only the current mode's fields are checked and sent; `cache_read` only with
+kv-cache on. Dates must be real YYYY-MM-DD days. Today is `billing_today` (`useBillingToday`, `lib/billing-date.ts:resolveToday`);
+the browser's local day stands in while it loads or fails, and the server refuses a date earlier than its bound. A default date
+(tomorrow) follows today until the user picks one (`useDefaultDate`). Errors show after a save attempt.
+Prices display in plain decimals (`formatPrice`).
+
+## Permission
+
+`useHasWorkspacePermission("billing:manage", workspace)` (`has_permission` with the workspace). Without it the
+switch, set/change price and disable are disabled with a read-only hint; the list and history stay readable.
+`lib/billing-display.ts:versionBlockedReason`: a new version also needs metering on (server 10351).
+The menu entry has no permission gate, like Model Usage; a reader without rights sees the 10350 message.
+
+## Error mapping
+
+`lib/billing-errors.ts`: 10350 permission, 10351 not metered, 10352 mode/price mismatch, 10353 negative price,
+10354 currency, 10355 target, 10356 missing value, 10359 effective date too early → `billing_prices.errors.*`, without the server hint (it names RPC
+arguments); other codes keep the server text.
+Errors show inline (list, history, drawer) or as a toast (metering switch).
