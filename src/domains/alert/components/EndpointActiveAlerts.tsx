@@ -3,35 +3,33 @@ import { BellRing } from "lucide-react";
 import {
   ALERTS_QUERY_META,
   ENDPOINT_QUERY_PARAM,
-  type EndpointMetadata,
-  endpointAlertQuery,
+  endpointAlertFilters,
 } from "@/domains/alert/lib/alert-display";
 import type { Alert } from "@/domains/alert/types";
 import { Link } from "@/foundation/components/Link";
+import { SUMMARY_POLL_QUERY_OPTIONS } from "@/foundation/lib/constant";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { cn } from "@/foundation/lib/utils";
 import { STATUS_TONE } from "@/foundation/role/status-tone";
-
-// Built-in rules re-evaluate within a minute; a slower poll than lists is enough.
-const POLL_MS = 15_000;
+import type { Metadata } from "@/foundation/types/basic-types";
 
 /** How many alerts are active for one endpoint, linking to them; nothing when none. */
 export function EndpointActiveAlerts({
-  endpoint,
+  endpoint: { name, workspace },
 }: {
-  endpoint: EndpointMetadata;
+  endpoint: Pick<Metadata, "name" | "workspace">;
 }) {
   const { t } = useTranslation();
   const { listUrl } = useNavigation();
-  const { filters, workspace, name } = endpointAlertQuery(endpoint);
   const { data } = useList<Alert>({
     resource: "alerts",
     pagination: { pageSize: 1 },
-    filters,
-    meta: ALERTS_QUERY_META,
+    filters: workspace ? endpointAlertFilters(name, workspace) : [],
+    // Only the total is read.
+    meta: { ...ALERTS_QUERY_META, select: "id" },
     queryOptions: {
+      ...SUMMARY_POLL_QUERY_OPTIONS,
       enabled: Boolean(workspace),
-      refetchInterval: POLL_MS,
       retry: false,
     },
     errorNotification: false,

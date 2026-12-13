@@ -1,7 +1,12 @@
+import {
+  isAlertReceiverEnabled,
+  isGlobalReceiver,
+} from "@/domains/alert-receiver/lib/alert-receiver";
 import type {
   AlertReceiver,
   AlertReceiverSpec,
 } from "@/domains/alert-receiver/types";
+import { isBlankOrWholeNumber, parseHttpUrl } from "@/foundation/role/validate";
 import type { Metadata } from "@/foundation/types/basic-types";
 
 export const DEFAULT_TIMEOUT_SECONDS = 10;
@@ -33,15 +38,6 @@ export const emptyAlertReceiverFormValues = (
     match_labels: {},
   },
 });
-
-/** `spec.enabled` is stored as true when omitted; only an explicit false is off. */
-export const isAlertReceiverEnabled = (
-  spec: AlertReceiverSpec | null | undefined,
-): boolean => spec?.enabled !== false;
-
-/** A receiver without a workspace is global: it gets the alerts of every workspace. */
-export const isGlobalReceiver = (receiver: Pick<AlertReceiver, "metadata">) =>
-  !receiver.metadata?.workspace;
 
 export function toAlertReceiverFormValues(
   record: AlertReceiver,
@@ -114,30 +110,30 @@ export function toAlertReceiverPayload(
   return { api_version: "v1", kind: "AlertReceiver", metadata, spec };
 }
 
-type UrlError = "required" | "scheme" | "invalid";
-
-/** An http(s) URL with a host, as the API requires (codes 10340 and 10341). */
-export function validateWebhookUrl(url: string): UrlError | undefined {
+/**
+ * An http(s) URL with a host, as the API requires (codes 10340 and 10341).
+ * Returns the message key of the problem.
+ */
+export function validateWebhookUrl(url: string): string | undefined {
   const value = url.trim();
-  if (!value) return "required";
-  if (!/^https?:\/\/[^/?#]+/i.test(value)) return "scheme";
-  try {
-    new URL(value);
-  } catch {
-    return "invalid";
+  if (!value) return "alert_receivers.validation.urlRequired";
+  // The API's own check: a scheme and at least one host character.
+  if (!/^https?:\/\/[^/?#]+/i.test(value)) {
+    return "alert_receivers.validation.urlScheme";
   }
-  return undefined;
+  return parseHttpUrl(value) instanceof URL
+    ? undefined
+    : "alert_receivers.validation.urlInvalid";
 }
 
-/** Blank uses the default; otherwise a whole number of seconds from 1 to 60. */
-export function validateTimeoutSeconds(value: string): "range" | undefined {
-  const trimmed = value.trim();
-  if (!trimmed) return undefined;
-  if (!/^\d+$/.test(trimmed)) return "range";
-  const seconds = Number(trimmed);
-  return seconds >= MIN_TIMEOUT_SECONDS && seconds <= MAX_TIMEOUT_SECONDS
+/** Blank uses the default; otherwise a whole number of seconds from 1 to 60. Returns the message key. */
+export function validateTimeoutSeconds(value: string): string | undefined {
+  return isBlankOrWholeNumber(value, {
+    min: MIN_TIMEOUT_SECONDS,
+    max: MAX_TIMEOUT_SECONDS,
+  })
     ? undefined
-    : "range";
+    : "alert_receivers.validation.timeoutRange";
 }
 
 /** Server error codes of `validate_alert_receiver_spec` and the name index → form field and message key. */

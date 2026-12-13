@@ -1,11 +1,13 @@
+import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
+  DEFAULT_STATE_FILTER,
   ENDPOINT_QUERY_PARAM,
-  endpointCrudFilter,
+  endpointCrudFilters,
   type StateFilter,
-  stateCrudFilter,
+  stateCrudFilters,
   toStateFilter,
-  workspaceCrudFilter,
+  workspaceCrudFilters,
 } from "@/domains/alert/lib/alert-display";
 import {
   isValidWorkspace,
@@ -26,6 +28,15 @@ export const useAlertListFilters = () => {
   const state = toStateFilter(searchParams.get(STATE_QUERY_PARAM));
   const endpoint = searchParams.get(ENDPOINT_QUERY_PARAM) || undefined;
 
+  const permanent = useMemo(
+    () => [
+      ...stateCrudFilters(state),
+      ...workspaceCrudFilters(workspace),
+      ...endpointCrudFilters(endpoint),
+    ],
+    [state, workspace, endpoint],
+  );
+
   const setParam = (name: string, value: string | undefined) =>
     setSearchParams(
       (params) => {
@@ -39,15 +50,12 @@ export const useAlertListFilters = () => {
   return {
     state,
     endpoint,
-    permanent: [
-      stateCrudFilter(state),
-      workspaceCrudFilter(workspace),
-      endpointCrudFilter(endpoint),
-    ].filter((filter) => filter !== undefined),
-    /** Changes with every filter, so a new choice can start a fresh table. */
-    key: `${state}/${workspace ?? ""}/${endpoint ?? ""}`,
+    permanent,
     setState: (value: StateFilter) =>
-      setParam(STATE_QUERY_PARAM, value === "active" ? undefined : value),
+      setParam(
+        STATE_QUERY_PARAM,
+        value === DEFAULT_STATE_FILTER ? undefined : value,
+      ),
     clearEndpoint: () => setParam(ENDPOINT_QUERY_PARAM, undefined),
   };
 };

@@ -29,6 +29,8 @@ export const STATE_FILTERS = [
 
 export type StateFilter = (typeof STATE_FILTERS)[number];
 
+export const DEFAULT_STATE_FILTER: StateFilter = "active";
+
 const ACTIVE_STATES: AlertState[] = ["firing", "stale"];
 
 const isActiveAlert = (alert: Pick<Alert, "state">) =>
@@ -39,19 +41,17 @@ export const isStaleAlert = (alert: Pick<Alert, "state">) =>
   alert.state === "stale";
 
 export const toStateFilter = (value: string | null): StateFilter =>
-  STATE_FILTERS.find((filter) => filter === value) ?? "active";
+  STATE_FILTERS.find((filter) => filter === value) ?? DEFAULT_STATE_FILTER;
 
-/** The server filter of a state choice; "all" has none. */
-export const stateCrudFilter = (
-  filter: StateFilter,
-): CrudFilter | undefined => {
+/** The server filters of a state choice; "all" has none. */
+export const stateCrudFilters = (filter: StateFilter): CrudFilter[] => {
   switch (filter) {
     case "all":
-      return undefined;
+      return [];
     case "active":
-      return { field: "state", operator: "in", value: ACTIVE_STATES };
+      return [{ field: "state", operator: "in", value: ACTIVE_STATES }];
     default:
-      return { field: "state", operator: "eq", value: filter };
+      return [{ field: "state", operator: "eq", value: filter }];
   }
 };
 
@@ -59,27 +59,29 @@ export const stateCrudFilter = (
  * The alerts shown in one workspace: its own and the global ones, which
  * concern every workspace. RLS still hides what the user may not read.
  */
-export const workspaceCrudFilter = (
+export const workspaceCrudFilters = (
   workspace: string | undefined,
-): CrudFilter | undefined =>
+): CrudFilter[] =>
   workspace
-    ? {
-        operator: "or",
-        key: "workspace",
-        value: [
-          { field: "workspace", operator: "eq", value: workspace },
-          { field: "workspace", operator: "null", value: true },
-        ],
-      }
-    : undefined;
+    ? [
+        {
+          operator: "or",
+          key: "workspace",
+          value: [
+            { field: "workspace", operator: "eq", value: workspace },
+            { field: "workspace", operator: "null", value: true },
+          ],
+        },
+      ]
+    : [];
 
 /** Only the alerts that carry this endpoint label. */
-export const endpointCrudFilter = (
+export const endpointCrudFilters = (
   endpoint: string | undefined,
-): CrudFilter | undefined =>
+): CrudFilter[] =>
   endpoint
-    ? { field: "labels->>endpoint", operator: "eq", value: endpoint }
-    : undefined;
+    ? [{ field: "labels->>endpoint", operator: "eq", value: endpoint }]
+    : [];
 
 /** The endpoint an alert is about, when its labels name one in a workspace. */
 export const alertEndpoint = (
@@ -98,16 +100,11 @@ export const alertSummary = (alert: Pick<Alert, "annotations">) =>
 export const alertSeverity = (alert: Pick<Alert, "labels">) =>
   alert.labels?.severity ?? "";
 
-/** The state as a status, for the shared phase chip. */
-export const alertStatus = (alert: Pick<Alert, "state">) => ({
-  phase: alert.state,
-});
-
 /**
  * How long the alert has lasted: until now while active, until the reported
  * end once resolved.
  */
-export const alertDurationMs = (
+const alertDurationMs = (
   alert: Pick<Alert, "state" | "starts_at" | "ends_at">,
   now: number,
 ): number => {
@@ -116,36 +113,21 @@ export const alertDurationMs = (
   return Math.max(0, end - start);
 };
 
-type Duration = { key: string; values: Record<string, number> };
-
-/** How long the alert has lasted, as text: counted to `now` while active. */
+/** How long the alert has lasted, in its two largest units. */
 export const formatAlertDuration = (
   alert: Pick<Alert, "state" | "starts_at" | "ends_at">,
-  t: (key: string, values: Record<string, number>) => string,
+  t: (key: string, values?: Record<string, number>) => string,
   now = Date.now(),
 ): string => {
-  const { key, values } = durationParts(alertDurationMs(alert, now));
-  return t(key, values);
-};
-
-/** A duration in its two largest units, as an i18n key and its values. */
-export const durationParts = (ms: number): Duration => {
-  const minutes = Math.floor(ms / 60_000);
+  const minutes = Math.floor(alertDurationMs(alert, now) / 60_000);
   const hours = Math.floor(minutes / 60);
   const days = Math.floor(hours / 24);
-  if (days > 0) {
-    return { key: "alerts.duration.days", values: { days, hours: hours % 24 } };
-  }
+  if (days > 0) return t("alerts.duration.days", { days, hours: hours % 24 });
   if (hours > 0) {
-    return {
-      key: "alerts.duration.hours",
-      values: { hours, minutes: minutes % 60 },
-    };
+    return t("alerts.duration.hours", { hours, minutes: minutes % 60 });
   }
-  if (minutes > 0) {
-    return { key: "alerts.duration.minutes", values: { minutes } };
-  }
-  return { key: "alerts.duration.lessThanMinute", values: {} };
+  if (minutes > 0) return t("alerts.duration.minutes", { minutes });
+  return t("alerts.duration.lessThanMinute");
 };
 
 const CORE_SOURCE_PREFIX = "core:";
@@ -153,25 +135,24 @@ const CORE_SOURCE_PREFIX = "core:";
 /** Who reported the alert: a built-in rule (with its name) or the ingest API. */
 export const alertSource = (
   source: string,
-): { key: string; values: Record<string, string> } =>
-  source.startsWith(CORE_SOURCE_PREFIX)
-    ? {
-        key: "alerts.sources.core",
-        values: { rule: source.slice(CORE_SOURCE_PREFIX.length) },
-      }
-    : source === "external"
-      ? { key: "alerts.sources.external", values: {} }
-      : { key: "alerts.sources.other", values: { source } };
+  t: (key: string, values?: Record<string, string>) => string,
+): string => {
+  if (source.startsWith(CORE_SOURCE_PREFIX)) {
+    return t("alerts.sources.core", {
+      rule: source.slice(CORE_SOURCE_PREFIX.length),
+    });
+  }
+  return source === "external"
+    ? t("alerts.sources.external")
+    : t("alerts.sources.other", { source });
+};
 
-export type EndpointMetadata = { name: string; workspace: string | null };
-
-/** The query for an endpoint's active alerts; an endpoint always has a workspace. */
-export const endpointAlertQuery = ({ name, workspace }: EndpointMetadata) => ({
-  name,
-  workspace: workspace ?? "",
-  filters: [
-    { field: "workspace", operator: "eq", value: workspace ?? "" },
-    endpointCrudFilter(name),
-    stateCrudFilter("active"),
-  ].filter((filter): filter is CrudFilter => filter !== undefined),
-});
+/** The filters of an endpoint's active alerts; an endpoint always has a workspace. */
+export const endpointAlertFilters = (
+  name: string,
+  workspace: string,
+): CrudFilter[] => [
+  { field: "workspace", operator: "eq", value: workspace },
+  ...endpointCrudFilters(name),
+  ...stateCrudFilters("active"),
+];

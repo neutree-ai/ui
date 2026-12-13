@@ -66,10 +66,11 @@ this reason). Tests: `scene/use-seed-once.test.ts`, `scene/use-refine-field-arra
 ## Global records of a workspaced resource
 
 A workspaced kind may keep records without a workspace (Alert Receiver). Their routes carry the `GLOBAL_WORKSPACE`
-segment (`_global_`, `foundation/hooks/use-workspace.ts`): `workspaceRouteParam` builds it for the shared name link
-(`metadata-columns`) and edit action (`Table.EditAction`), and `isValidWorkspace` rejects it as a form default. The
-data provider reads `_global_` or a null workspace as `metadata->>workspace=is.null` (`matchWorkspace`) in `getOne`,
-update and soft delete; a list for one workspace does not include global records. `role/workspace-label` reads a null
+segment (`_global_`, `foundation/hooks/use-workspace.ts`): `recordRouteMeta` builds it for the shared name link
+(`metadata-columns`) and edit action (`Table.EditAction`), and `isValidWorkspace` rejects it as a form default.
+`isGlobalWorkspace` reads the segment or no workspace (null, undefined, empty) as global. The data provider reads such a
+workspace as `metadata->>workspace=is.null` (`matchWorkspace`) in `getOne`, update and soft delete, and in a list under
+the segment (only the global records); a list for one workspace does not include global records. `role/workspace-label` reads a null
 workspace (or the segment) as `workspaces.options.global`; the shared workspace column (`metadata-columns`, no link for
 a global record) and `WorkspaceSelect` on such a show page use it.
 

@@ -27,9 +27,8 @@ Resolved rows are kept 30 days. No acknowledge or silence. Built-in rules: `Endp
 ## Roles
 
 - State: `alertStatePhases` (`lib/alert-display.ts`): firing serious, stale notice, resolved neutral; label
-  `alerts.states.<state>`, shown by `PhaseStatus` through `alertStatus` (the state as a phase).
-- Duration: `formatAlertDuration` (`alertDurationMs`: now for active alerts, `ends_at` for resolved; `durationParts`:
-  two largest units).
+  `alerts.states.<state>`, shown by `PhaseStatus` with the state as the phase.
+- Duration: `formatAlertDuration` (until now for active alerts, `ends_at` for resolved; two largest units).
 - Workspace: `role/workspace-label` (a null workspace reads as `workspaces.options.global`).
 - Severity `alertSeverity` (`labels.severity`), summary `alertSummary` (`annotations.summary`, else `description`).
 - Endpoint: `alertEndpoint` links `labels.endpoint` in the alert's workspace (`AlertEndpointLink`).
@@ -45,5 +44,6 @@ Resolved rows are kept 30 days. No acknowledge or silence. Built-in rules: `Endp
   severity, endpoint, workspace, started, duration. Route gated by `PermissionGate alert:read`.
 - Drawer (`Sheet`, as other detail drawers): name, state, summary, stale notice (`Alert` warning), workspace, endpoint, severity, source, started, duration, last reported, the times
   of the state, fingerprint, source link, labels, annotations.
-- Endpoint show page: `EndpointActiveAlerts` counts the endpoint's active alerts (polls 15 s) and links to the list
+- Endpoint show page: `EndpointActiveAlerts` counts the endpoint's active alerts (`endpointAlertFilters`, selects
+  only `id`, polls with `SUMMARY_POLL_QUERY_OPTIONS`, 15 s) and links to the list
   with `?endpoint=`; renders nothing when there are none or the user cannot read alerts.

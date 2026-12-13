@@ -1,7 +1,7 @@
 import { useResource, useTranslation } from "@refinedev/core";
 import { Edit, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
-import { workspaceRouteParam } from "@/foundation/hooks/use-workspace";
+import { recordRouteMeta } from "@/foundation/hooks/use-workspace";
 import Timestamp from "@/foundation/role/Timestamp";
 import { workspaceLabel } from "@/foundation/role/workspace-label";
 import { ShowButton } from "@/foundation/scene/ShowButton";
@@ -27,17 +27,15 @@ export const useMetadataColumns = (options?: MetadataColumnOptions) => {
         id="metadata->name"
         enableSorting
         cell={({ row }) => {
-          const { name, workspace } = row.original.metadata;
+          const { metadata } = row.original;
           return (
             <ShowButton
-              recordItemId={name}
+              recordItemId={metadata.name}
               variant="link"
-              meta={{
-                workspace: workspaceRouteParam(workspace),
-              }}
+              meta={recordRouteMeta(metadata)}
               resource={resource}
             >
-              {name}
+              {metadata.name}
             </ShowButton>
           );
         }}

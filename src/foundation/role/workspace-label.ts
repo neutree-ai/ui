@@ -8,6 +8,6 @@ export const workspaceLabel = (
   workspace: string | null | undefined,
   t: (key: string) => string,
 ): string =>
-  !workspace || isGlobalWorkspace(workspace)
+  isGlobalWorkspace(workspace)
     ? t("workspaces.options.global")
-    : workspace;
+    : String(workspace);

@@ -24,13 +24,13 @@ const time = (label: string, read: (alert: Alert) => string | null): Field =>
 const stateTimeFields = (alert: Alert): Field[] => {
   switch (alert.state) {
     case "firing":
-      return [time("alerts.fields.staleAfter", (now) => now.ends_at)];
+      return [time("alerts.fields.staleAfter", (alert) => alert.ends_at)];
     case "stale":
-      return [time("alerts.fields.staleAt", (now) => now.stale_at)];
+      return [time("alerts.fields.staleAt", (alert) => alert.stale_at)];
     case "resolved":
       return [
-        time("alerts.fields.endsAt", (now) => now.ends_at),
-        time("alerts.fields.resolvedAt", (now) => now.resolved_at),
+        time("alerts.fields.endsAt", (alert) => alert.ends_at),
+        time("alerts.fields.resolvedAt", (alert) => alert.resolved_at),
       ];
   }
 };
@@ -54,30 +54,27 @@ const generatorUrl: Field = field(
 
 /** Everything the API keeps about one alert, in the drawer's order. */
 export const alertDetailFields = (alert: Alert): Field[] => [
-  field("common.fields.workspace", (now, t) =>
-    workspaceLabel(now.workspace, t),
+  field("common.fields.workspace", (alert, t) =>
+    workspaceLabel(alert.workspace, t),
   ),
   field("alerts.fields.endpoint", {
-    render: (now) => <AlertEndpointLink alert={now} />,
+    render: (alert) => <AlertEndpointLink alert={alert} />,
   }),
   field("alerts.fields.severity", alertSeverity),
-  field("alerts.fields.source", (now, t) => {
-    const source = alertSource(now.source);
-    return t(source.key, source.values);
-  }),
-  time("alerts.fields.startsAt", (now) => now.starts_at),
+  field("alerts.fields.source", (alert, t) => alertSource(alert.source, t)),
+  time("alerts.fields.startsAt", (alert) => alert.starts_at),
   field("alerts.fields.duration", formatAlertDuration),
-  time("alerts.fields.lastReceivedAt", (now) => now.last_received_at),
+  time("alerts.fields.lastReceivedAt", (alert) => alert.last_received_at),
   ...stateTimeFields(alert),
-  field("alerts.fields.fingerprint", (now) => now.fingerprint),
+  field("alerts.fields.fingerprint", (alert) => alert.fingerprint),
   ...(alert.generator_url ? [generatorUrl] : []),
-  field("alerts.fields.labels", (now) => now.labels, { span: 2 }),
+  field("alerts.fields.labels", (alert) => alert.labels, { span: 2 }),
   field(
     "alerts.fields.annotations",
     {
-      render: (now) => (
+      render: (alert) => (
         <dl className="space-y-3">
-          {Object.entries(now.annotations ?? {}).map(([key, value]) => (
+          {Object.entries(alert.annotations ?? {}).map(([key, value]) => (
             <div key={key}>
               <dt className="font-mono text-xs text-muted-foreground">{key}</dt>
               <dd className="mt-1 whitespace-pre-wrap font-normal [overflow-wrap:anywhere]">

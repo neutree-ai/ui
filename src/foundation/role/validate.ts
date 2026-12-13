@@ -26,3 +26,29 @@ export const RESOURCE_NAME_PATTERN = /^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$/;
 
 export const isValidResourceName = (name: string): boolean =>
   RESOURCE_NAME_PATTERN.test(name);
+
+/** An http(s) URL with a host, or why the value is not one. */
+export function parseHttpUrl(
+  value: string,
+): URL | "scheme" | "invalid" | "host" {
+  if (!/^https?:\/\//i.test(value)) return "scheme";
+  let parsed: URL;
+  try {
+    parsed = new URL(value);
+  } catch {
+    return "invalid";
+  }
+  return parsed.host ? parsed : "host";
+}
+
+/** Blank, or a whole number (digits only) from `min` to `max`. */
+export const isBlankOrWholeNumber = (
+  value: string,
+  { min = 0, max = Number.POSITIVE_INFINITY } = {},
+): boolean => {
+  const trimmed = value.trim();
+  if (!trimmed) return true;
+  if (!/^\d+$/.test(trimmed)) return false;
+  const number = Number(trimmed);
+  return number >= min && number <= max;
+};

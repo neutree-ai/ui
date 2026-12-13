@@ -1,10 +1,6 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  fillField,
-  isHidden,
-  selectOption,
-} from "@/foundation/testing/interactions";
+import { fillField, selectOption } from "@/foundation/testing/interactions";
 import { refineForm } from "@/foundation/testing/refine-form";
 import { renderForm } from "@/foundation/testing/render-form";
 
@@ -52,12 +48,16 @@ beforeEach(() => {
 
 describe("useAlertReceiverForm", () => {
   it("creates a global receiver without a workspace", async () => {
-    const { submit } = renderReceiverForm("create");
+    const { result, submit } = renderReceiverForm("create");
     fillField("metadata.name", "ops");
     fillField("spec.webhook.url", "https://hooks.example.com");
     selectOption("scope", "workspaces.options.global");
 
-    expect(isHidden(screen.getByTestId("field-metadata.workspace"))).toBe(true);
+    // No workspace field, and no workspace rule to block the save.
+    expect(screen.queryByTestId("field-metadata.workspace")).toBeNull();
+    const { form } = result.current;
+    act(() => form.setValue("metadata.workspace", ""));
+    await act(async () => expect(await form.trigger()).toBe(true));
     await submit();
 
     const sent = refineForm.onFinish.mock.calls[0][0];

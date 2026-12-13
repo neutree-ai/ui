@@ -99,11 +99,14 @@ describe("alert receiver form conversion", () => {
 });
 
 describe("alert receiver validation", () => {
+  const key = (name: string) => `alert_receivers.validation.${name}`;
+
   it.each([
-    { url: "", error: "required" },
-    { url: "hooks.example.com", error: "scheme" },
-    { url: "ftp://hooks.example.com", error: "scheme" },
-    { url: "https://", error: "scheme" },
+    { url: "", error: key("urlRequired") },
+    { url: "hooks.example.com", error: key("urlScheme") },
+    { url: "ftp://hooks.example.com", error: key("urlScheme") },
+    { url: "https://", error: key("urlScheme") },
+    { url: "http://hooks example.com", error: key("urlInvalid") },
     { url: "http://hooks.example.com:8080/a?b=c", error: undefined },
   ])("url '$url' -> $error", ({ url, error }) => {
     expect(validateWebhookUrl(url)).toBe(error);
@@ -113,9 +116,9 @@ describe("alert receiver validation", () => {
     { value: "", error: undefined },
     { value: "1", error: undefined },
     { value: "60", error: undefined },
-    { value: "0", error: "range" },
-    { value: "61", error: "range" },
-    { value: "1.5", error: "range" },
+    { value: "0", error: key("timeoutRange") },
+    { value: "61", error: key("timeoutRange") },
+    { value: "1.5", error: key("timeoutRange") },
   ])("timeout '$value' -> $error", ({ value, error }) => {
     expect(validateTimeoutSeconds(value)).toBe(error);
   });

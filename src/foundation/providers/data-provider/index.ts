@@ -8,11 +8,18 @@ import { cleanInternalFields } from "./utils/clean-internal-fields";
 import { generateFilter } from "./utils/generate-filter";
 import { handleError } from "./utils/handle-error";
 
-// biome-ignore lint/suspicious/noExplicitAny: postgrest-js filter builders are generic
-const matchWorkspace = (query: any, workspace: unknown) => {
+type WorkspaceFilterable = {
+  is(column: string, value: null): unknown;
+  eq(column: string, value: string): unknown;
+};
+
+const matchWorkspace = (
+  query: WorkspaceFilterable,
+  workspace: string | null | undefined,
+) => {
   // A global record stores no workspace; `->>` reads both an absent key and
   // a JSON null as NULL.
-  if (isGlobalWorkspace(workspace as string | null | undefined)) {
+  if (isGlobalWorkspace(workspace)) {
     return query.is("metadata->>workspace", null);
   }
   return query.eq("metadata->workspace", JSON.stringify(workspace));

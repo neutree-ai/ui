@@ -1,30 +1,31 @@
 import { describe, expect, it } from "vitest";
-import type { Alert } from "@/domains/alert/types";
 import {
-  alertDurationMs,
   alertEndpoint,
   alertSource,
-  durationParts,
-  stateCrudFilter,
+  formatAlertDuration,
+  stateCrudFilters,
   toStateFilter,
-  workspaceCrudFilter,
+  workspaceCrudFilters,
 } from "./alert-display";
 
 const HOUR = 3_600_000;
+const t = (key: string, values?: object) => ({ key, values }) as never;
 
 describe("alert list filters", () => {
   it.each([
     {
       filter: "active",
-      expected: { field: "state", operator: "in", value: ["firing", "stale"] },
+      expected: [
+        { field: "state", operator: "in", value: ["firing", "stale"] },
+      ],
     },
     {
       filter: "stale",
-      expected: { field: "state", operator: "eq", value: "stale" },
+      expected: [{ field: "state", operator: "eq", value: "stale" }],
     },
-    { filter: "all", expected: undefined },
+    { filter: "all", expected: [] },
   ] as const)("state $filter", ({ filter, expected }) => {
-    expect(stateCrudFilter(filter)).toEqual(expected);
+    expect(stateCrudFilters(filter)).toEqual(expected);
   });
 
   it("opens on active alerts when the URL names no known state", () => {
@@ -34,14 +35,16 @@ describe("alert list filters", () => {
   });
 
   it("shows a workspace's own alerts and the global ones, and no filter for all workspaces", () => {
-    expect(workspaceCrudFilter("team-a")).toMatchObject({
-      operator: "or",
-      value: [
-        { field: "workspace", operator: "eq", value: "team-a" },
-        { field: "workspace", operator: "null" },
-      ],
-    });
-    expect(workspaceCrudFilter(undefined)).toBeUndefined();
+    expect(workspaceCrudFilters("team-a")).toMatchObject([
+      {
+        operator: "or",
+        value: [
+          { field: "workspace", operator: "eq", value: "team-a" },
+          { field: "workspace", operator: "null" },
+        ],
+      },
+    ]);
+    expect(workspaceCrudFilters(undefined)).toEqual([]);
   });
 });
 
@@ -57,22 +60,22 @@ describe("alert facts", () => {
   });
 
   it.each([
-    { state: "firing", expected: 3 * HOUR },
-    { state: "stale", expected: 3 * HOUR },
-    { state: "resolved", expected: HOUR },
-  ] as const)("$state lasts until $expected ms", ({ state, expected }) => {
-    const alert: Pick<Alert, "state" | "starts_at" | "ends_at"> = {
+    { state: "firing", hours: 3 },
+    { state: "stale", hours: 3 },
+    { state: "resolved", hours: 1 },
+  ] as const)("$state lasts $hours h", ({ state, hours }) => {
+    const alert = {
       state,
       starts_at: "2026-12-14T00:00:00Z",
       ends_at: "2026-12-14T01:00:00Z",
     };
-    expect(alertDurationMs(alert, Date.parse("2026-12-14T03:00:00Z"))).toBe(
-      expected,
-    );
+    expect(
+      formatAlertDuration(alert, t, Date.parse("2026-12-14T03:00:00Z")),
+    ).toEqual({ key: "alerts.duration.hours", values: { hours, minutes: 0 } });
   });
 
   it.each([
-    { ms: 30_000, key: "alerts.duration.lessThanMinute", values: {} },
+    { ms: 30_000, key: "alerts.duration.lessThanMinute", values: undefined },
     { ms: 5 * 60_000, key: "alerts.duration.minutes", values: { minutes: 5 } },
     {
       ms: 2 * HOUR + 60_000,
@@ -85,7 +88,12 @@ describe("alert facts", () => {
       values: { days: 1, hours: 2 },
     },
   ])("$ms ms reads as $key", ({ ms, key, values }) => {
-    expect(durationParts(ms)).toEqual({ key, values });
+    const alert = {
+      state: "resolved",
+      starts_at: new Date(0).toISOString(),
+      ends_at: new Date(ms).toISOString(),
+    } as const;
+    expect(formatAlertDuration(alert, t)).toEqual({ key, values });
   });
 
   it.each([
@@ -94,13 +102,13 @@ describe("alert facts", () => {
       key: "alerts.sources.core",
       values: { rule: "endpoint-unavailable" },
     },
-    { source: "external", key: "alerts.sources.external", values: {} },
+    { source: "external", key: "alerts.sources.external", values: undefined },
     {
       source: "vmalert",
       key: "alerts.sources.other",
       values: { source: "vmalert" },
     },
   ])("source $source", ({ source, key, values }) => {
-    expect(alertSource(source)).toEqual({ key, values });
+    expect(alertSource(source, t)).toEqual({ key, values });
   });
 });

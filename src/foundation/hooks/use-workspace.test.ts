@@ -256,12 +256,16 @@ describe("isValidWorkspace", () => {
   });
 });
 
-describe("workspaceRouteParam", () => {
+describe("recordRouteMeta", () => {
   it("names a global record with the global segment and keeps a workspace", async () => {
-    const { GLOBAL_WORKSPACE, isGlobalWorkspace, workspaceRouteParam } =
+    const { GLOBAL_WORKSPACE, isGlobalWorkspace, recordRouteMeta } =
       await import("./use-workspace");
-    expect(workspaceRouteParam(null)).toBe(GLOBAL_WORKSPACE);
-    expect(workspaceRouteParam("team-a")).toBe("team-a");
-    expect(isGlobalWorkspace(workspaceRouteParam(null))).toBe(true);
+    expect(recordRouteMeta({ workspace: null })).toEqual({
+      workspace: GLOBAL_WORKSPACE,
+    });
+    expect(recordRouteMeta({ workspace: "team-a" })).toEqual({
+      workspace: "team-a",
+    });
+    expect(isGlobalWorkspace(recordRouteMeta({}).workspace)).toBe(true);
   });
 });

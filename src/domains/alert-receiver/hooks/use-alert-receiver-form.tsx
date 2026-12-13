@@ -36,11 +36,11 @@ export const useAlertReceiverForm = ({
   const { t } = useTranslation();
   const isEdit = action === "edit";
   const { current: currentWorkspace } = useWorkspace();
-  // A global receiver needs a global grant; the server refuses it otherwise.
   const { allowed: canCreateGlobal } = useHasGlobalPermission(
     "alert_receiver:create",
   );
 
+  // Typed as the stored record: FormFieldGroup takes untyped form props.
   const form = useForm<AlertReceiver>({
     mode: "all",
     defaultValues: emptyAlertReceiverFormValues(
@@ -84,22 +84,11 @@ export const useAlertReceiverForm = ({
   const scope = form.watch("scope" as never) as unknown as ReceiverScope;
   const enabled = form.watch("spec.enabled");
 
-  const scopeOptions = (["workspace", "global"] as const)
-    .filter((value) => value === "workspace" || canCreateGlobal || isEdit)
-    .map((value) => ({
-      label: t(
-        value === "global"
-          ? "workspaces.options.global"
-          : "common.fields.workspace",
-      ),
-      value,
-    }));
+  const scopeOptions = [
+    { label: t("common.fields.workspace"), value: "workspace" },
+    { label: t("workspaces.options.global"), value: "global" },
+  ];
 
-  const urlMessages = {
-    required: t("alert_receivers.validation.urlRequired"),
-    scheme: t("alert_receivers.validation.urlScheme"),
-    invalid: t("alert_receivers.validation.urlInvalid"),
-  };
   return {
     form,
     metadataFields: (
@@ -140,26 +129,27 @@ export const useAlertReceiverForm = ({
           description={t(`alert_receivers.descriptions.scope_${scope}`)}
         >
           <FormSelect
-            disabled={isEdit || scopeOptions.length < 2}
+            // A global receiver needs a global grant; the server refuses it otherwise.
+            disabled={isEdit || !canCreateGlobal}
             options={scopeOptions}
           />
         </FormFieldGroup>
-        <FormFieldGroup
-          {...form}
-          name="metadata.workspace"
-          label={t("common.fields.workspace")}
-          required
-          className={scope === "workspace" ? "" : "hidden"}
-          rules={{
-            validate: (value: string, values) =>
-              (values as unknown as AlertReceiverFormValues).scope !==
-                "workspace" ||
-              isValidWorkspace(value) ||
-              t("common.validation.workspaceRequired"),
-          }}
-        >
-          <WorkspaceField disabled={isEdit} />
-        </FormFieldGroup>
+        {/* Unmounted for a global receiver, so its rule does not apply. */}
+        {scope === "workspace" && (
+          <FormFieldGroup
+            {...form}
+            name="metadata.workspace"
+            label={t("common.fields.workspace")}
+            required
+            rules={{
+              validate: (value: string) =>
+                isValidWorkspace(value) ||
+                t("common.validation.workspaceRequired"),
+            }}
+          >
+            <WorkspaceField disabled={isEdit} />
+          </FormFieldGroup>
+        )}
         <FormFieldGroup
           {...form}
           name="spec.enabled"
@@ -189,7 +179,7 @@ export const useAlertReceiverForm = ({
             rules={{
               validate: (value: string) => {
                 const error = validateWebhookUrl(value);
-                return error ? urlMessages[error] : true;
+                return error ? t(error) : true;
               },
             }}
           >
@@ -216,9 +206,10 @@ export const useAlertReceiverForm = ({
               count: DEFAULT_TIMEOUT_SECONDS,
             })}
             rules={{
-              validate: (value: string) =>
-                !validateTimeoutSeconds(value) ||
-                t("alert_receivers.validation.timeoutRange"),
+              validate: (value: string) => {
+                const error = validateTimeoutSeconds(value);
+                return error ? t(error) : true;
+              },
             }}
           >
             <Input

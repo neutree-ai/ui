@@ -22,15 +22,17 @@ export const isValidWorkspace = (
   );
 };
 
-/** A record's workspace as its route segment: a global record has none. */
-export const workspaceRouteParam = (
-  workspace: string | null | undefined,
-): string => workspace || GLOBAL_WORKSPACE;
-
-/** Whether a route's workspace (or a record's) names the global scope. */
+/** Whether a route's workspace (or a record's) names the global scope: none, or the segment. */
 export const isGlobalWorkspace = (
   workspace: string | null | undefined,
-): boolean => workspace === null || workspace === GLOBAL_WORKSPACE;
+): boolean => !workspace || workspace === GLOBAL_WORKSPACE;
+
+/** The route meta of a record's pages: a global record uses the global segment. */
+export const recordRouteMeta = (metadata: {
+  workspace?: string | null;
+}): { workspace: string } => ({
+  workspace: metadata.workspace || GLOBAL_WORKSPACE,
+});
 
 // Workspace names live in a JSON column, so this is the field both the list
 // page search and the pickers filter on.

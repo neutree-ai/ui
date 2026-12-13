@@ -66,7 +66,7 @@ import {
 } from "@/components/ui/tooltip";
 import { Link } from "@/foundation/components/Link";
 import { Loader } from "@/foundation/components/Loader";
-import { workspaceRouteParam } from "@/foundation/hooks/use-workspace";
+import { recordRouteMeta } from "@/foundation/hooks/use-workspace";
 import { LIST_POLL_QUERY_OPTIONS } from "@/foundation/lib/constant";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { cn } from "@/foundation/lib/utils";
@@ -355,10 +355,11 @@ export function EditAction({
   ...props
 }: EditActionProps) {
   const navigation = useNavigation();
-  const editUrl = navigation.editUrl(resource, row.metadata.name, {
-    ...row.metadata,
-    workspace: workspaceRouteParam(row.metadata.workspace),
-  });
+  const editUrl = navigation.editUrl(
+    resource,
+    row.metadata.name,
+    recordRouteMeta(row.metadata),
+  );
 
   return (
     <RowAction {...props} disabled={disabled} title={title} to={editUrl} />
@@ -487,20 +488,22 @@ function DataTableToolbar<TData>({
   );
 }
 
+// Refine keeps one filter per field (or conditional key) and operator, and
+// the permanent one wins, so this identity tells a permanent filter apart.
+const filterIdentity = (filter: CrudFilter) =>
+  `${"field" in filter ? filter.field : filter.key}/${filter.operator}`;
+
 /**
  * Whether the user narrowed the list. A permanent filter is part of what the
  * page lists, so it alone keeps the page's empty text instead of "No results".
  */
-export const hasUserFilters = (
+const hasUserFilters = (
   filters: CrudFilter[],
   permanent: CrudFilter[] = [],
-): boolean =>
-  filters.some(
-    (filter) =>
-      !permanent.some(
-        (fixed) => JSON.stringify(fixed) === JSON.stringify(filter),
-      ),
-  );
+): boolean => {
+  const fixed = new Set(permanent.map(filterIdentity));
+  return filters.some((filter) => !fixed.has(filterIdentity(filter)));
+};
 
 // ============================================================================
 // Main Table Component

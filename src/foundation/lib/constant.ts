@@ -9,3 +9,11 @@ export const LIST_POLL_QUERY_OPTIONS = {
   refetchInterval: 3_000,
   refetchIntervalInBackground: true,
 } as const;
+
+/**
+ * Polling for a summary next to a resource (e.g. its active alerts) whose
+ * source re-evaluates within a minute: slower than lists is enough.
+ */
+export const SUMMARY_POLL_QUERY_OPTIONS = {
+  refetchInterval: 15_000,
+} as const;

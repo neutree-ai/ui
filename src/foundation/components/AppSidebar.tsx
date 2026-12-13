@@ -39,15 +39,14 @@ type AppSidebarMenuItemProps = {
   state: "collapsed" | "expanded";
 };
 
+// Any one listed permission lists the entry, e.g. a Team admin on the organization.
+const requiredPermission = (item: TreeMenuItem) =>
+  item.meta?.requiredPermission as string | string[] | undefined;
+
 // A resource whose meta names a requiredPermission is listed only for users
 // holding it (and not while that is still being checked, to avoid a flash).
 function AppSidebarMenuItem(props: AppSidebarMenuItemProps) {
-  // Any one listed permission lists the entry, e.g. a Team admin on the organization.
-  const requiredPermission = props.item.meta?.requiredPermission as
-    | string
-    | string[]
-    | undefined;
-  const { allowed } = useHasAnyPermission(requiredPermission);
+  const { allowed } = useHasAnyPermission(requiredPermission(props.item));
   if (!allowed) {
     return null;
   }
@@ -112,30 +111,14 @@ function AppSidebarMenuLink({ item, state }: AppSidebarMenuItemProps) {
   );
 }
 
-/**
- * The permissions that list a group: when every entry in it names a
- * requiredPermission, the group is listed only for users holding one of
- * them, so its label never stands over an empty list. Undefined when an entry
- * is listed for everyone.
- */
-export const groupRequiredPermissions = (
-  children: TreeMenuItem[],
-): string[] | undefined => {
-  const required = children.map(
-    (child) => child.meta?.requiredPermission as string | string[] | undefined,
-  );
-  if (!required.length || required.some((p) => p === undefined)) {
-    return undefined;
-  }
-  return required.flatMap((p) => (Array.isArray(p) ? p : [p as string]));
-};
-
+// A group whose meta names a requiredPermission is gated the same way, so its
+// label never stands over an empty list.
 function AppSidebarGroup({ item, state }: AppSidebarMenuItemProps) {
-  const children = item.children.filter((i) => !i.meta?.hide);
-  const { allowed } = useHasAnyPermission(groupRequiredPermissions(children));
+  const { allowed } = useHasAnyPermission(requiredPermission(item));
   if (!allowed) {
     return null;
   }
+  const children = item.children.filter((i) => !i.meta?.hide);
   return (
     <SidebarGroup>
       <SidebarGroupLabel>{item.meta?.title ?? item.name}</SidebarGroupLabel>

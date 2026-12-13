@@ -1,8 +1,8 @@
 import {
-  DEFAULT_TIMEOUT_SECONDS,
   isAlertReceiverEnabled,
   isGlobalReceiver,
-} from "@/domains/alert-receiver/lib/alert-receiver-form";
+} from "@/domains/alert-receiver/lib/alert-receiver";
+import { DEFAULT_TIMEOUT_SECONDS } from "@/domains/alert-receiver/lib/alert-receiver-form";
 import type { AlertReceiver } from "@/domains/alert-receiver/types";
 import { workspaceLabel } from "@/foundation/role/workspace-label";
 import { type DetailField, field } from "@/foundation/scene/detail-field";

@@ -507,6 +507,8 @@ export const resources: ResourceProps[] = [
   },
   {
     name: "alerting",
+    // Listed only for users who can open one of its entries.
+    meta: { requiredPermission: ["alert:read", "alert_receiver:read"] },
   },
   {
     name: "alerts",

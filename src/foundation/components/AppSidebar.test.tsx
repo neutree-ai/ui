@@ -58,14 +58,28 @@ const settingsMenu = vi.hoisted(() => ({
   ],
 }));
 
+const alertingMenu = vi.hoisted(() => ({
+  name: "alerting",
+  meta: { title: "Alerting", requiredPermission: "alert:read" },
+  children: [
+    {
+      name: "alerts",
+      route: "/alerts",
+      list: "/alerts",
+      meta: { title: "Alerts", requiredPermission: "alert:read" },
+      children: [],
+    },
+  ],
+}));
+
 vi.mock("@refinedev/core", () => ({
-  useMenu: () => ({ menuItems: [settingsMenu] }),
+  useMenu: () => ({ menuItems: [settingsMenu, alertingMenu] }),
   useResourceParams: () => ({ id: undefined }),
   useResource: () => ({ resources: [] }),
 }));
 
 import { useHasAnyPermission } from "@/foundation/hooks/use-has-permission";
-import { AppSidebar, groupRequiredPermissions } from "./AppSidebar";
+import { AppSidebar } from "./AppSidebar";
 
 const permissionState = (granted: Record<string, boolean | undefined>) =>
   vi
@@ -103,29 +117,16 @@ describe("AppSidebar permission gating", () => {
     screen.getByText("Customize Appearance");
   });
 
+  it("hides a gated group, label included, from a user without its permission", () => {
+    permissionState({ "identity_source:read": true, "alert:read": false });
+    renderSidebar();
+    expect(screen.queryByText("Alerting")).toBeNull();
+    screen.getByText("Settings");
+  });
+
   it("does not flash a gated resource while the check is pending", () => {
     permissionState({ "identity_source:read": undefined });
     renderSidebar();
     expect(screen.queryByText("Identity Sources")).toBeNull();
-  });
-});
-
-describe("groupRequiredPermissions", () => {
-  const entry = (requiredPermission?: string | string[]) =>
-    ({ meta: { requiredPermission } }) as never;
-
-  it("gates a group whose every entry is gated, by any of their permissions", () => {
-    expect(
-      groupRequiredPermissions([
-        entry("alert:read"),
-        entry(["alert_receiver:read", "x:read"]),
-      ]),
-    ).toEqual(["alert:read", "alert_receiver:read", "x:read"]);
-  });
-
-  it("lists a group with an ungated entry for everyone", () => {
-    expect(
-      groupRequiredPermissions([entry("identity_source:read"), entry()]),
-    ).toBeUndefined();
   });
 });

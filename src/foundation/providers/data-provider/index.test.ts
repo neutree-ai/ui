@@ -202,4 +202,21 @@ describe("global records of a workspaced resource", () => {
       expect(params.has("metadata->workspace")).toBe(false);
     },
   );
+
+  it("lists only the global records under the global segment", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify([]), {
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await dataProvider(new PostgrestClient(client.url)).getList({
+      resource: "alert_receivers",
+      meta: { workspaced: true, workspace: "_global_" },
+    });
+
+    const params = new URL(fetchMock.mock.calls[0][0]).searchParams;
+    expect(params.get("metadata->>workspace")).toBe("is.null");
+  });
 });

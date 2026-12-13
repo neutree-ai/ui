@@ -1,4 +1,4 @@
-import { isAlertReceiverEnabled } from "@/domains/alert-receiver/lib/alert-receiver-form";
+import { isAlertReceiverEnabled } from "@/domains/alert-receiver/lib/alert-receiver";
 import { alertReceiverMatchLabels } from "@/domains/alert-receiver/lib/detail-fields";
 import { alertReceiverPhases } from "@/domains/alert-receiver/lib/phases";
 import type { AlertReceiver } from "@/domains/alert-receiver/types";

@@ -8,8 +8,8 @@ import {
   ALERTS_QUERY_META,
   alertSeverity,
   alertStatePhases,
-  alertStatus,
   alertSummary,
+  DEFAULT_STATE_FILTER,
   formatAlertDuration,
 } from "@/domains/alert/lib/alert-display";
 import type { Alert } from "@/domains/alert/types";
@@ -29,12 +29,13 @@ export const AlertsList = () => {
   return (
     <ListPage canCreate={false} hint={t("alerts.hint")}>
       <Table
-        // The filters are fixed per mount; a new choice starts a fresh table.
-        key={filters.key}
+        // Refine keeps the first permanent filters in its state; a new choice
+        // starts a fresh table.
+        key={JSON.stringify(filters.permanent)}
         enableSorting
         searchField="alertname"
         emptyText={t(
-          filters.state === "active"
+          filters.state === DEFAULT_STATE_FILTER
             ? "alerts.emptyActive"
             : "alerts.emptyFiltered",
         )}
@@ -51,7 +52,7 @@ export const AlertsList = () => {
           id="state"
           cell={({ row }) => (
             <PhaseStatus
-              status={alertStatus(row.original as Alert)}
+              status={{ phase: (row.original as Alert).state }}
               phases={alertStatePhases}
             />
           )}

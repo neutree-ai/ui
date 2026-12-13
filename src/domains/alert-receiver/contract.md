@@ -37,7 +37,7 @@ UI type `types.ts`; form type `AlertReceiverFormValues` (`lib/alert-receiver-for
 - Columns: `useMetadataColumns().name|workspace|creation_timestamp|action` (the shared workspace column reads a global
   receiver as `workspaces.options.global`); display name and URL by `FieldValue`; matching labels
   `alertReceiverMatchLabels` (`lib/detail-fields.ts`, `alert_receivers.values.matchAll` when none); enabled
-  `isAlertReceiverEnabled`.
+  `isAlertReceiverEnabled` (`lib/alert-receiver.ts`, with `isGlobalReceiver`).
 - Detail fields: `alertReceiverHeaderFields` (workspace through `role/workspace-label`), `alertReceiverWebhookFields`,
   `alertReceiverRoutingFields`.
 - Matching labels input: the shared key/value editor `VariablesInput` (`schema={{}}`, as Endpoint `spec.env`), bound
@@ -54,8 +54,10 @@ UI type `types.ts`; form type `AlertReceiverFormValues` (`lib/alert-receiver-for
 - Show: header with display name, status, name, enabled, scope, timestamps; sections Webhook (URL, timeout, delivery
   help) and Alert Matching (what it receives, matching labels). The secret is never shown.
 - Create: name, display name, scope (`common.fields.workspace` / `workspaces.options.global`; global only with a global `alert_receiver:create` grant,
-  `useHasGlobalPermission`), workspace (hidden for global), enabled, URL, secret, timeout, matching labels. Payload
+  `useHasGlobalPermission`), workspace (not rendered, so not validated, for global), enabled, URL, secret, timeout, matching labels. Payload
   `{api_version, kind, metadata: {name, display_name, workspace?}, spec}`; a global receiver sends no workspace.
+- Validation: `validateWebhookUrl` (the API's scheme and host check, then `foundation/role/validate` `parseHttpUrl`)
+  and `validateTimeoutSeconds` (`isBlankOrWholeNumber`, 1 to 60) return the message key.
 - Edit: name, scope and workspace locked. Prefilled via `select` -> `toAlertReceiverFormValues` (secret blank, timeout
   as text, `cacheTime: 0`). Save sends `{metadata, spec}`: the loaded metadata with the display name
   changed (PATCH replaces the composite column whole) and the whole spec. A blank secret is omitted and backfilled by
