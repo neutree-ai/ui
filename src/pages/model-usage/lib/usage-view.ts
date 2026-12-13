@@ -44,12 +44,15 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const readScope = (params: URLSearchParams): UsageScope | null | undefined => {
   const unit = params.get(UNIT);
   const team = params.get(TEAM);
+  const scope = params.get(SCOPE);
   // A Team's label is looked up by the page; its name stands in until then.
   const group = unit
     ? ({ type: "orgUnit", name: unit } as const)
     : team
       ? ({ type: "team", name: team, label: team } as const)
-      : null;
+      : scope === "unassigned"
+        ? ({ type: "unassigned" } as const)
+        : null;
   for (const type of ["user", "application"] as const) {
     const id = params.get(OWNER_PARAMS[type].id);
     if (id) {
@@ -58,7 +61,7 @@ const readScope = (params: URLSearchParams): UsageScope | null | undefined => {
     }
   }
   if (group) return group;
-  switch (params.get(SCOPE)) {
+  switch (scope) {
     case "platform":
       return { type: "platform" };
     case "applications":
@@ -102,6 +105,7 @@ export const writeUsageView = (
     const group = isOwnerScope(scope) ? scope.from : scope;
     if (group?.type === "orgUnit") next.set(UNIT, group.name);
     else if (group?.type === "team") next.set(TEAM, group.name);
+    else if (group?.type === "unassigned") next.set(SCOPE, "unassigned");
     if (scope === null) next.set(SCOPE, "keys");
     else if (scope?.type === "platform" || scope?.type === "applications") {
       next.set(SCOPE, scope.type);

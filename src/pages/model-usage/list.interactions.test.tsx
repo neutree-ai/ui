@@ -609,6 +609,36 @@ describe("a reader of the whole platform", () => {
     ]);
   });
 
+  it("opens the users under no department from the breakdown", () => {
+    renderPage();
+    openTab("model_usage.tabs.departments");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "model_usage.scope.unassigned" }),
+    );
+
+    expect(summary("total")).toContain("50");
+    expect(heading()).toBe(
+      "model_usage.heading.unassigned(model_usage.title,model_usage.scope.unassigned)",
+    );
+    expect(tabs()).toEqual([
+      "model_usage.tabs.users",
+      "model_usage.tabs.apiKeys",
+      "model_usage.tabs.detail",
+    ]);
+    expect(tableRows()).toEqual(["u3-name"]);
+
+    // A user opened from there leads back to it.
+    fireEvent.click(screen.getByRole("button", { name: "u3-name" }));
+    const crumbs = within(
+      screen.getByRole("navigation", { name: "model_usage.scope.title" }),
+    );
+    fireEvent.click(
+      crumbs.getByRole("button", { name: "model_usage.scope.unassigned" }),
+    );
+    expect(tableRows()).toEqual(["u3-name"]);
+  });
+
   it("lists the daily detail by user or application, or by API key", () => {
     renderPage();
 
@@ -783,6 +813,12 @@ describe("a department admin", () => {
 
     expect(groupCalls).not.toContain('ServiceAccount:{"name":"sa1"}');
     expect(keyGroups).not.toContainEqual({ serviceAccount: "sa1" });
+  });
+
+  it("does not open the users under no department", () => {
+    renderPage("/?scope=unassigned");
+
+    expect(groupCalls).not.toContain('User:{"direct":true}');
   });
 
   it("lists the API keys used in their department", () => {

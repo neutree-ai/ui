@@ -1,6 +1,6 @@
 # Model Usage contract
 
-Backend: SQL rows; no Go resource. `api.get_usage_by_dimension` (`138_usage_by_key_owner`),
+Backend: SQL rows; no Go resource. `api.get_usage_by_dimension` (`151_usage_by_key_unassigned`),
 `api.get_usage_by_group`, `api.get_readable_usage_teams` (`136_usage_center`). Tables: `api.api_daily_usage`,
 `api.group_daily_usage`; no analytics view. POST `/api/v1/rpc/` serves reads.
 Backend: `origin/main@062192f6`; migrations below are in `db/migrations/`.
@@ -45,12 +45,12 @@ these rows overlap. User rows exclude applications; key output lacks requests.
 | `p_name` | selected owner UUID | exact group result identity |
 | `p_org_unit` | department technical name | recorded department in current subtree |
 | `p_team` | Team technical name | recorded Team membership |
-| `p_direct` | true for direct department reads | department alone; group RPC also supports unassigned |
+| `p_direct` | true for direct department or unassigned reads | department alone; without a department, users' usage under none or a deleted one |
 | `p_user_id`, `p_service_account_id` | key reads for one owner | current or recorded owner |
 
-All-workspaces `_all_` omits workspace; blank disables reads. Absent filters/false direct are omitted; key direct needs
-a department. No granularity/timezone/model/sort/page parameters. Daily grouping: identity/workspace/endpoint/model;
-order date descending, identity/endpoint, then group model.
+All-workspaces `_all_` omits workspace; blank disables reads. Absent filters/false direct are omitted. No
+granularity/timezone/model/sort/page parameters. Daily grouping: identity/workspace/endpoint/model; order date
+descending, identity/endpoint, then group model.
 
 | scope | group queries | key filters |
 |---|---|---|
@@ -59,7 +59,8 @@ order date descending, identity/endpoint, then group model.
 | Applications | all ServiceAccounts | none |
 | Department | subtree users/departments; direct users | department subtree |
 | Team | users and applications in Team | Team |
-| User | UUID; originating group; department direct | user UUID and same group/direct filter |
+| Unassigned | unassigned users direct | direct without department |
+| User | UUID; originating group; department or unassigned direct | user UUID and same group/direct filter |
 | Application | UUID; originating Team if present | account UUID and same group filter |
 
 Team reads run for the Team/overview tabs and every global Platform view; key reads run for their tab or key detail.
@@ -68,7 +69,7 @@ Null scope always reads keys. Comparison uses the preceding equal-length range; 
 
 ## Permission scope
 
-`ModelUsageList` gates Platform/Applications with `useHasGlobalPermission("workspace:usage-read")` and departments
+`ModelUsageList` gates Platform/Applications/Unassigned with `useHasGlobalPermission("workspace:usage-read")` and departments
 with `useHasPermission("org_unit:usage-read")`. `useOrgTree` supplies readable departments;
 `useReadableUsageTeams` posts `{}` to the picker RPC.
 
@@ -83,11 +84,12 @@ with `useHasPermission("org_unit:usage-read")`. `useOrgTree` supplies readable d
 
 `get_usage_by_group` (`136`) checks global rights, `can_read_team_usage`, or `readable_usage_org_unit_ids`. Unassigned
 direct reads require global rights. `usage_filter_org_unit_ids` / `usage_filter_team_id` resolve names; unknown
-departments return no rows, unknown Teams can fail permission. `get_usage_by_dimension` (`138`) calls
+departments return no rows, unknown Teams can fail permission. `get_usage_by_dimension` (`151`) calls
 `can_read_key_usage` (`136`), which accepts owner or workspace usage rights. `can_read_api_key_owner_usage` /
 `can_read_service_account_usage` (`132`): self, account read or Team usage read. Unscoped readable live keys use full
 `api_daily_usage`; scoped reads use group rows. Others intersect `readable_usage_team_ids` /
-`readable_usage_org_unit_ids`. Deleted keys use recorded owner/workspace or group rights. Filters only narrow access.
+`readable_usage_org_unit_ids`. Deleted keys use recorded owner/workspace or group rights. Filters only narrow access;
+the unassigned key filter leaves application usage out, as the group RPC's User rows do.
 `get_readable_usage_teams` (`136`) returns all Teams for global workspace usage rights, otherwise usage-readable Teams.
 
 ## Roles
@@ -117,6 +119,7 @@ departments return no rows, unknown Teams can fail permission. `get_usage_by_dim
 - Scope panel (`UsageScopePanel`): departments, Teams and scenarios, including Inactive Teams for past usage. A Team
   opens `lib/model-usage-display-scope.ts:teamScope` (technical name, display-name label).
 - URL (`readUsageView`, `writeUsageView`): scope, group, owner UUID/label, model, tab, from/to. Reload restores it.
+  `scope=unassigned` is the Platform's users under no department, alone or as a user's originating group.
   Absent scope uses the permission default; rejected choices use Visible keys. Tests beside `usage-view.ts`.
 - Tables rank descending tokens; details sort descending date then usage (`sortUsageDetails`). Paging is local, 10 ranking or 50 detail
   rows. Team shares are hidden for overlap. Key shares use the key total; a lower key total gets a coverage warning.
@@ -128,7 +131,8 @@ plus remainder. Team/scenario shares may overlap; empty blocks distinguish no gr
 
 Labels use `model_usage.*` and `breakdownLabelKeys`; recorded names are untranslated. Default range: 30 local days
 including today; presets 7/30/90. URL dates get shape/order checks only. Picking a day sets both bounds.
-Owner scopes have key/detail tabs and model series.
+Owner scopes have key/detail tabs and model series. The Platform's unassigned entry opens the Unassigned scope:
+by-user/key/detail tabs, each user opening on their unassigned usage.
 
 ## Overrides
 
@@ -149,11 +153,11 @@ current-query error inline. Identity/comparison failures are excluded. Group err
 ## Known deviations
 
 1. Additional usage dimensions are discarded. UI: `lib/usage-scope.ts:usageFields` drops cache, reasoning and cost;
-   API: `api.get_usage_by_dimension` (`138`) and `api.get_usage_by_group` (`136`) return all four.
+   API: `api.get_usage_by_dimension` (`151`) and `api.get_usage_by_group` (`136`) return all four.
    Users cannot inspect these reported counts or cost here. Ticket: TBD
 2. Legacy usage loses its single-day bar height. UI: `lib/usage-series.ts:aggregateSeries` converts null splits to zero;
    `components/UsageChart.tsx:UsageChart` draws only prompt/completion in day bars. API:
-   `api.get_usage_by_dimension.old_dimension_data` (`138`) returns nonzero usage with null splits.
+   `api.get_usage_by_dimension.old_dimension_data` (`151`) returns nonzero usage with null splits.
    Users can see a nonzero total without a matching bar for legacy key usage. Ticket: TBD
 
 ## Open points
