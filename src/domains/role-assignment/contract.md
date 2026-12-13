@@ -62,8 +62,9 @@ Live indexes constrain subject/role/scope (`131`). UI type omits status.
   `mode:"all"`, unsaved warning; no submit transform.
 - Create: `{api_version:"v1",kind:"RoleAssignment",metadata:{name},spec}` with Type defaults.
   Global sends workspace `""` until explicitly selected, then null.
-- Create from a Team (`lib/team-policy.ts`): `?team=<name>` presets the Team as subject and scope; saving returns
-  to that Team on the Organization page.
+- Create from a Team (`lib/team-policy.ts`): `?team=<name>` presets the Team as subject. Until the user picks a
+  scope, it follows the role (`teamPolicyScopeWrites`): team-admin preset Team-scoped, any other role global, since
+  a Team scope grants no `model:invoke`. Saving returns to the Team on the Organization page.
 - Edit locks name, retains null/unknown fields and offers loaded choices even if current permissions exclude them.
 - Edit mechanics: `src/foundation/contract.md`, “Edit PATCH”.
 - Delete mechanics: `src/foundation/contract.md`, “Soft delete and force”. No assignment-specific proxy pre-check;

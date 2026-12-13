@@ -10,8 +10,22 @@ import { FormProvider, type UseFormReturn } from "react-hook-form";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@refinedev/core", () => ({
-  useSelect: () => ({
-    query: { data: { data: [] }, isLoading: false },
+  useSelect: ({ resource }: { resource: string }) => ({
+    query: {
+      data: {
+        data:
+          resource === "roles"
+            ? [
+                { metadata: { name: "model-invoker" }, spec: {} },
+                {
+                  metadata: { name: "team-admin" },
+                  spec: { preset_key: "team-admin" },
+                },
+              ]
+            : [],
+      },
+      isLoading: false,
+    },
   }),
   useList: () => ({ data: { data: [] }, isLoading: false }),
   useCustom: () => ({ data: undefined, isLoading: false }),
@@ -75,7 +89,7 @@ function TestForm({
   ...options
 }: { action?: "create" | "edit" } & Pick<
   Parameters<typeof useRoleAssignmentForm>[0],
-  "prefill" | "onCreated"
+  "fromTeam" | "onCreated"
 >) {
   const { form, metadataFields, specFields } = useRoleAssignmentForm({
     action,
@@ -467,21 +481,40 @@ describe("useRoleAssignmentForm", () => {
     });
   });
 
-  it("starts from the prefill", () => {
-    render(
-      <TestForm
-        prefill={{
-          subject_kind: "Team",
-          subject_name: "ml",
-          user_id: null,
-          global: false,
-          team: "ml",
-        }}
-      />,
-    );
-    expect(kindTrigger().textContent).toBe(TEAM);
-    expect(scopeTrigger().textContent).toBe(TEAM_SCOPE);
-    expect(spec()).toMatchObject({ subject_name: "ml", team: "ml" });
+  describe("from a Team", () => {
+    const pickRole = (role: string) => {
+      const trigger = screen
+        .getByTestId("field-spec.role")
+        .querySelector('button[role="combobox"]');
+      if (!trigger) throw new Error("role trigger not found");
+      fireEvent.click(trigger);
+      fireEvent.click(screen.getByRole("option", { name: role }));
+    };
+
+    it("presets the Team as subject and starts global", () => {
+      render(<TestForm fromTeam="ml" />);
+      expect(kindTrigger().textContent).toBe(TEAM);
+      expect(spec()?.subject_name).toBe("ml");
+      expect(scopeTrigger().textContent).toBe(GLOBAL);
+    });
+
+    it("scopes a team-admin role to the Team and any other role globally", () => {
+      render(<TestForm fromTeam="ml" />);
+      pickRole("team-admin");
+      expect(scopeTrigger().textContent).toBe(TEAM_SCOPE);
+      expect(spec()?.team).toBe("ml");
+
+      pickRole("model-invoker");
+      expect(scopeTrigger().textContent).toBe(GLOBAL);
+      expect(spec()?.role).toBe("model-invoker");
+    });
+
+    it("leaves a scope the user picked", () => {
+      render(<TestForm fromTeam="ml" />);
+      selectScope(WORKSPACE);
+      pickRole("team-admin");
+      expect(scopeTrigger().textContent).toBe(WORKSPACE);
+    });
   });
 
   it("hands a create to onCreated instead of redirecting", () => {
