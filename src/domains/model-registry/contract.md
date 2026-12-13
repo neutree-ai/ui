@@ -95,9 +95,11 @@ Masked: `spec.credentials`, one flat string inside the `spec` composite (Foundat
   `HEAD`, retries per `classifyFailure` with `RETRY_DELAYS_S` (reset by any progress), then completes and polls the
   session every 2 s (the complete's answer is authoritative: a status read that still says `uploading`, or reports an
   older complete by `completion.started_at`, is ignored, and after 90 s of such reads the complete is sent again), showing `completion.step` and `hashed_bytes / hash_bytes`. Pause aborts the requests; resume reads the
-  session again. Cancel deletes the session after a confirm and is disabled while completing. A task outlives the dialog
+  session again (`readSession`, which waits out `storage_slow` and `too_many_uploads` per `Retry-After` and retries
+  other failures per `RETRY_DELAYS_S`; pause and cancel stop the wait). Cancel deletes the session after a confirm and is disabled while completing. A task outlives the dialog
   (closing it keeps uploading; the header button shows the percentage) and the page warns before unload while a task
-  runs. Started sessions are remembered in localStorage per workspace and registry; the dialog lists the unfinished ones
+  runs. Started sessions are remembered in localStorage per workspace and registry; the dialog lists the unfinished ones,
+  read with `readSession` (`readUnfinishedUploads`; closing the dialog cancels the reads),
   and continues one after the same directory is picked again (`matchSessionFiles`: same paths and sizes), or discards it.
   Success shows a toast with the stored `name:version`, refetches the models listing and the registry row, and offers to
   open the model in the drawer.
