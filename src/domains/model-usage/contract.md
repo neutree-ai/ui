@@ -115,7 +115,8 @@ the unassigned key filter leaves application usage out, as the group RPC's User 
 - List (`list.tsx:ModelUsageList`): summary, trend, model distribution and overview/breakdown/Team/key/detail tabs.
   Platform defaults to overview; others use their first allowed tab. Headings distinguish Teams/scenarios. Detail shows
   date, identity, endpoint/model, requests and tokens; scopes with a key tab can switch to key detail. Detail grouping
-  stays local; switching resets its page. No writes or export.
+  stays local; switching resets its page. No writes or export. A link opens the Cost page on the same scope,
+  range and model; scope access (`lib/use-usage-scopes.ts`) and heading (`lib/use-scope-heading.ts`) are shared with it.
 - Scope panel (`UsageScopePanel`): departments, Teams and scenarios, including Inactive Teams for past usage. A Team
   opens `lib/model-usage-display-scope.ts:teamScope` (technical name, display-name label).
 - URL (`readUsageView`, `writeUsageView`): scope, group, owner UUID/label, model, tab, from/to. Reload restores it.

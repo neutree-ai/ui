@@ -1,5 +1,5 @@
 import { addDays } from "@/domains/billing/lib/billing-date";
-import { UNPRICED_PARAM } from "@/domains/billing/lib/billing-display";
+import { writePriceListFilters } from "@/domains/billing/lib/billing-display";
 import type { CostDetailPage, CostDimension } from "@/domains/billing/types";
 
 export const COST_URL = "/billing/cost";
@@ -65,7 +65,10 @@ export const costSearch = (
 
 /** The model prices page, on the metered targets without a price. */
 export const unpricedPricesPath = (workspace: string) =>
-  `/${encodeURIComponent(workspace)}/billing/prices?${UNPRICED_PARAM}=1`;
+  `/${encodeURIComponent(workspace)}/billing/prices?${writePriceListFilters(
+    new URLSearchParams(),
+    { status: "unpriced" },
+  )}`;
 
 /** The cursor of the page after `page`; none on the last page. */
 export const nextCursor = (page: CostDetailPage): string | undefined =>

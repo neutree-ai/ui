@@ -34,5 +34,7 @@ it("writes the scope, keeps an empty within_key and drops other empties", () => 
 });
 
 it("links the prices page on its unpriced targets", () => {
-  expect(unpricedPricesPath("_all_")).toBe("/_all_/billing/prices?unpriced=1");
+  expect(unpricedPricesPath("_all_")).toBe(
+    "/_all_/billing/prices?status=unpriced",
+  );
 });

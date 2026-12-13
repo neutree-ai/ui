@@ -87,7 +87,9 @@ The Cost page is a view of `pages/model-usage/` and shares its scope tree, bread
 pages show the same scopes to the same caller and link to each other with scope, range and model.
 
 - Scope to query: `pages/model-usage/lib/cost-scope.ts:costScopeFilter`; `applications` is
-  `within_dim=department&within_key=_app`. The default range is the 30 days to `billing_today`.
+  `within_dim=department&within_key=_app`. The default range is the 30 days to `billing_today`. The users under
+  no department (`scope=unassigned`, alone or as a user's group) open the default scope (`costPickedScope`): the
+  cost routes read `direct` only with a department.
 - Trend, model card and shares are of one currency (`pickCurrency`: the picked one, else CNY, else the first),
   with a switch when the scope has several. Tables list every currency of a row.
 - Tabs (`costTabs`): overview (platform), breakdown, Team and scenario (global `workspace:usage-read` only),
@@ -95,7 +97,7 @@ pages show the same scopes to the same caller and link to each other with scope,
 - Amounts (`lib/cost-amount.ts`): rounded half away from zero on the digits to 2 decimals; a positive amount below
   0.01 shows `<0.01` with the full value in a tooltip.
 - Cards: total by currency with its change from the previous period, tokens, unpriced tokens (links to prices
-  `?unpriced=1`). A cache-degraded detail row says so in its row tooltip; the CSV has `degraded_rows`.
+  `?status=unpriced`). A cache-degraded detail row says so in its row tooltip; the CSV has `degraded_rows`.
 - Detail pages of 100 rows append on "Load more". Export fetches with the session's Authorization header and saves
   the blob, like the access log export.
 - Errors: 10357 bad query, 10358 query failed → `billing_cost.errors.*` without the hint.

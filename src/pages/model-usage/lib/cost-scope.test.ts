@@ -5,6 +5,7 @@ import {
   type CostNames,
   costChart,
   costEntries,
+  costPickedScope,
   costScopeFilter,
   costTabs,
   coveredAmounts,
@@ -61,6 +62,27 @@ describe("costScopeFilter", () => {
     expect(costScopeFilter(scope)).toEqual(filter);
   });
 });
+
+const unassigned: GroupScope = { type: "unassigned" };
+
+it.each<[string, UsageScope | null | undefined, UsageScope | null | undefined]>(
+  [
+    ["no picked scope", undefined, undefined],
+    ["the key reader's own keys", null, null],
+    ["a department", unit, unit],
+    ["the users under no department", unassigned, undefined],
+    [
+      "a user under no department",
+      { type: "user", id: "u1", label: "Ann", from: unassigned },
+      undefined,
+    ],
+  ],
+)(
+  "opens %s from the URL as the cost routes can read it",
+  (_, picked, opened) => {
+    expect(costPickedScope(picked)).toEqual(opened);
+  },
+);
 
 it("offers the Team tab to global readers only", () => {
   expect(costTabs(unit, false)).toEqual(["breakdown", "detail"]);

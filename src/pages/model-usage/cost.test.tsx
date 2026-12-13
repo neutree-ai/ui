@@ -198,7 +198,9 @@ it("opens on the platform for the last 30 days and the period before", async () 
   const link = await screen.findByRole("link", {
     name: "billing_cost.summary.setPrices",
   });
-  expect(link.getAttribute("href")).toBe("/default/billing/prices?unpriced=1");
+  expect(link.getAttribute("href")).toBe(
+    "/default/billing/prices?status=unpriced",
+  );
 });
 
 it("drills from a department down to one user and their daily detail", async () => {
@@ -264,6 +266,6 @@ it("shows a readable message for a failed query, not the server hint", async () 
     code: "10358",
   });
   renderPage();
-  await screen.findByText("billing_cost.errors.queryFailed");
+  await screen.findByText("billing_cost.errors.queryFailed:");
   expect(screen.queryByText(/Retry later/)).toBeNull();
 });

@@ -61,6 +61,16 @@ export function costScopeFilter(scope: UsageScope | null): ScopeFilter {
   };
 }
 
+/**
+ * The scope the Cost page opens from its URL. The cost routes read `direct`
+ * only with a department, so the users under no department, alone or as a
+ * user's group, fall back to the default scope.
+ */
+export const costPickedScope = (
+  picked: UsageScope | null | undefined,
+): UsageScope | null | undefined =>
+  picked && groupOf(picked)?.type === "unassigned" ? undefined : picked;
+
 /** What the trend and the first table split a scope's cost by. */
 export const costSplit = (
   scope: UsageScope | null,
