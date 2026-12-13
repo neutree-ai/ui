@@ -13,13 +13,15 @@ import { ModelUploadForm } from "@/domains/model-registry/components/ModelUpload
 import { ModelUploadProgress } from "@/domains/model-registry/components/ModelUploadProgress";
 import {
   continueUpload,
-  type UnfinishedUpload,
   useDiscardUpload,
   useUnfinishedUploads,
   useUploadTask,
 } from "@/domains/model-registry/hooks/use-model-upload";
 import { matchSessionFiles } from "@/domains/model-registry/lib/model-upload";
-import { dismissTask } from "@/domains/model-registry/lib/model-upload-store";
+import {
+  dismissTask,
+  type UnfinishedUpload,
+} from "@/domains/model-registry/lib/model-upload-store";
 import type { UploadTarget } from "@/domains/model-registry/lib/model-uploads";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { formatBytes } from "@/foundation/role/unit";

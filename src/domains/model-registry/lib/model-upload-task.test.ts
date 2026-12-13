@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ModelUploadTask,
+  readSession,
   UploadLimiter,
   type UploadTaskState,
 } from "@/domains/model-registry/lib/model-upload-task";
@@ -595,5 +596,112 @@ describe("ModelUploadTask", () => {
 
     expect(slotFreeDuringWait).toBe(true);
     expect(task.getState().phase).toBe("completed");
+  });
+});
+
+const slowRead = () =>
+  new UploadRequestError(503, "slow", {
+    reason: "storage_slow",
+    retryAfterS: 5,
+  });
+
+/** A sleep that only ends when its signal aborts. */
+const sleepUntilAbort = (_ms: number, signal?: AbortSignal) =>
+  new Promise<void>((_, reject) => {
+    signal?.addEventListener("abort", () => reject(new UploadAbortedError()), {
+      once: true,
+    });
+  });
+
+describe("reading the session on resume", () => {
+  it("waits out slow status reads without using the retries", async () => {
+    const { server, task, state } = run(fresh([8]));
+    server.fail.patchFile = [netErr(), netErr(), netErr()];
+    await task.start();
+    expect(state().phase).toBe("failed");
+
+    // More slow answers than the retry budget of two.
+    server.fail.get = Array.from({ length: 6 }, slowRead);
+    delays.length = 0;
+    await task.resume();
+
+    expect(state().phase).toBe("completed");
+    expect(delays.slice(0, 6)).toEqual([5000, 5000, 5000, 5000, 5000, 5000]);
+  });
+
+  it("retries network errors on the retry delays, then stops", async () => {
+    const ok = run(fresh([8]));
+    ok.server.fail.get = [netErr(), netErr()];
+    await ok.task.start();
+
+    expect(ok.state().phase).toBe("completed");
+    expect(delays.slice(0, 2)).toEqual([1000, 3000]);
+
+    const down = run(fresh([8]));
+    down.server.fail.get = [netErr(), netErr(), netErr()];
+    await down.task.start();
+
+    expect(down.state().phase).toBe("failed");
+    expect(down.state().failure).toMatchObject({
+      stage: "upload",
+      failure: { kind: "network" },
+    });
+  });
+
+  it("stops waiting when the user pauses or cancels", async () => {
+    for (const action of ["pause", "cancel"] as const) {
+      const server = fakeServer(fresh([8]));
+      server.fail.get = [slowRead()];
+      const task = new ModelUploadTask(target, server.session(), [], {
+        api: server.api,
+        limiter: new UploadLimiter(3),
+        sleep: sleepUntilAbort,
+        progressThrottleMs: 0,
+      });
+
+      const started = task.start();
+      await Promise.resolve();
+      await Promise.resolve();
+      if (action === "pause") task.pause();
+      else await task.cancel();
+      await started;
+
+      expect(task.getState().phase).toBe(
+        action === "pause" ? "paused" : "cancelled",
+      );
+      expect(server.calls.filter((c) => c === "get")).toHaveLength(1);
+    }
+  });
+});
+
+describe("readSession", () => {
+  it("waits on a busy server per its Retry-After", async () => {
+    const server = fakeServer(fresh([4]));
+    server.fail.get = [
+      new UploadRequestError(503, "busy", {
+        reason: "too_many_uploads",
+        retryAfterS: 7,
+      }),
+      new UploadRequestError(503, "slow", { reason: "storage_slow" }),
+    ];
+    delays.length = 0;
+
+    const session = await readSession(server.api, target, "s1", undefined, {
+      sleep,
+      retryDelaysS: [],
+    });
+
+    expect(session.id).toBe("s1");
+    expect(delays).toEqual([7000, 5000]);
+  });
+
+  it("does not retry a refusal", async () => {
+    const server = fakeServer(fresh([4]));
+    server.fail.get = [new UploadRequestError(403, "forbidden")];
+
+    await expect(
+      readSession(server.api, target, "s1", undefined, { sleep }),
+    ).rejects.toThrow("forbidden");
+    expect(server.calls).toEqual(["get"]);
   });
 });

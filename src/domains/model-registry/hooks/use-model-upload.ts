@@ -8,11 +8,11 @@ import {
 import {
   anyTaskActive,
   forgetUpload,
-  type RememberedUpload,
-  rememberedUploads,
+  readUnfinishedUploads,
   startTask,
   subscribeTasks,
   taskFor,
+  type UnfinishedUpload,
 } from "@/domains/model-registry/lib/model-upload-store";
 import type {
   ModelUploadTask,
@@ -84,11 +84,6 @@ export const continueUpload = (
   root: string,
 ) => startTask(target, session, files, root, { api: uploadApi });
 
-export type UnfinishedUpload = {
-  remembered: RememberedUpload;
-  session: UploadSession;
-};
-
 const unfinishedKey = (target: UploadTarget) => [
   "model-uploads-unfinished",
   target.workspace,
@@ -97,39 +92,34 @@ const unfinishedKey = (target: UploadTarget) => [
 
 /**
  * The sessions this browser started on the registry and did not finish, as the
- * server sees them now. Sessions the server no longer has, or that were
- * published meanwhile, are forgotten.
+ * server sees them now. Reads wait out a slow or busy server; disabling the
+ * query (closing the dialog) stops them.
  */
-export const useUnfinishedUploads = (target: UploadTarget, enabled: boolean) =>
-  useQuery<UnfinishedUpload[]>({
+export const useUnfinishedUploads = (
+  target: UploadTarget,
+  enabled: boolean,
+) => {
+  const queryClient = useQueryClient();
+  const { workspace, registry } = target;
+
+  useEffect(() => {
+    if (!enabled) {
+      void queryClient.cancelQueries({
+        queryKey: unfinishedKey({ workspace, registry }),
+      });
+    }
+  }, [enabled, queryClient, workspace, registry]);
+
+  return useQuery<UnfinishedUpload[]>({
     queryKey: unfinishedKey(target),
     enabled,
     staleTime: 0,
     cacheTime: 0,
     retry: false,
     refetchOnWindowFocus: false,
-    queryFn: async () => {
-      const found = await Promise.all(
-        rememberedUploads(target).map(async (remembered) => {
-          try {
-            const session = await uploadApi.get(target, remembered.id);
-            if (session.phase === "completed") {
-              forgetUpload(target, remembered.id);
-              return null;
-            }
-            return { remembered, session };
-          } catch (err) {
-            if (err instanceof UploadRequestError && err.status === 404) {
-              forgetUpload(target, remembered.id);
-            }
-            return null;
-          }
-        }),
-      );
-
-      return found.filter((u): u is UnfinishedUpload => u !== null);
-    },
+    queryFn: ({ signal }) => readUnfinishedUploads(uploadApi, target, signal),
   });
+};
 
 /** Deletes a remembered session and what it holds. */
 export const useDiscardUpload = () => {
