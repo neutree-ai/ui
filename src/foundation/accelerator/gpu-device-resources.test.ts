@@ -955,32 +955,6 @@ describe("gpu device resource helpers", () => {
     expect(result?.["node-b"]?.available?.memory).toBe(48);
   });
 
-  it("adds back node resources from every replica with known node data", () => {
-    const result = addBackEndpointDeviceAllocationsToNodeResources(
-      {
-        "node-a": {
-          allocatable: makeResourceInfo(16, 64),
-          available: makeResourceInfo(4, 16),
-          devices: [],
-        },
-      },
-      {
-        replicas: [
-          {
-            instance_id: "replica-a",
-            node_id: "node-a",
-            cpu_cores: 4,
-            memory_gib: 16,
-            devices: [],
-          },
-        ],
-      },
-    );
-
-    expect(result?.["node-a"]?.available?.cpu).toBe(8);
-    expect(result?.["node-a"]?.available?.memory).toBe(32);
-  });
-
   it("adds back node resources for replicas with known node data", () => {
     const result = addBackEndpointDeviceAllocationsToNodeResources(
       {

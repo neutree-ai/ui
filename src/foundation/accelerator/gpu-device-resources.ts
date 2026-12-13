@@ -454,23 +454,22 @@ export function addBackEndpointDeviceAllocationsToNodeResources(
 
   const replicas = endpointResources.replicas;
   const reservationsByNode = new Map<string, { cpu: number; memory: number }>();
-  for (const replica of replicas) {
-    const nodeId = getReplicaNodeId(replica);
-    if (!nodeId) continue;
-    const current = reservationsByNode.get(nodeId) ?? { cpu: 0, memory: 0 };
-    reservationsByNode.set(nodeId, {
-      cpu: current.cpu + Math.max(0, toFiniteNumber(replica.cpu_cores) ?? 0),
-      memory:
-        current.memory + Math.max(0, toFiniteNumber(replica.memory_gib) ?? 0),
-    });
-  }
-
   const allocationsByDevice = new Map<
     string,
     { memoryMiB: number; coreUnits: number }
   >();
 
   for (const replica of replicas) {
+    const nodeId = getReplicaNodeId(replica);
+    if (nodeId) {
+      const current = reservationsByNode.get(nodeId) ?? { cpu: 0, memory: 0 };
+      reservationsByNode.set(nodeId, {
+        cpu: current.cpu + Math.max(0, toFiniteNumber(replica.cpu_cores) ?? 0),
+        memory:
+          current.memory + Math.max(0, toFiniteNumber(replica.memory_gib) ?? 0),
+      });
+    }
+
     for (const allocation of replica.devices ?? []) {
       const nodeId = getAllocationNodeId(replica, allocation);
       if (!nodeId || !allocation.uuid) continue;
