@@ -55,7 +55,11 @@ const userScrollTo = (scrollOffset: number) =>
 
 describe("VirtualLog tail-following", () => {
   beforeEach(() => {
-    h.scrollToItem.mockClear();
+    h.scrollToItem.mockReset();
+    // jsdom lays nothing out; give the container a real height.
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      height: 400,
+    } as DOMRect);
   });
 
   afterEach(() => {
@@ -67,11 +71,19 @@ describe("VirtualLog tail-following", () => {
     expect(h.scrollToItem).toHaveBeenCalledWith(2, "end");
   });
 
-  it("measures the container even when the first render has no lines", () => {
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-      height: 400,
-    } as DOMRect);
+  it("scrolls to the tail only once the list has its measured height", () => {
+    // A stale offset from scrolling a 1px list would hide a short log's head.
+    const heights: (number | undefined)[] = [];
+    h.scrollToItem.mockImplementation(() =>
+      heights.push(h.listProps.current?.height),
+    );
 
+    render(<VirtualLog log={makeLog(3)} />);
+
+    expect(heights).toEqual([400]);
+  });
+
+  it("measures the container even when the first render has no lines", () => {
     const { rerender } = render(<VirtualLog log="" />);
     rerender(<VirtualLog log={makeLog(3)} />);
 
