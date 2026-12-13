@@ -106,7 +106,7 @@ export const UPLOAD_STALL_MS = 60_000;
  * network: the socket buffer still drains over a slow link, and the server
  * then flushes the bytes to storage and saves their checksum.
  */
-export const UPLOAD_ANSWER_MS = 180_000;
+export const UPLOAD_ANSWER_MS = 120_000;
 
 /** The `reason` of a request given up by `UPLOAD_STALL_MS`/`UPLOAD_ANSWER_MS`.
  * Its status is 0, so it is retried like any lost connection. */

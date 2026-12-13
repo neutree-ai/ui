@@ -164,7 +164,7 @@ reason, so a new one must be mapped). The server message is shown under each.
 
 Upload routes answer `{message, reason[, problems | references]}` and tus answers `ERR_CODE: message` as text;
 `parseUploadError` reads both. A request without progress is given up as `request_stalled` (status 0, so a network
-error): a PATCH after `UPLOAD_STALL_MS` (60 s) without upload progress, or `UPLOAD_ANSWER_MS` (180 s) without an answer
+error): a PATCH after `UPLOAD_STALL_MS` (60 s) without upload progress, or `UPLOAD_ANSWER_MS` (120 s) without an answer
 once its body is sent; the other upload requests after `UPLOAD_STALL_MS` without an answer, and complete and delete
 after `sessionLockTimeoutMs` (60 s plus 20 s per 16 files, the server's wait for the session's locks). A connection to
 a replica that vanished without closing it would otherwise hang. `classifyFailure`: network errors, 5xx except `storage_permission_denied`, 408, 429,
