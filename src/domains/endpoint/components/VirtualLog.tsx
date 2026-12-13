@@ -335,14 +335,16 @@ export const VirtualLog: FC<VirtualLogProps> = ({
       hasPositionedRef.current = false;
       return;
     }
-    if (!listRef.current) return;
+    // Before the container is measured the list is 1px tall, and scrolling the
+    // last line into it leaves a stale offset that hides a short log's head.
+    if (!listRef.current || listHeight <= 1) return;
 
     hasPositionedRef.current = true;
     if (!reverse && isAtBottomRef.current) {
       // Scroll to bottom for latest logs
       listRef.current.scrollToItem(processedLines.length - 1, "end");
     }
-  }, [processedLines.length, reverse]);
+  }, [processedLines.length, reverse, listHeight]);
 
   // Determine theme class for highlight.js
   const hlThemeClass = useMemo(() => {
