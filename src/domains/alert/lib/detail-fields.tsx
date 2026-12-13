@@ -1,9 +1,12 @@
-import type { TFunction } from "i18next";
-import { AlertDuration } from "@/domains/alert/components/AlertDuration";
 import { AlertEndpointLink } from "@/domains/alert/components/AlertEndpointLink";
-import { alertSource } from "@/domains/alert/lib/alert-display";
+import {
+  alertSeverity,
+  alertSource,
+  formatAlertDuration,
+} from "@/domains/alert/lib/alert-display";
 import type { Alert } from "@/domains/alert/types";
 import Timestamp from "@/foundation/role/Timestamp";
+import { workspaceLabel } from "@/foundation/role/workspace-label";
 import { type DetailField, field } from "@/foundation/scene/detail-field";
 
 type Field = DetailField<Alert>;
@@ -16,10 +19,6 @@ const time = (label: string, read: (alert: Alert) => string | null): Field =>
       <Timestamp timestamp={read(alert)} format={TIME_FORMAT} />
     ),
   });
-
-/** The alert's workspace, or the global scope when it has none. */
-export const alertWorkspaceLabel = (alert: Alert, t: TFunction): string =>
-  alert.workspace ?? t("alerts.values.global");
 
 /** The times that matter in the alert's state. */
 const stateTimeFields = (alert: Alert): Field[] => {
@@ -55,19 +54,19 @@ const generatorUrl: Field = field(
 
 /** Everything the API keeps about one alert, in the drawer's order. */
 export const alertDetailFields = (alert: Alert): Field[] => [
-  field("common.fields.workspace", alertWorkspaceLabel),
+  field("common.fields.workspace", (now, t) =>
+    workspaceLabel(now.workspace, t),
+  ),
   field("alerts.fields.endpoint", {
     render: (now) => <AlertEndpointLink alert={now} />,
   }),
-  field("alerts.fields.severity", (now) => now.labels?.severity),
+  field("alerts.fields.severity", alertSeverity),
   field("alerts.fields.source", (now, t) => {
     const source = alertSource(now.source);
     return t(source.key, source.values);
   }),
   time("alerts.fields.startsAt", (now) => now.starts_at),
-  field("alerts.fields.duration", {
-    render: (now) => <AlertDuration alert={now} />,
-  }),
+  field("alerts.fields.duration", formatAlertDuration),
   time("alerts.fields.lastReceivedAt", (now) => now.last_received_at),
   ...stateTimeFields(alert),
   field("alerts.fields.fingerprint", (now) => now.fingerprint),

@@ -3,6 +3,7 @@ import { Edit, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { workspaceRouteParam } from "@/foundation/hooks/use-workspace";
 import Timestamp from "@/foundation/role/Timestamp";
+import { workspaceLabel } from "@/foundation/role/workspace-label";
 import { ShowButton } from "@/foundation/scene/ShowButton";
 import { Table } from "@/foundation/scene/Table";
 
@@ -50,6 +51,8 @@ export const useMetadataColumns = (options?: MetadataColumnOptions) => {
         enableHiding
         cell={({ row }) => {
           const { workspace } = row.original.metadata;
+          // A record without a workspace is global: nothing to link to.
+          if (!workspace) return workspaceLabel(workspace, translate);
           return (
             <ShowButton
               recordItemId={workspace}

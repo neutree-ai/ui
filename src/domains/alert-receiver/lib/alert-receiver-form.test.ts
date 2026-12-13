@@ -4,7 +4,6 @@ import {
   emptyAlertReceiverFormValues,
   toAlertReceiverFormValues,
   toAlertReceiverPayload,
-  validateMatchLabel,
   validateTimeoutSeconds,
   validateWebhookUrl,
 } from "./alert-receiver-form";
@@ -68,10 +67,7 @@ describe("alert receiver form conversion", () => {
       values.scope = scope;
       values.metadata.name = " ops ";
       values.spec.webhook.url = " https://hooks.example.com ";
-      values.spec.match_labels = [
-        { key: "severity", value: "critical" },
-        { key: "", value: "" },
-      ];
+      values.spec.match_labels = { severity: "critical" };
 
       expect(toAlertReceiverPayload(values, "create")).toEqual({
         api_version: "v1",
@@ -122,20 +118,5 @@ describe("alert receiver validation", () => {
     { value: "1.5", error: "range" },
   ])("timeout '$value' -> $error", ({ value, error }) => {
     expect(validateTimeoutSeconds(value)).toBe(error);
-  });
-
-  it.each([
-    { rows: [{ key: "", value: "" }], error: undefined },
-    { rows: [{ key: "", value: "x" }], error: "keyRequired" },
-    { rows: [{ key: "a", value: "" }], error: "valueRequired" },
-    {
-      rows: [
-        { key: "a", value: "1" },
-        { key: "a", value: "2" },
-      ],
-      error: "duplicate",
-    },
-  ])("label row $rows -> $error", ({ rows, error }) => {
-    expect(validateMatchLabel(rows, rows.length - 1)).toBe(error);
   });
 });

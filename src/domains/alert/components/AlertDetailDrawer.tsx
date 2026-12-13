@@ -1,3 +1,4 @@
+import { AlertDescription, Alert as Callout } from "@/components/ui/alert";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Sheet,
@@ -6,12 +7,18 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { AlertStateBadge } from "@/domains/alert/components/AlertStateBadge";
-import { alertHeadline } from "@/domains/alert/lib/alert-display";
+import {
+  alertStatePhases,
+  alertStatus,
+  alertSummary,
+  isStaleAlert,
+} from "@/domains/alert/lib/alert-display";
 import { alertDetailFields } from "@/domains/alert/lib/detail-fields";
 import type { Alert } from "@/domains/alert/types";
 import { useTranslation } from "@/foundation/lib/i18n";
+import { PhaseStatus } from "@/foundation/role/PhaseStatus";
 import { DetailFields } from "@/foundation/scene/DetailFields";
+import { FieldValue } from "@/foundation/type/FieldValue";
 
 type Props = {
   alert: Alert | null;
@@ -37,13 +44,13 @@ export const AlertDetailDrawer = ({ alert, onClose }: Props) => (
 
 const AlertDetail = ({ alert }: { alert: Alert }) => {
   const { t } = useTranslation();
-  const { title, summary, state } = alertHeadline(alert);
+  const summary = alertSummary(alert);
   return (
     <>
       <SheetHeader>
         <SheetTitle className="flex flex-wrap items-center gap-3">
-          {title}
-          <AlertStateBadge state={state} />
+          <FieldValue value={alert.alertname} />
+          <PhaseStatus status={alertStatus(alert)} phases={alertStatePhases} />
         </SheetTitle>
         <SheetDescription>
           {summary || t("alerts.detail.noSummary")}
@@ -51,10 +58,12 @@ const AlertDetail = ({ alert }: { alert: Alert }) => {
       </SheetHeader>
       <ScrollArea className="-mx-6 flex-1 px-6">
         <div className="space-y-5 pb-6">
-          {state === "stale" && (
-            <p className="rounded-md border border-[var(--nt-stroke-notice-light)] bg-[var(--nt-fill-notice-light)] px-3 py-2 text-sm text-[var(--nt-text-colorful-notice)]">
-              {t("alerts.detail.staleNotice")}
-            </p>
+          {isStaleAlert(alert) && (
+            <Callout variant="warning">
+              <AlertDescription>
+                {t("alerts.detail.staleNotice")}
+              </AlertDescription>
+            </Callout>
           )}
           <DetailFields
             fields={alertDetailFields(alert)}

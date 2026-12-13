@@ -34,12 +34,17 @@ UI type `types.ts`; form type `AlertReceiverFormValues` (`lib/alert-receiver-for
 
 - Status: `lib/phases.ts` `alertReceiverPhases` (Ready positive, Failed serious, Pending notice, Disabled and Deleted
   neutral), label `status.phases.alertReceiver.<phase>`.
-- Columns: `useMetadataColumns().name|creation_timestamp|action`; display name, scope, URL, matching labels, enabled
-  through `alertReceiverRowView` (`lib/detail-fields.ts`). Scope reads `alert_receivers.scopes.global` for a global
-  receiver.
-- Detail fields: `alertReceiverHeaderFields`, `alertReceiverWebhookFields`, `alertReceiverRoutingFields`.
+- Columns: `useMetadataColumns().name|workspace|creation_timestamp|action` (the shared workspace column reads a global
+  receiver as `workspaces.options.global`); display name and URL by `FieldValue`; matching labels
+  `alertReceiverMatchLabels` (`lib/detail-fields.ts`, `alert_receivers.values.matchAll` when none); enabled
+  `isAlertReceiverEnabled`.
+- Detail fields: `alertReceiverHeaderFields` (workspace through `role/workspace-label`), `alertReceiverWebhookFields`,
+  `alertReceiverRoutingFields`.
+- Matching labels input: the shared key/value editor `VariablesInput` (`schema={{}}`, as Endpoint `spec.env`), bound
+  to the stored string map; no conversion.
 - Secret input: `<Input type="password" autoComplete="new-password">`; blank keeps the stored secret.
-- `WebhookDeliveryHelp`: payload format and headers, shown in the form and on the show page.
+- `WebhookDeliveryHelp`: payload format and headers in the shared `Alert` notice, shown in the form and on the show
+  page.
 
 ## Scenes
 
@@ -48,13 +53,13 @@ UI type `types.ts`; form type `AlertReceiverFormValues` (`lib/alert-receiver-for
   `requiredPermission`.
 - Show: header with display name, status, name, enabled, scope, timestamps; sections Webhook (URL, timeout, delivery
   help) and Alert Matching (what it receives, matching labels). The secret is never shown.
-- Create: name, display name, scope (workspace / global; global only with a global `alert_receiver:create` grant,
-  `useHasGlobalPermission`), workspace (hidden for global), enabled, URL, secret, timeout, label rows. Payload
+- Create: name, display name, scope (`common.fields.workspace` / `workspaces.options.global`; global only with a global `alert_receiver:create` grant,
+  `useHasGlobalPermission`), workspace (hidden for global), enabled, URL, secret, timeout, matching labels. Payload
   `{api_version, kind, metadata: {name, display_name, workspace?}, spec}`; a global receiver sends no workspace.
 - Edit: name, scope and workspace locked. Prefilled via `select` -> `toAlertReceiverFormValues` (secret blank, timeout
-  as text, labels as rows, `cacheTime: 0`). Save sends `{metadata, spec}`: the loaded metadata with the display name
+  as text, `cacheTime: 0`). Save sends `{metadata, spec}`: the loaded metadata with the display name
   changed (PATCH replaces the composite column whole) and the whole spec. A blank secret is omitted and backfilled by
-  the proxy; no label rows send `match_labels: null`.
+  the proxy; an empty label map sends `match_labels: null`.
 - Delete: Foundation "Soft delete and force", default confirmation.
 
 ## Error mapping
@@ -68,7 +73,7 @@ notification provider also toasts the server message.
 | 10341 | `spec.webhook.url` | `alert_receivers.validation.urlScheme` |
 | 10342 | `spec.webhook.timeout_seconds` | `alert_receivers.validation.timeoutRange` |
 | 10343 | `spec.webhook.secret` | `alert_receivers.validation.secretInvalid` |
-| 10344 | `spec.match_labels` (shown under the label rows) | `alert_receivers.validation.matchLabelsInvalid` |
+| 10344 | `spec.match_labels` | `alert_receivers.validation.matchLabelsInvalid` |
 | 23505 | `metadata.name` | `alert_receivers.validation.nameTaken` |
 
 Unmapped: 10339 (the form always sends `webhook`), 10001 / 10003 / 10004.

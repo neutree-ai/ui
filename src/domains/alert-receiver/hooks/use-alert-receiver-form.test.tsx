@@ -55,7 +55,7 @@ describe("useAlertReceiverForm", () => {
     const { submit } = renderReceiverForm("create");
     fillField("metadata.name", "ops");
     fillField("spec.webhook.url", "https://hooks.example.com");
-    selectOption("scope", "alert_receivers.scopes.global");
+    selectOption("scope", "workspaces.options.global");
 
     expect(isHidden(screen.getByTestId("field-metadata.workspace"))).toBe(true);
     await submit();

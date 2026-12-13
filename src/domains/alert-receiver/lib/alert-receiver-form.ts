@@ -10,8 +10,6 @@ const MAX_TIMEOUT_SECONDS = 60;
 
 export type ReceiverScope = "workspace" | "global";
 
-export type MatchLabelRow = { key: string; value: string };
-
 /** Form shape. Paths match the stored record wherever the meaning is the same. */
 export type AlertReceiverFormValues = {
   metadata: Metadata;
@@ -20,7 +18,7 @@ export type AlertReceiverFormValues = {
   spec: {
     enabled: boolean;
     webhook: { url: string; secret: string; timeout_seconds: string };
-    match_labels: MatchLabelRow[];
+    match_labels: Record<string, string>;
   };
 };
 
@@ -32,7 +30,7 @@ export const emptyAlertReceiverFormValues = (
   spec: {
     enabled: true,
     webhook: { url: "", secret: "", timeout_seconds: "" },
-    match_labels: [],
+    match_labels: {},
   },
 });
 
@@ -63,14 +61,10 @@ export function toAlertReceiverFormValues(
         secret: "",
         timeout_seconds: timeout ? String(timeout) : "",
       },
-      match_labels: Object.entries(record.spec?.match_labels ?? {}).map(
-        ([key, value]) => ({ key, value }),
-      ),
+      match_labels: record.spec?.match_labels ?? {},
     },
   };
 }
-
-const isBlankRow = (row: MatchLabelRow) => !row.key.trim() && !row.value;
 
 /** The whole spec: PATCH replaces it, so every kept value is sent. */
 function toAlertReceiverSpec(
@@ -83,14 +77,13 @@ function toAlertReceiverSpec(
   const timeout = webhook.timeout_seconds.trim();
   if (timeout) hook.timeout_seconds = Number(timeout);
 
-  const rows = values.spec.match_labels.filter((row) => !isBlankRow(row));
+  const labels = values.spec.match_labels;
   return {
     type: "webhook",
     enabled,
     webhook: hook,
-    match_labels: rows.length
-      ? Object.fromEntries(rows.map((row) => [row.key.trim(), row.value]))
-      : null,
+    // No labels: every alert in scope.
+    match_labels: labels && Object.keys(labels).length ? labels : null,
   };
 }
 
@@ -145,24 +138,6 @@ export function validateTimeoutSeconds(value: string): "range" | undefined {
   return seconds >= MIN_TIMEOUT_SECONDS && seconds <= MAX_TIMEOUT_SECONDS
     ? undefined
     : "range";
-}
-
-type MatchLabelError = "keyRequired" | "valueRequired" | "duplicate";
-
-/** A row of the label matcher; a blank row is ignored on save. */
-export function validateMatchLabel(
-  rows: MatchLabelRow[],
-  index: number,
-): MatchLabelError | undefined {
-  const row = rows[index];
-  if (!row || isBlankRow(row)) return undefined;
-  const key = row.key.trim();
-  if (!key) return "keyRequired";
-  if (!row.value) return "valueRequired";
-  if (rows.findIndex((other) => other.key.trim() === key) !== index) {
-    return "duplicate";
-  }
-  return undefined;
 }
 
 /** Server error codes of `validate_alert_receiver_spec` and the name index → form field and message key. */

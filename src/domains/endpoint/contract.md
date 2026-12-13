@@ -92,6 +92,7 @@ type and a positive count); the form and submit transform both normalize `gpu` t
 - Default ordering: status_sort_priority ascending, created descending. Migration `100` ranks active/unknown 0,
   Paused 1, Deleting/Deleted 2. Rows offer edit/delete, pause/resume and save as catalog.
 - Show (`src/pages/endpoints/show.tsx:EndpointsShow`): model, engine, cluster, configuration, runtime and provenance.
+  Next to the status, the count of the endpoint's active alerts (Alert contract, `EndpointActiveAlerts`).
   Header fields are `DetailFields inline` over `lib/detail-fields.tsx` (Foundation "Detail fields"):
   `endpointIdentityFields` (model, source, task, engine, catalog only when annotated, cluster link) before the access
   summary, `endpointRuntimeFields` (served models or the empty marker, replicas defaulting to 1, scheduler only above

@@ -4488,11 +4488,6 @@
 			"stale": "Stale",
 			"resolved": "Resolved"
 		},
-		"stateDescriptions": {
-			"firing": "The sender is still reporting this alert.",
-			"stale": "Source stopped reporting; state unknown. The alert stays open until its sender reports it again or resolves it.",
-			"resolved": "The sender reported that the problem has ended."
-		},
 		"filters": {
 			"active": "Active",
 			"firing": "Firing",
@@ -4520,9 +4515,6 @@
 			"fingerprint": "Fingerprint",
 			"generatorUrl": "Source Link"
 		},
-		"values": {
-			"global": "Global"
-		},
 		"duration": {
 			"days": "{{days}}d {{hours}}h",
 			"hours": "{{hours}}h {{minutes}}m",
@@ -4547,9 +4539,7 @@
 			"title": "Add Receiver"
 		},
 		"buttons": {
-			"add": "Add Receiver",
-			"addLabel": "Add Label",
-			"removeLabel": "Remove label"
+			"add": "Add Receiver"
 		},
 		"sections": {
 			"webhook": "Webhook",
@@ -4563,14 +4553,8 @@
 			"secret": "Signing Secret",
 			"timeoutSeconds": "Timeout (seconds)",
 			"timeout": "Timeout",
-			"labelName": "Label name",
-			"labelValue": "Label value",
 			"matchLabels": "Matching Labels",
 			"receives": "Receives"
-		},
-		"scopes": {
-			"workspace": "Workspace",
-			"global": "Global"
 		},
 		"descriptions": {
 			"name": "Used to identify the receiver. It cannot be changed later.",
@@ -4586,9 +4570,7 @@
 		"placeholders": {
 			"name": "Receiver name",
 			"displayName": "e.g. On-call team",
-			"url": "e.g. https://hooks.example.com/alerts",
-			"labelName": "e.g. severity",
-			"labelValue": "e.g. critical"
+			"url": "e.g. https://hooks.example.com/alerts"
 		},
 		"validation": {
 			"nameRequired": "Name is required.",
@@ -4599,10 +4581,7 @@
 			"urlInvalid": "The URL is not valid.",
 			"timeoutRange": "Enter a whole number from 1 to 60.",
 			"secretInvalid": "The secret must be text.",
-			"matchLabelsInvalid": "Each matching label needs a name and a text value.",
-			"labelKeyRequired": "Label name is required.",
-			"labelValueRequired": "Label value is required.",
-			"labelKeyDuplicate": "This label is already in the list."
+			"matchLabelsInvalid": "Each matching label needs a name and a text value."
 		},
 		"values": {
 			"seconds": "{{count}}s",

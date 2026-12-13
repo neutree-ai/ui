@@ -1,6 +1,4 @@
 import { useForm } from "@refinedev/react-hook-form";
-import { Plus, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { WebhookDeliveryHelp } from "@/domains/alert-receiver/components/WebhookDeliveryHelp";
@@ -12,7 +10,6 @@ import {
   type ReceiverScope,
   toAlertReceiverFormValues,
   toAlertReceiverPayload,
-  validateMatchLabel,
   validateTimeoutSeconds,
   validateWebhookUrl,
 } from "@/domains/alert-receiver/lib/alert-receiver-form";
@@ -29,7 +26,7 @@ import WorkspaceField from "@/foundation/role/WorkspaceField";
 import { getApiErrorCode } from "@/foundation/scene/api-error-code";
 import FormCardGrid from "@/foundation/scene/FormCardGrid";
 import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
-import { useRefineFieldArray } from "@/foundation/scene/use-refine-field-array";
+import { VariablesInput } from "@/foundation/scene/VariablesInput";
 
 export const useAlertReceiverForm = ({
   action,
@@ -51,9 +48,9 @@ export const useAlertReceiverForm = ({
     ) as unknown as AlertReceiver,
     refineCoreProps: {
       queryOptions: {
-        // Fresh data on every open, so the label rows start from the stored value.
+        // Fresh data on every open, so the form starts from the stored value.
         cacheTime: 0,
-        // The form edits a converted shape (label rows, timeout as text, scope);
+        // The form edits a converted shape (blank secret, timeout as text, scope);
         // toAlertReceiverFormValues is the inverse of toAlertReceiverSpec.
         select: (response) => ({
           ...response,
@@ -84,42 +81,25 @@ export const useAlertReceiverForm = ({
       ),
     );
 
-  const {
-    fields: labelRows,
-    append: appendLabel,
-    remove: removeLabel,
-  } = useRefineFieldArray({
-    control: form.control,
-    name: "spec.match_labels" as never,
-    refineForm: form,
-  });
-
   const scope = form.watch("scope" as never) as unknown as ReceiverScope;
   const enabled = form.watch("spec.enabled");
-  const matchLabelsError = (
-    form.formState.errors.spec as { match_labels?: { message?: string } }
-  )?.match_labels?.message;
 
   const scopeOptions = (["workspace", "global"] as const)
     .filter((value) => value === "workspace" || canCreateGlobal || isEdit)
-    .map((value) => ({ label: t(`alert_receivers.scopes.${value}`), value }));
+    .map((value) => ({
+      label: t(
+        value === "global"
+          ? "workspaces.options.global"
+          : "common.fields.workspace",
+      ),
+      value,
+    }));
 
   const urlMessages = {
     required: t("alert_receivers.validation.urlRequired"),
     scheme: t("alert_receivers.validation.urlScheme"),
     invalid: t("alert_receivers.validation.urlInvalid"),
   };
-  const labelError = (values: unknown, index: number) =>
-    validateMatchLabel(
-      (values as AlertReceiverFormValues).spec.match_labels,
-      index,
-    );
-  const labelMessages = {
-    keyRequired: t("alert_receivers.validation.labelKeyRequired"),
-    valueRequired: t("alert_receivers.validation.labelValueRequired"),
-    duplicate: t("alert_receivers.validation.labelKeyDuplicate"),
-  };
-
   return {
     form,
     metadataFields: (
@@ -251,72 +231,15 @@ export const useAlertReceiverForm = ({
           </div>
         </FormCardGrid>
         <FormCardGrid title={t("alert_receivers.sections.routing")}>
-          <div className="col-span-4 space-y-2">
-            <div className="text-sm text-muted-foreground">
-              {t("alert_receivers.descriptions.matchLabels")}
-            </div>
-            {labelRows.map((row, index) => (
-              <div key={row.id} className="flex items-start gap-3">
-                <FormFieldGroup
-                  {...form}
-                  name={`spec.match_labels.${index}.key` as never}
-                  className="flex-1"
-                  rules={{
-                    validate: (_: string, values) => {
-                      const error = labelError(values, index);
-                      return error && error !== "valueRequired"
-                        ? labelMessages[error]
-                        : true;
-                    },
-                  }}
-                >
-                  <Input
-                    aria-label={t("alert_receivers.fields.labelName")}
-                    placeholder={t("alert_receivers.placeholders.labelName")}
-                  />
-                </FormFieldGroup>
-                <FormFieldGroup
-                  {...form}
-                  name={`spec.match_labels.${index}.value` as never}
-                  className="flex-1"
-                  rules={{
-                    validate: (_: string, values) =>
-                      labelError(values, index) !== "valueRequired" ||
-                      labelMessages.valueRequired,
-                  }}
-                >
-                  <Input
-                    aria-label={t("alert_receivers.fields.labelValue")}
-                    placeholder={t("alert_receivers.placeholders.labelValue")}
-                  />
-                </FormFieldGroup>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  title={t("alert_receivers.buttons.removeLabel")}
-                  aria-label={t("alert_receivers.buttons.removeLabel")}
-                  onClick={() => removeLabel(index)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </div>
-            ))}
-            {matchLabelsError && (
-              <p className="text-sm font-medium text-destructive">
-                {matchLabelsError}
-              </p>
-            )}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => appendLabel({ key: "", value: "" } as never)}
-            >
-              <Plus className="mr-1 h-4 w-4" />
-              {t("alert_receivers.buttons.addLabel")}
-            </Button>
-          </div>
+          <FormFieldGroup
+            {...form}
+            name="spec.match_labels"
+            label={t("alert_receivers.fields.matchLabels")}
+            description={t("alert_receivers.descriptions.matchLabels")}
+            className="col-span-4"
+          >
+            <VariablesInput schema={{}} />
+          </FormFieldGroup>
         </FormCardGrid>
       </>
     ),

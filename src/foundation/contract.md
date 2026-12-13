@@ -69,8 +69,9 @@ A workspaced kind may keep records without a workspace (Alert Receiver). Their r
 segment (`_global_`, `foundation/hooks/use-workspace.ts`): `workspaceRouteParam` builds it for the shared name link
 (`metadata-columns`) and edit action (`Table.EditAction`), and `isValidWorkspace` rejects it as a form default. The
 data provider reads `_global_` or a null workspace as `metadata->>workspace=is.null` (`matchWorkspace`) in `getOne`,
-update and soft delete; a list for one workspace does not include global records. `WorkspaceSelect` shows the global
-label on such a show page.
+update and soft delete; a list for one workspace does not include global records. `role/workspace-label` reads a null
+workspace (or the segment) as `workspaces.options.global`; the shared workspace column (`metadata-columns`, no link for
+a global record) and `WorkspaceSelect` on such a show page use it.
 
 ## Backfill preconditions
 

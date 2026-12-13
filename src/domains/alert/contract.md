@@ -27,21 +27,23 @@ Resolved rows are kept 30 days. No acknowledge or silence. Built-in rules: `Endp
 ## Roles
 
 - State: `alertStatePhases` (`lib/alert-display.ts`): firing serious, stale notice, resolved neutral; label
-  `alerts.states.<state>`, meaning on hover `alerts.stateDescriptions.<state>` (`AlertStateBadge`).
-- Duration: `alertDurationMs` (now for active alerts, `ends_at` for resolved) shown by `durationParts`
-  (two largest units).
+  `alerts.states.<state>`, shown by `PhaseStatus` through `alertStatus` (the state as a phase).
+- Duration: `formatAlertDuration` (`alertDurationMs`: now for active alerts, `ends_at` for resolved; `durationParts`:
+  two largest units).
+- Workspace: `role/workspace-label` (a null workspace reads as `workspaces.options.global`).
+- Severity `alertSeverity` (`labels.severity`), summary `alertSummary` (`annotations.summary`, else `description`).
 - Endpoint: `alertEndpoint` links `labels.endpoint` in the alert's workspace (`AlertEndpointLink`).
 - Source: `alertSource` (`alerts.sources.core|external|other`).
 - Detail fields: `alertDetailFields` (`lib/detail-fields.tsx`), shown in `AlertDetailDrawer`.
 
 ## Scenes
 
-- List (`pages/alerts/list.tsx`): permanent filters from the state choice (`?state=`, default active =
+- List (`pages/alerts/list.tsx`; filters `useAlertListFilters` + `AlertListFilters`): permanent filters from the state choice (`?state=`, default active =
   `state=in.(firing,stale)`), the workspace (its own and the global alerts: `or=(workspace.eq.<ws>,workspace.is.null)`;
   none for all workspaces) and `?endpoint=` (`labels->>endpoint=eq.<name>`). Sorted by `starts_at` desc; search on
   `alertname`; polls with the shared list interval. Columns: state, alert name with summary (opens the drawer),
   severity, endpoint, workspace, started, duration. Route gated by `PermissionGate alert:read`.
-- Drawer: headline, stale notice, workspace, endpoint, severity, source, started, duration, last reported, the times
+- Drawer (`Sheet`, as other detail drawers): name, state, summary, stale notice (`Alert` warning), workspace, endpoint, severity, source, started, duration, last reported, the times
   of the state, fingerprint, source link, labels, annotations.
 - Endpoint show page: `EndpointActiveAlerts` counts the endpoint's active alerts (polls 15 s) and links to the list
   with `?endpoint=`; renders nothing when there are none or the user cannot read alerts.

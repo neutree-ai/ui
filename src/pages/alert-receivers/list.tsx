@@ -1,4 +1,5 @@
-import { alertReceiverRowView } from "@/domains/alert-receiver/lib/detail-fields";
+import { isAlertReceiverEnabled } from "@/domains/alert-receiver/lib/alert-receiver-form";
+import { alertReceiverMatchLabels } from "@/domains/alert-receiver/lib/detail-fields";
 import { alertReceiverPhases } from "@/domains/alert-receiver/lib/phases";
 import type { AlertReceiver } from "@/domains/alert-receiver/types";
 import { useHasPermission } from "@/foundation/hooks/use-has-permission";
@@ -7,8 +8,8 @@ import { PhaseStatus } from "@/foundation/role/PhaseStatus";
 import { ListPage } from "@/foundation/scene/ListPage";
 import { useMetadataColumns } from "@/foundation/scene/metadata-columns";
 import { defaultSorters, Table } from "@/foundation/scene/Table";
-import { EmptyValue } from "@/foundation/type/EmptyValue";
 import { FieldValue } from "@/foundation/type/FieldValue";
+import type { BaseStatus } from "@/foundation/types/basic-types";
 
 export const AlertReceiversList = () => {
   const { t } = useTranslation();
@@ -34,47 +35,26 @@ export const AlertReceiversList = () => {
           accessorKey="metadata.display_name"
           id="display_name"
           enableHiding
-          cell={({ row }) =>
-            alertReceiverRowView(row.original as AlertReceiver, t)
-              .displayName || <EmptyValue />
-          }
+          cell={({ getValue }) => <FieldValue value={getValue()} />}
         />
-        <Table.Column
-          header={t("alert_receivers.fields.scope")}
-          accessorKey="metadata.workspace"
-          id="workspace"
-          enableHiding
-          cell={({ row }) =>
-            alertReceiverRowView(row.original as AlertReceiver, t).scope
-          }
-        />
+        {metadataColumns.workspace}
         <Table.Column
           header={t("alert_receivers.fields.url")}
           accessorKey="spec.webhook.url"
           id="url"
           enableHiding
-          cell={({ row }) => (
-            <span className="break-all">
-              {alertReceiverRowView(row.original as AlertReceiver, t).url}
-            </span>
-          )}
+          cell={({ getValue }) => <FieldValue value={getValue()} />}
         />
         <Table.Column
           header={t("alert_receivers.fields.matchLabels")}
           accessorKey="spec.match_labels"
           id="match_labels"
           enableHiding
-          cell={({ row }) => {
-            const { matchLabels } = alertReceiverRowView(
-              row.original as AlertReceiver,
-              t,
-            );
-            return Object.keys(matchLabels).length ? (
-              <FieldValue value={matchLabels} />
-            ) : (
-              t("alert_receivers.values.matchAll")
-            );
-          }}
+          cell={({ row }) => (
+            <FieldValue
+              value={alertReceiverMatchLabels(row.original as AlertReceiver, t)}
+            />
+          )}
         />
         <Table.Column
           header={t("alert_receivers.fields.enabled")}
@@ -83,9 +63,9 @@ export const AlertReceiversList = () => {
           enableHiding
           cell={({ row }) => (
             <FieldValue
-              value={
-                alertReceiverRowView(row.original as AlertReceiver, t).enabled
-              }
+              value={isAlertReceiverEnabled(
+                (row.original as AlertReceiver).spec,
+              )}
             />
           )}
         />
@@ -94,9 +74,9 @@ export const AlertReceiversList = () => {
           accessorKey="status"
           id="status"
           enableHiding
-          cell={({ row }) => (
+          cell={({ getValue }) => (
             <PhaseStatus
-              status={(row.original as AlertReceiver).status}
+              status={getValue() as unknown as BaseStatus}
               phases={alertReceiverPhases}
             />
           )}

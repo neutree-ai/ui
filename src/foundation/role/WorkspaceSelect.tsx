@@ -4,11 +4,11 @@ import { Combobox } from "@/components/ui/combobox";
 import { Form } from "@/components/ui/form";
 import {
   ALL_WORKSPACES,
-  isGlobalWorkspace,
   useWorkspace,
   useWorkspaceSearch,
 } from "@/foundation/hooks/use-workspace";
 import { useTranslation } from "@/foundation/lib/i18n";
+import { workspaceLabel } from "@/foundation/role/workspace-label";
 
 export default function WorkspaceSelect() {
   const { t } = useTranslation();
@@ -31,9 +31,7 @@ export default function WorkspaceSelect() {
           {t("common.fields.workspace")}:
         </span>
         <span className="min-w-0 truncate text-base font-semibold text-foreground">
-          {isGlobalWorkspace(current)
-            ? t("workspaces.options.global")
-            : current}
+          {workspaceLabel(current, t)}
         </span>
       </div>
     );

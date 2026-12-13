@@ -34,6 +34,10 @@ const ACTIVE_STATES: AlertState[] = ["firing", "stale"];
 const isActiveAlert = (alert: Pick<Alert, "state">) =>
   ACTIVE_STATES.includes(alert.state);
 
+/** Stale: the sender stopped reporting, so whether the problem lasts is unknown. */
+export const isStaleAlert = (alert: Pick<Alert, "state">) =>
+  alert.state === "stale";
+
 export const toStateFilter = (value: string | null): StateFilter =>
   STATE_FILTERS.find((filter) => filter === value) ?? "active";
 
@@ -88,15 +92,15 @@ export const alertEndpoint = (
 };
 
 /** The one-line explanation a sender attached, if any. */
-const alertSummary = (alert: Pick<Alert, "annotations">) =>
+export const alertSummary = (alert: Pick<Alert, "annotations">) =>
   alert.annotations?.summary || alert.annotations?.description || "";
 
-/** What a row or the drawer leads with: the alert name, its summary and state. */
-export const alertHeadline = (alert: Alert) => ({
-  title: alert.alertname,
-  summary: alertSummary(alert),
-  state: alert.state,
-  severity: alert.labels?.severity ?? "",
+export const alertSeverity = (alert: Pick<Alert, "labels">) =>
+  alert.labels?.severity ?? "";
+
+/** The state as a status, for the shared phase chip. */
+export const alertStatus = (alert: Pick<Alert, "state">) => ({
+  phase: alert.state,
 });
 
 /**
@@ -113,6 +117,16 @@ export const alertDurationMs = (
 };
 
 type Duration = { key: string; values: Record<string, number> };
+
+/** How long the alert has lasted, as text: counted to `now` while active. */
+export const formatAlertDuration = (
+  alert: Pick<Alert, "state" | "starts_at" | "ends_at">,
+  t: (key: string, values: Record<string, number>) => string,
+  now = Date.now(),
+): string => {
+  const { key, values } = durationParts(alertDurationMs(alert, now));
+  return t(key, values);
+};
 
 /** A duration in its two largest units, as an i18n key and its values. */
 export const durationParts = (ms: number): Duration => {
