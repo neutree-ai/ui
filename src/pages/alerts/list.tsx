@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { AlertDetailDrawer } from "@/domains/alert/components/AlertDetailDrawer";
 import { AlertEndpointLink } from "@/domains/alert/components/AlertEndpointLink";
 import { AlertListFilters } from "@/domains/alert/components/AlertListFilters";
+import { AlertSeverityBadge } from "@/domains/alert/components/AlertSeverityBadge";
 import { useAlertListFilters } from "@/domains/alert/hooks/use-alert-list-filters";
 import {
   ALERTS_QUERY_META,
@@ -89,7 +90,9 @@ export const AlertsList = () => {
           id="severity"
           enableHiding
           cell={({ row }) => (
-            <FieldValue value={alertSeverity(row.original as Alert)} />
+            <AlertSeverityBadge
+              severity={alertSeverity(row.original as Alert)}
+            />
           )}
         />
         <Table.Column

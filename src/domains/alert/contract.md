@@ -30,7 +30,7 @@ Resolved rows are kept 30 days. No acknowledge or silence. Built-in rules: `Endp
   `alerts.states.<state>`, shown by `PhaseStatus` with the state as the phase.
 - Duration: `formatAlertDuration` (until now for active alerts, `ends_at` for resolved; two largest units).
 - Workspace: `role/workspace-label` (a null workspace reads as `workspaces.options.global`).
-- Severity `alertSeverity` (`labels.severity`), summary `alertSummary` (`annotations.summary`, else `description`).
+- Severity `alertSeverity` (`labels.severity`), shown by `AlertSeverityBadge` (`Badge`: `destructive` for critical, else `secondary`; a missing severity reads as the empty value; also used by the Alert Rules page), summary `alertSummary` (`annotations.summary`, else `description`).
 - Endpoint: `alertEndpoint` links `labels.endpoint` in the alert's workspace (`AlertEndpointLink`).
 - Source: `alertSource` (`alerts.sources.core|external|other`).
 - Detail fields: `alertDetailFields` (`lib/detail-fields.tsx`), shown in `AlertDetailDrawer`.

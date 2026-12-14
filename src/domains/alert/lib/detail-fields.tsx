@@ -1,4 +1,5 @@
 import { AlertEndpointLink } from "@/domains/alert/components/AlertEndpointLink";
+import { AlertSeverityBadge } from "@/domains/alert/components/AlertSeverityBadge";
 import {
   alertSeverity,
   alertSource,
@@ -60,7 +61,9 @@ export const alertDetailFields = (alert: Alert): Field[] => [
   field("alerts.fields.endpoint", {
     render: (alert) => <AlertEndpointLink alert={alert} />,
   }),
-  field("alerts.fields.severity", alertSeverity),
+  field("alerts.fields.severity", {
+    render: (alert) => <AlertSeverityBadge severity={alertSeverity(alert)} />,
+  }),
   field("alerts.fields.source", (alert, t) => alertSource(alert.source, t)),
   time("alerts.fields.startsAt", (alert) => alert.starts_at),
   field("alerts.fields.duration", formatAlertDuration),

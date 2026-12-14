@@ -4553,7 +4553,9 @@
 		},
 		"scope": {
 			"global": "One global alert",
-			"perLabels": "One alert per {{labels}}"
+			"perOne": "One alert per {{label}}",
+			"perTwo": "One alert per {{first}} and {{second}}",
+			"perMany": "One alert per {{head}}, and {{last}}"
 		}
 	},
 	"alert_receivers": {

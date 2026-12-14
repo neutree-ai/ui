@@ -29,12 +29,29 @@ describe("ruleIntervalText", () => {
 });
 
 describe("alertScopeText", () => {
-  it("names the labels that split the alert, or says it is global", () => {
-    expect(alertScopeText(makeAlert(), t)).toBe(
-      'alert_rules.scope.perLabels:{"labels":"workspace, endpoint"}',
-    );
-    expect(alertScopeText(makeAlert({ labels: [] }), t)).toBe(
-      "alert_rules.scope.global",
-    );
+  it.each([
+    { labels: [], text: "alert_rules.scope.global" },
+    {
+      labels: ["workspace", "endpoint"],
+      text: 'alert_rules.scope.perOne:{"label":"endpoint"}',
+    },
+    {
+      labels: ["workspace"],
+      text: 'alert_rules.scope.perOne:{"label":"workspace"}',
+    },
+    {
+      labels: ["workspace", "cluster"],
+      text: 'alert_rules.scope.perTwo:{"first":"workspace","second":"cluster"}',
+    },
+    {
+      labels: ["workspace", "endpoint", "replica"],
+      text: 'alert_rules.scope.perTwo:{"first":"endpoint","second":"replica"}',
+    },
+    {
+      labels: ["a", "b", "c"],
+      text: 'alert_rules.scope.perMany:{"head":"a, b","last":"c"}',
+    },
+  ])("$labels -> $text", ({ labels, text }) => {
+    expect(alertScopeText(makeAlert({ labels }), t)).toBe(text);
   });
 });

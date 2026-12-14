@@ -1,5 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
-import { AlertSeverityBadge } from "@/domains/alert-rule/components/AlertSeverityBadge";
+import { AlertSeverityBadge } from "@/domains/alert/components/AlertSeverityBadge";
 import { useAlertRules } from "@/domains/alert-rule/hooks/use-alert-rules";
 import {
   alertScopeText,

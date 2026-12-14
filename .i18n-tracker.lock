@@ -825,10 +825,10 @@
   "src/domains/alert-receiver/lib/phases.ts": "d4a732dfd5eb8eab7a95cd6dc8ccdcaa",
   "src/domains/alert-receiver/hooks/use-alert-receiver-form.tsx": "3d8c5453244f995faeb3b2883a58af94",
   "src/domains/alert-receiver/components/WebhookDeliveryHelp.tsx": "6e9d22b2d33d8cfa36918f11a2cbbb29",
-  "src/pages/alerts/list.tsx": "fc6d2a824bf4238d26e520afd79e83ad",
+  "src/pages/alerts/list.tsx": "53682968295eb0bbebf39bef2bc8606c",
   "src/domains/alert/types.ts": "bd8b9a332d99d1afa29f2d899d544c47",
   "src/domains/alert/lib/alert-display.ts": "c274e672f0a060bee959e2e7caec0fd9",
-  "src/domains/alert/lib/detail-fields.tsx": "be7577bc2b26ad996f6ee1335718cc16",
+  "src/domains/alert/lib/detail-fields.tsx": "8059baf5ab08af07015a63a60e3099cd",
   "src/domains/alert/components/AlertDetailDrawer.tsx": "75b39f9b25a3f0bc67cca5a598736d75",
   "src/domains/alert/components/AlertEndpointLink.tsx": "634fc8b281488be498e319d874da8278",
   "src/domains/alert/components/EndpointActiveAlerts.tsx": "1321708bd768cec3c1010cd3d9991932",
@@ -837,8 +837,8 @@
   "src/domains/alert/components/AlertListFilters.tsx": "5125f6b8db30c99167bb3c26e76df926",
   "src/domains/alert-receiver/lib/alert-receiver.ts": "c5f4a9f1bb558fdb5e9d2bc892afd0bf",
   "src/domains/alert-rule/types.ts": "e93192025663d3b8086e1bb0bc985b5c",
-  "src/domains/alert-rule/lib/alert-rule.ts": "4dfe5a1dded448c652fcf77352e44ff7",
+  "src/domains/alert-rule/lib/alert-rule.ts": "8457f85b2d2e4b762b41bc6a93474226",
   "src/domains/alert-rule/hooks/use-alert-rules.ts": "3906d1468fadff3e12fa6bdd160503a8",
-  "src/pages/alert-rules/list.tsx": "2efec7126e787b6023fd3649d2525961",
-  "src/domains/alert-rule/components/AlertSeverityBadge.tsx": "39e83d8e3a5c74fe4ea7ba2f22f402f7"
+  "src/pages/alert-rules/list.tsx": "3c01822af044f2e0a906b3e6d3dc94d5",
+  "src/domains/alert/components/AlertSeverityBadge.tsx": "2a9e0794ed4c0accc1a55fedbedcca38"
 }

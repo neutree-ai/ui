@@ -55,7 +55,7 @@ describe("AlertRulesList", () => {
     screen.getByText("Probes every running endpoint.");
     screen.getByText("EndpointUnavailable");
     screen.getByText("critical");
-    screen.getByText(/^alert_rules\.scope\.perLabels:/);
+    screen.getByText(/^alert_rules\.scope\.perOne:/);
     screen.getByText("3 consecutive probes fail.");
     screen.getByText("One probe succeeds.");
     screen.getByText(/^alert_rules\.interval\.minutes:/);
