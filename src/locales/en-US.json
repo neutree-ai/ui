@@ -4531,6 +4531,31 @@
 			"staleNotice": "Source stopped reporting; state unknown. The problem may have ended or may still be going on. The alert becomes firing again when its sender reports it, and closes only when the sender resolves it."
 		}
 	},
+	"alert_rules": {
+		"title": "Alert Rules",
+		"hint": "The rules built into the platform. They run on the control plane and cannot be edited. The endpoint probe rule runs only when the control plane has a gateway to probe through.",
+		"empty": "No built-in alert rules.",
+		"loadFailed": "The alert rules could not be loaded.",
+		"fields": {
+			"rule": "Rule",
+			"interval": "Runs",
+			"scope": "Scope",
+			"fireCondition": "Fires When",
+			"resolveCondition": "Resolves When"
+		},
+		"interval": {
+			"minutes": "Every {{count}} minutes",
+			"minutes_one": "Every minute",
+			"minutes_other": "Every {{count}} minutes",
+			"seconds": "Every {{count}} seconds",
+			"seconds_one": "Every second",
+			"seconds_other": "Every {{count}} seconds"
+		},
+		"scope": {
+			"global": "One global alert",
+			"perLabels": "One alert per {{labels}}"
+		}
+	},
 	"alert_receivers": {
 		"title": "Alert Receivers",
 		"hint": "A receiver gets a webhook call when an alert fires, becomes stale, or is resolved. A workspace receiver gets the alerts of its workspace. A global receiver gets every alert.",

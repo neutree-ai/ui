@@ -35,6 +35,7 @@ import {
   Layers,
   LayoutDashboard,
   LayoutTemplate,
+  ListChecks,
   Network,
   Receipt,
   ScrollText,
@@ -71,6 +72,11 @@ const Dashboard = lazy(() => import("./pages/dashboard/Dashboard"));
 
 const AlertsList = lazy(() =>
   import("./pages/alerts/list").then((m) => ({ default: m.AlertsList })),
+);
+const AlertRulesList = lazy(() =>
+  import("./pages/alert-rules/list").then((m) => ({
+    default: m.AlertRulesList,
+  })),
 );
 const AlertReceiversList = lazy(() =>
   import("./pages/alert-receivers/list").then((m) => ({
@@ -521,6 +527,16 @@ export const resources: ResourceProps[] = [
     },
   },
   {
+    name: "alert_rules",
+    // Built into neutree-core, so the same in every workspace.
+    list: "/alert-rules",
+    meta: {
+      icon: <ListChecks />,
+      parent: "alerting",
+      requiredPermission: "alert:read",
+    },
+  },
+  {
     name: "alert_receivers",
     // A receiver without a workspace is global; its routes use the
     // GLOBAL_WORKSPACE segment.
@@ -848,6 +864,16 @@ function App({ i18nProvider }: { i18nProvider: I18nProvider }) {
                   }
                 >
                   <Route index element={<AlertsList />} />
+                </Route>
+                <Route
+                  path="/alert-rules"
+                  element={
+                    <PermissionGate permission="alert:read">
+                      <Outlet />
+                    </PermissionGate>
+                  }
+                >
+                  <Route index element={<AlertRulesList />} />
                 </Route>
                 <Route
                   path="/:workspace/alert-receivers"
