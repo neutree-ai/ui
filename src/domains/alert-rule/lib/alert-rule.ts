@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
-import type { AlertRule, AlertRuleAlert } from "@/domains/alert-rule/types";
+import type { AlertRuleAlert } from "@/domains/alert-rule/types";
+import { field } from "@/foundation/scene/detail-field";
 
 export const ALERT_RULES_PATH = "/alert-rules";
 
@@ -15,21 +16,14 @@ export const alertScopeText = (alert: AlertRuleAlert, t: TFunction): string =>
     ? t("alert_rules.scope.global")
     : t("alert_rules.scope.perLabels", { labels: alert.labels.join(", ") });
 
-/** A table row: one emitted alert, the first of its rule carrying the rule cells. */
-type AlertRuleRow = {
-  key: string;
-  rule: AlertRule;
-  alert: AlertRuleAlert;
-  /** Rows the rule cells span; 0 on the rule's later rows. */
-  ruleRowSpan: number;
-};
-
-export const alertRuleRows = (rules: AlertRule[]): AlertRuleRow[] =>
-  rules.flatMap((rule) =>
-    rule.alerts.map((alert, i) => ({
-      key: `${rule.name}/${alert.alertname}`,
-      rule,
-      alert,
-      ruleRowSpan: i === 0 ? rule.alerts.length : 0,
-    })),
-  );
+/** The conditions of one emitted alert, as detail fields. */
+export const ruleAlertFields = [
+  field(
+    "alert_rules.fields.fireCondition",
+    (a: AlertRuleAlert) => a.fire_condition,
+  ),
+  field(
+    "alert_rules.fields.resolveCondition",
+    (a: AlertRuleAlert) => a.resolve_condition,
+  ),
+];

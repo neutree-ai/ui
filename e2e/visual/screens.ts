@@ -885,4 +885,41 @@ export const screens: Screen[] = [
       ready,
     }),
   ),
+  {
+    id: "alert-rules",
+    route: "/alert-rules",
+    data: {
+      custom: {
+        "alert-rules": [
+          {
+            name: "endpoint-unavailable",
+            source: "core:endpoint-unavailable",
+            description:
+              "Sends a minimal inference request to every running endpoint through the gateway, the path users take. Runs only when neutree-core has a gateway to probe through.",
+            interval_seconds: 60,
+            alerts: [
+              {
+                alertname: "EndpointUnavailable",
+                severity: "critical",
+                labels: ["workspace", "endpoint"],
+                fire_condition:
+                  "3 consecutive probes fail or take longer than 30s.",
+                resolve_condition:
+                  "One probe succeeds, or the endpoint is paused, scaled to zero or deleted.",
+              },
+              {
+                alertname: "GatewayUnreachable",
+                severity: "critical",
+                labels: [],
+                fire_condition:
+                  "3 consecutive gateway checks fail. Endpoint probes pause meanwhile.",
+                resolve_condition: "One gateway check succeeds.",
+              },
+            ],
+          },
+        ],
+      },
+    },
+    ready: "endpoint-unavailable",
+  },
 ];

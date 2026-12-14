@@ -23,12 +23,14 @@ Refine resource `alert_rules`: not workspaced, route `/alert-rules`, under the A
 
 - Interval: `ruleIntervalText` (`lib/alert-rule.ts`): whole minutes as `alert_rules.interval.minutes`, else seconds.
 - Scope: `alertScopeText`: `alert_rules.scope.global` or `alert_rules.scope.perLabels`.
-- Rows: `alertRuleRows` flattens rules to one row per emitted alert; the rule's name, description and interval
-  span its rows.
+- Conditions: `ruleAlertFields` lists an emitted alert's fire and resolve conditions as `DetailFields` items.
 
 ## Scenes
 
-- List (`pages/alert-rules/list.tsx`, data `useAlertRules`): `ListPage` without create, a static table (the shared
-  `scene/Table` is bound to a Refine resource list, which this route is not). Columns: rule (name, description),
-  runs, alert, severity, scope, fires when, resolves when. Loading skeleton, error and empty states. Route gated by
-  `PermissionGate alert:read`. No link to the Alerts list: it has no alertname filter in the URL.
+- List (`pages/alert-rules/list.tsx`, data `useAlertRules`): `ListPage` without create, then one framed `Section`
+  per rule (the shared `scene/Table` is bound to a Refine resource list, which this route is not). The section
+  header carries the rule name, its description and the interval (`ShowPage.Meta` "Runs"). The body lists the
+  alerts the rule emits, divided by rules: alertname, a severity `AlertSeverityBadge` (`Badge`: `destructive` for critical, else
+  `secondary`) and the scope, then the fire and resolve conditions side by side as `DetailFields`. Loading
+  skeleton, error and empty states. Route gated by `PermissionGate alert:read`. No link to the Alerts list: it has
+  no alertname filter in the URL.

@@ -9,6 +9,13 @@ vi.mock("@/domains/alert-rule/hooks/use-alert-rules", () => ({
   useAlertRules: vi.fn(),
 }));
 
+// ShowPage reaches the table module, whose ESM build imports `lodash/isEqual`
+// without an extension; nothing here renders a table.
+vi.mock("@/foundation/scene/Table", () => ({
+  DeleteAction: () => null,
+  EditAction: () => null,
+}));
+
 vi.mock("@/foundation/scene/ListPage", () => ({
   ListPage: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
@@ -48,6 +55,7 @@ describe("AlertRulesList", () => {
     screen.getByText("Probes every running endpoint.");
     screen.getByText("EndpointUnavailable");
     screen.getByText("critical");
+    screen.getByText(/^alert_rules\.scope\.perLabels:/);
     screen.getByText("3 consecutive probes fail.");
     screen.getByText("One probe succeeds.");
     screen.getByText(/^alert_rules\.interval\.minutes:/);

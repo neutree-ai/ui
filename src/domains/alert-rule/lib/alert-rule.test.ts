@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
-import type { AlertRule, AlertRuleAlert } from "@/domains/alert-rule/types";
-import { alertRuleRows, alertScopeText, ruleIntervalText } from "./alert-rule";
+import type { AlertRuleAlert } from "@/domains/alert-rule/types";
+import { alertScopeText, ruleIntervalText } from "./alert-rule";
 
 const t = ((key: string, values?: object) =>
   values ? `${key}:${JSON.stringify(values)}` : key) as TFunction;
@@ -15,14 +15,6 @@ const makeAlert = (
   fire_condition: "3 consecutive probes fail.",
   resolve_condition: "One probe succeeds.",
   ...overrides,
-});
-
-const makeRule = (name: string, alerts: AlertRuleAlert[]): AlertRule => ({
-  name,
-  source: `core:${name}`,
-  description: "",
-  interval_seconds: 60,
-  alerts,
 });
 
 describe("ruleIntervalText", () => {
@@ -44,23 +36,5 @@ describe("alertScopeText", () => {
     expect(alertScopeText(makeAlert({ labels: [] }), t)).toBe(
       "alert_rules.scope.global",
     );
-  });
-});
-
-describe("alertRuleRows", () => {
-  it("gives each emitted alert a row and the rule cells to its first row", () => {
-    const rows = alertRuleRows([
-      makeRule("a", [
-        makeAlert(),
-        makeAlert({ alertname: "GatewayUnreachable" }),
-      ]),
-      makeRule("b", [makeAlert()]),
-    ]);
-
-    expect(rows.map((r) => [r.key, r.ruleRowSpan])).toEqual([
-      ["a/EndpointUnavailable", 2],
-      ["a/GatewayUnreachable", 0],
-      ["b/EndpointUnavailable", 1],
-    ]);
   });
 });
