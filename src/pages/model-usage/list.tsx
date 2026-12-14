@@ -1,7 +1,7 @@
 import { useParsed } from "@refinedev/core";
-import { RefreshCw } from "lucide-react";
-import { useCallback, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { CircleDollarSign, RefreshCw } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -13,27 +13,18 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { sortUsageDetails } from "@/domains/model-usage/lib/model-usage-display-detail";
-import {
-  useOrgTree,
-  useReadableUsageTeams,
-} from "@/domains/organization/hooks/use-organization";
 import { isProjectTeam } from "@/domains/organization/lib/team";
-import {
-  useHasGlobalPermission,
-  useHasPermission,
-} from "@/foundation/hooks/use-has-permission";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { cn } from "@/foundation/lib/utils";
 import {
   type DateRange,
   DateRangePicker,
-  formatRangeLabel,
   trailingRange,
 } from "@/foundation/role/DateRangePicker";
-import { displayName } from "@/foundation/role/display-name";
 import { ListPage } from "@/foundation/scene/ListPage";
 import { SegmentedControl } from "@/foundation/type/SegmentedControl";
 import { ScopeBreadcrumb } from "@/pages/model-usage/components/ScopeBreadcrumb";
+import { ScopeLayout } from "@/pages/model-usage/components/ScopeLayout";
 import { UsageChart } from "@/pages/model-usage/components/UsageChart";
 import {
   ModelShare,
@@ -43,7 +34,6 @@ import {
   type OverviewRow,
   UsageScopeOverview,
 } from "@/pages/model-usage/components/UsageScopeOverview";
-import { UsageScopePanel } from "@/pages/model-usage/components/UsageScopePanel";
 import {
   DetailTable,
   UsageTable,
@@ -52,9 +42,7 @@ import {
   APPLICATIONS_KEY,
   type BreakdownLabels,
   breakdownLabelKeys,
-  groupOf,
   isOwnerScope,
-  scopeTrail,
   UNASSIGNED_KEY,
   type UsageScope,
 } from "@/pages/model-usage/lib/usage-scope";
@@ -67,16 +55,16 @@ import {
   type TrendMetric,
 } from "@/pages/model-usage/lib/usage-series";
 import {
-  readUsageView,
   type UsageTab,
-  type UsageView,
   writeUsageView,
 } from "@/pages/model-usage/lib/usage-view";
 import { useApplicationTeams } from "@/pages/model-usage/lib/use-application-teams";
-import { useScopeCollapsed } from "@/pages/model-usage/lib/use-scope-collapsed";
+import { useDayDrill } from "@/pages/model-usage/lib/use-day-drill";
+import { useScopeHeading } from "@/pages/model-usage/lib/use-scope-heading";
 import { useScopeUsage } from "@/pages/model-usage/lib/use-scope-usage";
+import { useUsageScopes } from "@/pages/model-usage/lib/use-usage-scopes";
+import { useUsageView } from "@/pages/model-usage/lib/use-usage-view";
 
-const RANGE_PRESETS = [7, 30, 90];
 // The window the page opens on, and the fallback when nothing else was picked.
 const DEFAULT_RANGE_DAYS = 30;
 // How many entries get their own line/bar before the rest folds into "other".
@@ -86,38 +74,12 @@ const TOP_K = 8;
 const TEAM_TOP_K = 5;
 // The model filter's "every model" value.
 const ALL_MODELS = "__all__";
-const PLATFORM: UsageScope = { type: "platform" };
-
-/**
- * The page's view, kept in the URL. A new scope is a new history entry; the
- * range, model and tab replace the current one.
- */
-const useUsageView = () => {
-  const [params, setParams] = useSearchParams();
-  const read = useMemo(() => readUsageView(params), [params]);
-  // The scope keeps its identity while the URL names the same one, so a tab,
-  // model or range change does not rebuild what is computed per scope.
-  const lastScope = useRef(read.scope);
-  if (JSON.stringify(lastScope.current) !== JSON.stringify(read.scope)) {
-    lastScope.current = read.scope;
-  }
-  const view = { ...read, scope: lastScope.current };
-  const update = useCallback(
-    (change: Partial<UsageView>) =>
-      setParams((previous) => writeUsageView(previous, change), {
-        replace: !("scope" in change),
-      }),
-    [setParams],
-  );
-  return [view, update] as const;
-};
 
 export const ModelUsageList = () => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { params } = useParsed();
   const workspace = (params?.workspace as string) ?? "";
 
-  const [scopeCollapsed, toggleScopeCollapsed] = useScopeCollapsed();
   const [view, updateView] = useUsageView();
   const range = useMemo(
     () => view.range ?? trailingRange(DEFAULT_RANGE_DAYS),
@@ -138,85 +100,24 @@ export const ModelUsageList = () => {
   const [pickedMetric, setMetric] = useState<TrendMetric>("tokens");
   // Series toggled off via the (clickable) chart legend.
   const [hidden, setHidden] = useState<Set<string>>(() => new Set());
-  // The range to come back to after drilling into a day, so the way back is
-  // whatever the reader was looking at — a preset or their own custom window.
-  const [lastRange, setLastRange] = useState<DateRange | null>(null);
   const pickedTab = view.tab;
   const setTab = useCallback(
     (next: UsageTab) => updateView({ tab: next }),
     [updateView],
   );
 
-  // Usage by group includes other users' usage: a global workspace:usage-read
-  // reads the whole platform, org_unit:usage-read the departments the caller
-  // manages. Everyone else sees the usage of the API keys they can read.
-  const canReadAllGroups =
-    useHasGlobalPermission("workspace:usage-read").allowed === true;
-  const canReadSubtree =
-    useHasPermission("org_unit:usage-read").allowed === true;
-  const canReadGroups = canReadAllGroups || canReadSubtree;
-
   const {
+    scope,
+    canReadAllGroups,
+    hasScopes,
     roots,
-    byId: nodesById,
-    byName: nodesByName,
-    isLoading: orgLoading,
-  } = useOrgTree(canReadGroups);
-  // The Teams the caller may open as a scope: the RPC refuses usage by Team
-  // to everyone else.
-  const {
-    list: teamList,
-    byName: teamsByName,
-    isLoading: teamsLoading,
-  } = useReadableUsageTeams();
-  const hasScopes = canReadGroups || teamList.length > 0;
-
-  // The page opens on the whole platform, on the first department of a
-  // department admin, or on the first Team of a Team reader; null is the
-  // usage of every API key the caller reads. Undefined until a scope is
-  // picked.
-  const pickedScope = view.scope;
-  const firstRoot = roots[0]?.unit.metadata.name;
-  // As the panel lists them: Teams before scenarios.
-  const firstTeam =
-    teamList.find((team) => !isProjectTeam(team)) ?? teamList[0];
-  // Memoized: the scope keys the page's heavier memos.
-  const defaultScope = useMemo<UsageScope | null>(
-    () =>
-      canReadAllGroups
-        ? PLATFORM
-        : firstRoot
-          ? { type: "orgUnit", name: firstRoot }
-          : firstTeam
-            ? {
-                type: "team",
-                name: firstTeam.metadata.name,
-                label: displayName(firstTeam.metadata),
-              }
-            : null,
-    [canReadAllGroups, firstRoot, firstTeam],
-  );
-  const picked = pickedScope === undefined ? defaultScope : pickedScope;
-  // A Team named in the URL takes its label from the Teams the caller reads.
-  const scope = useMemo<UsageScope | null>(() => {
-    if (!picked) return null;
-    const group = groupOf(picked);
-    const allowed =
-      picked.type === "platform" ||
-      picked.type === "applications" ||
-      (picked.type === "application" && !picked.from) ||
-      group?.type === "unassigned"
-        ? canReadAllGroups
-        : canReadGroups || group?.type === "team";
-    if (!allowed) return null;
-    const labeled = <S extends UsageScope | null>(s: S): S => {
-      const team = s?.type === "team" ? teamsByName.get(s.name) : undefined;
-      return team ? { ...s, label: displayName(team.metadata) } : s;
-    };
-    return isOwnerScope(picked)
-      ? { ...picked, from: labeled(picked.from) }
-      : labeled(picked);
-  }, [picked, canReadAllGroups, canReadGroups, teamsByName]);
+    nodesById,
+    nodesByName,
+    teamList,
+    teamsByName,
+    orgLoading,
+    teamsLoading,
+  } = useUsageScopes(view.scope);
   const changeScope = useCallback(
     (next: UsageScope | null) => {
       updateView({ scope: next });
@@ -302,50 +203,13 @@ export const ModelUsageList = () => {
     deletedKeyLabel,
   });
 
-  // Picking a day in the chart narrows the range itself to that day — there is
-  // no second "focused day" state, so every panel on the page follows the same
-  // scope and the date control is both the state and the way back.
-  const isSingleDay = range.start === range.end;
-
-  const changeRange = useCallback(
-    (next: DateRange) => {
-      setRange(next);
-      // Remember where to come back to. A single day picked in the calendar is
-      // itself a drill-down, so it is not a place to come back to.
-      if (next.start !== next.end) setLastRange(next);
-    },
-    [setRange],
-  );
-
-  const pickDay = useCallback(
-    (day: string) => {
-      setLastRange((previous) =>
-        range.start === range.end ? previous : range,
-      );
-      setRange({ start: day, end: day });
-    },
-    [range, setRange],
-  );
-
-  const resetRange = useCallback(
-    () => setRange(lastRange ?? trailingRange(DEFAULT_RANGE_DAYS)),
-    [lastRange, setRange],
-  );
-
-  // "Back to last 30 days" when the previous range was a preset, otherwise name
-  // the window the reader picked themselves.
-  const backLabel = useMemo(() => {
-    const target = lastRange ?? trailingRange(DEFAULT_RANGE_DAYS);
-    const preset = RANGE_PRESETS.find((days) => {
-      const candidate = trailingRange(days);
-      return candidate.start === target.start && candidate.end === target.end;
+  const { isSingleDay, changeRange, pickDay, resetRange, backLabel } =
+    useDayDrill({
+      range,
+      setRange,
+      trailing: trailingRange,
+      defaultDays: DEFAULT_RANGE_DAYS,
     });
-    return preset
-      ? t("model_usage.daily.backToPreset", { days: preset })
-      : t("model_usage.daily.backToRange", {
-          range: formatRangeLabel(target, i18n?.language),
-        });
-  }, [lastRange, t, i18n?.language]);
 
   // The chart splits the scope like the first tab: departments and users,
   // a user's models, or a key reader's API keys.
@@ -459,49 +323,12 @@ export const ModelUsageList = () => {
     [detailByKey, keyFacts, facts],
   );
 
-  const trail = useMemo(
-    () =>
-      scopeTrail(scope, {
-        canReadAllGroups,
-        nodesByName,
-        nodesById,
-        platformLabel: t("model_usage.scope.platform"),
-        applicationsLabel: t("model_usage.scope.applications"),
-        unassignedLabel: breakdownLabels.unassigned,
-      }),
-    [scope, canReadAllGroups, nodesByName, nodesById, breakdownLabels, t],
-  );
-
-  // What the page is counting, named in the heading: the breadcrumb leads
-  // away from the scope, so it cannot be the only place that says which it is.
-  const heading = useMemo(() => {
-    const title = t("model_usage.title");
-    if (!scope || scope.type === "platform") return title;
-    const named = (kind: string, name: string) =>
-      t(`model_usage.heading.${kind}`, { title, name });
-    switch (scope.type) {
-      case "applications":
-        return named("applications", breakdownLabels.applications);
-      case "unassigned":
-        return named("unassigned", breakdownLabels.unassigned);
-      case "orgUnit":
-        return named(
-          "department",
-          nodesByName.get(scope.name)?.label ?? scope.name,
-        );
-      case "team": {
-        const team = teamsByName.get(scope.name);
-        return named(
-          team && isProjectTeam(team) ? "scenario" : "team",
-          scope.label,
-        );
-      }
-      case "user":
-        return named("user", scope.label);
-      case "application":
-        return named("application", scope.label);
-    }
-  }, [scope, nodesByName, teamsByName, breakdownLabels, t]);
+  const { trail, heading } = useScopeHeading(t("model_usage.title"), scope, {
+    canReadAllGroups,
+    nodesByName,
+    nodesById,
+    teamsByName,
+  });
 
   // The platform's Teams and scenarios, split by the Team's scenario flag.
   const overview = useMemo(() => {
@@ -552,8 +379,15 @@ export const ModelUsageList = () => {
     breakdown: labelKeys.tab ? t(labelKeys.tab) : "",
     team: t("model_usage.tabs.teams"),
     apiKey: t("model_usage.tabs.apiKeys"),
+    applications: t("model_usage.tabs.applications"),
     detail: t("model_usage.tabs.detail"),
   };
+
+  // The same scope, range and model on the Cost page.
+  const costPath = `/${encodeURIComponent(workspace)}/billing/cost?${writeUsageView(
+    new URLSearchParams(),
+    { scope, range, model },
+  )}`;
 
   const content = (
     <div className="min-w-0 space-y-4">
@@ -699,15 +533,23 @@ export const ModelUsageList = () => {
       canCreate={false}
       breadcrumb={false}
       extra={
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={refetch}
-          disabled={loading}
-        >
-          <RefreshCw className={cn("size-4", loading && "animate-spin")} />
-          {t("model_usage.refresh")}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button asChild variant="outline" size="sm">
+            <Link to={costPath}>
+              <CircleDollarSign className="size-4" />
+              {t("model_usage.viewCost")}
+            </Link>
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={refetch}
+            disabled={loading}
+          >
+            <RefreshCw className={cn("size-4", loading && "animate-spin")} />
+            {t("model_usage.refresh")}
+          </Button>
+        </div>
       }
     >
       <div className="mb-4 flex flex-wrap items-center gap-2 [&>button]:h-8 [&_[role=combobox]]:h-8">
@@ -741,34 +583,19 @@ export const ModelUsageList = () => {
         </Select>
       </div>
 
-      {hasScopes ? (
-        <div
-          className={cn(
-            "grid items-start gap-4",
-            scopeCollapsed
-              ? "lg:grid-cols-[44px_minmax(0,1fr)]"
-              : "lg:grid-cols-[240px_minmax(0,1fr)]",
-          )}
-        >
-          <div className="lg:sticky lg:top-4">
-            <UsageScopePanel
-              roots={roots}
-              nodesByName={nodesByName}
-              nodesById={nodesById}
-              scope={scope}
-              canReadPlatform={canReadAllGroups}
-              loading={orgLoading || teamsLoading}
-              collapsed={scopeCollapsed}
-              onToggleCollapsed={toggleScopeCollapsed}
-              teams={teamList}
-              onScopeChange={changeScope}
-            />
-          </div>
-          {content}
-        </div>
-      ) : (
-        content
-      )}
+      <ScopeLayout
+        hasScopes={hasScopes}
+        roots={roots}
+        nodesByName={nodesByName}
+        nodesById={nodesById}
+        scope={scope}
+        canReadPlatform={canReadAllGroups}
+        loading={orgLoading || teamsLoading}
+        teams={teamList}
+        onScopeChange={changeScope}
+      >
+        {content}
+      </ScopeLayout>
     </ListPage>
   );
 };

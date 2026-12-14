@@ -2774,6 +2774,99 @@
 			"effectiveDate": "The effective date is too early. A new version takes effect today or later, and only the first price of a target can take effect from its first day of usage. Refresh the list and try again."
 		}
 	},
+	"billing_cost": {
+		"title": "Cost",
+		"refresh": "Refresh",
+		"retry": "Retry",
+		"loadFailed": "Failed to load cost",
+		"viewUsage": "View model usage",
+		"dimensions": {
+			"consumer": "User or application"
+		},
+		"errors": {
+			"badQuery": "The query is not valid. Check the date range and dimension, then try again.",
+			"queryFailed": "The cost query failed. Try again later."
+		},
+		"keys": {
+			"noModel": "(no model name)",
+			"none": "Unattributed",
+			"deleted": "{{key}} (deleted)",
+			"deletedKind": {
+				"user": "Deleted user {{key}}",
+				"application": "Deleted application {{key}}"
+			}
+		},
+		"amount": {
+			"belowCent": "Less than 0.01: {{amount}} {{currency}}"
+		},
+		"amountAndTokens": "{{amount}} · {{tokens}} tokens",
+		"noAmount": "No cost · {{tokens}} tokens",
+		"summary": {
+			"total": "Total cost",
+			"change": "{{change}} vs. previous period",
+			"noPrevious": "No cost in the previous period",
+			"tokens": "Total tokens",
+			"tokenSplit": "{{priced}} priced · {{notMetered}} not billed",
+			"unpriced": "Unpriced tokens",
+			"setPrices": "Set model prices",
+			"allPriced": "Every billed token has a price."
+		},
+		"chart": {
+			"title": "Daily cost by {{kind}} ({{currency}})",
+			"titleDay": "Cost by {{kind}} on a single day ({{currency}})",
+			"currency": "Currency",
+			"empty": "There is no priced cost in the selected range."
+		},
+		"models": {
+			"title": "Cost by model"
+		},
+		"teamHint": "Usage counts toward every Team the user belonged to at the time, so Team amounts can add up to more than the total.",
+		"table": {
+			"cost": "Cost",
+			"shareIn": "Share ({{currency}})",
+			"tokens": "Tokens",
+			"scenario": "Scenario",
+			"empty": "There is no cost in the selected range.",
+			"unpriced": "{{tokens}} tokens have no price in force.",
+			"notMetered": "{{tokens}} tokens are not billed."
+		},
+		"detail": {
+			"title": "Detail",
+			"columns": {
+				"date": "Date",
+				"workspace": "Workspace",
+				"target": "Endpoint / Model",
+				"tokens": "Tokens",
+				"inputTokens": "Input (uncached)",
+				"cacheTokens": "Cache hits",
+				"outputTokens": "Output",
+				"price": "Price used",
+				"inputAmount": "Input amount",
+				"cacheAmount": "Cache amount",
+				"outputAmount": "Output amount",
+				"amount": "Amount",
+				"status": "Status"
+			},
+			"failed": "Failed to load the detail",
+			"empty": "No detail rows",
+			"priceVersion": "v{{version}} · from {{date}}",
+			"degraded": "{{rows}} requests in this row had no usable cache-hit count, so all of their input tokens are charged at the input price.",
+			"loaded": "{{n}} rows loaded",
+			"loadMore": "Load more",
+			"allLoaded": "All rows loaded"
+		},
+		"export": {
+			"button": "Export CSV",
+			"exporting": "Exporting...",
+			"failed": "Export failed"
+		},
+		"empty": {
+			"title": "No usage in the selected range",
+			"lastUsage": "Last usage in the ledger: {{date}}",
+			"noUsage": "The ledger has no usage yet",
+			"showLast": "Show 30 days to {{date}}"
+		}
+	},
 	"access_control": {
 		"title": "Access Control"
 	},
@@ -3985,7 +4078,8 @@
 			"membersAndApplications": "By member and application",
 			"apiKeyCoverageHint": "Per-key breakdown only covers usage recorded after it was enabled, so it can add up to less than the total."
 		},
-		"openTeam": "Open in Model Usage"
+		"openTeam": "Open in Model Usage",
+		"viewCost": "View cost"
 	},
 	"observations": {
 		"actualMemory": "Actual VRAM",

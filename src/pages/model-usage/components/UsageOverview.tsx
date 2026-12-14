@@ -107,31 +107,38 @@ export const UsageSummary = ({
  * Each model's share of the scope's tokens. Picking a model filters the
  * whole page to it; picking it again clears the filter.
  */
-export const ModelShare = ({
+export function ModelShare<M extends UsageSeries>({
   models,
   total,
   selected,
   onSelect,
+  title,
+  describe,
+  emptyText,
 }: {
-  models: UsageSeries[];
+  models: M[];
   total: number;
   selected: string;
   onSelect: (model: string) => void;
-}) => {
+  title?: string;
+  /** The line under a model's bar, in place of its tokens and requests. */
+  describe?: (model: M) => string;
+  emptyText?: string;
+}) {
   const { t } = useTranslation();
   // Usage by API key carries no request count.
   const showRequests = models.some((m) => m.requests !== undefined);
   return (
     <Card className="flex flex-col p-4">
       <div className="mb-1 text-sm font-medium">
-        {t("model_usage.modelShare.title")}
+        {title ?? t("model_usage.modelShare.title")}
       </div>
       <div className="mb-3 text-xs text-muted-foreground">
         {t("model_usage.modelShare.active", { n: models.length })}
       </div>
       {models.length === 0 ? (
         <div className="flex flex-1 items-center justify-center py-8 text-sm text-muted-foreground">
-          {t("model_usage.empty")}
+          {emptyText ?? t("model_usage.empty")}
         </div>
       ) : (
         <ul className="max-h-[220px] space-y-2 overflow-y-auto">
@@ -163,14 +170,16 @@ export const ModelShare = ({
                     value={shareOf(model.total, total)}
                   />
                   <div className="mt-1 font-mono text-xs text-muted-foreground">
-                    {showRequests
-                      ? t("model_usage.modelShare.tokensAndRequests", {
-                          tokens: formatTokens(model.total),
-                          requests: (model.requests ?? 0).toLocaleString(),
-                        })
-                      : t("model_usage.modelShare.tokens", {
-                          tokens: formatTokens(model.total),
-                        })}
+                    {describe
+                      ? describe(model)
+                      : showRequests
+                        ? t("model_usage.modelShare.tokensAndRequests", {
+                            tokens: formatTokens(model.total),
+                            requests: (model.requests ?? 0).toLocaleString(),
+                          })
+                        : t("model_usage.modelShare.tokens", {
+                            tokens: formatTokens(model.total),
+                          })}
                   </div>
                 </button>
               </li>
@@ -180,4 +189,4 @@ export const ModelShare = ({
       )}
     </Card>
   );
-};
+}

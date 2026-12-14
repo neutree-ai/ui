@@ -2,14 +2,9 @@ import { useCallback, useMemo, useRef } from "react";
 import { useGroupUsage } from "@/domains/api-key/hooks/use-group-usage";
 import { useWorkspaceUsage } from "@/domains/api-key/hooks/use-workspace-usage";
 import type { ApiUsageRecord, GroupUsageRecord } from "@/domains/api-key/types";
-import {
-  useOrgUnitMembers,
-  useTeamMembers,
-} from "@/domains/organization/hooks/use-organization";
 import type { OrgTreeNode } from "@/domains/organization/lib/org-tree";
 import type { Team } from "@/domains/organization/types";
 import type { DateRange } from "@/foundation/role/DateRangePicker";
-import { profileDisplayName } from "@/foundation/role/user-identity";
 import {
   appFact,
   type BreakdownFact,
@@ -18,7 +13,6 @@ import {
   groupFact,
   groupOf,
   keyFact,
-  type ScopeMember,
   scopeQueries,
   summarizeBreakdown,
   sumUsage,
@@ -30,6 +24,7 @@ import {
   modelOf,
   previousRange,
 } from "@/pages/model-usage/lib/usage-series";
+import { useScopeMembers } from "@/pages/model-usage/lib/use-scope-members";
 
 const modelMeta = (r: UsageFact) => ({ name: modelOf(r), description: null });
 const whoMeta = (r: UsageFact) => ({
@@ -186,30 +181,9 @@ export function useScopeUsage({
   const prevAppFacts = useFacts(prevAppUsage.usageData, groupFact);
   const prevKeyFacts = useFacts(prevKeyUsage.usageData, keyFactOf);
 
-  // The group's current members, so the breakdown lists those who used
-  // nothing too. A department lists its direct members only: the members of
-  // its sub-departments are counted in their department's row.
   const group = scope ? groupOf(scope) : null;
-  const memberUnit = scope?.type === "orgUnit" ? scope.name : undefined;
-  const memberTeam = scope?.type === "team" ? scope.name : undefined;
-  const unitMembers = useOrgUnitMembers(
-    memberUnit ? nodesByName.get(memberUnit)?.unit.id : undefined,
-    false,
-  );
-  const teamMembers = useTeamMembers(
-    memberTeam ? teamsByName.get(memberTeam)?.id : undefined,
-  );
-  const members = useMemo<ScopeMember[]>(
-    () =>
-      (memberUnit ? unitMembers.members : memberTeam ? teamMembers.members : [])
-        .filter((member) => member.user_profiles)
-        .map((member) => ({
-          id: member.user_id,
-          // biome-ignore lint/style/noNonNullAssertion: filtered above
-          label: profileDisplayName(member.user_profiles!.metadata),
-        })),
-    [memberUnit, memberTeam, unitMembers.members, teamMembers.members],
-  );
+  // The group's members, so the breakdown lists those who used nothing too.
+  const members = useScopeMembers(scope, nodesByName, teamsByName);
 
   const scopeRows = useMemo(
     () => (scope ? [...userFacts, ...appFacts] : allKeyFacts),

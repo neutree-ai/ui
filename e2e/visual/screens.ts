@@ -7,6 +7,9 @@ import {
 import {
   billingTargets,
   billingVersions,
+  costByDepartment,
+  costDetailPage,
+  costEmpty,
 } from "../../src/domains/billing/testing/visual-fixtures";
 import {
   bareKubernetesCluster,
@@ -834,6 +837,30 @@ export const screens: Screen[] = [
         },
       },
       ready: "glm-ep",
+    }),
+  ),
+  // The cost page on its frozen today.
+  ...(
+    [
+      ["billing-cost", "", costByDepartment, "R&D"],
+      ["billing-cost-detail", "?tab=detail", costByDepartment, "openai-proxy"],
+      ["billing-cost-empty", "", costEmpty, "No usage in the selected range"],
+    ] as const
+  ).map(
+    ([id, search, summary, ready]): Screen => ({
+      id,
+      route: `/${VISUAL_WORKSPACE}/billing/cost${search}`,
+      data: {
+        rpc: {
+          billing_today: "2026-06-01",
+          get_readable_usage_teams: [],
+        },
+        custom: {
+          "billing/cost": summary,
+          "billing/cost/detail": costDetailPage,
+        },
+      },
+      ready,
     }),
   ),
 ];

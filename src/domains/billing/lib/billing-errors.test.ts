@@ -18,6 +18,11 @@ it.each([
     message: enUS.billing_prices.errors.notMetered,
   },
   {
+    name: "a cost route code shows its copy, never the server hint",
+    error: { code: "10357", message: "raw", hint: "Pass from=YYYY-MM-DD" },
+    message: enUS.billing_cost.errors.badQuery,
+  },
+  {
     name: "another code keeps the server text",
     error: { code: "42501", message: "denied" },
     message: "denied",

@@ -4,7 +4,10 @@ Backend: SQL tables and RPCs; no Go resource, controller or status. `api.billing
 `api.billing_price_versions`, reached only through `api.list_billing_targets`, `api.set_target_metering`,
 `api.add_price_version`, `api.list_price_versions` (migration `billing_config`). POST `/api/v1/rpc/<name>`.
 Permission: `billing:manage` per workspace for writes; reads accept it or any usage read permission.
-UI paths: `src/pages/billing/prices.tsx` (route `/:workspace/billing/prices`, menu Billing › Model Prices);
+Costs: api-server `GET /api/v1/billing/cost` (summary), `/cost/detail` (paged), `/cost/export` (CSV); the
+usage the caller reads in Model Usage, priced on the server.
+UI paths: `src/pages/billing/prices.tsx` (route `/:workspace/billing/prices`, menu Billing › Model Prices),
+`src/pages/model-usage/cost.tsx` (route `/:workspace/billing/cost`, menu Billing › Cost);
 domain code below is relative to `src/domains/billing/`.
 
 ## Type
@@ -61,3 +64,42 @@ The menu entry has no permission gate, like Model Usage; a reader without rights
 10354 currency, 10355 target, 10356 missing value, 10359 effective date too early → `billing_prices.errors.*`, without the server hint (it names RPC
 arguments); other codes keep the server text.
 Errors show inline (list, history, drawer) or as a toast (metering switch).
+
+## Cost
+
+`types.ts` `Cost*`. Query `from`, `to` (inclusive), `workspace` (left out for `_all_`: every readable workspace),
+scope `team`, `org_unit`, `direct`, `user_id`, `service_account_id` (as the usage RPCs take them), `model`,
+`dimension` (model, endpoint, user, application, team, department, date, consumer, breakdown), `within_dim` +
+`within_key`, `top` (summary only); detail adds `limit` and `cursor`.
+
+| route | fields | rule |
+|---|---|---|
+| `cost` | `total`, `rows[]` (`key`, `label`, totals), `last_usage_date`, `trend[]` | amounts per currency, 8-decimal strings, never converted; `trend` per currency: the `top` keys by cost, then `_other`; `last_usage_date` only when the range has no usage |
+| `cost/detail` | `rows[]` per day × target (× key), `next_cursor`; `total` on the first page only | token split, price version (`version`, mode, prices, `effective_from`), amount parts for split prices, `status`, `degraded_rows` |
+| `cost/export` | CSV, `Content-Disposition` filename | same query as the detail, no paging |
+
+Keys: `breakdown` is `unit:<name>` (child or top department), `user:<id>` (a department's direct users, a Team's
+members, the users under no department), `app:<id>`, `_none` (platform, no
+department), `_app` (platform, applications); `consumer` is `user:<id>` or `app:<id>`; `team` is the Team name;
+`label` is the server's name, absent for the `_` groups and deleted ones.
+
+The Cost page is a view of `pages/model-usage/` and shares its scope tree, breadcrumb, URL view
+(`lib/usage-view.ts`), scope access (`lib/use-usage-scopes.ts`), trend chart, model card and overview, so both
+pages show the same scopes to the same caller and link to each other with scope, range and model.
+
+- Scope to query: `pages/model-usage/lib/cost-scope.ts:costScopeFilter`; `applications` is
+  `within_dim=department&within_key=_app`. The default range is the 30 days to `billing_today`. The users under
+  no department (`scope=unassigned`, alone or as a user's group) are `direct=true` without `org_unit`: the users'
+  usage under no department or a deleted one, without application usage. Only a global `workspace:usage-read`
+  opens it; the platform's `_none` row leads there.
+- Trend, model card and shares are of one currency (`pickCurrency`: the picked one, else CNY, else the first),
+  with a switch when the scope has several. Tables list every currency of a row.
+- Tabs (`costTabs`): overview (platform), breakdown, Team and scenario (global `workspace:usage-read` only; not
+  under no department), applications (platform, Team), daily detail (prices and amount parts; CSV export has the same query).
+- Amounts (`lib/cost-amount.ts`): rounded half away from zero on the digits to 2 decimals; a positive amount below
+  0.01 shows `<0.01` with the full value in a tooltip.
+- Cards: total by currency with its change from the previous period, tokens, unpriced tokens (links to prices
+  `?status=unpriced`). A cache-degraded detail row says so in its row tooltip; the CSV has `degraded_rows`.
+- Detail pages of 100 rows append on "Load more". Export fetches with the session's Authorization header and saves
+  the blob, like the access log export.
+- Errors: 10357 bad query, 10358 query failed → `billing_cost.errors.*` without the hint.
