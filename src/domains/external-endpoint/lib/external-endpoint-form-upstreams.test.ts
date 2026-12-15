@@ -9,12 +9,20 @@ import {
 } from "./external-endpoint-form-upstreams";
 
 describe("quickUpstream", () => {
-  const input = { url: "https://x", endpointRef: "ep", credential: "k" };
+  const input = {
+    url: "https://x",
+    endpointRef: "ep",
+    credential: "k",
+    protocols: ["openai.responses" as const],
+  };
   it.each([
     {
       type: "external" as const,
       shape: {
-        upstream: { url: "https://x" },
+        upstream: {
+          url: "https://x",
+          supported_protocols: ["openai.responses"],
+        },
         auth: { type: "bearer", credential: "k" },
       },
     },

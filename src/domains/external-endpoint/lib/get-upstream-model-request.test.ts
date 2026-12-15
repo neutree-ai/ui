@@ -27,15 +27,33 @@ describe("upstream model request", () => {
         {
           ...base,
           upstream: { url: " https://example.com/v1 " },
-          auth: { type: "bearer", credential: "new-token" },
+          auth: { type: "", credential: "new-token" },
         },
         "default",
       ),
     ).toEqual({
-      upstream: { url: "https://example.com/v1" },
+      upstream: {
+        url: "https://example.com/v1",
+        supported_protocols: ["openai.chat"],
+      },
       auth: { type: "bearer", credential: "new-token" },
       workspace: "default",
     });
+  });
+  it("keeps the configured authentication and ordered protocols for discovery", () => {
+    const upstream = {
+      url: "https://example.com",
+      supported_protocols: [
+        "openai.responses" as const,
+        "openai.chat" as const,
+      ],
+    };
+    expect(
+      getUpstreamModelRequest(
+        { ...base, upstream, auth: { type: "api_key" } },
+        "default",
+      ),
+    ).toMatchObject({ upstream, auth: { type: "api_key" } });
   });
   it("passes the original URL so saved credentials survive a URL edit", () => {
     expect(
@@ -45,7 +63,10 @@ describe("upstream model request", () => {
         { name: "gateway", url: "https://old.example/v1" },
       ),
     ).toEqual({
-      upstream: { url: "https://new.example/v1" },
+      upstream: {
+        url: "https://new.example/v1",
+        supported_protocols: ["openai.chat"],
+      },
       auth: { type: "bearer", credential: "" },
       workspace: "default",
       name: "gateway",

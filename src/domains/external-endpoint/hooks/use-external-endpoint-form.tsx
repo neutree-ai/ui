@@ -15,6 +15,7 @@ import ModelRouteEditor from "@/domains/external-endpoint/components/ModelRouteE
 import QuickUpstreamDialog from "@/domains/external-endpoint/components/QuickUpstreamDialog";
 import TestConnectivityButton from "@/domains/external-endpoint/components/TestConnectivityButton";
 import TimeoutInput from "@/domains/external-endpoint/components/TimeoutInput";
+import UpstreamProtocolsField from "@/domains/external-endpoint/components/UpstreamProtocolsField";
 import { useTestConnectivity } from "@/domains/external-endpoint/hooks/use-test-connectivity";
 import { cleanUpstreamsForSubmit } from "@/domains/external-endpoint/lib/clean-upstreams-for-submit";
 import {
@@ -72,6 +73,7 @@ import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
 import { useRefineFieldArray } from "@/foundation/scene/use-refine-field-array";
 import UpstreamNameLabel from "../components/UpstreamNameLabel";
 import { getUpstreamModelRequest } from "../lib/get-upstream-model-request";
+import { upstreamTypeSummary } from "../lib/upstream-protocols";
 
 export const useExternalEndpointForm = ({
   action,
@@ -241,11 +243,9 @@ export const useExternalEndpointForm = ({
         form.setValue(`spec.upstreams.${index}.endpoint_ref`, "");
       } else {
         form.setValue(`spec.upstreams.${index}.endpoint_ref`, undefined);
-        form.setValue(`spec.upstreams.${index}.upstream`, { url: "" });
-        form.setValue(`spec.upstreams.${index}.auth`, {
-          type: "bearer",
-          credential: "",
-        });
+        const { upstream, auth } = blankExternalUpstream();
+        form.setValue(`spec.upstreams.${index}.upstream`, upstream);
+        form.setValue(`spec.upstreams.${index}.auth`, auth);
       }
     },
     [form],
@@ -453,11 +453,7 @@ export const useExternalEndpointForm = ({
                       index: index + 1,
                     })
                   }
-                  summary={
-                    currentType === "endpoint_ref"
-                      ? t("external_endpoints.options.upstreamTypeEndpointRef")
-                      : t("external_endpoints.options.upstreamTypeExternal")
-                  }
+                  summary={upstreamTypeSummary(upstreams?.[index], t, "form")}
                   actions={
                     <Button
                       type="button"
@@ -536,6 +532,7 @@ export const useExternalEndpointForm = ({
                       <>
                         <FormFieldGroup
                           {...form}
+                          className="sm:col-span-2"
                           label={t("external_endpoints.fields.upstreamUrl")}
                           {...form.register(
                             `spec.upstreams.${index}.upstream.url`,
@@ -555,6 +552,16 @@ export const useExternalEndpointForm = ({
                             )}
                           />
                         </FormFieldGroup>
+                        <FormFieldGroup
+                          {...form}
+                          name={`spec.upstreams.${index}.upstream.supported_protocols`}
+                          label={t(
+                            "external_endpoints.fields.supportedProtocols",
+                          )}
+                          className="sm:col-span-2"
+                        >
+                          <UpstreamProtocolsField />
+                        </FormFieldGroup>
                         <input
                           type="hidden"
                           {...form.register(
@@ -565,7 +572,7 @@ export const useExternalEndpointForm = ({
                           {...form}
                           name={`spec.upstreams.${index}.auth.credential`}
                           label={t("external_endpoints.fields.credential")}
-                          className="sm:col-span-4"
+                          className="sm:col-span-2"
                           description={
                             isEdit
                               ? t("common.messages.leaveEmptyToKeepValue")
@@ -584,14 +591,6 @@ export const useExternalEndpointForm = ({
                             testing={connectivity.testingMap[index] ?? false}
                             result={connectivity.resultMap[index] ?? null}
                             onTest={async () => {
-                              const url =
-                                form.getValues(
-                                  `spec.upstreams.${index}.upstream.url`,
-                                ) ?? "";
-                              const credential =
-                                form.getValues(
-                                  `spec.upstreams.${index}.auth.credential`,
-                                ) ?? "";
                               const name = isEdit
                                 ? (form.getValues("metadata.name") ?? "")
                                 : "";
@@ -600,8 +599,9 @@ export const useExternalEndpointForm = ({
                                 : "";
                               await connectivity.test(index, {
                                 type: "external",
-                                url,
-                                credential,
+                                entry: form.getValues(
+                                  `spec.upstreams.${index}`,
+                                ),
                                 ...(isEdit
                                   ? {
                                       name,
@@ -620,7 +620,7 @@ export const useExternalEndpointForm = ({
                           {...form}
                           name={`spec.upstreams.${index}.endpoint_ref`}
                           label={t("external_endpoints.fields.endpointRef")}
-                          className="sm:col-span-4"
+                          className="sm:col-span-2"
                         >
                           <EndpointRefSelect
                             options={endpointOptions}

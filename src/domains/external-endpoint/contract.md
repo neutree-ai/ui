@@ -22,6 +22,7 @@ UI type: `src/domains/external-endpoint/types.ts`. Owner is user unless noted; "
 | `spec.upstreams[]` | array | yes (may be empty); `[]` | no | yes | `mergekey:"upstream.url,endpoint_ref"` (identity for secret backfill); no other rule |
 | `...upstreams[].name` | string | optional in Go, UI always sets `provider-N`, unique | no | yes | gateway `compileExternalEndpointModelRoutes` errors on duplicate when `model_routes` is set |
 | `...upstreams[].upstream.url` | string | external kind; `""` | no | yes | none at write; gateway resolves per upstream (failure -> upstream `Failed`) |
+| `...upstreams[].upstream.supported_protocols` | ordered array of `openai.chat`, `openai.responses`, `anthropic.messages` | optional; omitted, null or empty resolves to `["openai.chat"]` | no | yes | #824: `ValidateSupportedProtocols` rejects unknown and duplicate IDs; `ResolveSupportedProtocols` supplies the default |
 | `...upstreams[].auth.type` | `bearer` / `api_key` | no; `bearer` (hidden, `api_key` not offered) | no | no UI | none; `AuthHeaderValue` |
 | `...upstreams[].auth.credential` | string | no; `""` | yes (`api:"-"`) | write-only | none; never returned, not even by the credentials route (`RegisterCredentialsRoutes` omits external endpoints) |
 | `...upstreams[].endpoint_ref` | string | internal kind; absent | no | yes | `Kind()` is `endpoint_ref` when the pointer is non-nil |
@@ -97,6 +98,13 @@ deviations 1, 2).
 - New upstream rows (`blankExternalUpstream`) are named by `newUpstreamName`; removing a row drops its targets and the
   routes left empty (`removeRouteUpstream`). Quick-create (`QuickUpstreamDialog`, `quickUpstream`) refuses
   `takenUpstreamNames` and points the target that opened it at the new row (`setRouteTargetUpstream`).
+- External rows and Quick Create share one API Protocol select. New external connections (including a switch
+  from internal) start with OpenAI Chat. Presets are OpenAI Chat, OpenAI Responses, OpenAI Chat + Responses
+  (`["openai.chat","openai.responses"]` in that order) and Anthropic Messages. Subtitles list operation suffixes
+  (`/chat/completions`, `/responses`, `/messages`) in declaration order. A non-preset array is an extra option
+  only while selected. Reopening, collapsing and editing sibling fields preserve the original order and any
+  omitted, null or empty value. Only display and probes resolve the default. The form summary and detail kind
+  pill include the protocol label for external rows only. An empty endpoint reference is internal in the form.
 - Submit adapter (`onFinish` in `useExternalEndpointForm`), in order: `cleanUpstreamsForSubmit` (drop `upstream` and
   `auth` from endpoint_ref entries, `endpoint_ref` from external ones, an empty untouched credential on edit); reject
   blank or duplicate trimmed upstream names (`hasInvalidUpstreamNames`, `duplicateProvider`) and route problems
@@ -104,8 +112,10 @@ deviations 1, 2).
   `model_mapping` = `{}`; `routesForSubmit`: default `strategy` fixed, `priority` 0, `weight` 1 for non-weighted;
   rewrite target upstream names from stored to trimmed; drop `strategyLocked`. Whole record (incl. `id`, `status`,
   `route_type`) is the PATCH body.
-- Connectivity test (`TestConnectivityButton`, `useTestConnectivity`): external entries post `{upstream:{url},
-  auth:{type:"bearer", credential}}`, on edit also `name`, `workspace`, `stored_upstream_url` (URL as first loaded, per
+- Connectivity test (`TestConnectivityButton`, `useTestConnectivity`): external entries and model discovery use
+  `{upstream:{url, supported_protocols}, auth:{type, credential}}`, preserving the stored auth type (empty or
+  missing defaults to bearer). The server probes GET /models under the versioned base, adding Anthropic-Version
+  when Messages is declared. On edit include `name`, `workspace`, `stored_upstream_url` (URL as first loaded, per
   row by stable field id) so the server backfills the stored credential for the original URL; endpoint_ref entries post
   `{endpoint_ref, workspace}`.
 - Delete: Foundation "Soft delete and force". `validateExternalEndpoint` has no deletion pre-check (name only; soft

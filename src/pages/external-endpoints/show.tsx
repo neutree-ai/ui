@@ -168,13 +168,7 @@ export const ExternalEndpointsShow = () => {
                               {upstream.name}
                             </span>
                             <span className="rounded-md bg-background px-2 py-1 text-xs text-muted-foreground shadow-sm">
-                              {upstream.internal
-                                ? t(
-                                    "external_endpoints.options.upstreamTypeInternal",
-                                  )
-                                : t(
-                                    "external_endpoints.options.upstreamTypeExternal",
-                                  )}
+                              {upstream.typeSummary(t)}
                             </span>
                             {status && (
                               <PhaseStatus
