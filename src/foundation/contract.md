@@ -159,26 +159,32 @@ top bar, left of the theme toggle. Use it for a task that outlives the dialog or
 finishes while its form is open keeps its own spinner and toast.
 
 - `activity.upsert({ id, kind, title, status, progress?, weight?, detail?, href?, actions?, notify? })` adds or
-  replaces the task `id`. `status` is `running | waiting | paused | succeeded | failed | canceled`; `paused` is listed
-  in progress but does not run. `progress` is 0–100 (clamped; absent while unknown); `weight` is how much the task
+  replaces the task `id`. `status` is `running | waiting | paused | succeeded | failed | canceled | attention`;
+  `paused` is listed in progress but does not run. `attention` is work that waits for the user (an upload to continue):
+  it is neither in progress nor ended, so it is not counted, shows no toast and does not mark unseen; the producer
+  removes it once handled. `progress` is 0–100 (clamped; absent while unknown); `weight` is how much the task
   counts in the overall progress (bytes for an upload); `detail` is one caller-written line (speed, time left, error);
   `href` adds "Open"; `actions` are `{ label, onSelect, destructive?, confirm? }` buttons (retry, pause, cancel), and
   `confirm: { title, description?, cancelLabel? }` asks in an alert dialog before `onSelect` runs.
   `activity.remove(id)` drops a task.
   `activity.show(id?)` opens the center, scrolled to and highlighting `id`.
-- `useActivities()` gives `{ inProgress, recent, unseen }`: running, waiting and paused tasks in start order; ended tasks newest
-  first, kept in memory for this tab only and capped at `RECENT_LIMIT` (20). Upserting an ended task as running again
-  moves it back. Persisting a task across reloads is the producer's job.
-- The trigger is a quiet icon when nothing is in progress, with a dot (serious when a failure is among them) for tasks
-  that ended since the center was last opened. While any task is in progress it widens to a pill with a ring for the
-  mean progress of all of them, paused included (`overallProgress`: weighted when every task that reports progress
-  gives a positive `weight`, plain otherwise), and the count of running and waiting tasks. When every task is paused
-  the pill is neutral and shows a pause icon and the paused count. It animates only on change.
+- `useActivities()` gives `{ needsAction, inProgress, recent, unseen }`: `attention` items, then running, waiting and
+  paused tasks, each in start order; ended tasks newest first, kept in memory for this tab only and capped at
+  `RECENT_LIMIT` (20). Upserting an ended task as running again moves it back. Persisting a task across reloads is the producer's job.
+- The trigger is a quiet icon when nothing is in progress, with a dot: serious when a task that ended since the center
+  was last opened failed, else notice while `attention` items exist, else positive for other unseen ends. The notice
+  dot differs from the unseen one because it stays until the work is handled, while unseen ends clear on opening.
+  While any task is in progress it widens to a pill (and shows no dot) with a ring for the mean progress of all of
+  them, paused included (`overallProgress`: weighted when every task that reports progress gives a positive `weight`,
+  plain otherwise), and the count of running and waiting tasks. When every task is paused the pill is neutral and
+  shows a pause icon and the paused count. It animates only on change.
 - Reaching `succeeded` or `failed` from an active state shows one sonner toast (title, `detail` or the status) with a
   "View" action that opens the center at the task. `canceled` shows none. A producer passes `notify: false` while it
   shows the outcome itself, such as in its own open dialog.
-- Tests: `lib/activity.test.ts` (grouping, ends, cap, unseen, paused, weights), `components/ActivityCenter.test.tsx`
-  (wiring, confirm, running / paused / mixed pill).
+- The popover lists "Needs action" first, then "In progress" and "Recent"; an `attention` row shows no status text,
+  since the group title says it.
+- Tests: `lib/activity.test.ts` (grouping, ends, cap, unseen, paused, attention, weights),
+  `components/ActivityCenter.test.tsx` (wiring, confirm, running / paused / mixed pill, needs-action group and dot).
 
 ## Concepts
 

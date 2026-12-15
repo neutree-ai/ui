@@ -104,6 +104,10 @@
 		"pausedLabel": "Activity: {{count}} tasks paused",
 		"pausedLabel_one": "Activity: {{count}} task paused",
 		"pausedLabel_other": "Activity: {{count}} tasks paused",
+		"needsAction": "Needs action",
+		"needsActionLabel": "Activity: {{count}} items need action",
+		"needsActionLabel_one": "Activity: {{count}} item needs action",
+		"needsActionLabel_other": "Activity: {{count}} items need action",
 		"inProgress": "In progress",
 		"recent": "Recent",
 		"empty": "No activity.",
@@ -115,7 +119,8 @@
 			"paused": "Paused",
 			"succeeded": "Succeeded",
 			"failed": "Failed",
-			"canceled": "Canceled"
+			"canceled": "Canceled",
+			"attention": "Needs action"
 		}
 	},
 	"appearance": {
@@ -1107,6 +1112,7 @@
 				"bannerTitle": "{{count}} unfinished uploads in this browser",
 				"bannerTitle_one": "{{count}} unfinished upload in this browser",
 				"bannerTitle_other": "{{count}} unfinished uploads in this browser",
+				"activityDetail": "Registry: {{registry}}",
 				"description": "These uploads were started in this browser and are not finished. To continue one, choose the same directory again: the browser's security rules do not let a web page read a folder again until you choose it.",
 				"summary": "{{tag}} from {{root}}: {{sent}} of {{total}} uploaded",
 				"readyToPublish": "{{tag}}: all files are uploaded",
@@ -1606,6 +1612,10 @@
 				"currentConfiguration": "Current configuration",
 				"modified": "Modified",
 				"completed": "Completed",
+				"needsAction": "Needs action",
+				"needsActionLabel": "Activity: {{count}} items need action",
+				"needsActionLabel_one": "Activity: {{count}} item needs action",
+				"needsActionLabel_other": "Activity: {{count}} items need action",
 				"inProgress": "In progress",
 				"pending": "Not configured yet",
 				"unchanged": "Unchanged",

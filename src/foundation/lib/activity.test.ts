@@ -94,6 +94,26 @@ describe("activity store", () => {
     expect(onEnded).not.toHaveBeenCalled();
   });
 
+  it("lists attention items first, apart from progress and ends", () => {
+    const { store, upsert, ids, onEnded } = setup();
+    upsert("a", { status: "attention" });
+    upsert("b");
+    upsert("c", { status: "attention" });
+
+    expect(store.getSnapshot().needsAction.map((x) => x.id)).toEqual([
+      "a",
+      "c",
+    ]);
+    expect(ids()).toEqual({ inProgress: ["b"], recent: [] });
+
+    upsert("a", { status: "running" });
+    upsert("c", { status: "succeeded" });
+    expect(store.getSnapshot().needsAction).toEqual([]);
+    expect(ids()).toEqual({ inProgress: ["b", "a"], recent: ["c"] });
+    expect(onEnded).toHaveBeenCalledOnce();
+    expect(store.getSnapshot().unseen.count).toBe(1);
+  });
+
   it("removes a task", () => {
     const { store, upsert, ids } = setup();
     upsert("a");
