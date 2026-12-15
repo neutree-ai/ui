@@ -39,9 +39,18 @@ export type ModelRouteTarget = {
   max_inflight_requests?: number;
 };
 
+type JsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | JsonValue[]
+  | { [key: string]: JsonValue };
+
 export type ModelRoute = {
   model: string;
   strategy?: "fixed" | "priority" | "weighted" | null;
+  default_parameters?: Record<string, JsonValue> | null;
   retryable_conditions?: string[];
   max_attempts?: number;
   targets: ModelRouteTarget[];

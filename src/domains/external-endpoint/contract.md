@@ -30,6 +30,7 @@ UI type: `src/domains/external-endpoint/types.ts`. Owner is user unless noted; "
 | `...upstreams[].models` | string[] / null | UI-only; `null` | no | - | not in `ExternalEndpointUpstreamEntry`; sent from `blankExternalUpstream`; deviation 3 |
 | `spec.model_routes[]` | array | no; one blank fixed route on create, absent on edit | no | yes | gateway `compileExternalEndpointModelRoutes` (not at write): model non-empty and unique, >= 1 target, `max_attempts >= 0`, known target upstream, non-empty `upstream_model`, no negative priority / weight / `max_inflight_requests` |
 | `...model_routes[].model` | string | yes; `""` | no | yes | as above |
+| `...model_routes[].default_parameters` | `Record<string, JsonValue>` or null | optional, absent | no | yes | Gateway applies each default only for a missing or null request parameter. Omission or `{}` clears the route's defaults. |
 | `...model_routes[].strategy` | `fixed` / `priority` / `weighted` | no; `fixed` | no | locked once `priority` / `weighted` | Go: "optional UI presentation hint"; behavior follows priority and weight |
 | `...targets[].{upstream,upstream_model}` | string | yes; `""` | no | yes | as above |
 | `...targets[].priority` | int >= 0 | no; `0` (`1` standby) | no | yes | gateway negative check; UI exposes two tiers |
@@ -83,6 +84,12 @@ deviations 1, 2).
   as validation), tiers by `priorityTargetIndices` (0 / unset primary, > 0 fallback), removal kept off for the last
   target and a priority route's last primary (`canRemoveTarget`), new targets `newRouteTarget`,
   number inputs empty = unset (`withTargetNumber`), model source only once the route is named.
+- Default parameters sit below each route's targets, collapsed initially. Show up to two key/value pills
+  (objects as `{…}`, arrays as `[…]`) and a count of the rest. Suggest numeric inputs for `temperature`,
+  `top_p`, `presence_penalty`, `frequency_penalty`, integer inputs for `max_tokens` and `seed`, and a
+  `reasoning_effort` select (none, minimal, low, medium, high, xhigh, max). Other keys and stored values
+  outside these suggestions use JSON literals. Reopening and saving preserves omitted, null and explicit
+  values. Removing the last parameter writes `{}`.
 - Create (`use-external-endpoint-form.tsx`): `mode: "all"`; one blank fixed route, no upstream; switching an upstream
   between external and endpoint_ref resets the other kind's fields.
 - Form rules live in `lib/external-endpoint-form-routes.ts` (routes, model sources) and
@@ -124,6 +131,11 @@ deviations 1, 2).
   export").
 
 ## Descriptions
+
+- Default parameters: reject empty names and, ignoring case, `model`, `stream`, `messages`, `input`,
+  `stream_options`, `conversation`, `previous_response_id`, `background`, `store`, `tools`. Values must be
+  valid JSON with finite numbers and integers in [-9007199254740991, 9007199254740991] at every depth.
+  Invalid drafts show inline errors and block submission even when collapsed.
 
 - `metadata.name`: only `required` (`validation.nameRequired`). `metadata.workspace`: required, `isValidWorkspace`.
 - `spec.timeout`: `NumberInput`, unit s / min, empty = nil (default); validated 1..2147483646 ms (`getTimeoutError`). `upstreams[].name`: unique at submit only. `upstream.url`: required

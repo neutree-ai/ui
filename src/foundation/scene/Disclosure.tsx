@@ -23,6 +23,8 @@ type DisclosureProps = {
   contentClassName?: string;
   testId?: string;
   triggerTestId?: string;
+  /** Keep draft inputs and their submit handlers alive in a controlled disclosure. */
+  keepMounted?: boolean;
   defaultOpen?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -46,6 +48,7 @@ export function Disclosure({
   contentClassName,
   testId,
   triggerTestId,
+  keepMounted,
   defaultOpen,
   open,
   onOpenChange,
@@ -97,6 +100,7 @@ export function Disclosure({
         )}
       </div>
       <CollapsibleContent
+        {...(keepMounted && { forceMount: true, hidden: !open })}
         className={cn(card && "border-t px-4 py-3", contentClassName)}
       >
         {children}
