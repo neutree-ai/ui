@@ -1,4 +1,25 @@
-import type { UpstreamSpec } from "../types";
+import type { UpstreamProtocol, UpstreamSpec } from "../types";
+
+export function resolveUpstreamProtocols(
+  protocols?: readonly UpstreamProtocol[] | null,
+): UpstreamProtocol[] {
+  return protocols?.length ? [...protocols] : ["openai.chat"];
+}
+
+export function externalProbe(entry: UpstreamSpec) {
+  return {
+    upstream: {
+      url: entry.upstream?.url?.trim() ?? "",
+      supported_protocols: resolveUpstreamProtocols(
+        entry.upstream?.supported_protocols,
+      ),
+    },
+    auth: {
+      type: entry.auth?.type || "bearer",
+      credential: entry.auth?.credential ?? "",
+    },
+  };
+}
 
 export function getUpstreamModelRequest(
   upstream: UpstreamSpec | undefined,
@@ -8,11 +29,11 @@ export function getUpstreamModelRequest(
   if (upstream?.endpoint_ref) {
     return { endpoint_ref: upstream.endpoint_ref, workspace };
   }
-  const url = upstream?.upstream?.url?.trim();
-  if (!url) return undefined;
+  if (!upstream) return undefined;
+  const probe = externalProbe(upstream);
+  if (!probe.upstream.url) return undefined;
   return {
-    upstream: { url },
-    auth: { type: "bearer", credential: upstream?.auth?.credential ?? "" },
+    ...probe,
     workspace,
     ...(saved ? { name: saved.name, stored_upstream_url: saved.url } : {}),
   };

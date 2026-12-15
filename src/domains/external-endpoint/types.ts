@@ -14,9 +14,17 @@ export type AuthSpec = {
   credential?: string;
 };
 
+export type UpstreamProtocol =
+  | "openai.chat"
+  | "openai.responses"
+  | "anthropic.messages";
+
 export type UpstreamSpec = {
   name?: string;
-  upstream?: { url: string } | null;
+  upstream?: {
+    url: string;
+    supported_protocols?: UpstreamProtocol[] | null;
+  } | null;
   auth?: AuthSpec | null;
   endpoint_ref?: string;
   model_mapping: Record<string, string>;

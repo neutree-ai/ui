@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import type { ExternalEndpoint, UpstreamSpec, UpstreamStatus } from "../types";
 import { getExposedModels } from "./get-exposed-models";
 import { getUnavailableModels } from "./get-unavailable-models";
@@ -5,6 +6,7 @@ import { getUpstreamModelMappings } from "./get-upstream-model-mappings";
 import { isServingPhase } from "./is-serving-phase";
 import { matchUpstreamStatuses } from "./match-upstream-statuses";
 import { routesFromLegacy, upstreamNameAt } from "./routes-from-legacy";
+import { upstreamTypeSummary } from "./upstream-protocols";
 
 /**
  * What the detail page reads from its endpoint. Routes fall back to the legacy
@@ -52,6 +54,7 @@ function upstreamCard(
   return {
     name: upstreamNameAt(upstream, index),
     internal: !!upstream.endpoint_ref,
+    typeSummary: (t: TFunction) => upstreamTypeSummary(upstream, t, "show"),
     reference: upstream.endpoint_ref || upstream.upstream?.url || undefined,
     status,
     failure:
