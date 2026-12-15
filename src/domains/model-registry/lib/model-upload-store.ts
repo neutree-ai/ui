@@ -15,9 +15,11 @@ import {
 /**
  * Upload tasks outlive the dialog that starts them: closing the dialog or
  * leaving the page keeps the transfer running, and reopening the dialog on the
- * registry shows it again. The sessions are also remembered in localStorage,
- * so after a reload the dialog can offer to continue them; the files must
- * then be picked again, since a page cannot keep access to them.
+ * registry shows it again. Several models upload at once, one task per model
+ * version; all tasks share the tab's upload slots. The sessions are also
+ * remembered in localStorage, so after a reload the dialog can offer to
+ * continue them; the files must then be picked again, since a page cannot
+ * keep access to them.
  */
 
 const STORAGE_PREFIX = "neutree:model-uploads:";
@@ -31,41 +33,68 @@ export type RememberedUpload = {
   root: string;
 };
 
-const keyOf = (target: UploadTarget) =>
+const registryKey = (target: UploadTarget) =>
   `${target.workspace}/${target.registry}`;
+
+const uploadKey = (target: UploadTarget, name: string, version: string) =>
+  `${registryKey(target)}/${name}/${version}`;
+
+function storageKeys(): string[] {
+  const keys: string[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key?.startsWith(STORAGE_PREFIX)) keys.push(key);
+  }
+  return keys;
+}
 
 export function rememberedUploads(target: UploadTarget): RememberedUpload[] {
   try {
-    const raw = localStorage.getItem(STORAGE_PREFIX + keyOf(target));
-    const list = raw ? (JSON.parse(raw) as RememberedUpload[]) : [];
-    return Array.isArray(list) ? list.filter((u) => u?.id) : [];
+    // The earlier per-registry list is dropped: it only held sessions of an
+    // unreleased build.
+    localStorage.removeItem(STORAGE_PREFIX + registryKey(target));
+
+    const prefix = `${STORAGE_PREFIX}${registryKey(target)}/`;
+    return storageKeys()
+      .filter((key) => key.startsWith(prefix))
+      .sort()
+      .flatMap((key) => {
+        try {
+          const upload = JSON.parse(
+            localStorage.getItem(key) ?? "null",
+          ) as RememberedUpload | null;
+          return upload?.id ? [upload] : [];
+        } catch {
+          return [];
+        }
+      });
   } catch {
     return [];
   }
 }
 
-function writeRemembered(target: UploadTarget, list: RememberedUpload[]) {
+function rememberUpload(target: UploadTarget, upload: RememberedUpload) {
   try {
-    const key = STORAGE_PREFIX + keyOf(target);
-    if (list.length) localStorage.setItem(key, JSON.stringify(list));
-    else localStorage.removeItem(key);
+    localStorage.setItem(
+      STORAGE_PREFIX + uploadKey(target, upload.name, upload.version),
+      JSON.stringify(upload),
+    );
   } catch {
     // Storage full or disabled: the session can still be finished in this tab.
   }
 }
 
-function rememberUpload(target: UploadTarget, upload: RememberedUpload) {
-  writeRemembered(target, [
-    ...rememberedUploads(target).filter((u) => u.id !== upload.id),
-    upload,
-  ]);
-}
-
 export function forgetUpload(target: UploadTarget, id: string) {
-  writeRemembered(
-    target,
-    rememberedUploads(target).filter((u) => u.id !== id),
-  );
+  try {
+    for (const upload of rememberedUploads(target)) {
+      if (upload.id !== id) continue;
+      localStorage.removeItem(
+        STORAGE_PREFIX + uploadKey(target, upload.name, upload.version),
+      );
+    }
+  } catch {
+    // Storage disabled: nothing was remembered.
+  }
 }
 
 export type UnfinishedUpload = {
@@ -115,7 +144,9 @@ export async function readUnfinishedUploads(
 
 const tasks = new Map<string, ModelUploadTask>();
 const listeners = new Set<() => void>();
+let snapshots = new Map<string, ModelUploadTask[]>();
 const notify = () => {
+  snapshots = new Map();
   for (const l of listeners) l();
 };
 
@@ -124,9 +155,36 @@ export function subscribeTasks(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-/** The task running for a registry, if any. One at a time per registry. */
-export function taskFor(target: UploadTarget): ModelUploadTask | undefined {
-  return tasks.get(keyOf(target));
+/** The tasks of a registry in the order they started. The same array is
+ * returned until a task is added or dropped. */
+export function tasksFor(target: UploadTarget): ModelUploadTask[] {
+  const key = registryKey(target);
+  let list = snapshots.get(key);
+  if (!list) {
+    list = [...tasks.values()].filter((t) => registryKey(t.target) === key);
+    snapshots.set(key, list);
+  }
+  return list;
+}
+
+const ended = (task: ModelUploadTask) => {
+  const { phase, failure } = task.getState();
+  return (
+    phase === "completed" ||
+    phase === "cancelled" ||
+    failure?.failure.kind === "gone"
+  );
+};
+
+/** Whether a task holds this model version and has not ended: a second
+ * upload of it is refused. Paused and failed tasks still hold their session. */
+export function uploadBusy(
+  target: UploadTarget,
+  name: string,
+  version: string,
+): boolean {
+  const task = tasks.get(uploadKey(target, name, version));
+  return !!task && !ended(task);
 }
 
 /** Whether any task is transferring or completing, to warn before unload. */
@@ -134,9 +192,16 @@ export function anyTaskActive(): boolean {
   return [...tasks.values()].some((t) => t.active);
 }
 
+export class UploadBusyError extends Error {
+  constructor(name: string, version: string) {
+    super(`${name}:${version} is already being uploaded.`);
+  }
+}
+
 /**
  * Starts a task for a session and keeps it until dismissed. The session is
- * forgotten from storage once it ends: published, cancelled or gone.
+ * forgotten from storage once it ends: published, cancelled or gone. Throws
+ * `UploadBusyError` when another task holds the same model version.
  */
 export function startTask(
   target: UploadTarget,
@@ -145,7 +210,12 @@ export function startTask(
   root: string,
   deps: UploadTaskDeps,
 ): ModelUploadTask {
-  dismissTask(target);
+  const key = uploadKey(target, session.name, session.version);
+  const previous = tasks.get(key);
+  if (previous && !ended(previous)) {
+    throw new UploadBusyError(session.name, session.version);
+  }
+  if (previous) tasks.delete(key);
 
   const task = new ModelUploadTask(target, session, files, deps);
   rememberUpload(target, {
@@ -155,16 +225,9 @@ export function startTask(
     root,
   });
   task.subscribe(() => {
-    const { phase, failure } = task.getState();
-    if (
-      phase === "completed" ||
-      phase === "cancelled" ||
-      failure?.failure.kind === "gone"
-    ) {
-      forgetUpload(target, session.id);
-    }
+    if (ended(task)) forgetUpload(target, session.id);
   });
-  tasks.set(keyOf(target), task);
+  tasks.set(key, task);
   notify();
   void task.start(session);
 
@@ -173,10 +236,11 @@ export function startTask(
 
 /** Drops a task that has ended, or one the user leaves behind (a paused or
  * failed task stays remembered and can be continued later). */
-export function dismissTask(target: UploadTarget): void {
-  const task = tasks.get(keyOf(target));
-  if (!task) return;
-  if (task.active) task.pause();
-  tasks.delete(keyOf(target));
-  notify();
+export function dismissTask(task: ModelUploadTask): void {
+  for (const [key, t] of tasks) {
+    if (t !== task) continue;
+    if (task.active) task.pause();
+    tasks.delete(key);
+    notify();
+  }
 }

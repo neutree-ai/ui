@@ -988,6 +988,7 @@
 		"upload": {
 			"action": "Upload model",
 			"actionProgress": "Uploading {{percent}}%",
+			"actionProgressMany": "Uploading {{count}} models, {{percent}}%",
 			"registryUnavailable": "The registry is not connected.",
 			"title": "Upload a model",
 			"description": "Upload a model directory from this computer. Each file is uploaded separately and resumes from where it stopped if the connection drops.",
@@ -1058,6 +1059,8 @@
 			"success": "Uploaded and published as {{tag}}",
 			"viewModel": "View model",
 			"uploadAnother": "Upload another model",
+			"tasks": "Uploads in this browser tab",
+			"busy": "{{tag}} is already uploading in this browser tab. Pick it in the list of uploads, or use another version.",
 			"pause": "Pause",
 			"resume": "Resume",
 			"retry": "Retry",

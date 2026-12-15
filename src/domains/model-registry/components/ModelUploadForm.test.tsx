@@ -1,10 +1,14 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ModelUploadForm } from "@/domains/model-registry/components/ModelUploadForm";
-import { useCreateUpload } from "@/domains/model-registry/hooks/use-model-upload";
+import {
+  useCreateUpload,
+  useUploadBusy,
+} from "@/domains/model-registry/hooks/use-model-upload";
 
 vi.mock("@/domains/model-registry/hooks/use-model-upload", () => ({
   useCreateUpload: vi.fn(),
+  useUploadBusy: vi.fn(() => false),
 }));
 
 const picked = (relative: string, size: number) => {
@@ -16,15 +20,52 @@ const picked = (relative: string, size: number) => {
   return file;
 };
 
+const mockCreate = () => {
+  const mutate = vi.fn();
+  vi.mocked(useCreateUpload).mockReturnValue({
+    mutate,
+    reset: vi.fn(),
+    error: null,
+    isLoading: false,
+  } as unknown as ReturnType<typeof useCreateUpload>);
+  return mutate;
+};
+
 describe("ModelUploadForm", () => {
+  it("refuses a model version that is already uploading", () => {
+    const mutate = mockCreate();
+    vi.mocked(useUploadBusy).mockImplementation(
+      (_t, name, version) => name === "qwen3" && version === "v1",
+    );
+    render(
+      <ModelUploadForm target={{ workspace: "default", registry: "nfs" }} />,
+    );
+
+    fireEvent.change(screen.getByTestId("model-upload-choose-input"), {
+      target: { files: [picked("Qwen3/config.json", 2)] },
+    });
+    fireEvent.change(screen.getByTestId("model-upload-version"), {
+      target: { value: "v1" },
+    });
+
+    screen.getByTestId("model-upload-busy");
+    expect(screen.getByTestId("model-upload-submit")).toHaveProperty(
+      "disabled",
+      true,
+    );
+
+    fireEvent.change(screen.getByTestId("model-upload-version"), {
+      target: { value: "v2" },
+    });
+    fireEvent.click(screen.getByTestId("model-upload-submit"));
+
+    expect(screen.queryByTestId("model-upload-busy")).toBeNull();
+    expect(mutate).toHaveBeenCalledOnce();
+    vi.mocked(useUploadBusy).mockReturnValue(false);
+  });
+
   it("sends the picked directory's manifest under the directory's name", () => {
-    const mutate = vi.fn();
-    vi.mocked(useCreateUpload).mockReturnValue({
-      mutate,
-      reset: vi.fn(),
-      error: null,
-      isLoading: false,
-    } as unknown as ReturnType<typeof useCreateUpload>);
+    const mutate = mockCreate();
     render(
       <ModelUploadForm target={{ workspace: "default", registry: "nfs" }} />,
     );
@@ -50,6 +91,7 @@ describe("ModelUploadForm", () => {
           ],
         },
       }),
+      expect.anything(),
     );
   });
 });
