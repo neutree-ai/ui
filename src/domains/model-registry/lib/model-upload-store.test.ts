@@ -1,9 +1,18 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  dismissTask,
   readUnfinishedUploads,
   rememberedUploads,
+  startTask,
+  tasksFor,
+  UploadBusyError,
+  uploadBusy,
 } from "@/domains/model-registry/lib/model-upload-store";
+import {
+  type ModelUploadTask,
+  UploadLimiter,
+} from "@/domains/model-registry/lib/model-upload-task";
 import {
   UploadAbortedError,
   type UploadApi,
@@ -39,24 +48,54 @@ function fakeApi(errors: Record<string, Error[]>) {
   return { api, reads };
 }
 
-const remember = (...ids: string[]) =>
-  localStorage.setItem(
-    "neutree:model-uploads:default/nfs",
-    JSON.stringify(
-      ids.map((id) => ({ id, name: "qwen", version: "v1", root: "qwen" })),
-    ),
-  );
+const remember = (...ids: string[]) => {
+  for (const id of ids) {
+    localStorage.setItem(
+      `neutree:model-uploads:default/nfs/qwen/${id}`,
+      JSON.stringify({ id, name: "qwen", version: id, root: "qwen" }),
+    );
+  }
+};
+
+// Storage of its own: newer Node versions shadow jsdom's localStorage.
+function stubStorage() {
+  const items = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (k: string) => items.get(k) ?? null,
+    setItem: (k: string, v: string) => items.set(k, v),
+    removeItem: (k: string) => items.delete(k),
+    key: (i: number) => [...items.keys()][i] ?? null,
+    get length() {
+      return items.size;
+    },
+  });
+  return items;
+}
+
+describe("rememberedUploads", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("reads one record per model version of the registry and drops the old per-registry list", () => {
+    const items = stubStorage();
+    items.set(
+      "neutree:model-uploads:default/nfs",
+      JSON.stringify([{ id: "old", name: "a", version: "v1", root: "a" }]),
+    );
+    remember("v1", "v2");
+    items.set(
+      "neutree:model-uploads:default/other/qwen/v1",
+      JSON.stringify({ id: "x", name: "qwen", version: "v1", root: "q" }),
+    );
+
+    expect(rememberedUploads(target).map((u) => u.id)).toEqual(["v1", "v2"]);
+    expect(items.has("neutree:model-uploads:default/nfs")).toBe(false);
+  });
+});
 
 describe("readUnfinishedUploads", () => {
-  // Storage of its own: newer Node versions shadow jsdom's localStorage.
   afterEach(() => vi.unstubAllGlobals());
   beforeEach(() => {
-    const items = new Map<string, string>();
-    vi.stubGlobal("localStorage", {
-      getItem: (k: string) => items.get(k) ?? null,
-      setItem: (k: string, v: string) => items.set(k, v),
-      removeItem: (k: string) => items.delete(k),
-    });
+    stubStorage();
   });
 
   it("waits out a slow or busy server and forgets sessions it no longer has", async () => {
@@ -114,5 +153,168 @@ describe("readUnfinishedUploads", () => {
 
     await expect(read).rejects.toBeInstanceOf(UploadAbortedError);
     expect(rememberedUploads(target).map((u) => u.id)).toEqual(["a"]);
+  });
+});
+
+/** An in-memory server holding several sessions; each file is fresh. */
+function fakeServer() {
+  type Held = { session: UploadSession; offsets: number[] };
+  const held = new Map<string, Held>();
+  let inFlight = 0;
+  let peak = 0;
+
+  const view = ({ session, offsets }: Held): UploadSession => ({
+    ...session,
+    files: session.files.map((f, i) => ({
+      ...f,
+      offset: offsets[i],
+      complete: offsets[i] === f.size && f.created,
+    })),
+  });
+
+  const api = {
+    async get(_t, id) {
+      return view(held.get(id) as Held);
+    },
+    async complete(_t, id) {
+      const h = held.get(id) as Held;
+      h.session = {
+        ...h.session,
+        phase: "completed",
+        result: {
+          name: h.session.name,
+          version: h.session.version,
+          warnings: null,
+        },
+      };
+      return view(h);
+    },
+    async createFile(_t, id, file) {
+      const h = held.get(id) as Held;
+      const f = h.session.files.find((x) => x.path === file.path);
+      if (f) f.created = true;
+    },
+    async fileOffset(_t, id, index) {
+      return (held.get(id) as Held).offsets[index];
+    },
+    async patchFile(_t, id, index, offset, blob, _signal, onProgress) {
+      inFlight += 1;
+      peak = Math.max(peak, inFlight);
+      try {
+        await new Promise((r) => setTimeout(r, 1));
+        onProgress(blob.size);
+        const h = held.get(id) as Held;
+        h.offsets[index] = offset + blob.size;
+        return h.offsets[index];
+      } finally {
+        inFlight -= 1;
+      }
+    },
+    async remove() {},
+    async create() {
+      throw new Error("not used");
+    },
+  } as UploadApi;
+
+  const open = (id: string, version: string, sizes: number[]) => {
+    const session: UploadSession = {
+      id,
+      name: "qwen",
+      version,
+      force: false,
+      created_at: "",
+      phase: "uploading",
+      complete: false,
+      files: sizes.map((size, index) => ({
+        index,
+        path: `f${index}`,
+        size,
+        created: false,
+        offset: 0,
+        complete: false,
+      })),
+    };
+    held.set(id, { session, offsets: sizes.map(() => 0) });
+    return session;
+  };
+
+  return { api, open, peak: () => peak };
+}
+
+const settled = (task: ModelUploadTask) =>
+  new Promise<void>((resolve) => {
+    const check = () => {
+      if (task.getState().phase === "completed") resolve();
+    };
+    task.subscribe(check);
+    check();
+  });
+
+const blobs = (sizes: number[]) =>
+  sizes.map((size, i) => new File([new Uint8Array(size)], `f${i}`));
+
+describe("startTask", () => {
+  afterEach(() => {
+    for (const task of tasksFor(target)) dismissTask(task);
+    vi.unstubAllGlobals();
+  });
+  beforeEach(() => {
+    stubStorage();
+  });
+
+  it("runs two model versions at once within the tab's three upload slots", async () => {
+    const server = fakeServer();
+    const deps = {
+      api: server.api,
+      limiter: new UploadLimiter(3),
+      chunkBytes: 4,
+      concurrency: 3,
+      pollMs: 1,
+      progressThrottleMs: 0,
+    };
+    const sizes = [12, 12, 12, 12];
+
+    const a = startTask(
+      target,
+      server.open("a", "v1", sizes),
+      blobs(sizes),
+      "qwen",
+      deps,
+    );
+    const b = startTask(
+      target,
+      server.open("b", "v2", sizes),
+      blobs(sizes),
+      "qwen",
+      deps,
+    );
+
+    expect(tasksFor(target)).toEqual([a, b]);
+    expect(rememberedUploads(target).map((u) => u.id)).toEqual(["a", "b"]);
+
+    await Promise.all([settled(a), settled(b)]);
+
+    expect(server.peak()).toBe(3);
+    expect(rememberedUploads(target)).toEqual([]);
+  });
+
+  it("refuses a second task for a model version that is still held", () => {
+    const server = fakeServer();
+    const deps = { api: server.api, limiter: new UploadLimiter(3) };
+    const first = startTask(
+      target,
+      server.open("a", "v1", [4]),
+      blobs([4]),
+      "qwen",
+      deps,
+    );
+    first.pause();
+
+    expect(uploadBusy(target, "qwen", "v1")).toBe(true);
+    expect(uploadBusy(target, "qwen", "v2")).toBe(false);
+    expect(() =>
+      startTask(target, server.open("b", "v1", [4]), blobs([4]), "qwen", deps),
+    ).toThrow(UploadBusyError);
+    expect(tasksFor(target)).toEqual([first]);
   });
 });

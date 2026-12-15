@@ -54,11 +54,15 @@ export const ModelUploadProgress = ({
   task,
   onViewModel,
   onDismiss,
+  onNew,
   onClose,
 }: {
   task: ModelUploadTask;
   onViewModel?: (name: string, version: string) => void;
+  /** Drops an ended task and opens the form. */
   onDismiss: () => void;
+  /** Opens the form while this task keeps running. */
+  onNew?: () => void;
   onClose: () => void;
 }) => {
   const { t } = useTranslation();
@@ -311,14 +315,26 @@ export const ModelUploadProgress = ({
             {t("model_registries.upload.uploadAnother")}
           </Button>
         ) : (
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={onClose}
-            data-testid="model-upload-close"
-          >
-            {t("model_registries.upload.close")}
-          </Button>
+          <>
+            {onNew ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onNew}
+                data-testid="model-upload-start-another"
+              >
+                {t("model_registries.upload.uploadAnother")}
+              </Button>
+            ) : null}
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={onClose}
+              data-testid="model-upload-close"
+            >
+              {t("model_registries.upload.close")}
+            </Button>
+          </>
         )}
       </div>
 

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import {
   registryAcceptsUploads,
   type UploadEntryPoint,
@@ -11,8 +11,10 @@ import {
   readUnfinishedUploads,
   startTask,
   subscribeTasks,
-  taskFor,
+  tasksFor,
   type UnfinishedUpload,
+  UploadBusyError,
+  uploadBusy,
 } from "@/domains/model-registry/lib/model-upload-store";
 import type {
   ModelUploadTask,
@@ -42,11 +44,9 @@ export const useUploadEntryPoint = (
   return registry ? uploadEntryPoint(registry, allowed) : { kind: "hidden" };
 };
 
-/** The upload task of a registry, kept across dialog and page changes. */
-export const useUploadTask = (
-  target: UploadTarget,
-): ModelUploadTask | undefined =>
-  useSyncExternalStore(subscribeTasks, () => taskFor(target));
+/** The upload tasks of a registry, kept across dialog and page changes. */
+export const useUploadTasks = (target: UploadTarget): ModelUploadTask[] =>
+  useSyncExternalStore(subscribeTasks, () => tasksFor(target));
 
 const idleSubscribe = () => () => {};
 const noState = () => null;
@@ -59,6 +59,44 @@ export const useUploadTaskState = (
     task ? task.getState : noState,
   );
 
+/** The states of several tasks, in their order. */
+export const useUploadTaskStates = (
+  tasks: ModelUploadTask[],
+): UploadTaskState[] => {
+  const cache = useRef<UploadTaskState[]>([]);
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const offs = tasks.map((t) => t.subscribe(listener));
+      return () => {
+        for (const off of offs) off();
+      };
+    },
+    [tasks],
+  );
+  const snapshot = useCallback(() => {
+    const next = tasks.map((t) => t.getState());
+    const prev = cache.current;
+    if (prev.length === next.length && next.every((s, i) => s === prev[i])) {
+      return prev;
+    }
+    cache.current = next;
+    return next;
+  }, [tasks]);
+
+  return useSyncExternalStore(subscribe, snapshot);
+};
+
+/** Whether a running task already holds this model version on the registry. */
+export const useUploadBusy = (
+  target: UploadTarget,
+  name: string,
+  version: string,
+): boolean => {
+  // Subscribed so the answer follows the tasks' phases.
+  useUploadTaskStates(useUploadTasks(target));
+  return !!name && !!version && uploadBusy(target, name, version);
+};
+
 type CreateVariables = {
   target: UploadTarget;
   body: CreateUploadBody;
@@ -68,15 +106,23 @@ type CreateVariables = {
 
 /** Creates a session for a picked directory and starts uploading it. */
 export const useCreateUpload = () =>
-  useMutation<ModelUploadTask, UploadRequestError, CreateVariables>({
+  useMutation<
+    ModelUploadTask,
+    UploadRequestError | UploadBusyError,
+    CreateVariables
+  >({
     mutationFn: async ({ target, body, files, root }) => {
+      if (body.version && uploadBusy(target, body.name, body.version)) {
+        throw new UploadBusyError(body.name, body.version);
+      }
       const session = await uploadApi.create(target, body);
       return startTask(target, session, files, root, { api: uploadApi });
     },
   });
 
 /** Continues a remembered session with the files picked again (none when the
- * session already holds every file). */
+ * session already holds every file). Throws `UploadBusyError` when another
+ * task holds the same model version. */
 export const continueUpload = (
   target: UploadTarget,
   session: UploadSession,

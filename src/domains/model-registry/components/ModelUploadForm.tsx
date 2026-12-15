@@ -15,7 +15,10 @@ import { Label } from "@/components/ui/label";
 import { LoadingIcon } from "@/components/ui/loading";
 import { DirectoryPicker } from "@/domains/model-registry/components/DirectoryPicker";
 import { UploadFailureAlert } from "@/domains/model-registry/components/UploadFailureAlert";
-import { useCreateUpload } from "@/domains/model-registry/hooks/use-model-upload";
+import {
+  useCreateUpload,
+  useUploadBusy,
+} from "@/domains/model-registry/hooks/use-model-upload";
 import {
   importNameError,
   importRequest,
@@ -29,6 +32,7 @@ import {
   uploadFailure,
   uploadFailureView,
 } from "@/domains/model-registry/lib/model-upload";
+import type { ModelUploadTask } from "@/domains/model-registry/lib/model-upload-task";
 import type { UploadTarget } from "@/domains/model-registry/lib/model-uploads";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { formatBytes } from "@/foundation/role/unit";
@@ -63,8 +67,15 @@ const Field = ({
 );
 
 /** Picks a directory, names the model and creates the upload session. Name
- * and version follow the same rules as an inbox import. */
-export const ModelUploadForm = ({ target }: { target: UploadTarget }) => {
+ * and version follow the same rules as an inbox import. A version that is
+ * already uploading on the registry is refused. */
+export const ModelUploadForm = ({
+  target,
+  onStarted,
+}: {
+  target: UploadTarget;
+  onStarted?: (task: ModelUploadTask) => void;
+}) => {
   const { t } = useTranslation();
   const create = useCreateUpload();
   const [dir, setDir] = useState<PickedDirectory | null>(null);
@@ -81,6 +92,7 @@ export const ModelUploadForm = ({ target }: { target: UploadTarget }) => {
     version,
     t("model_registries.upload.form.autoVersion"),
   );
+  const busy = useUploadBusy(target, name, version);
   const failure = create.error ? uploadFailure(create.error) : null;
 
   const pick = (picked: PickedDirectory) => {
@@ -95,14 +107,17 @@ export const ModelUploadForm = ({ target }: { target: UploadTarget }) => {
     const body = importRequest(name, version, force);
 
     setShowErrors(true);
-    if (!dir || dirError || !body) return;
+    if (!dir || dirError || !body || busy) return;
 
-    create.mutate({
-      target,
-      body: { ...body, files: manifestOf(dir) },
-      files: dir.files.map((f) => f.file),
-      root: dir.root,
-    });
+    create.mutate(
+      {
+        target,
+        body: { ...body, files: manifestOf(dir) },
+        files: dir.files.map((f) => f.file),
+        root: dir.root,
+      },
+      { onSuccess: (task) => onStarted?.(task) },
+    );
   };
 
   const change = (set: (v: string) => void) => (value: string) => {
@@ -162,6 +177,11 @@ export const ModelUploadForm = ({ target }: { target: UploadTarget }) => {
       <p className="text-xs text-muted-foreground">
         {t("model_registries.upload.form.preview", { tag })}
       </p>
+      {busy ? (
+        <p className="text-xs text-destructive" data-testid="model-upload-busy">
+          {t("model_registries.upload.busy", { tag })}
+        </p>
+      ) : null}
 
       {failure ? (
         <UploadFailureAlert
@@ -184,7 +204,7 @@ export const ModelUploadForm = ({ target }: { target: UploadTarget }) => {
       <div className="flex justify-end">
         <Button
           onClick={() => submit(false)}
-          disabled={!dir || !!dirError || create.isLoading}
+          disabled={!dir || !!dirError || busy || create.isLoading}
           data-testid="model-upload-submit"
         >
           {create.isLoading ? <LoadingIcon className="mr-2" /> : null}
