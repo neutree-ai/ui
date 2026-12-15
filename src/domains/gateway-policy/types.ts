@@ -1,0 +1,47 @@
+export type TargetKind = "endpoint" | "external-endpoint";
+export type PolicyScope =
+  | { scope_type: "global" }
+  | { scope_type: "workspace"; workspace: string }
+  | {
+      scope_type: "route";
+      workspace: string;
+      target_kind: TargetKind;
+      target_name: string;
+    };
+
+export type Stage = "ingress" | "request" | "response" | "response_stream";
+
+export type PolicyItem = {
+  id: string;
+  url: string;
+  credential_ref?: string;
+  credential_header?: string;
+  required_revision?: string;
+  input?: "" | "metadata" | "conversation";
+  fail_mode?: "" | "close" | "open";
+  timeout_ms?: number;
+  max_inflight?: number;
+  max_request_bytes?: number;
+  on_oversize?: "" | "reject" | "truncate";
+  forward_headers?: string[];
+  write_headers?: string[];
+  allowed_audit_tag_keys?: string[];
+  allow_mutations?: string[];
+  inspect_blocks?: string[];
+  window_bytes?: number;
+  window_max_wait_ms?: number;
+  holdback_bytes?: number;
+  context_tail_bytes?: number;
+  max_buffer_bytes?: number;
+};
+
+export type PolicyChain = Partial<Record<Stage, PolicyItem[]>>;
+export type GatewayPolicy = PolicyScope & {
+  id: number;
+  chain: PolicyChain;
+  created_at: string;
+  updated_at: string;
+};
+export type EffectivePolicies = {
+  stages: Record<Stage, { scope: PolicyScope["scope_type"]; count: number }[]>;
+};

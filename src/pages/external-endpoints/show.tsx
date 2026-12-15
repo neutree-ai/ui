@@ -16,6 +16,7 @@ import {
   upstreamPhases,
 } from "@/domains/external-endpoint/lib/phases";
 import type { ExternalEndpoint } from "@/domains/external-endpoint/types";
+import { EffectivePoliciesCard } from "@/domains/gateway-policy/components/EffectivePoliciesCard";
 import { Loader } from "@/foundation/components/Loader";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { resolveExternalModelSource } from "@/foundation/model-reference/model-source";
@@ -122,6 +123,13 @@ export const ExternalEndpointsShow = () => {
               each one keeping ShowPage.Section's own 20px content padding and
               card radius instead of restating them tighter here. */}
           <div className="space-y-3">
+            {record.metadata.workspace && (
+              <EffectivePoliciesCard
+                workspace={record.metadata.workspace}
+                kind="external-endpoint"
+                name={record.metadata.name}
+              />
+            )}
             {view.routes.length ? (
               <ShowPage.Section
                 title={t("external_endpoints.sections.virtualModels")}

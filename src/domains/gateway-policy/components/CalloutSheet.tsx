@@ -1,0 +1,291 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import {
+  blocks,
+  calloutErrors,
+  calloutView,
+  limits,
+  listLimits,
+  streamFields,
+} from "@/domains/gateway-policy/lib/callout";
+import type { PolicyItem, Stage } from "@/domains/gateway-policy/types";
+import { useTranslation } from "@/foundation/lib/i18n";
+import { Disclosure } from "@/foundation/scene/Disclosure";
+import { NumberInput } from "@/foundation/type/NumberInput";
+import { SegmentedControl } from "@/foundation/type/SegmentedControl";
+
+type Props = {
+  stage: Stage;
+  initial?: PolicyItem;
+  otherIds: string[];
+  onApply: (item: PolicyItem) => void;
+  onClose: () => void;
+};
+
+export function CalloutSheet({
+  stage,
+  initial,
+  otherIds,
+  onApply,
+  onClose,
+}: Props) {
+  const { t } = useTranslation();
+  const [item, setItem] = useState<PolicyItem>(initial ?? { id: "", url: "" });
+  const [submitted, setSubmitted] = useState(false);
+  const [advanced, setAdvanced] = useState(false);
+  const view = calloutView(stage, item);
+  const errors = calloutErrors(stage, item, otherIds);
+  const field = (key: keyof PolicyItem) => t(`gateway_policies.fields.${key}`);
+  const option = (value: string) => t(`gateway_policies.options.${value}`);
+  const error = (key: keyof PolicyItem) =>
+    errors[key] && (submitted || key === "allow_mutations") ? (
+      <span role="alert" className="block text-xs text-destructive">
+        {t(`gateway_policies.errors.${errors[key]}`)}
+      </span>
+    ) : null;
+
+  const textField = (
+    key:
+      | "id"
+      | "url"
+      | "credential_ref"
+      | "credential_header"
+      | "required_revision",
+    placeholder?: string,
+  ) => (
+    <label className="block space-y-1.5 text-sm">
+      {field(key)}
+      <Input
+        value={item[key] ?? ""}
+        placeholder={placeholder}
+        onChange={(e) => setItem({ ...item, [key]: e.target.value })}
+      />
+      {error(key)}
+    </label>
+  );
+  const numberField = (key: keyof typeof limits | "timeout_ms") => {
+    const max = key === "timeout_ms" ? view.timeoutMax : limits[key];
+    return (
+      <label key={key} className="block space-y-1.5 text-sm">
+        {field(key)}
+        <NumberInput
+          value={item[key] ?? ""}
+          min={0}
+          max={max}
+          placeholder={key === "timeout_ms" ? String(view.timeoutDefault) : "0"}
+          onValueChange={(value) => setItem({ ...item, [key]: value })}
+          onInvalidBlur={() =>
+            setItem((current) => ({ ...current, [key]: undefined }))
+          }
+        />
+        <span className="block text-xs text-muted-foreground">
+          {t("gateway_policies.maximum", { max })}
+        </span>
+        {error(key)}
+      </label>
+    );
+  };
+  const check = (key: "allow_mutations" | "inspect_blocks", name: string) => {
+    const values = item[key] ?? [];
+    return (
+      <label key={name} className="flex items-center gap-2 text-sm">
+        <Checkbox
+          checked={values.includes(name)}
+          onCheckedChange={(checked) =>
+            setItem({
+              ...item,
+              [key]: checked
+                ? [...values, name]
+                : values.filter((v) => v !== name),
+            })
+          }
+        />
+        {option(name)}
+      </label>
+    );
+  };
+  return (
+    <Sheet
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <SheetContent className="flex w-full flex-col sm:max-w-xl">
+        <SheetHeader>
+          <SheetTitle>
+            {t(
+              initial ? "gateway_policies.editCallout" : "gateway_policies.add",
+            )}
+          </SheetTitle>
+          <SheetDescription>
+            {t(`gateway_policies.stages.${stage}`)} ·{" "}
+            {t(`gateway_policies.hints.${stage}`)}
+          </SheetDescription>
+        </SheetHeader>
+        <form
+          noValidate
+          className="flex min-h-0 flex-1 flex-col"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setSubmitted(true);
+            if (Object.keys(errors).length) {
+              if (
+                Object.keys(errors).some(
+                  (k) =>
+                    ![
+                      "id",
+                      "url",
+                      "credential_ref",
+                      "timeout_ms",
+                      "input",
+                      "fail_mode",
+                      "allow_mutations",
+                    ].includes(k),
+                )
+              )
+                setAdvanced(true);
+              return;
+            }
+            onApply(item);
+          }}
+        >
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-1 py-2">
+            {textField("id")}
+            {textField("url", "https://…")}
+            <div className="space-y-1">
+              {textField("credential_ref")}
+              <p className="text-xs text-muted-foreground">
+                {t("gateway_policies.secretHint")}
+              </p>
+            </div>
+            <div className="space-y-1.5 text-sm">
+              <p>{field("input")}</p>
+              <SegmentedControl
+                ariaLabel={field("input")}
+                value={view.input}
+                items={view.inputs.map((value) => ({
+                  value,
+                  label: option(value),
+                }))}
+                onValueChange={(input) => setItem({ ...item, input })}
+              />
+              {error("input")}
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5 text-sm">
+                <p>{field("fail_mode")}</p>
+                <SegmentedControl
+                  ariaLabel={field("fail_mode")}
+                  value={view.failMode}
+                  items={[
+                    { value: "close", label: option("close") },
+                    { value: "open", label: option("open") },
+                  ]}
+                  onValueChange={(fail_mode) => setItem({ ...item, fail_mode })}
+                />
+                {error("fail_mode")}
+              </div>
+              {numberField("timeout_ms")}
+            </div>
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium">
+                {field("allow_mutations")}
+              </legend>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {view.choices
+                  .filter((c) => !c.restricted || c.checked)
+                  .map((c) => check("allow_mutations", c.name))}
+              </div>
+              {error("allow_mutations")}
+            </fieldset>
+            <Disclosure
+              title={t("gateway_policies.advanced")}
+              open={advanced}
+              onOpenChange={setAdvanced}
+              contentClassName="space-y-4"
+            >
+              {textField("credential_header", "Authorization")}
+              {textField("required_revision")}
+              {(Object.keys(listLimits) as (keyof typeof listLimits)[]).map(
+                (key) => (
+                  <label key={key} className="block space-y-1.5 text-sm">
+                    {field(key)}
+                    <Textarea
+                      rows={2}
+                      value={item[key]?.join("\n") ?? ""}
+                      placeholder={t("gateway_policies.lines", {
+                        max: listLimits[key],
+                      })}
+                      onChange={(e) =>
+                        setItem({
+                          ...item,
+                          [key]: e.target.value
+                            ? e.target.value.split("\n")
+                            : [],
+                        })
+                      }
+                    />
+                    {error(key)}
+                  </label>
+                ),
+              )}
+              <div className="grid gap-4 sm:grid-cols-2">
+                {numberField("max_inflight")}
+                {numberField("max_request_bytes")}
+              </div>
+              <div className="space-y-1.5 text-sm">
+                <p>{field("on_oversize")}</p>
+                <SegmentedControl
+                  ariaLabel={field("on_oversize")}
+                  value={view.oversize}
+                  items={[
+                    { value: "reject", label: option("reject") },
+                    { value: "truncate", label: option("truncate") },
+                  ]}
+                  onValueChange={(on_oversize) =>
+                    setItem({ ...item, on_oversize })
+                  }
+                />
+                {error("on_oversize")}
+              </div>
+              {view.output && (
+                <fieldset className="space-y-2">
+                  <legend className="text-sm font-medium">
+                    {field("inspect_blocks")}
+                  </legend>
+                  <div className="flex flex-wrap gap-4">
+                    {blocks.map((name) => check("inspect_blocks", name))}
+                  </div>
+                  {error("inspect_blocks")}
+                </fieldset>
+              )}
+              {view.stream && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {streamFields.map(numberField)}
+                </div>
+              )}
+            </Disclosure>
+          </div>
+          <SheetFooter className="border-t pt-4">
+            <Button type="button" variant="outline" onClick={onClose}>
+              {t("buttons.cancel")}
+            </Button>
+            <Button type="submit">{t("buttons.apply")}</Button>
+          </SheetFooter>
+        </form>
+      </SheetContent>
+    </Sheet>
+  );
+}

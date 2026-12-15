@@ -40,6 +40,7 @@ import {
 import type { Endpoint } from "@/domains/endpoint/types";
 import { resolvePlayground } from "@/domains/engine/lib/resolve-capabilities";
 import type { Engine } from "@/domains/engine/types";
+import { EffectivePoliciesCard } from "@/domains/gateway-policy/components/EffectivePoliciesCard";
 import { gpuAllocations as collectGpuAllocations } from "@/foundation/accelerator/accelerator-observations";
 import {
   parseTflops,
@@ -340,6 +341,13 @@ export const EndpointsShow: React.FC<IResourceComponentsProps> = () => {
                 cacheConfigured && usesZCache(record.spec.kv_cache)
               }
             />
+            {record.metadata.workspace && (
+              <EffectivePoliciesCard
+                workspace={record.metadata.workspace}
+                kind="endpoint"
+                name={record.metadata.name}
+              />
+            )}
             {!inactive && (
               <EndpointRuntimeResourcesCard
                 {...runtimeCardIdentity(record)}

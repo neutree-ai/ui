@@ -12,7 +12,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { useHasAnyPermission } from "@/foundation/hooks/use-has-permission";
-import { useWorkspace } from "@/foundation/hooks/use-workspace";
+import { ALL_WORKSPACES, useWorkspace } from "@/foundation/hooks/use-workspace";
 import {
   buildMenuItemPaths,
   isMenuItemActive,
@@ -47,7 +47,13 @@ function AppSidebarMenuItem(props: AppSidebarMenuItemProps) {
     | string
     | string[]
     | undefined;
-  const { allowed } = useHasAnyPermission(requiredPermission);
+  const { current } = useWorkspace();
+  const { allowed } = useHasAnyPermission(
+    requiredPermission,
+    props.item.meta?.workspaced && current !== ALL_WORKSPACES
+      ? current
+      : undefined,
+  );
   if (!allowed) {
     return null;
   }

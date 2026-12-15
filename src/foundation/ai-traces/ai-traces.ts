@@ -22,6 +22,7 @@ export type AITrace = {
   duration_ms?: number;
   request_body?: string;
   response_body?: string;
+  policy?: Record<string, unknown>;
 };
 
 type AITraceListResponse = {

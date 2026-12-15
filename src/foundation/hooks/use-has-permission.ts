@@ -72,6 +72,7 @@ export const useHasPermission = (permission?: string): PermissionState =>
  */
 export const useHasAnyPermission = (
   permissions?: string | readonly string[],
+  workspace?: string,
 ): PermissionState => {
   const list =
     permissions === undefined
@@ -86,13 +87,21 @@ export const useHasAnyPermission = (
   const dataProvider = useDataProvider();
   const results = useQueries({
     queries: list.map((permission) => ({
-      queryKey: ["has_permission_in_any_scope", userId, permission],
+      queryKey: workspace
+        ? ["has_permission", userId, permission, workspace]
+        : ["has_permission_in_any_scope", userId, permission],
       queryFn: async () => {
         // biome-ignore lint/style/noNonNullAssertion: the data provider defines custom
         const { data } = await dataProvider().custom!({
-          url: "/rpc/has_permission_in_any_scope",
+          url: workspace
+            ? "/rpc/has_permission"
+            : "/rpc/has_permission_in_any_scope",
           method: "post",
-          payload: { user_uuid: userId, required_permission: permission },
+          payload: {
+            user_uuid: userId,
+            required_permission: permission,
+            ...(workspace && { workspace }),
+          },
         });
         return (data as unknown) === true;
       },

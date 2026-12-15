@@ -78,6 +78,10 @@ type and a positive count); the form and submit transform both normalize `gpu` t
 
 ## Scenes
 
+- Basic tab shows read-only gateway policy counts by stage and scope from
+  GET /gateway_policies/effective with kind=endpoint, metadata.workspace and metadata.name.
+  Endpoint readers see counts. Policy readers can open this target in Gateway Policies.
+
 - List (`src/pages/endpoints/list.tsx:EndpointsList`): name, workspace, status, model/source, task, engine, cluster,
   created, actions. Server name search, task filter, sortable/hideable columns, batch delete.
 - Default ordering: status_sort_priority ascending, created descending. Migration `100` ranks active/unknown 0,

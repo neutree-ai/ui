@@ -7,10 +7,17 @@ import { EmptyState } from "@/foundation/scene/EmptyState";
 /** Renders its children only for a user holding `permission`, or any one listed. */
 export function PermissionGate({
   permission,
+  workspace,
   children,
-}: PropsWithChildren<{ permission: string | readonly string[] }>) {
+}: PropsWithChildren<{
+  permission: string | readonly string[];
+  workspace?: string;
+}>) {
   const { t } = useTranslation();
-  const { allowed: held, isLoading } = useHasAnyPermission(permission);
+  const { allowed: held, isLoading } = useHasAnyPermission(
+    permission,
+    workspace,
+  );
   const allowed = held === true;
 
   if (isLoading) {

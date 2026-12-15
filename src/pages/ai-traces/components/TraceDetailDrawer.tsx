@@ -26,6 +26,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { PolicySummary } from "@/domains/ai-traces/components/PolicySummary";
 import { ApiKeyLabel } from "@/domains/api-key/components/ApiKeyLabel";
 import { type AITrace, fetchAITrace } from "@/foundation/ai-traces/ai-traces";
 import { Loader } from "@/foundation/components/Loader";
@@ -77,6 +78,7 @@ export const TraceDetailDrawer = ({ trace, open, onOpenChange }: Props) => {
                 the drawer. */}
             <div className="w-0 min-w-full space-y-4 pb-6">
               <MetaGrid trace={trace} />
+              <PolicySummary policy={(detail ?? trace).policy} />
               <Separator />
               {isLoading ? (
                 <div className="flex justify-center py-12">
