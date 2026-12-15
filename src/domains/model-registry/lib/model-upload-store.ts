@@ -1,4 +1,8 @@
 import {
+  reportUploadActivity,
+  uploadActivityId,
+} from "@/domains/model-registry/lib/model-upload-activity";
+import {
   ModelUploadTask,
   readSession,
   type SessionReadDeps,
@@ -11,6 +15,7 @@ import {
   type UploadSession,
   type UploadTarget,
 } from "@/domains/model-registry/lib/model-uploads";
+import { activity } from "@/foundation/lib/activity";
 
 /**
  * Upload tasks outlive the dialog that starts them: closing the dialog or
@@ -143,6 +148,8 @@ export async function readUnfinishedUploads(
 }
 
 const tasks = new Map<string, ModelUploadTask>();
+/** Stops each task's activity reports. */
+const reporters = new Map<ModelUploadTask, () => void>();
 const listeners = new Set<() => void>();
 let snapshots = new Map<string, ModelUploadTask[]>();
 const notify = () => {
@@ -215,7 +222,11 @@ export function startTask(
   if (previous && !ended(previous)) {
     throw new UploadBusyError(session.name, session.version);
   }
-  if (previous) tasks.delete(key);
+  if (previous) {
+    reporters.get(previous)?.();
+    reporters.delete(previous);
+    tasks.delete(key);
+  }
 
   const task = new ModelUploadTask(target, session, files, deps);
   rememberUpload(target, {
@@ -228,6 +239,7 @@ export function startTask(
     if (ended(task)) forgetUpload(target, session.id);
   });
   tasks.set(key, task);
+  reporters.set(task, reportUploadActivity(task));
   notify();
   void task.start(session);
 
@@ -241,6 +253,13 @@ export function dismissTask(task: ModelUploadTask): void {
     if (t !== task) continue;
     if (task.active) task.pause();
     tasks.delete(key);
+    reporters.get(task)?.();
+    reporters.delete(task);
+    // Ended tasks stay among the recent ones; a task left behind unfinished is
+    // listed on the registry page instead.
+    if (!ended(task) && task.getState().phase !== "failed") {
+      activity.remove(uploadActivityId(task.getState().id));
+    }
     notify();
   }
 }

@@ -1,4 +1,5 @@
 import { useParsed, useShow } from "@refinedev/core";
+import { useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   InboxImportAction,
@@ -11,6 +12,7 @@ import { RegistryModelsTable } from "@/domains/model-registry/components/Registr
 import { useUploadEntryPoint } from "@/domains/model-registry/hooks/use-model-upload";
 import { useInboxEntryPoint } from "@/domains/model-registry/hooks/use-registry-inbox";
 import { modelRegistryHeaderFields } from "@/domains/model-registry/lib/detail-fields";
+import { UPLOAD_PARAM } from "@/domains/model-registry/lib/model-upload-activity";
 import { modelRegistryPhases } from "@/domains/model-registry/lib/phases";
 import { registryIsProvisioned } from "@/domains/model-registry/lib/provisioning";
 import type { ModelRegistry } from "@/domains/model-registry/types";
@@ -36,6 +38,19 @@ export const ModelRegistriesShow = () => {
   const selectedModel = readRegistryModelSelection(searchParams);
   const setSelectedModel = (selection: RegistryModelSelection | null) =>
     setSearchParams((prev) => writeRegistryModelSelection(prev, selection));
+  const focusUpload = searchParams.get(UPLOAD_PARAM);
+  const clearFocusUpload = useCallback(
+    () =>
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.delete(UPLOAD_PARAM);
+          return next;
+        },
+        { replace: true },
+      ),
+    [setSearchParams],
+  );
   const {
     query: { data, isLoading },
   } = useShow<ModelRegistry>({
@@ -85,6 +100,8 @@ export const ModelRegistriesShow = () => {
               onViewModel={(model, version) =>
                 setSelectedModel({ model, version })
               }
+              focusUpload={focusUpload}
+              onFocusHandled={clearFocusUpload}
             />
             <InboxImportAction
               workspace={workspace}

@@ -85,6 +85,15 @@ describe("activity store", () => {
     expect(store.getSnapshot().unseen).toEqual({ count: 0, failed: false });
   });
 
+  it("keeps a paused task in progress without ending it", () => {
+    const { upsert, ids, onEnded } = setup();
+    upsert("a");
+    upsert("a", { status: "paused" });
+
+    expect(ids()).toEqual({ inProgress: ["a"], recent: [] });
+    expect(onEnded).not.toHaveBeenCalled();
+  });
+
   it("removes a task", () => {
     const { store, upsert, ids } = setup();
     upsert("a");
@@ -95,13 +104,14 @@ describe("activity store", () => {
 });
 
 describe("overallProgress", () => {
-  const item = (progress?: number) =>
+  const item = (progress?: number, weight?: number) =>
     ({
       id: "x",
       kind: "k",
       title: "x",
       status: "running",
       progress,
+      weight,
       startedAt: 0,
     }) as const;
 
@@ -110,6 +120,9 @@ describe("overallProgress", () => {
     { items: [item()], expected: null },
     { items: [item(62), item(18), item()], expected: 40 },
     { items: [item(150), item(-5)], expected: 50 },
+    // 90% of 9 GB and 0% of 1 GB is 81% of the bytes.
+    { items: [item(90, 9), item(0, 1)], expected: 81 },
+    { items: [item(90, 9), item(0)], expected: 45 },
   ])("$expected", ({ items, expected }) => {
     expect(overallProgress([...items])).toBe(expected);
   });

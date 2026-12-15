@@ -54,4 +54,48 @@ describe("ActivityCenter", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(cancel).toHaveBeenCalledOnce();
   });
+
+  it("asks before an action with a confirm and leaves paused tasks out of the count", () => {
+    const store = createActivityStore({ onEnded: vi.fn() });
+    const cancel = vi.fn();
+    render(<ActivityCenter store={store} />);
+
+    act(() => {
+      store.upsert({
+        id: "a",
+        kind: "test",
+        title: "Upload a",
+        status: "running",
+        progress: 30,
+      });
+      store.upsert({
+        id: "b",
+        kind: "test",
+        title: "Upload b",
+        status: "paused",
+        progress: 50,
+        actions: [
+          {
+            label: "Cancel",
+            onSelect: cancel,
+            destructive: true,
+            confirm: { title: "Cancel b?", cancelLabel: "Keep" },
+          },
+        ],
+      });
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "activity.runningLabel:1" }),
+    );
+    expect(
+      screen.getByRole("region", { name: "activity.inProgress" }).textContent,
+    ).toContain("activity.status.paused");
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(cancel).not.toHaveBeenCalled();
+    screen.getByText("Cancel b?");
+    fireEvent.click(screen.getByTestId("activity-confirm"));
+    expect(cancel).toHaveBeenCalledOnce();
+  });
 });

@@ -109,6 +109,7 @@
 		"status": {
 			"running": "Running",
 			"waiting": "Waiting",
+			"paused": "Paused",
 			"succeeded": "Succeeded",
 			"failed": "Failed",
 			"canceled": "Canceled"
@@ -1011,6 +1012,7 @@
 			"actionProgressMany": "Uploading {{count}} models, {{percent}}%",
 			"registryUnavailable": "The registry is not connected.",
 			"title": "Upload a model",
+			"activityTitle": "Upload {{tag}}",
 			"description": "Upload a model directory from this computer. Each file is uploaded separately and resumes from where it stopped if the connection drops.",
 			"chooseDirectory": "Choose directory",
 			"chooseAgain": "Choose another directory",
@@ -1056,6 +1058,7 @@
 				"minutes": "{{count}} min",
 				"seconds": "{{count}} s",
 				"retrying": "The connection was interrupted. The upload retries automatically.",
+				"waiting": "The server is busy. The upload continues when the server is ready.",
 				"moreFiles": "{{count}} more files are waiting.",
 				"moreFiles_one": "{{count}} more file is waiting.",
 				"moreFiles_other": "{{count}} more files are waiting."
@@ -1076,7 +1079,6 @@
 			"noCancelWhileCompleting": "An upload cannot be cancelled while the server publishes it.",
 			"completed": "The model is published as {{tag}}.",
 			"completedWarnings": "The model is published with these warnings:",
-			"success": "Uploaded and published as {{tag}}",
 			"viewModel": "View model",
 			"uploadAnother": "Upload another model",
 			"tasks": "Uploads in this browser tab",
