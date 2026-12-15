@@ -512,7 +512,7 @@
   "src/foundation/role/GroupKindIcon.tsx": "87c02b2b08dbf4457ebe65a06f69f9eb",
   "src/foundation/role/InactiveBadge.tsx": "5cc59e4a5cb5ef71fffb20c2d87826a3",
   "src/foundation/role/MetricBar.tsx": "3474383206dcebbd02fb09948dbdc03b",
-  "src/foundation/role/ObservationStatus.tsx": "72070cc927e9285b655609e92af68e45",
+  "src/foundation/role/ObservationStatus.tsx": "ef5a3ef3bafad479f3f1ec4ebf95f266",
   "src/foundation/role/Timestamp.tsx": "a9d2078cded2b3c76fc547bd5695b3f9",
   "src/foundation/role/WorkspaceField.tsx": "679cf6ce4f0c5ac1ebe4a8b96914d527",
   "src/foundation/role/WorkspaceSelect.tsx": "878a9a979781d4ee4932431b320f8d08",
@@ -791,5 +791,5 @@
   "src/pages/model-usage/components/CostSummary.tsx": "9402f11a61c3d3c5428d026737c868f1",
   "src/pages/model-usage/components/CostTable.tsx": "a50e28661fc9749b721309072066f4a4",
   "src/pages/model-usage/components/ScopeLayout.tsx": "ce5ced192e8afb9e282312582b5592b3",
-  "src/domains/endpoint/lib/host-usage.ts": "1caecb3e2ca2af8d38892e1ef961d6cc"
+  "src/domains/endpoint/lib/host-usage.ts": "a3823946f00e19519a80e47a4dcbd532"
 }

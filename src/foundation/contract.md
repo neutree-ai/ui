@@ -212,6 +212,9 @@ Cluster and Endpoint share `gpu-device-resources`, `accelerator-observations` an
 observations: `observations.RegisterRoutes` / `handler` (`internal/routes/observations/accelerators.go`), `Snapshot` and
 metric samples; read permission follows the resource. Allocation snapshots use `v1.ClusterResources` and
 `v1.EndpointResourceStatus`; placement is a UI estimate, not backend admission (`validateEndpointResourceShape`).
+Cluster snapshots include replica accelerator metrics only with Endpoint read access. CPU and memory usage
+are queried on Endpoint snapshots only. Resource and performance cards use general monitoring notices.
+GPU details retain device-specific notices.
 
 `calculateGpuPlacementCapacity` handles CPU-only, full, fractional and vGPU requests. Only absent/empty node maps are
 unknown; partial snapshots exclude missing dimensions/devices rather than disabling checks. Zero requests pass.
