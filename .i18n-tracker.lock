@@ -1,6 +1,6 @@
 {
   "vite.config.ts": "2f4ea227a08df0d1587921fe627a10e3",
-  "src/App.tsx": "38f3cdaa0bd1b18687e0e422b89992b0",
+  "src/App.tsx": "9241da0b80b6ec41dbada57e7ee3e791",
   "src/Root.tsx": "dd7ccc8e83bb3cb7f8c8fb879e4aa203",
   "src/index.tsx": "eea917dfd0f718cd42c34525bfc8cf21",
   "src/pages/workspaces/create.tsx": "2a3eaf3d1834a8877091d1c74ee4d2d3",
@@ -806,5 +806,7 @@
   "src/domains/model-registry/components/ModelUploadDialog.tsx": "13650d71745260dcc368ee58c8cd9a1f",
   "src/domains/model-registry/components/ModelUploadForm.tsx": "08c704f313fb350f63758558dbbca63a",
   "src/domains/model-registry/components/ModelUploadProgress.tsx": "aed806d997f585699fc465329cd8a364",
-  "src/domains/model-registry/components/UploadFailureAlert.tsx": "801484c4b6ce4fcd63684d15168c2847"
+  "src/domains/model-registry/components/UploadFailureAlert.tsx": "801484c4b6ce4fcd63684d15168c2847",
+  "src/foundation/lib/activity.ts": "2c4a9f7de42da7be3a8ab990327a04d8",
+  "src/foundation/components/ActivityCenter.tsx": "581a39c05957085caec258d64416a833"
 }

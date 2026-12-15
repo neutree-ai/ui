@@ -94,6 +94,26 @@
 			"deleted": "Being deleted"
 		}
 	},
+	"activity": {
+		"title": "Activity",
+		"scope": "This browser tab",
+		"running": "{{count}} running",
+		"runningLabel": "Activity: {{count}} tasks running",
+		"runningLabel_one": "Activity: {{count}} task running",
+		"runningLabel_other": "Activity: {{count}} tasks running",
+		"inProgress": "In progress",
+		"recent": "Recent",
+		"empty": "Long-running tasks, such as model uploads, are shown here.",
+		"open": "Open",
+		"view": "View",
+		"status": {
+			"running": "Running",
+			"waiting": "Waiting",
+			"succeeded": "Succeeded",
+			"failed": "Failed",
+			"canceled": "Canceled"
+		}
+	},
 	"appearance": {
 		"light": "Light Mode",
 		"dark": "Dark Mode",
