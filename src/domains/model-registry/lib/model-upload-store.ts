@@ -89,6 +89,32 @@ function rememberUpload(target: UploadTarget, upload: RememberedUpload) {
   }
 }
 
+/**
+ * The unfinished session that a new upload of `name:version` would leave
+ * unreachable, if any. `unfinished` is what the server confirmed, when read;
+ * until then the remembered records decide. A version held by a task is
+ * `uploadBusy` instead, and an empty version never collides.
+ */
+export function unfinishedConflict(
+  target: UploadTarget,
+  name: string,
+  version: string,
+  unfinished: UnfinishedUpload[] | undefined,
+): RememberedUpload | null {
+  const n = name.trim().toLowerCase();
+  const v = version.trim().toLowerCase();
+  if (!n || !v || uploadBusy(target, n, v)) return null;
+
+  const candidates = unfinished
+    ? unfinished.map((u) => u.remembered)
+    : rememberedUploads(target);
+  return (
+    candidates.find(
+      (u) => u.name.toLowerCase() === n && u.version.toLowerCase() === v,
+    ) ?? null
+  );
+}
+
 export function forgetUpload(target: UploadTarget, id: string) {
   try {
     for (const upload of rememberedUploads(target)) {

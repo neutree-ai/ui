@@ -130,34 +130,52 @@ export const continueUpload = (
   root: string,
 ) => startTask(target, session, files, root, { api: uploadApi });
 
-const unfinishedKey = (target: UploadTarget) => [
+const unfinishedKey = (target: UploadTarget, scope?: string) => [
   "model-uploads-unfinished",
   target.workspace,
   target.registry,
+  ...(scope ? [scope] : []),
 ];
 
 /**
  * The sessions this browser started on the registry and did not finish, as the
- * server sees them now. Reads wait out a slow or busy server; disabling the
- * query (closing the dialog) stops them.
+ * server sees them now, read again when the registry's tasks change. Reads
+ * wait out a slow or busy server; disabling the query (closing the dialog)
+ * stops them. Each `scope` (the dialog, the page's banner) reads on its own,
+ * so disabling one does not stop the other.
  */
 export const useUnfinishedUploads = (
   target: UploadTarget,
   enabled: boolean,
+  scope: "dialog" | "page",
 ) => {
   const queryClient = useQueryClient();
   const { workspace, registry } = target;
+  const tasks = useUploadTasks(target);
+  const seenTasks = useRef(tasks);
 
   useEffect(() => {
     if (!enabled) {
       void queryClient.cancelQueries({
-        queryKey: unfinishedKey({ workspace, registry }),
+        queryKey: unfinishedKey({ workspace, registry }, scope),
+        exact: true,
       });
     }
-  }, [enabled, queryClient, workspace, registry]);
+  }, [enabled, queryClient, workspace, registry, scope]);
+
+  useEffect(() => {
+    if (seenTasks.current === tasks) return;
+    seenTasks.current = tasks;
+    if (enabled) {
+      void queryClient.invalidateQueries({
+        queryKey: unfinishedKey({ workspace, registry }, scope),
+        exact: true,
+      });
+    }
+  }, [tasks, enabled, queryClient, workspace, registry, scope]);
 
   return useQuery<UnfinishedUpload[]>({
-    queryKey: unfinishedKey(target),
+    queryKey: unfinishedKey(target, scope),
     enabled,
     staleTime: 0,
     cacheTime: 0,

@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -9,132 +8,21 @@ import {
 } from "@/components/ui/dialog";
 import { LoadingIcon } from "@/components/ui/loading";
 import { Progress } from "@/components/ui/progress";
-import { DirectoryPicker } from "@/domains/model-registry/components/DirectoryPicker";
 import { ModelUploadForm } from "@/domains/model-registry/components/ModelUploadForm";
 import { ModelUploadProgress } from "@/domains/model-registry/components/ModelUploadProgress";
+import { UnfinishedUploadList } from "@/domains/model-registry/components/UnfinishedUploadList";
 import {
-  continueUpload,
-  useDiscardUpload,
   useUnfinishedUploads,
-  useUploadBusy,
   useUploadTaskStates,
   useUploadTasks,
 } from "@/domains/model-registry/hooks/use-model-upload";
-import { matchSessionFiles } from "@/domains/model-registry/lib/model-upload";
-import {
-  dismissTask,
-  type UnfinishedUpload,
-} from "@/domains/model-registry/lib/model-upload-store";
+import { dismissTask } from "@/domains/model-registry/lib/model-upload-store";
 import type {
   ModelUploadTask,
   UploadTaskState,
 } from "@/domains/model-registry/lib/model-upload-task";
 import type { UploadTarget } from "@/domains/model-registry/lib/model-uploads";
 import { useTranslation } from "@/foundation/lib/i18n";
-import { formatBytes } from "@/foundation/role/unit";
-
-/** One session left unfinished in this browser, continued by picking its
- * directory again. A session that holds every file needs no files. */
-const UnfinishedRow = ({
-  target,
-  upload,
-  onStarted,
-}: {
-  target: UploadTarget;
-  upload: UnfinishedUpload;
-  onStarted: (task: ModelUploadTask) => void;
-}) => {
-  const { t } = useTranslation();
-  const discard = useDiscardUpload();
-  const [mismatch, setMismatch] = useState<string[] | null>(null);
-  const { remembered, session } = upload;
-  const tag = `${session.name}:${session.version}`;
-  const busy = useUploadBusy(target, session.name, session.version);
-  const sent = session.files.reduce(
-    (n, f) => n + (f.complete ? f.size : f.offset),
-    0,
-  );
-  const total = session.files.reduce((n, f) => n + f.size, 0);
-  const holdsAll = session.complete;
-
-  return (
-    <li
-      className="space-y-1.5 rounded-[var(--nt-radius-input)] border p-2"
-      data-testid={`model-upload-unfinished-${session.id}`}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="break-all text-xs">
-          {holdsAll
-            ? t("model_registries.upload.unfinished.readyToPublish", { tag })
-            : t("model_registries.upload.unfinished.summary", {
-                tag,
-                root: remembered.root,
-                sent: formatBytes(sent),
-                total: formatBytes(total),
-              })}
-        </span>
-        <div className="flex gap-2">
-          {holdsAll ? (
-            <Button
-              size="sm"
-              disabled={busy}
-              onClick={() =>
-                onStarted(continueUpload(target, session, [], remembered.root))
-              }
-            >
-              {t("model_registries.upload.unfinished.continue")}
-            </Button>
-          ) : (
-            <DirectoryPicker
-              size="sm"
-              variant="default"
-              disabled={busy}
-              testId={`model-upload-continue-${session.id}`}
-              onPick={(dir) => {
-                const match = matchSessionFiles(session, dir);
-                if ("mismatched" in match) {
-                  setMismatch(match.mismatched);
-                  return;
-                }
-                onStarted(
-                  continueUpload(target, session, match.files, dir.root),
-                );
-              }}
-            >
-              {t("model_registries.upload.unfinished.continue")}
-            </DirectoryPicker>
-          )}
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={discard.isLoading || session.phase === "completing"}
-            onClick={() => discard.mutate({ target, id: session.id })}
-            data-testid={`model-upload-discard-${session.id}`}
-          >
-            {t("model_registries.upload.unfinished.discard")}
-          </Button>
-        </div>
-      </div>
-      {busy ? (
-        <p className="text-xs text-muted-foreground">
-          {t("model_registries.upload.busy", { tag })}
-        </p>
-      ) : null}
-      {mismatch ? (
-        <p className="break-words text-xs text-destructive">
-          {t("model_registries.upload.unfinished.mismatch", {
-            paths: mismatch.slice(0, 5).join(", "),
-          })}
-        </p>
-      ) : null}
-      {discard.error ? (
-        <p className="break-words text-xs text-destructive">
-          {discard.error.message}
-        </p>
-      ) : null}
-    </li>
-  );
-};
 
 /** One task in the dialog's list; picking it shows its progress. */
 const TaskRow = ({
@@ -211,7 +99,7 @@ export const ModelUploadDialog = ({
         : tasks.includes(selected)
           ? selected
           : undefined;
-  const unfinished = useUnfinishedUploads(target, open && !task);
+  const unfinished = useUnfinishedUploads(target, open && !task, "dialog");
   const running = new Set(states.map((s) => s.id));
   const others = (unfinished.data ?? []).filter(
     (u) => !running.has(u.session.id),
@@ -284,19 +172,18 @@ export const ModelUploadDialog = ({
                 <p className="text-xs text-muted-foreground">
                   {t("model_registries.upload.unfinished.description")}
                 </p>
-                <ul className="space-y-2">
-                  {others.map((upload) => (
-                    <UnfinishedRow
-                      key={upload.session.id}
-                      target={target}
-                      upload={upload}
-                      onStarted={setSelected}
-                    />
-                  ))}
-                </ul>
+                <UnfinishedUploadList
+                  target={target}
+                  uploads={others}
+                  onStarted={setSelected}
+                />
               </div>
             ) : null}
-            <ModelUploadForm target={target} onStarted={setSelected} />
+            <ModelUploadForm
+              target={target}
+              unfinished={unfinished.data}
+              onStarted={setSelected}
+            />
           </div>
         )}
       </DialogContent>

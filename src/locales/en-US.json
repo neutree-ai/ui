@@ -1099,13 +1099,18 @@
 			},
 			"unfinished": {
 				"title": "Unfinished uploads",
-				"description": "These uploads were started in this browser and are not finished. To continue one, choose the same directory again.",
+				"bannerTitle": "{{count}} unfinished uploads in this browser",
+				"bannerTitle_one": "{{count}} unfinished upload in this browser",
+				"bannerTitle_other": "{{count}} unfinished uploads in this browser",
+				"description": "These uploads were started in this browser and are not finished. To continue one, choose the same directory again: the browser's security rules do not let a web page read a folder again until you choose it.",
 				"summary": "{{tag}} from {{root}}: {{sent}} of {{total}} uploaded",
 				"readyToPublish": "{{tag}}: all files are uploaded",
 				"continue": "Continue",
 				"discard": "Discard",
+				"discardConfirm": "Discard the upload of {{tag}}?",
 				"mismatch": "The chosen directory does not match this upload. These files are missing or have a different size: {{paths}}",
-				"loading": "Checking unfinished uploads."
+				"loading": "Checking unfinished uploads.",
+				"conflict": "{{tag}} has an unfinished upload in this browser. Continue or discard it in the list of unfinished uploads before you upload this version again."
 			},
 			"failures": {
 				"already_exists": "This model version already exists.",
