@@ -80,34 +80,16 @@ const getDefaultValueForType = (
   }
 };
 
-const parseJsonValue = (
-  rawValue: string,
-  type: "object" | "array",
-): { ok: true; value: Record<string, unknown> | unknown[] } | { ok: false } => {
-  try {
-    const parsed = JSON.parse(rawValue);
-    if (type === "array") {
-      return Array.isArray(parsed)
-        ? { ok: true, value: parsed }
-        : { ok: false };
-    }
-    if (
-      typeof parsed === "object" &&
-      parsed !== null &&
-      !Array.isArray(parsed)
-    ) {
-      return { ok: true, value: parsed as Record<string, unknown> };
-    }
-    return { ok: false };
-  } catch {
-    return { ok: false };
-  }
-};
+export interface VariableOptions {
+  schema?: Schema;
+  unknownValueMode?: "string" | "json";
+  validateKey?: (key: string) => string | undefined;
+  validateValue?: (value: unknown) => string | undefined;
+}
 
-interface UseVariablesInputProps {
+interface UseVariablesInputProps extends VariableOptions {
   value?: Record<string, unknown>;
   onChange?: (value: Record<string, unknown>) => void;
-  schema?: Schema;
   /** Trim keys and refuse a half-filled or repeated row instead of dropping it. */
   strict?: boolean;
 }
@@ -117,6 +99,9 @@ export function useVariablesInput({
   onChange = () => {},
   schema = {},
   strict = false,
+  unknownValueMode = "string",
+  validateKey,
+  validateValue,
 }: UseVariablesInputProps) {
   const [editingRows, setEditingRows] = useState<EditingRow[]>(() => [
     createEditingRow(),
@@ -165,7 +150,7 @@ export function useVariablesInput({
         if (row.id !== id) return row;
 
         // If the new key exists in schema, auto-fill default value based on type
-        if (schema[newKey]) {
+        if (unknownValueMode === "string" && Object.hasOwn(schema, newKey)) {
           const defaultValue = getDefaultValueForType(schema[newKey].type);
 
           return { ...row, key: newKey, value: defaultValue };
@@ -188,25 +173,44 @@ export function useVariablesInput({
     );
   };
 
-  const processValue = (key: string, rawValue: string) => {
-    if (!schema[key]) return rawValue;
+  const parseValue = (key: string, raw: string) => {
+    const property = Object.hasOwn(schema, key) ? schema[key] : undefined;
+    const type = property?.type;
+    if (property?.pattern && !new RegExp(property.pattern).test(raw)) {
+      return { error: INVALID_PATTERN_ERROR };
+    }
 
-    const type = schema[key].type;
-    if (Array.isArray(type)) return rawValue;
-
-    if (type === "number" || type === "float") {
-      return rawValue === "" ? "" : Number.parseFloat(rawValue);
+    let parsed: unknown = raw;
+    if (
+      type === "object" ||
+      type === "array" ||
+      (!type && unknownValueMode === "json")
+    ) {
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        return { error: INVALID_JSON_ERROR };
+      }
+      if (
+        (type === "array" && !Array.isArray(parsed)) ||
+        (type === "object" &&
+          (!parsed || typeof parsed !== "object" || Array.isArray(parsed)))
+      )
+        return { error: INVALID_JSON_ERROR };
+    } else if (type === "number" || type === "float" || type === "integer") {
+      if (!raw && unknownValueMode === "string") return { value: "" };
+      parsed = Number(raw);
+      if (
+        !raw.trim() ||
+        !Number.isFinite(parsed) ||
+        (type === "integer" && !Number.isInteger(parsed))
+      ) {
+        return { error: INVALID_PATTERN_ERROR };
+      }
+    } else if (type === "boolean") {
+      parsed = raw === "true";
     }
-    if (type === "integer") {
-      return rawValue === "" ? "" : Number.parseInt(rawValue, 10);
-    }
-    if (type === "boolean") {
-      return rawValue === "true";
-    }
-    if (type === "object" || type === "array") {
-      return parseJsonValue(rawValue, type);
-    }
-    return rawValue;
+    return { value: parsed, error: validateValue?.(parsed) };
   };
 
   /** Saves the rows that are ready; `final` (submitting) also reports the unfinished ones. */
@@ -217,7 +221,7 @@ export function useVariablesInput({
     const rowsById = new Map(
       editingRowsRef.current.map((row) => [row.id, row]),
     );
-    const nextValue = { ...value };
+    const nextValue = Object.assign(Object.create(null), value);
     const savedIds = new Set<string>();
     const nextErrors: Record<string, string> = {};
     let changed = false;
@@ -226,6 +230,7 @@ export function useVariablesInput({
       const found = rowsById.get(id);
       if (!found) continue;
       const row = strict ? { ...found, key: found.key.trim() } : found;
+      if (!row.key && !row.value) continue;
       if (strict) {
         const error = strictDraftRowError(
           row,
@@ -237,32 +242,30 @@ export function useVariablesInput({
           continue;
         }
       }
-      // Don't save if key or value is empty
-      if (!row.key.trim() || !row.value.trim()) continue;
-
-      // Check if key already exists, including keys saved earlier in this batch.
-      if (Object.hasOwn(nextValue, row.key)) continue;
-
-      const pattern = schema[row.key]?.pattern;
-      if (pattern && !new RegExp(pattern).test(row.value)) {
-        nextErrors[id] = INVALID_PATTERN_ERROR;
+      const keyError = validateKey?.(row.key);
+      if (keyError) {
+        nextErrors[id] = keyError;
         continue;
       }
-
-      const processedValue = processValue(row.key, row.value);
       if (
-        typeof processedValue === "object" &&
-        processedValue !== null &&
-        "ok" in processedValue
-      ) {
-        if (!processedValue.ok) {
-          nextErrors[id] = INVALID_JSON_ERROR;
-          continue;
-        }
-        nextValue[row.key] = processedValue.value;
-      } else {
-        nextValue[row.key] = processedValue;
+        unknownValueMode === "string" &&
+        (!row.key.trim() || !row.value.trim())
+      )
+        continue;
+      if (Object.hasOwn(nextValue, row.key)) {
+        if (unknownValueMode === "json") nextErrors[id] = DUPLICATE_KEY_ERROR;
+        continue;
       }
+      if (!row.value.trim()) {
+        nextErrors[id] = "components.variablesInput.valueRequired";
+        continue;
+      }
+      const result = parseValue(row.key, row.value);
+      if (result.error) {
+        nextErrors[id] = result.error;
+        continue;
+      }
+      nextValue[row.key] = result.value;
       savedIds.add(id);
       changed = true;
     }
@@ -275,7 +278,7 @@ export function useVariablesInput({
     }
 
     if (changed) {
-      onChange(nextValue);
+      onChange({ ...nextValue });
     }
 
     if (savedIds.size > 0) {
@@ -340,6 +343,7 @@ export function useVariablesInput({
     schemaKeyOptions,
 
     // Methods
+    parseValue,
     handleAddNewRow,
     handleEditingKeyChange,
     handleEditingValueChange,

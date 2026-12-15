@@ -47,6 +47,30 @@ describe("routeForForm", () => {
 });
 
 describe("specForForm", () => {
+  it("round-trips omitted, null, cleared and populated defaults without coercion", () => {
+    const routes = [
+      makeRoute(),
+      makeRoute({ model: "unset", default_parameters: null }),
+      makeRoute({ model: "cleared", default_parameters: {} }),
+      makeRoute({
+        model: "custom",
+        default_parameters: {
+          reasoning_effort: "auto",
+          stop: ["end"],
+          thinking: { enabled: false, budget: 0, options: null },
+        },
+      }),
+    ];
+    const spec = specForForm({
+      timeout: null,
+      upstreams: [makeUpstream()],
+      model_routes: routes,
+    });
+    expect(
+      routesForSubmit(spec.model_routes || [], ["a"], ["a"]),
+    ).toStrictEqual(routes);
+  });
+
   it("names unnamed legacy upstreams and routes their mappings to those names", () => {
     const spec = specForForm({
       timeout: 60000,

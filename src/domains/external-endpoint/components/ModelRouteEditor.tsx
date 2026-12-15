@@ -1,5 +1,6 @@
 import { CircleHelp, Plus, Trash2 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import { badgeVariants } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FormItem, FormLabel } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -18,7 +19,16 @@ import type {
 import { FormCombobox } from "@/foundation/role/FormCombobox";
 import { FormSelect } from "@/foundation/role/FormSelect";
 import { ConfirmDialog } from "@/foundation/scene/ConfirmDialog";
+import { Disclosure } from "@/foundation/scene/Disclosure";
+import { VariablesInput } from "@/foundation/scene/VariablesInput";
 import type { getUpstreamModelRequest } from "../lib/get-upstream-model-request";
+import {
+  parameterKeyError,
+  parameterSchema,
+  parameterSummary,
+  parameterValueError,
+  reasoningEffortOptions,
+} from "../lib/model-defaults";
 import {
   canChooseModelSource,
   canRemoveTarget,
@@ -71,6 +81,70 @@ type Props = {
    */
   impliedModelSource?: (route: ModelRoute) => ModelSource | undefined;
 };
+
+function DefaultParameters({
+  value,
+  onChange,
+}: {
+  value: ModelRoute["default_parameters"];
+  onChange: (next: NonNullable<ModelRoute["default_parameters"]>) => void;
+}) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const { pills, remaining } = parameterSummary(value);
+  return (
+    <Disclosure
+      variant="plain"
+      className="mt-3"
+      keepMounted
+      open={open}
+      onOpenChange={setOpen}
+      title={
+        <span className="flex flex-wrap items-center gap-2">
+          {t("external_endpoints.sections.defaultParameters")}
+          {!open &&
+            pills.map((pill) => (
+              <span
+                key={pill}
+                className={badgeVariants({ variant: "secondary" })}
+              >
+                <span className="max-w-48 truncate">{pill}</span>
+              </span>
+            ))}
+          {!open && remaining > 0 && (
+            <span className={badgeVariants({ variant: "outline" })}>
+              +{remaining}
+            </span>
+          )}
+        </span>
+      }
+    >
+      <p className="mb-2 text-xs text-muted-foreground">
+        {t("external_endpoints.messages.defaultParametersHint")}
+      </p>
+      <VariablesInput
+        value={value}
+        onChange={(next) =>
+          onChange(next as NonNullable<ModelRoute["default_parameters"]>)
+        }
+        unknownValueMode="json"
+        schema={parameterSchema(value)}
+        validateKey={parameterKeyError}
+        validateValue={parameterValueError}
+        onInvalidSubmit={() => setOpen(true)}
+        valueInputs={{
+          reasoning_effort: (props) => (
+            <FormSelect
+              {...props}
+              options={reasoningEffortOptions}
+              placeholder={t("components.variablesInput.selectValue")}
+            />
+          ),
+        }}
+      />
+    </Disclosure>
+  );
+}
 
 export default function ModelRouteEditor({
   value = [],
@@ -642,6 +716,12 @@ export default function ModelRouteEditor({
                 )}
               </div>
             )}
+            <DefaultParameters
+              value={route.default_parameters}
+              onChange={(default_parameters) =>
+                updateRoute(index, { ...route, default_parameters })
+              }
+            />
           </section>
         );
       })}
