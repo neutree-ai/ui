@@ -317,7 +317,7 @@ export function coveredAmounts(
 
 /**
  * The currency a page shows charts and shares in: the picked one when there
- * is cost in it, else CNY, else the first. Currencies are never converted.
+ * is cost in it, else the first by ISO 4217 code. Currencies are never converted.
  */
 export const pickCurrency = (
   amounts: Record<string, string>,
@@ -325,7 +325,7 @@ export const pickCurrency = (
 ): string | undefined => {
   const currencies = currenciesOf(amounts);
   if (picked && currencies.includes(picked)) return picked;
-  return currencies.includes("CNY") ? "CNY" : currencies[0];
+  return currencies[0];
 };
 
 /** The chart series and daily points of one currency's trend. */

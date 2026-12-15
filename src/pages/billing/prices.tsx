@@ -48,6 +48,7 @@ import {
   writePriceListFilters,
 } from "@/domains/billing/lib/billing-display";
 import { billingErrorMessage } from "@/domains/billing/lib/billing-errors";
+import { workspaceCurrency } from "@/domains/billing/lib/price-form";
 import type { BillingTarget } from "@/domains/billing/types";
 import { useDebouncedValue } from "@/foundation/hooks/use-debounced-value";
 import { useHasWorkspacePermission } from "@/foundation/hooks/use-has-permission";
@@ -423,6 +424,7 @@ export const BillingPricesList = () => {
       {editing && (
         <PriceDrawer
           target={editing}
+          fallbackCurrency={workspaceCurrency(targets)}
           onClose={() => setEditing(null)}
           onSaved={(target) =>
             setOpenHistory((s) => toggle(s, targetId(target), true))
