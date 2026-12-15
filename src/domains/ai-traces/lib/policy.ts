@@ -37,7 +37,7 @@ export function policySummary(policy: AITrace["policy"]) {
   ).map(([id, values]) => ({
     id,
     summary: Object.entries(values)
-      .map(([key, value]) => key + "=" + value)
+      .map(([key, value]) => `${key}=${value}`)
       .join(" · "),
   }));
   return { executions, tags };

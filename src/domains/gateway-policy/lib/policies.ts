@@ -1,11 +1,11 @@
-import { stages } from "./callout";
 import type {
+  EffectivePolicies,
   GatewayPolicy,
   PolicyChain,
   PolicyScope,
   TargetKind,
-  EffectivePolicies,
 } from "@/domains/gateway-policy/types";
+import { stages } from "./callout";
 
 export const policiesUrl = "/gateway_policies";
 export type RouteTarget = { workspace: string; kind: TargetKind; name: string };
@@ -15,26 +15,30 @@ export function policyLink(
   kind?: TargetKind,
   name?: string,
 ) {
-  const path = "/" + encodeURIComponent(workspace) + "/gateway-policies";
-  return kind && name ? path + "?" + new URLSearchParams({ kind, name }) : path;
+  const path = `/${encodeURIComponent(workspace)}/gateway-policies`;
+  return kind && name ? `${path}?${new URLSearchParams({ kind, name })}` : path;
 }
 
-export function selectedScope(
-  workspace: string,
-  params: URLSearchParams,
-): PolicyScope | null {
+export function selectedScope(workspace: string, params: URLSearchParams) {
   const kind = params.get("kind");
   const name = params.get("name");
   if (!kind && !name && !params.has("route"))
-    return { scope_type: "workspace", workspace };
+    return {
+      route: false,
+      scope: { scope_type: "workspace", workspace } as const,
+    };
   if ((kind === "endpoint" || kind === "external-endpoint") && name)
     return {
-      scope_type: "route",
-      workspace,
-      target_kind: kind,
-      target_name: name,
+      route: true,
+      target: { kind, name } as const,
+      scope: {
+        scope_type: "route",
+        workspace,
+        target_kind: kind,
+        target_name: name,
+      } as const,
     };
-  return null;
+  return { route: true, scope: null };
 }
 
 export function findChain(rows: GatewayPolicy[], scope: PolicyScope) {
@@ -57,7 +61,7 @@ export function saveRequest(scope: PolicyScope, chain: PolicyChain) {
     ? { method: "put" as const, url: policiesUrl, values: { ...scope, chain } }
     : {
         method: "delete" as const,
-        url: policiesUrl + "?" + new URLSearchParams(scope),
+        url: `${policiesUrl}?${new URLSearchParams(scope)}`,
         values: undefined,
       };
 }

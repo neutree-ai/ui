@@ -35,6 +35,7 @@ import type { ReactNode } from "react";
 
 const actionIcons: Record<string, ReactNode> = {
   read: <Eye className="h-4 w-4" />,
+  write: <Pencil className="h-4 w-4" />,
   create: <Plus className="h-4 w-4" />,
   update: <Pencil className="h-4 w-4" />,
   delete: <Trash className="h-4 w-4" />,
@@ -54,6 +55,7 @@ const resourceIcons: Record<string, ReactNode> = {
   role_assignment: <FileText className="h-5 w-5" />,
   endpoint: <Server className="h-5 w-5" />,
   external_endpoint: <Globe className="h-5 w-5" />,
+  gateway_policy: <ShieldCheck className="h-5 w-5" />,
   image_registry: <Database className="h-5 w-5" />,
   log_sink: <ScrollText className="h-5 w-5" />,
   model_registry: <Layers className="h-5 w-5" />,

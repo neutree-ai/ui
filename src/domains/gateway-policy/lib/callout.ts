@@ -30,7 +30,7 @@ export const streamFields = [
   "max_buffer_bytes",
 ] as const;
 
-export function stageRules(stage: Stage) {
+function stageRules(stage: Stage) {
   const stream = stage === "response_stream";
   const output = stage === "response" || stream;
   return {
@@ -71,6 +71,7 @@ export function calloutView(stage: Stage, item: PolicyItem) {
   }));
   return {
     ...rules,
+    serviceUrl: item.url,
     input,
     choices,
     mutations,

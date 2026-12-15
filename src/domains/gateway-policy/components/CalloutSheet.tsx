@@ -1,8 +1,7 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Sheet,
   SheetContent,
@@ -11,6 +10,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { Textarea } from "@/components/ui/textarea";
 import {
   blocks,
   calloutErrors,
@@ -41,6 +41,7 @@ export function CalloutSheet({
   onClose,
 }: Props) {
   const { t } = useTranslation();
+  const prefix = useId();
   const [item, setItem] = useState<PolicyItem>(initial ?? { id: "", url: "" });
   const [submitted, setSubmitted] = useState(false);
   const [advanced, setAdvanced] = useState(false);
@@ -64,9 +65,10 @@ export function CalloutSheet({
       | "required_revision",
     placeholder?: string,
   ) => (
-    <label className="block space-y-1.5 text-sm">
+    <label htmlFor={prefix + key} className="block space-y-1.5 text-sm">
       {field(key)}
       <Input
+        id={prefix + key}
         value={item[key] ?? ""}
         placeholder={placeholder}
         onChange={(e) => setItem({ ...item, [key]: e.target.value })}
@@ -77,9 +79,14 @@ export function CalloutSheet({
   const numberField = (key: keyof typeof limits | "timeout_ms") => {
     const max = key === "timeout_ms" ? view.timeoutMax : limits[key];
     return (
-      <label key={key} className="block space-y-1.5 text-sm">
+      <label
+        htmlFor={prefix + key}
+        key={key}
+        className="block space-y-1.5 text-sm"
+      >
         {field(key)}
         <NumberInput
+          id={prefix + key}
           value={item[key] ?? ""}
           min={0}
           max={max}
@@ -99,8 +106,13 @@ export function CalloutSheet({
   const check = (key: "allow_mutations" | "inspect_blocks", name: string) => {
     const values = item[key] ?? [];
     return (
-      <label key={name} className="flex items-center gap-2 text-sm">
+      <label
+        htmlFor={prefix + key + name}
+        key={name}
+        className="flex items-center gap-2 text-sm"
+      >
         <Checkbox
+          id={prefix + key + name}
           checked={values.includes(name)}
           onCheckedChange={(checked) =>
             setItem({
@@ -220,9 +232,14 @@ export function CalloutSheet({
               {textField("required_revision")}
               {(Object.keys(listLimits) as (keyof typeof listLimits)[]).map(
                 (key) => (
-                  <label key={key} className="block space-y-1.5 text-sm">
+                  <label
+                    htmlFor={prefix + key}
+                    key={key}
+                    className="block space-y-1.5 text-sm"
+                  >
                     {field(key)}
                     <Textarea
+                      id={prefix + key}
                       rows={2}
                       value={item[key]?.join("\n") ?? ""}
                       placeholder={t("gateway_policies.lines", {

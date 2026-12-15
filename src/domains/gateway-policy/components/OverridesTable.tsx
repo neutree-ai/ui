@@ -34,7 +34,7 @@ export function ChainSummary({
                 t(`gateway_policies.stages.${stage}`) +
                 " " +
                 count +
-                (showIds ? " (" + ids + ")" : ""),
+                (showIds ? ` (${ids})` : ""),
             )
             .join(" · ")
         : t("gateway_policies.empty")}
@@ -77,7 +77,7 @@ export function OverridesTable({ rows }: { rows: GatewayPolicy[] }) {
               <TableCell>
                 <Link className="hover:underline" to={link}>
                   {kind
-                    ? t(`gateway_policies.kind.${kind}`) + " / " + target
+                    ? `${t(`gateway_policies.kind.${kind}`)} / ${target}`
                     : t("gateway_policies.workspace")}
                 </Link>
               </TableCell>

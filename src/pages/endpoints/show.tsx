@@ -53,6 +53,7 @@ import GrafanaDashboard from "@/foundation/grafana/GrafanaDashboard";
 import { GrafanaDashboardLink } from "@/foundation/grafana/GrafanaDashboardLink";
 import { getEndpointSplitDashboardProps } from "@/foundation/grafana/grafana-dashboard-configs";
 import { useSystemApi } from "@/foundation/hooks/use-system-api";
+import { isValidWorkspace } from "@/foundation/hooks/use-workspace";
 import { PhaseStatus } from "@/foundation/role/PhaseStatus";
 import { DetailFields } from "@/foundation/scene/DetailFields";
 import {
@@ -341,7 +342,7 @@ export const EndpointsShow: React.FC<IResourceComponentsProps> = () => {
                 cacheConfigured && usesZCache(record.spec.kv_cache)
               }
             />
-            {record.metadata.workspace && (
+            {isValidWorkspace(record.metadata.workspace) && (
               <EffectivePoliciesCard
                 workspace={record.metadata.workspace}
                 kind="endpoint"

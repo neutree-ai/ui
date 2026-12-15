@@ -57,13 +57,17 @@ function AppSidebarMenuItem(props: AppSidebarMenuItemProps) {
   if (!allowed) {
     return null;
   }
-  return <AppSidebarMenuLink {...props} />;
+  return <AppSidebarMenuLink {...props} currentWorkspace={current} />;
 }
 
-function AppSidebarMenuLink({ item, state }: AppSidebarMenuItemProps) {
+function AppSidebarMenuLink({
+  item,
+  state,
+  currentWorkspace,
+}: AppSidebarMenuItemProps & { currentWorkspace: string }) {
   const resourceParams = useResourceParams();
   const { resources } = useResource();
-  const { current: currentWorkspace } = useWorkspace();
+
   const { pathname } = useLocation();
   const currentPathname = String(pathname);
 

@@ -64,6 +64,8 @@ export const ALL_PERMISSIONS = [
   "external_endpoint:update",
   "external_endpoint:delete",
   "external_endpoint:trace-read",
+  "gateway_policy:read",
+  "gateway_policy:write",
   "log_sink:read",
   "log_sink:create",
   "log_sink:update",

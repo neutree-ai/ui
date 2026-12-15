@@ -56,9 +56,15 @@ function GlobalPolicies() {
   );
 }
 
-function TargetSelect({ workspace }: { workspace: string }) {
+function TargetSelect({
+  workspace,
+  target,
+}: {
+  workspace: string;
+  target?: { kind: TargetKind; name: string };
+}) {
   const { t } = useTranslation();
-  const [params, setParams] = useSearchParams();
+  const [, setParams] = useSearchParams();
   const options = {
     meta: { workspaced: true, workspace, select: "metadata" },
     pagination: { mode: "off" as const },
@@ -79,12 +85,10 @@ function TargetSelect({ workspace }: { workspace: string }) {
     ...options,
     resource: "external_endpoints",
   });
-  const scope = selectedScope(workspace, params);
-  const target = scope?.scope_type === "route" ? scope : null;
   const choices = (kind: TargetKind, rows?: { metadata: { name: string } }[]) =>
     rows?.map(({ metadata: { name } }) => (
       <SelectItem
-        key={kind + "/" + name}
+        key={`${kind}/${name}`}
         value={new URLSearchParams({ kind, name }).toString()}
       >
         {t(`gateway_policies.kind.${kind}`)} / {name}
@@ -95,8 +99,8 @@ function TargetSelect({ workspace }: { workspace: string }) {
       value={
         target
           ? new URLSearchParams({
-              kind: target.target_kind,
-              name: target.target_name,
+              kind: target.kind,
+              name: target.name,
             }).toString()
           : ""
       }
@@ -108,9 +112,7 @@ function TargetSelect({ workspace }: { workspace: string }) {
       >
         <SelectValue placeholder={t("gateway_policies.pick")}>
           {target &&
-            t(`gateway_policies.kind.${target.target_kind}`) +
-              " / " +
-              target.target_name}
+            t(`gateway_policies.kind.${target.kind}`) + " / " + target.name}
         </SelectValue>
       </SelectTrigger>
       <SelectContent>
@@ -139,8 +141,7 @@ function WorkspacePolicies({ workspace }: { workspace: string }) {
   const { allowed: readGlobal } = useHasGlobalPermission("gateway_policy:read");
   const inherited = useGatewayPolicies(globalScope, readGlobal === true);
   const { data, error } = useGatewayPolicies({ workspace });
-  const scope = selectedScope(workspace, params);
-  const route = scope?.scope_type !== "workspace";
+  const { scope, route, target } = selectedScope(workspace, params);
   return (
     <>
       <div className="space-y-1 rounded-md border bg-muted/30 p-4">
@@ -182,7 +183,7 @@ function WorkspacePolicies({ workspace }: { workspace: string }) {
             setParams(value === "route" ? { route: "1" } : {})
           }
         />
-        {route && <TargetSelect workspace={workspace} />}
+        {route && <TargetSelect workspace={workspace} target={target} />}
       </div>
       {error ? (
         <p role="alert">{error.message}</p>
@@ -196,10 +197,10 @@ function WorkspacePolicies({ workspace }: { workspace: string }) {
             chain={findChain(data.data, scope)}
             editable={!!write}
             title={
-              scope.scope_type === "route"
-                ? t(`gateway_policies.kind.${scope.target_kind}`) +
+              target
+                ? t(`gateway_policies.kind.${target.kind}`) +
                   " / " +
-                  scope.target_name
+                  target.name
                 : t("gateway_policies.workspaceChain", { workspace })
             }
           />

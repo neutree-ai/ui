@@ -8,7 +8,7 @@ export const ALL_WORKSPACES = "_all_";
 
 export const isValidWorkspace = (
   workspace: string | undefined | null,
-): boolean => {
+): workspace is string => {
   return !!workspace && workspace !== ALL_WORKSPACES;
 };
 

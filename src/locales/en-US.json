@@ -3960,6 +3960,7 @@
 	"permissions": {
 		"create": "Create",
 		"read": "Read",
+		"write": "Write",
 		"update": "Update",
 		"delete": "Delete",
 		"push": "Push",

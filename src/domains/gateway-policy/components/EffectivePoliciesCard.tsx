@@ -49,7 +49,7 @@ export function EffectivePoliciesCard(target: RouteTarget) {
                     {counts
                       .map(
                         ({ scope, count }) =>
-                          count + " " + t(`gateway_policies.scope.${scope}`),
+                          `${count} ${t(`gateway_policies.scope.${scope}`)}`,
                       )
                       .join(" · ")}
                     )

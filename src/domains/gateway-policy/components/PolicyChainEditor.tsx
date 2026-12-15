@@ -126,7 +126,7 @@ export function PolicyChainEditor({ scope, chain, editable, title }: Props) {
                             {view.timeout} ms
                           </Badge>
                           <span className="break-all font-mono text-xs">
-                            {item.url}
+                            {view.serviceUrl}
                           </span>
                         </div>
                         <p className="text-xs text-muted-foreground">

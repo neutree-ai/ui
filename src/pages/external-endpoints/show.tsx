@@ -18,6 +18,7 @@ import {
 import type { ExternalEndpoint } from "@/domains/external-endpoint/types";
 import { EffectivePoliciesCard } from "@/domains/gateway-policy/components/EffectivePoliciesCard";
 import { Loader } from "@/foundation/components/Loader";
+import { isValidWorkspace } from "@/foundation/hooks/use-workspace";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { resolveExternalModelSource } from "@/foundation/model-reference/model-source";
 import { PhaseStatus } from "@/foundation/role/PhaseStatus";
@@ -123,7 +124,7 @@ export const ExternalEndpointsShow = () => {
               each one keeping ShowPage.Section's own 20px content padding and
               card radius instead of restating them tighter here. */}
           <div className="space-y-3">
-            {record.metadata.workspace && (
+            {isValidWorkspace(record.metadata.workspace) && (
               <EffectivePoliciesCard
                 workspace={record.metadata.workspace}
                 kind="external-endpoint"

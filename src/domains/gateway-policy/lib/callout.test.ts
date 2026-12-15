@@ -58,7 +58,7 @@ it("accepts stream minima and rejects values inside the gap above zero", () => {
 });
 
 it("deletes only the selected route after the last callout is removed", () => {
-  const scope = selectedScope(
+  const { scope } = selectedScope(
     "prod",
     new URLSearchParams("kind=external-endpoint&name=chat"),
   );

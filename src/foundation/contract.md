@@ -203,6 +203,8 @@ Only list routes copy URL selection into storage. Loading is returned separately
 These are query/form decisions, not API authorization: `api.validate_metadata_workspace` (`004_required_fields`)
 checks required text, DNS-style format and length on attached resource triggers, and resource policies call
 `api.has_permission` (`001_rbac`, later policy migrations). The selection neither creates a Workspace nor grants access.
+Menu entries and PermissionGate with a concrete workspace check required permissions with
+has_permission in that workspace. Unscoped gates use has_permission_in_any_scope.
 
 ## Accelerator resources
 

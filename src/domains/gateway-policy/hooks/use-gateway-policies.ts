@@ -1,4 +1,4 @@
-import { useCustom, useCustomMutation, type HttpError } from "@refinedev/core";
+import { type HttpError, useCustom, useCustomMutation } from "@refinedev/core";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   policiesUrl,
@@ -6,10 +6,10 @@ import {
   saveRequest,
 } from "@/domains/gateway-policy/lib/policies";
 import type {
-  GatewayPolicy,
   EffectivePolicies,
-  PolicyScope,
+  GatewayPolicy,
   PolicyChain,
+  PolicyScope,
 } from "@/domains/gateway-policy/types";
 
 export function useGatewayPolicies(
@@ -17,7 +17,7 @@ export function useGatewayPolicies(
   enabled = true,
 ) {
   const url = filter
-    ? policiesUrl + "?" + new URLSearchParams(filter)
+    ? `${policiesUrl}?${new URLSearchParams(filter)}`
     : policiesUrl;
   return useCustom<GatewayPolicy[]>({
     url,
@@ -28,7 +28,7 @@ export function useGatewayPolicies(
 }
 
 export function useEffectivePolicies(target: RouteTarget) {
-  const url = policiesUrl + "/effective?" + new URLSearchParams(target);
+  const url = `${policiesUrl}/effective?${new URLSearchParams(target)}`;
   return useCustom<EffectivePolicies>({
     url,
     method: "get",
@@ -45,7 +45,10 @@ export function useSavePolicies(scope: PolicyScope) {
     ReturnType<typeof saveRequest>["values"]
   >({
     mutationOptions: {
-      onSuccess: () => client.invalidateQueries({ queryKey: [policiesUrl] }),
+      onSettled: (_, error) => {
+        if (!error)
+          return client.invalidateQueries({ queryKey: [policiesUrl] });
+      },
     },
   });
   return {
