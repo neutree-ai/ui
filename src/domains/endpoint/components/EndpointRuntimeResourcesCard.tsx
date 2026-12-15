@@ -23,6 +23,7 @@ import {
   getEndpointGpuResourceGroups,
   getEndpointReplicaResourceGroups,
   getEndpointResourceSummaryRows,
+  resolveReplicaSelection,
 } from "@/domains/endpoint/lib/resource-status";
 import { otherGpuReservation } from "@/domains/endpoint/lib/shared-gpu";
 import {
@@ -1596,13 +1597,12 @@ export default function EndpointRuntimeResourcesCard({
   gpuAllocations = [],
 }: Props) {
   const { t } = useTranslation();
-  const [selectedReplicaKey, setSelectedReplicaKey] = useState<string | null>(
-    null,
-  );
-  const [hoveredReplicaKey, setHoveredReplicaKey] = useState<string | null>(
-    null,
-  );
-  const activeReplicaKey = hoveredReplicaKey ?? selectedReplicaKey;
+  const [selectedReplicaKeyState, setSelectedReplicaKey] = useState<
+    string | null
+  >(null);
+  const [hoveredReplicaKeyState, setHoveredReplicaKey] = useState<
+    string | null
+  >(null);
   const acceleratorType = requestedResources?.accelerator?.type;
   const requestedCorePerCard = requestedCorePercent(requestedResources);
   const replicaGroups = getEndpointReplicaResourceGroups(resources, {
@@ -1613,6 +1613,17 @@ export default function EndpointRuntimeResourcesCard({
     clusterResourceInfo,
     acceleratorType,
   });
+  const currentReplicaKeys = new Set(
+    devices.flatMap((device) =>
+      device.allocations.map((allocation) => allocation.replicaKey),
+    ),
+  );
+  const { activeKey: activeReplicaKey, selectedKey: selectedReplicaKey } =
+    resolveReplicaSelection({
+      currentKeys: currentReplicaKeys,
+      selectedKey: selectedReplicaKeyState,
+      hoveredKey: hoveredReplicaKeyState,
+    });
   const nodes = nodeGroups(devices);
   const identity = { endpointName, workspace, modelName };
   const requestedCpu = formatToDecimal(requestedResources?.cpu) ?? (

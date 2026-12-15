@@ -8,9 +8,40 @@ import {
   getEndpointReplicaResourceGroups,
   getEndpointReplicaResourceRows,
   getEndpointResourceSummaryRows,
+  resolveReplicaSelection,
 } from "./resource-status";
 
 describe("endpoint resource status helpers", () => {
+  it.each([
+    {
+      stale: "selection",
+      selectedKey: "removed",
+      hoveredKey: null,
+      expectedSelectedKey: null,
+    },
+    {
+      stale: "hover",
+      selectedKey: "current",
+      hoveredKey: "removed",
+      expectedSelectedKey: "current",
+    },
+  ])(
+    "ignores an absent replica $stale",
+    ({ selectedKey, hoveredKey, expectedSelectedKey }) => {
+      expect(
+        resolveReplicaSelection({
+          currentKeys: new Set(["current"]),
+          selectedKey,
+          hoveredKey,
+        }),
+      ).toEqual({
+        activeKey: expectedSelectedKey,
+        selectedKey: expectedSelectedKey,
+        hoveredKey: null,
+      });
+    },
+  );
+
   it("builds product summary rows from endpoint resource status", () => {
     const resourceStatus: EndpointResourceStatus = {
       summary: {

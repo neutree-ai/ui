@@ -67,6 +67,27 @@ export type EndpointGpuResourceGroup = {
   allocations: EndpointGpuResourceAllocation[];
 };
 
+export function resolveReplicaSelection({
+  currentKeys,
+  selectedKey,
+  hoveredKey,
+}: {
+  currentKeys: ReadonlySet<string>;
+  selectedKey: string | null;
+  hoveredKey: string | null;
+}) {
+  const selected =
+    selectedKey != null && currentKeys.has(selectedKey) ? selectedKey : null;
+  const hovered =
+    hoveredKey != null && currentKeys.has(hoveredKey) ? hoveredKey : null;
+
+  return {
+    activeKey: hovered ?? selected,
+    selectedKey: selected,
+    hoveredKey: hovered,
+  };
+}
+
 type EndpointResourceResolutionOptions = {
   clusterResourceInfo?: ClusterResourceInfo | null;
   acceleratorType?: string | null;
