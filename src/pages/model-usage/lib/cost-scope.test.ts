@@ -147,10 +147,12 @@ it("ranks by the shown currency, never a sum of currencies", () => {
   ]);
 });
 
-it("keeps the picked currency while it has cost, else CNY", () => {
+it("keeps the picked currency while it has cost, else the first by code", () => {
   expect(pickCurrency({ USD: "1", CNY: "1" }, undefined)).toBe("CNY");
+  expect(pickCurrency({ USD: "1", EUR: "1" }, undefined)).toBe("EUR");
+  expect(pickCurrency({ USD: "1", JPY: "1", AUD: "1" }, undefined)).toBe("AUD");
   expect(pickCurrency({ USD: "1", CNY: "1" }, "USD")).toBe("USD");
-  expect(pickCurrency({ EUR: "1" }, "USD")).toBe("EUR");
+  expect(pickCurrency({ EUR: "1", USD: "1" }, "CNY")).toBe("EUR");
   expect(pickCurrency({}, undefined)).toBeUndefined();
 });
 

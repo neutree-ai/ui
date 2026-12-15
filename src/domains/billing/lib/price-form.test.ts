@@ -14,6 +14,7 @@ import {
   repricesToday,
   todayBound,
   validatePriceForm,
+  workspaceCurrency,
 } from "./price-form";
 
 const TODAY = "2026-11-30";
@@ -45,11 +46,11 @@ describe("initialPriceForm", () => {
     });
   });
 
-  it("takes the currency from the workspace's last choice when the target has none", () => {
+  it("takes the fallback currency when the target has none", () => {
     expect(initialPriceForm(makeTarget(), "EUR").currency).toBe("EUR");
   });
 
-  it("prefers the target's own currency over the last choice", () => {
+  it("prefers the target's own currency over the fallback", () => {
     const target = makePricedTarget({ currency: "USD" });
     expect(initialPriceForm(target, "EUR").currency).toBe("USD");
   });
@@ -73,6 +74,24 @@ describe("initialPriceForm", () => {
       cacheEnabled: true,
       cacheRead: "0",
     });
+  });
+});
+
+describe("workspaceCurrency", () => {
+  it("is the currency of the latest price in force, ties by code", () => {
+    const at = (currency: string, from: string) =>
+      makePricedTarget({ currency, effective_from: from });
+    expect(
+      workspaceCurrency([at("USD", "2026-11-01"), at("JPY", "2026-11-20")]),
+    ).toBe("JPY");
+    expect(
+      workspaceCurrency([at("USD", "2026-11-20"), at("EUR", "2026-11-20")]),
+    ).toBe("EUR");
+  });
+
+  it("is null when nothing is priced", () => {
+    expect(workspaceCurrency([])).toBeNull();
+    expect(workspaceCurrency([makeTarget()])).toBeNull();
   });
 });
 

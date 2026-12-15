@@ -24,8 +24,6 @@ import { targetRowView } from "@/domains/billing/lib/billing-display";
 import {
   COMMON_CURRENCIES,
   normalizeCurrency,
-  readLastCurrency,
-  rememberCurrency,
 } from "@/domains/billing/lib/currency";
 import {
   initialPriceForm,
@@ -85,10 +83,13 @@ const Field = ({
 /** Adds a price version to a metered target. */
 export const PriceDrawer = ({
   target,
+  fallbackCurrency,
   onClose,
   onSaved,
 }: {
   target: BillingTarget;
+  /** Pre-fills a target without a price; see `workspaceCurrency`. */
+  fallbackCurrency: string | null;
   onClose: () => void;
   onSaved: (target: BillingTarget) => void;
 }) => {
@@ -100,7 +101,7 @@ export const PriceDrawer = ({
   const today = useBillingToday();
   const [effectiveFrom, setEffectiveFrom] = useDefaultDate(addDays(today, 1));
   const [fields, setValues] = useState(() =>
-    initialPriceForm(target, readLastCurrency(target.workspace)),
+    initialPriceForm(target, fallbackCurrency),
   );
   const values: PriceFormValues = { ...fields, effectiveFrom };
   // Errors show after a save attempt, then follow the input.
@@ -125,7 +126,6 @@ export const PriceDrawer = ({
     return submit(
       async () => {
         const version = await addPrice(target, values);
-        rememberCurrency(target.workspace, normalizeCurrency(values.currency));
         return t("billing_prices.drawer.saved", { version: version.version });
       },
       () => {

@@ -33,7 +33,7 @@ domain code below is relative to `src/domains/billing/`.
   priced/unpriced/not_metered (segmented, with counts under the other filters). The search box keeps its own
   text and writes `q` debounced. A deleted endpoint (`endpoint_exists` false) is hidden unless shown or still
   metered. A not-metered row is dimmed and says no cost is counted. `_all_` workspace shows a prompt to pick one.
-- Drawer (`components/PriceDrawer.tsx`): currency (a `FormCombobox` of common codes that also takes any three-letter code; no default: the target's own, else the workspace's last saved one in localStorage, else empty), mode unified/split, prices per 1M tokens,
+- Drawer (`components/PriceDrawer.tsx`): currency (a `FormCombobox` of common codes sorted by ISO 4217 code, with no code pinned first, that also takes any three-letter code; no fixed default: the target's own, else the currency of the workspace's latest price in force (`lib/price-form.ts:workspaceCurrency`: latest `effective_from`, ties by code), else empty and required), mode unified/split, prices per 1M tokens,
   kv-cache switch (on when `cache_read` is not null, not stored), effective date (`DateTextField`: text,
   Today, Tomorrow, calendar; defaults to tomorrow, and a notice shows while today is chosen because that reprices today's usage). For a first price (`has_versions` false) with `first_usage_date` before today, the date may go back to that day: the hint names it and a notice says the usage since the chosen date is billed at this price; otherwise days before today are refused (`lib/price-form.ts:priceDateBound`) and greyed out in the calendar. Opens on the price in force. Success toast names the new version.
 - History (`components/PriceHistory.tsx`): versions with the in-force one highlighted; a disabled version shows no
@@ -92,7 +92,7 @@ pages show the same scopes to the same caller and link to each other with scope,
   no department (`scope=unassigned`, alone or as a user's group) are `direct=true` without `org_unit`: the users'
   usage under no department or a deleted one, without application usage. Only a global `workspace:usage-read`
   opens it; the platform's `_none` row leads there.
-- Trend, model card and shares are of one currency (`pickCurrency`: the picked one, else CNY, else the first),
+- Trend, model card and shares are of one currency (`pickCurrency`: the picked one when the scope has cost in it, else the first by ISO 4217 code; no currency is preferred),
   with a switch when the scope has several. Tables list every currency of a row.
 - Tabs (`costTabs`): overview (platform), breakdown, Team and scenario (global `workspace:usage-read` only; not
   under no department), applications (platform, Team), daily detail (prices and amount parts; CSV export has the same query).

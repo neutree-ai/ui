@@ -2718,16 +2718,16 @@
 			"saveFailed": "Failed to save the price"
 		},
 		"currencies": {
+			"AUD": "Australian dollar",
+			"CAD": "Canadian dollar",
 			"CNY": "Chinese yuan",
-			"USD": "US dollar",
 			"EUR": "Euro",
+			"GBP": "Pound sterling",
 			"HKD": "Hong Kong dollar",
 			"JPY": "Japanese yen",
-			"GBP": "Pound sterling",
-			"SGD": "Singapore dollar",
 			"KRW": "South Korean won",
-			"AUD": "Australian dollar",
-			"CAD": "Canadian dollar"
+			"SGD": "Singapore dollar",
+			"USD": "US dollar"
 		},
 		"date": {
 			"placeholder": "YYYY-MM-DD",
@@ -2758,7 +2758,7 @@
 		"validation": {
 			"required": "Required",
 			"price": "Enter a number of 0 or more",
-			"currency": "Select a currency, or enter a three-letter ISO 4217 code such as CNY",
+			"currency": "Select a currency, or enter a three-letter ISO 4217 code",
 			"date": "Enter a date as YYYY-MM-DD",
 			"beforeToday": "The date cannot be earlier than today. Pick today or a later date.",
 			"beforeFirstUsage": "The date cannot be earlier than the first day with recorded usage of this target. Pick that day or a later date."
@@ -2768,7 +2768,7 @@
 			"notMetered": "Billing is off for this target. Turn it on before adding a price.",
 			"modeMismatch": "The prices do not match the pricing mode. A unified price takes one price; input/output takes an input and an output price, and optionally a cache price.",
 			"negativePrice": "Prices must be 0 or more.",
-			"currency": "The currency must be a three-letter ISO 4217 code, such as CNY.",
+			"currency": "The currency must be a three-letter ISO 4217 code.",
 			"target": "This target cannot be configured. Refresh the list and try again.",
 			"missingField": "A required value is missing. Check the effective date and try again.",
 			"effectiveDate": "The effective date is too early. A new version takes effect today or later, and only the first price of a target can take effect from its first day of usage. Refresh the list and try again."
