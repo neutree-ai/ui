@@ -64,23 +64,27 @@ describe("VariablesInput", () => {
     expect(onChange).toHaveBeenCalledWith({ count: "" });
   });
 
-  it.each(['"true"', "true", "null", "1.5", '["stop"]', '{"ok":false}'])(
-    "commits %s as a JSON literal on blur",
-    (raw) => {
-      const onChange = vi.fn();
-      render(<VariablesInput unknownValueMode="json" onChange={onChange} />);
-      fireEvent.change(
-        screen.getByPlaceholderText("components.variablesInput.newKey"),
-        { target: { value: "vendor" } },
-      );
-      const input = screen.getByPlaceholderText(
-        "components.variablesInput.jsonLiteral",
-      );
-      fireEvent.change(input, { target: { value: raw } });
-      fireEvent.blur(input);
-      expect(onChange).toHaveBeenCalledWith({ vendor: JSON.parse(raw) });
-    },
-  );
+  it.each([
+    { raw: '"true"', expected: "true" },
+    { raw: "true", expected: true },
+    { raw: "null", expected: null },
+    { raw: "1.5", expected: 1.5 },
+    { raw: '["stop"]', expected: ["stop"] },
+    { raw: '{"ok":false}', expected: { ok: false } },
+  ])("commits $raw as a JSON literal on blur", ({ raw, expected }) => {
+    const onChange = vi.fn();
+    render(<VariablesInput unknownValueMode="json" onChange={onChange} />);
+    fireEvent.change(
+      screen.getByPlaceholderText("components.variablesInput.newKey"),
+      { target: { value: "vendor" } },
+    );
+    const input = screen.getByPlaceholderText(
+      "components.variablesInput.jsonLiteral",
+    );
+    fireEvent.change(input, { target: { value: raw } });
+    fireEvent.blur(input);
+    expect(onChange).toHaveBeenCalledWith({ vendor: expected });
+  });
 
   it("renders integer-string unions as text inputs and validates existing edits against pattern", () => {
     const onChange = vi.fn();

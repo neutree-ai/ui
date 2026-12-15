@@ -134,7 +134,7 @@ export const VariablesInput = React.forwardRef<
     Record<string, { raw: string; error?: string }>
   >({});
   const jsonMode = unknownValueMode === "json";
-  const errors = new Map<string, string>();
+  const errors: Record<string, string> = Object.create(null);
   for (const [key, val] of Object.entries(actualValue)) {
     const property = schema[key];
     let error = validateValue?.(val);
@@ -148,9 +148,9 @@ export const VariablesInput = React.forwardRef<
       error = parseValue(key, String(val ?? "")).error;
     }
     error = validateKey?.(key) || error;
-    if (error) errors.set(key, error);
+    if (error) errors[key] = error;
   }
-  const existingError = errors.values().next().value;
+  const existingError = Object.values(errors)[0];
   const errorKey = existingError || Object.values(editingRowErrors)[0];
 
   const saveEditingRowNow = (id: string) => {
@@ -263,9 +263,9 @@ export const VariablesInput = React.forwardRef<
     const container = type === "array" || type === "object";
     const numeric = type === "integer" || type === "float" || type === "number";
     const literal = !type && jsonMode;
-    const draft = drafts[key];
+    const draft = Object.hasOwn(drafts, key) ? drafts[key] : undefined;
     const inputProps = {
-      "aria-invalid": errors.has(key),
+      "aria-invalid": Boolean(errors[key]),
       onChange: (
         event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
       ) => editValue(key, event.target.value),
@@ -304,18 +304,8 @@ export const VariablesInput = React.forwardRef<
     if (row.key && Object.hasOwn(schema, row.key)) {
       const { type } = schema[row.key];
 
-      // A row being drafted gets the same replacement input a saved one does.
-      // Without this the two halves of the table disagree: a key the caller has
-      // supplied an input for showed a plain text box until the row had been
-      // filled in and committed, so the input only appeared once it was no
-      // longer needed. Whoever added the key had to guess a value, blur, and
-      // come back.
-      //
-      // Committing on blur rather than on change is deliberate. These inputs
-      // hand back a whole value at once, but they are typeable too, and saving
-      // mid-word would move the row out of the drafting section and remount the
-      // input under the cursor. Blur is what every other draft input here does,
-      // and the form's before-submit hook saves anything still unblurred.
+      // Selects in JSON mode commit a complete choice. Typeable overrides
+      // commit on blur so the row stays mounted while the user types.
       const override =
         Object.hasOwn(valueInputs, row.key) && valueInputs[row.key];
 
@@ -330,7 +320,6 @@ export const VariablesInput = React.forwardRef<
           });
         }
         return (
-          // biome-ignore lint/a11y/noStaticElementInteractions: blur only, to commit the row
           <div onBlur={() => saveEditingRowNow(row.id)}>
             {override({
               value: row.value,
@@ -414,10 +403,8 @@ export const VariablesInput = React.forwardRef<
               </TableCell>
               <TableCell>
                 {renderValueInput(key, val)}
-                {errors.has(key) && (
-                  <p className="text-xs text-destructive">
-                    {t(errors.get(key) || "")}
-                  </p>
+                {errors[key] && (
+                  <p className="text-xs text-destructive">{t(errors[key])}</p>
                 )}
               </TableCell>
               <TableCell>
