@@ -77,7 +77,7 @@ Masked: `spec.credentials`, one flat string inside the `spec` composite (Foundat
   dialog shows the inbox path (`inboxPath`: the trimmed URL without trailing slashes, plus `/inbox/`). Rows per
   `inboxRowView`: errors block, warnings allow, `check_timeout` is "not checked" (not a problem) and blocks the import
   until a refresh checks it, `claimable=false` blocks and points to the export permissions in the edit form,
-  `temp_files` is a prominent warning; `clean` rows show "ready"; formats per `inboxFormatLabel`. The import sends
+  `temp_files` is a prominent warning; `clean` rows show "ready"; formats per `inboxFormatLabel`. Problems are listed by `RegistryProblemList`, named by code (`registryProblemText`, `model_registries.problems.<code>`), shared with upload. The import sends
   `importRequest` (name defaults to `defaultImportName`, the lowercased dir name; empty version omitted); the panel
   previews `importTag`, `<name>:<version|auto>` lowercased, because the server lowercases both name and version
   (`ValidateNameVersion`). Success shows a toast with the stored `name:version` and the translated warnings, drops the
@@ -89,6 +89,9 @@ Masked: `spec.credentials`, one flat string inside the `spec` composite (Foundat
   a `file://` or `nfs://` URL, the server's own gate) and the user has `model:push` in the workspace; disabled while the
   registry is disabled or unreachable. The user picks a directory (`webkitdirectory`); `readPickedDirectory` strips the
   picked directory from each path, leaves out top-level `.cache/` and `.neutree/` (the server refuses them), and sorts.
+  Under the file summary the form lists `pathStructureWarnings` (`lib/registry-problems.ts`): the server check's
+  path-only warnings (`temp_files`, `no_known_weights`, `config_missing`, `tokenizer_missing`), judged from paths without
+  reading files; they never block Upload.
   Name and version reuse the inbox import rules (`importNameError`, `importVersionError`, `importRequest`); the name
   defaults to the lowercased directory name. The task uploads 3 files at a time (`UPLOAD_CONCURRENCY`) in 256 MiB PATCHes
   (`UPLOAD_CHUNK_BYTES`), creates a file only when the session status says it is not created, resumes created files from

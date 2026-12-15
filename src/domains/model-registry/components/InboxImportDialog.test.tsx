@@ -73,7 +73,7 @@ describe("InboxImportDialog", () => {
 
     expect(rowButton("broken")).toHaveProperty("disabled", true);
     expect(rowButton("fine")).toHaveProperty("disabled", false);
-    screen.getByText("model_registries.inbox.problems.empty");
+    screen.getByText("model_registries.problems.empty");
   });
 
   it("offers an overwrite on already_exists and resends with force", () => {

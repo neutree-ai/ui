@@ -12,8 +12,6 @@ import {
   inboxFailureView,
   inboxFormatLabel,
   inboxPath,
-  inboxProblemPath,
-  inboxProblemText,
   inboxRowView,
 } from "@/domains/model-registry/lib/model-registry-inbox";
 import {
@@ -186,18 +184,6 @@ describe("inboxRowView", () => {
   });
 });
 
-describe("inboxProblemPath", () => {
-  it.each([
-    { path: "sub/a.bin", want: "sub/a.bin" },
-    { path: " a.gguf ", want: "a.gguf" },
-    { path: undefined, want: null },
-    { path: "", want: null },
-    { path: "  ", want: null },
-  ])("'$path' -> $want", ({ path, want }) => {
-    expect(inboxProblemPath({ ...problem("empty"), path })).toBe(want);
-  });
-});
-
 describe("inboxFormatLabel", () => {
   it("names known formats and shows others as sent", () => {
     expect(inboxFormatLabel("gguf", t)).toBe(
@@ -217,17 +203,6 @@ describe("defaultImportName / importTag", () => {
     { name: "qwen", version: "", tag: "qwen:auto" },
   ])("$name + '$version' -> $tag", ({ name, version, tag }) => {
     expect(importTag(name, version, "auto")).toBe(tag);
-  });
-});
-
-describe("inboxProblemText", () => {
-  it("names known codes and leaves unknown ones to the server message", () => {
-    expect(inboxProblemText(problem("shard_missing"), t)).toBe(
-      "model_registries.inbox.problems.shard_missing",
-    );
-    expect(
-      inboxProblemText({ ...problem("something_new"), message: "new" }, t),
-    ).toBe("new");
   });
 });
 

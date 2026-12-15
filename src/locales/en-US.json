@@ -959,23 +959,6 @@
 				"tempFiles": "Temporary files found. The copy may still be running.",
 				"tempFilesHint": "Import only after the copy has finished. GGUF and .bin files are not checked for truncation, so a half-copied model would be published as is."
 			},
-			"problems": {
-				"empty": "The directory holds no files",
-				"symlink": "Contains symlinks; copy the files themselves",
-				"hf_cache_layout": "Hugging Face cache layout; download with --local-dir and import that directory",
-				"config_invalid": "config.json cannot be parsed",
-				"index_invalid": "model.safetensors.index.json cannot be parsed",
-				"shard_missing": "A shard named in the index is missing",
-				"shard_truncated": "A shard is truncated",
-				"shard_invalid": "A shard header cannot be parsed",
-				"gguf_split_missing": "A part of a split GGUF is missing",
-				"model_yaml_invalid": "model.yaml cannot be parsed",
-				"unreadable": "The directory cannot be read",
-				"temp_files": "Temporary or partial files will be published too",
-				"no_known_weights": "No .safetensors, .gguf or .bin weights found",
-				"config_missing": "config.json is missing",
-				"tokenizer_missing": "No tokenizer file found"
-			},
 			"import": "Import",
 			"form": {
 				"name": "Model name",
@@ -983,8 +966,7 @@
 				"versionPlaceholder": "Leave empty to generate one",
 				"autoVersion": "<generated>",
 				"preview": "Will be published as {{tag}}.",
-				"deepCheck": "Shards are fully checked during the import, which can still refuse it.",
-				"warnings": "The import is allowed with these warnings:"
+				"deepCheck": "Shards are fully checked during the import, which can still refuse it."
 			},
 			"validation": {
 				"whitespace": "Must not start or end with whitespace",
@@ -1139,6 +1121,24 @@
 				"network": "The server could not be reached. Check the connection and retry.",
 				"other": "The upload failed."
 			}
+		},
+		"problems": {
+			"empty": "The directory holds no files",
+			"symlink": "Contains symlinks; copy the files themselves",
+			"hf_cache_layout": "Hugging Face cache layout; download with --local-dir and import that directory",
+			"config_invalid": "config.json cannot be parsed",
+			"index_invalid": "model.safetensors.index.json cannot be parsed",
+			"shard_missing": "A shard named in the index is missing",
+			"shard_truncated": "A shard is truncated",
+			"shard_invalid": "A shard header cannot be parsed",
+			"gguf_split_missing": "A part of a split GGUF is missing",
+			"model_yaml_invalid": "model.yaml cannot be parsed",
+			"unreadable": "The directory cannot be read",
+			"temp_files": "Temporary or partial files will be published too",
+			"no_known_weights": "No .safetensors, .gguf or .bin weights found",
+			"config_missing": "config.json is missing",
+			"tokenizer_missing": "No tokenizer file found",
+			"warnings": "Allowed with these warnings:"
 		}
 	},
 	"model_catalogs": {

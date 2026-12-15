@@ -119,40 +119,6 @@ export function inboxRowView(entry: InboxEntry): InboxRowView {
   };
 }
 
-const KNOWN_PROBLEMS = new Set([
-  "empty",
-  "symlink",
-  "hf_cache_layout",
-  "config_invalid",
-  "index_invalid",
-  "shard_missing",
-  "shard_truncated",
-  "shard_invalid",
-  "gguf_split_missing",
-  "model_yaml_invalid",
-  "unreadable",
-  "temp_files",
-  "no_known_weights",
-  "config_missing",
-  "tokenizer_missing",
-]);
-
-/** A problem in the user's language where the code is known, else the
- * server's message. */
-export function inboxProblemText(
-  problem: RegistryProblem,
-  t: (key: string) => string,
-): string {
-  return KNOWN_PROBLEMS.has(problem.code)
-    ? t(`model_registries.inbox.problems.${problem.code}`)
-    : problem.message;
-}
-
-/** The file a problem points at, or null when the server named none. */
-export function inboxProblemPath(problem: RegistryProblem): string | null {
-  return problem.path?.trim() || null;
-}
-
 const KNOWN_FORMATS = new Set(["safetensors", "gguf", "bin", "unknown"]);
 
 /** A model format in the user's language where known, else the raw value. */

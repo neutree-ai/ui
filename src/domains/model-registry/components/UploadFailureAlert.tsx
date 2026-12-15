@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { InboxProblemList } from "@/domains/model-registry/components/InboxProblemList";
 import { ModelReferenceList } from "@/domains/model-registry/components/ModelReferenceList";
+import { RegistryProblemList } from "@/domains/model-registry/components/RegistryProblemList";
 import {
   type UploadFailure,
   uploadFailureKey,
@@ -26,7 +26,7 @@ export const UploadFailureAlert = ({
       <AlertTitle>{t(uploadFailureKey(failure.kind))}</AlertTitle>
       <AlertDescription>
         <div className="space-y-2 text-xs">
-          <InboxProblemList problems={failure.problems} tone="error" />
+          <RegistryProblemList problems={failure.problems} tone="error" />
           <ModelReferenceList references={failure.references} />
           {failure.detail ? (
             <p className="break-words opacity-80">{failure.detail}</p>

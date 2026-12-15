@@ -11,9 +11,9 @@ import {
 import {
   type InboxEntryPoint,
   inboxEntryPoint,
-  inboxProblemText,
   registryHasInbox,
 } from "@/domains/model-registry/lib/model-registry-inbox";
+import { registryProblemText } from "@/domains/model-registry/lib/registry-problems";
 import type { ModelRegistry } from "@/domains/model-registry/types";
 import { useHasWorkspacePermission } from "@/foundation/hooks/use-has-permission";
 import { useTranslation } from "@/foundation/lib/i18n";
@@ -73,7 +73,7 @@ export const useImportFromRegistryInbox = () => {
         warnings.length
           ? {
               description: warnings
-                .map((w) => inboxProblemText(w, t))
+                .map((w) => registryProblemText(w, t))
                 .join("; "),
             }
           : undefined,
