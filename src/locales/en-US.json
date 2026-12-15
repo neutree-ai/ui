@@ -96,14 +96,13 @@
 	},
 	"activity": {
 		"title": "Activity",
-		"scope": "This browser tab",
 		"running": "{{count}} running",
 		"runningLabel": "Activity: {{count}} tasks running",
 		"runningLabel_one": "Activity: {{count}} task running",
 		"runningLabel_other": "Activity: {{count}} tasks running",
 		"inProgress": "In progress",
 		"recent": "Recent",
-		"empty": "Long-running tasks, such as model uploads, are shown here.",
+		"empty": "No activity.",
 		"open": "Open",
 		"view": "View",
 		"status": {

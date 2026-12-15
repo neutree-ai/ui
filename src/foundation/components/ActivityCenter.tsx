@@ -341,12 +341,9 @@ export const ActivityCenter = ({
           }}
           data-testid="activity-center-panel"
         >
-          <div className="flex items-center justify-between px-4 py-3">
+          <div className="px-4 py-3">
             <span className="text-sm font-semibold text-[var(--nt-text-neutral-primary)]">
               {t("activity.title")}
-            </span>
-            <span className="text-xs text-[var(--nt-text-neutral-tertiary)]">
-              {t("activity.scope")}
             </span>
           </div>
           {running || recent.length ? (
