@@ -109,7 +109,8 @@ describe("EndpointRuntimeResourcesCard", () => {
   it("shows CPU-only monitored usage and reservations in the summary", ({
     onTestFinished,
   }) => {
-    const clock = vi.spyOn(Date, "now").mockReturnValue(1_700_000_000_000);
+    // The browser clock is 30 seconds behind the server that accepted this sample.
+    const clock = vi.spyOn(Date, "now").mockReturnValue(1_699_999_970_000);
     onTestFinished(() => {
       clock.mockRestore();
     });
@@ -157,6 +158,22 @@ describe("EndpointRuntimeResourcesCard", () => {
     screen.getByRole("progressbar", { name: /common\.fields\.cpu/ });
     expect(screen.queryByTestId("runtime-gpu-card")).toBeNull();
   });
+
+  it.each(["not_configured", "unavailable"])(
+    "shows a resource monitoring notice for CPU-only endpoints when %s",
+    (status) => {
+      render(
+        <EndpointRuntimeResourcesCard
+          observationStatus={status}
+          resources={withReplicas(makeReplica({ cpu_cores: 1, devices: [] }))}
+        />,
+      );
+      expect(screen.getByRole("status").textContent).toBe(
+        `observations.resourceStatus.${status}`,
+      );
+      screen.getByText("- / 1.00");
+    },
+  );
 
   beforeEach(() => {
     copyMock.mockClear();

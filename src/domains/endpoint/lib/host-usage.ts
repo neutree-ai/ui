@@ -25,21 +25,25 @@ function hostMetric(
   digits: number,
 ) {
   const comparable = used != null && allocated != null && allocated > 0;
+  let excessLabel: string | null = null;
+  if (comparable && used > allocated) {
+    const step = 10 ** -digits;
+    excessLabel =
+      used < allocated + step
+        ? `<${step}`
+        : formatToDecimal(used - allocated, digits);
+  }
   return {
     usedLabel: formatToDecimal(used, digits) ?? EMPTY_VALUE,
     allocatedLabel: formatToDecimal(allocated, digits) ?? EMPTY_VALUE,
     percent: comparable ? Math.min(100, (used / allocated) * 100) : null,
-    excessLabel:
-      comparable && used > allocated
-        ? formatToDecimal(used - allocated, digits)
-        : null,
+    excessLabel,
   };
 }
 
 export function getEndpointHostResourceSummary(
   resources: EndpointResourceStatus | null | undefined,
   samples: AcceleratorSample[],
-  now = Date.now() / 1000,
 ) {
   if (!resources?.replicas?.length) return null;
   let reservedCpu: number | null = 0;
@@ -53,7 +57,7 @@ export function getEndpointHostResourceSummary(
     reservedMemory = add(reservedMemory, replica.memory_gib);
   }
 
-  // The first counter identifies a new runtime even before a rate is available.
+  // The API evaluates freshness against its query clock. Use scrape time only for ordering.
   const recent = samples.filter(
     ({ metric, labels, value, observed_at }) =>
       METRICS.has(metric) &&
@@ -64,8 +68,7 @@ export function getEndpointHostResourceSummary(
       (labels.instance_id || labels.container_id) &&
       Number.isFinite(value) &&
       value >= 0 &&
-      observed_at >= now - 90 &&
-      observed_at <= now + 5,
+      Number.isFinite(observed_at),
   );
   recent.sort((a, b) => b.observed_at - a.observed_at);
   for (const { metric, labels, value, observed_at } of recent) {
@@ -73,6 +76,7 @@ export function getEndpointHostResourceSummary(
     if (!containers) continue;
     const runtime = `${labels.instance_id ?? ""}\0${labels.container_id ?? ""}`;
     let usage = containers.get(labels.container);
+    // The first counter identifies a new runtime even before a rate is available.
     if (!usage) {
       usage = { runtime, at: observed_at };
       containers.set(labels.container, usage);

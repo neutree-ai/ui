@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { ReplicaDeviceAllocation } from "@/foundation/types/resource-types";
 import type { Endpoint, EndpointClusterRef } from "../types";
 import {
   acceleratorChoiceValue,
@@ -61,7 +62,7 @@ describe("endpointFormCluster", () => {
 
 describe("endpointEditCredit", () => {
   const saved = { cpu: 2, memory: 4, gpu: 0, accelerator: null };
-  const endpoint = (phase: string, replicas?: unknown[]) =>
+  const endpoint = (phase: string, replicas?: ReplicaDeviceAllocation[]) =>
     ({
       spec: { cluster: "c", replicas: { num: 1 } },
       status: { phase, resources: replicas ? { replicas } : undefined },
@@ -97,7 +98,7 @@ describe("endpointEditCredit", () => {
   });
 
   it("credits only runtime replicas on the same cluster", () => {
-    const replicas = [{ node: "a" }];
+    const replicas = [{ node_id: "a", instance_id: "replica-a" }];
     expect(credit(endpoint("Running", replicas))).toMatchObject({
       runtimeResources: { replicas },
       needsNoNewCapacity: false,

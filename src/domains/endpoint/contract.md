@@ -74,9 +74,11 @@ type and a positive count); the form and submit transform both normalize `gpu` t
   decimal places and memory one. Calculations retain full precision. CPU uses the last two valid counter samples.
   Memory uses the container working set converted from bytes to GiB. Samples match node, replica and container name.
   Changing either the instance ID or the container ID starts a new runtime, even when a Ray Actor reuses a container.
-  Duplicate targets count once. Missing, stale or ambiguous readings stay unknown.
+  Duplicate targets count once. The observations API checks freshness against the query time.
+  The UI uses scrape timestamps only to order readings. Missing or ambiguous values stay unknown.
   Zero/unknown reservation has no percentage. Usage above reservation retains its value and excess marker while bar
-  width is capped. Host fills follow the first displayed GPU allocation's occupied fill and unused-reservation tint;
+  width is capped. A positive excess smaller than the display step reads `<0.01` cores or `<0.1` GiB.
+  Host fills follow the first displayed GPU allocation's occupied fill and unused-reservation tint;
   CPU-only endpoints use the default GPU tint. GPU grouping, diagrams and aggregate strip retain their existing semantics.
 - Runtime utilization (`lib/replica-usage.ts`): a card shows this Endpoint's replica reading
   (`neutree_endpoint_replica_accelerator_utilization_ratio`), not the device's. `cardReplicaUtilization` takes the
