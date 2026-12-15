@@ -7,7 +7,8 @@ import { i18n } from "@/foundation/lib/i18n";
  * upgrades, imports. Producers report each task with `activity.upsert` and the
  * top bar's activity center shows them. Ended tasks are kept for this tab
  * only, newest first, up to `RECENT_LIMIT`; persisting a task across reloads
- * is the producer's job.
+ * is the producer's job. Work that waits for the user, such as an upload to
+ * continue, is upserted as `attention` and listed first.
  */
 
 export type ActivityStatus =
@@ -16,7 +17,9 @@ export type ActivityStatus =
   | "paused"
   | "succeeded"
   | "failed"
-  | "canceled";
+  | "canceled"
+  /** Waits for the user; neither in progress nor ended. */
+  | "attention";
 
 export type ActivityAction = {
   label: string;
@@ -54,6 +57,7 @@ export type Activity = ActivityInput & {
 };
 
 type ActivitySnapshot = {
+  needsAction: Activity[];
   inProgress: Activity[];
   recent: Activity[];
   /** Ended since the center was last opened. */
@@ -67,6 +71,9 @@ export const RECENT_LIMIT = 20;
 /** Not ended yet; a paused task is listed in progress but does not run. */
 export const isActive = (status: ActivityStatus) =>
   status === "running" || status === "waiting" || status === "paused";
+
+const isEnded = (status: ActivityStatus) =>
+  status === "succeeded" || status === "failed" || status === "canceled";
 
 /** The mean progress of the given tasks that report one, or null. Weighted
  * when every such task gives a positive `weight`. */
@@ -99,6 +106,7 @@ export function createActivityStore({
   const unseen = new Set<string>();
   const listeners = new Set<() => void>();
   let snapshot: ActivitySnapshot = {
+    needsAction: [],
     inProgress: [],
     recent: [],
     unseen: { count: 0, failed: false },
@@ -107,12 +115,12 @@ export function createActivityStore({
 
   const emit = () => {
     const all = [...items.values()];
+    const byStart = (a: Activity, b: Activity) => a.startedAt - b.startedAt;
     snapshot = {
-      inProgress: all
-        .filter((a) => isActive(a.status))
-        .sort((a, b) => a.startedAt - b.startedAt),
+      needsAction: all.filter((a) => a.status === "attention").sort(byStart),
+      inProgress: all.filter((a) => isActive(a.status)).sort(byStart),
       recent: all
-        .filter((a) => !isActive(a.status))
+        .filter((a) => isEnded(a.status))
         .sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0)),
       unseen: {
         count: unseen.size,
@@ -124,7 +132,7 @@ export function createActivityStore({
 
   const trimRecent = () => {
     const ended = [...items.values()]
-      .filter((a) => !isActive(a.status))
+      .filter((a) => isEnded(a.status))
       .sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0));
     for (const old of ended.slice(RECENT_LIMIT)) {
       items.delete(old.id);
@@ -141,22 +149,23 @@ export function createActivityStore({
   const store = {
     upsert(input: ActivityInput) {
       const prev = items.get(input.id);
-      const wasActive = prev ? isActive(prev.status) : true;
-      const ends = wasActive && !isActive(input.status);
-      const restarts = !wasActive && isActive(input.status);
+      const wasEnded = prev ? isEnded(prev.status) : false;
+      const ends = !wasEnded && isEnded(input.status);
+      const restarts =
+        !!prev && !isActive(prev.status) && isActive(input.status);
       const item: Activity = {
         ...input,
         progress:
           input.progress === undefined ? undefined : clamp(input.progress),
         startedAt: !prev || restarts ? now() : prev.startedAt,
-        endedAt: isActive(input.status)
+        endedAt: !isEnded(input.status)
           ? undefined
           : ends
             ? now()
             : (prev?.endedAt ?? now()),
       };
       items.set(item.id, item);
-      if (isActive(item.status)) unseen.delete(item.id);
+      if (!isEnded(item.status)) unseen.delete(item.id);
       if (ends) {
         if (!center.open) unseen.add(item.id);
         trimRecent();

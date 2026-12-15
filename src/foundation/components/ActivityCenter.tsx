@@ -2,6 +2,7 @@ import {
   Activity as ActivityIcon,
   Ban,
   CheckCircle2,
+  CircleAlert,
   Clock,
   Pause,
   XCircle,
@@ -106,6 +107,10 @@ const StatusIcon = ({ item }: { item: Activity }) => {
       return (
         <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--nt-text-colorful-positive)]" />
       );
+    case "attention":
+      return (
+        <CircleAlert className="h-4 w-4 shrink-0 text-[var(--nt-text-colorful-notice)]" />
+      );
     case "failed":
       return (
         <XCircle className="h-4 w-4 shrink-0 text-[var(--nt-text-colorful-serious)]" />
@@ -124,6 +129,13 @@ const STATUS_TEXT: Record<Activity["status"], string> = {
   succeeded: "text-[var(--nt-text-colorful-positive)]",
   failed: "text-[var(--nt-text-colorful-serious)]",
   canceled: "text-[var(--nt-text-neutral-tertiary)]",
+  attention: "text-[var(--nt-text-colorful-notice)]",
+};
+
+const DOT_FILL = {
+  failed: "bg-[var(--nt-fill-serious-base)]",
+  attention: "bg-[var(--nt-fill-notice-base)]",
+  ended: "bg-[var(--nt-fill-positive-base)]",
 };
 
 const Item = ({
@@ -166,16 +178,18 @@ const Item = ({
           >
             {item.title}
           </span>
-          <span
-            className={cn(
-              "shrink-0 text-xs tabular-nums",
-              STATUS_TEXT[item.status],
-            )}
-          >
-            {item.status === "running" && item.progress !== undefined
-              ? `${Math.floor(item.progress)}%`
-              : t(`activity.status.${item.status}`)}
-          </span>
+          {item.status !== "attention" ? (
+            <span
+              className={cn(
+                "shrink-0 text-xs tabular-nums",
+                STATUS_TEXT[item.status],
+              )}
+            >
+              {item.status === "running" && item.progress !== undefined
+                ? `${Math.floor(item.progress)}%`
+                : t(`activity.status.${item.status}`)}
+            </span>
+          ) : null}
         </div>
         {active && item.progress !== undefined ? (
           <Progress
@@ -264,8 +278,8 @@ const Group = ({
 /**
  * The top bar's activity center: a quiet icon when nothing is in progress, a
  * pill with overall progress and the running (or paused) count otherwise, and
- * a popover with
- * the tasks in progress and the recent ones.
+ * a popover with the items that need action, the tasks in progress and the
+ * recent ones.
  */
 export const ActivityCenter = ({
   store = activity,
@@ -273,7 +287,7 @@ export const ActivityCenter = ({
   store?: ActivityStore;
 }) => {
   const { t } = useTranslation();
-  const { inProgress, recent, unseen } = useActivities(store);
+  const { needsAction, inProgress, recent, unseen } = useActivities(store);
   const { open, focusId } = useActivityCenter(store);
   const running = inProgress.filter((a) => a.status !== "paused").length;
   const paused = inProgress.length - running;
@@ -281,6 +295,17 @@ export const ActivityCenter = ({
   // Paused tasks still count toward the ring, so pausing one does not make
   // the overall progress jump.
   const progress = overallProgress(inProgress);
+  // A failure outranks waiting work, which outranks a plain finish: waiting
+  // work stays until handled, while unseen ends clear on opening.
+  const dot = busy
+    ? null
+    : unseen.failed
+      ? "failed"
+      : needsAction.length
+        ? "attention"
+        : unseen.count
+          ? "ended"
+          : null;
   const close = () => store.setOpen(false);
   const [confirming, setConfirming] = useState<ActivityAction | null>(null);
   const runAction = (action: ActivityAction) =>
@@ -297,7 +322,11 @@ export const ActivityCenter = ({
                 ? t("activity.runningLabel", { count: running })
                 : paused
                   ? t("activity.pausedLabel", { count: paused })
-                  : t("activity.title")
+                  : needsAction.length
+                    ? t("activity.needsActionLabel", {
+                        count: needsAction.length,
+                      })
+                    : t("activity.title")
             }
             className={cn(
               "relative h-8 gap-0 overflow-hidden rounded-full border px-[7px] [transition:background-color_var(--nt-motion-medium),border-color_var(--nt-motion-medium),color_var(--nt-motion-medium),padding_var(--nt-motion-medium)]",
@@ -328,15 +357,17 @@ export const ActivityCenter = ({
                   ? t("activity.paused", { count: paused })
                   : null}
             </span>
-            {!busy && unseen.count ? (
+            {dot ? (
               <span
                 className={cn(
                   "absolute right-1 top-1 h-2 w-2 rounded-full ring-2 ring-[var(--nt-pagebackground-primary)]",
-                  unseen.failed
-                    ? "bg-[var(--nt-fill-serious-base)]"
-                    : "bg-[var(--nt-fill-positive-base)]",
+                  DOT_FILL[dot],
                 )}
-                data-testid="activity-unseen"
+                data-testid={
+                  dot === "attention"
+                    ? "activity-needs-action"
+                    : "activity-unseen"
+                }
               />
             ) : null}
           </Button>
@@ -358,8 +389,15 @@ export const ActivityCenter = ({
               {t("activity.title")}
             </span>
           </div>
-          {busy || recent.length ? (
+          {needsAction.length || busy || recent.length ? (
             <div className="max-h-[min(32rem,70vh)] overflow-y-auto border-t border-[var(--nt-stroke-neutral-trans-2)]">
+              <Group
+                title={t("activity.needsAction")}
+                items={needsAction}
+                focusId={focusId}
+                onLeave={close}
+                onAction={runAction}
+              />
               <Group
                 title={t("activity.inProgress")}
                 items={inProgress}

@@ -27,7 +27,7 @@ import { activity } from "@/foundation/lib/activity";
  * keep access to them.
  */
 
-const STORAGE_PREFIX = "neutree:model-uploads:";
+export const STORAGE_PREFIX = "neutree:model-uploads:";
 
 /** What is remembered about an unfinished session. */
 export type RememberedUpload = {
@@ -78,6 +78,49 @@ export function rememberedUploads(target: UploadTarget): RememberedUpload[] {
   }
 }
 
+const recordListeners = new Set<() => void>();
+const recordsChanged = () => {
+  for (const l of recordListeners) l();
+};
+
+/** Called when this tab remembers or forgets a session. Other tabs' changes
+ * arrive as `storage` events instead. */
+export function subscribeRecords(listener: () => void): () => void {
+  recordListeners.add(listener);
+  return () => recordListeners.delete(listener);
+}
+
+/** The remembered sessions of every registry of `workspace`, or of every
+ * workspace when it is null, in key order. */
+export function rememberedUploadsIn(
+  workspace: string | null,
+): { target: UploadTarget; upload: RememberedUpload }[] {
+  try {
+    return storageKeys()
+      .sort()
+      .flatMap((key) => {
+        const [ws, registry, ...model] = key
+          .slice(STORAGE_PREFIX.length)
+          .split("/");
+        // The earlier per-registry list has no model segment.
+        if (!ws || !registry || model.length < 2) return [];
+        if (workspace !== null && ws !== workspace) return [];
+        try {
+          const upload = JSON.parse(
+            localStorage.getItem(key) ?? "null",
+          ) as RememberedUpload | null;
+          return upload?.id
+            ? [{ target: { workspace: ws, registry }, upload }]
+            : [];
+        } catch {
+          return [];
+        }
+      });
+  } catch {
+    return [];
+  }
+}
+
 function rememberUpload(target: UploadTarget, upload: RememberedUpload) {
   try {
     localStorage.setItem(
@@ -87,6 +130,7 @@ function rememberUpload(target: UploadTarget, upload: RememberedUpload) {
   } catch {
     // Storage full or disabled: the session can still be finished in this tab.
   }
+  recordsChanged();
 }
 
 /**
@@ -116,16 +160,19 @@ export function unfinishedConflict(
 }
 
 export function forgetUpload(target: UploadTarget, id: string) {
+  let forgot = false;
   try {
     for (const upload of rememberedUploads(target)) {
       if (upload.id !== id) continue;
       localStorage.removeItem(
         STORAGE_PREFIX + uploadKey(target, upload.name, upload.version),
       );
+      forgot = true;
     }
   } catch {
     // Storage disabled: nothing was remembered.
   }
+  if (forgot) recordsChanged();
 }
 
 export type UnfinishedUpload = {
@@ -220,6 +267,11 @@ export function uploadBusy(
   return !!task && !ended(task);
 }
 
+/** The sessions that tasks of this tab hold, ended or not. */
+export function heldSessions(): Set<string> {
+  return new Set([...tasks.values()].map((t) => t.getState().id));
+}
+
 /** Whether any task is transferring or completing, to warn before unload. */
 export function anyTaskActive(): boolean {
   return [...tasks.values()].some((t) => t.active);
@@ -255,16 +307,17 @@ export function startTask(
   }
 
   const task = new ModelUploadTask(target, session, files, deps);
+  task.subscribe(() => {
+    if (ended(task)) forgetUpload(target, session.id);
+  });
+  tasks.set(key, task);
+  // After the task holds it, so record listeners do not see it as left behind.
   rememberUpload(target, {
     id: session.id,
     name: session.name,
     version: session.version,
     root,
   });
-  task.subscribe(() => {
-    if (ended(task)) forgetUpload(target, session.id);
-  });
-  tasks.set(key, task);
   reporters.set(task, reportUploadActivity(task));
   notify();
   void task.start(session);

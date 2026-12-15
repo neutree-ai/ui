@@ -126,6 +126,13 @@ Masked: `spec.credentials`, one flat string inside the `spec` composite (Foundat
   (`unfinishedConflict`: the server-confirmed list once read, the remembered records until then) is refused in the
   form with a message to continue or discard that session first, since its record would be replaced and the session
   left unreachable. Tasks a task holds are not in the banner; the activity center shows them.
+  The activity center's "Needs action" group also lists them (`lib/model-upload-unfinished-activity.ts`, mounted by
+  `UnfinishedUploadsActivity` in the app shell): every remembered record of the current workspace's registries (of
+  every workspace when "all" is chosen) whose session no task of this tab holds, as status `attention`, id
+  `model-upload-unfinished:<session id>`, title as for a task, detail the registry name, "Open" the registry page
+  where the banner offers Continue and Discard. It reads localStorage only, so byte counts are not shown and a session
+  the server no longer has stays listed until its registry page is opened. It refreshes when this tab remembers or
+  forgets a record, when tasks are started or dismissed, and on `storage` events from other tabs.
   Success refetches the models listing and the registry row (while the registry page is open) and offers to open the
   model in the drawer.
 - Create (`use-model-registry-form.tsx`): `mode: "all"`; payload `{api_version:"v1", kind:"ModelRegistry",

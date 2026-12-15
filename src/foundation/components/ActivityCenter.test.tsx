@@ -180,4 +180,58 @@ describe("ActivityCenter", () => {
     expect(pill.textContent).toBe("activity.running:1");
     expect(ringValue(pill)).toBe(65);
   });
+
+  it("lists items that need action first and marks the idle icon", () => {
+    const store = createActivityStore({ onEnded: vi.fn() });
+    render(<ActivityCenter store={store} />);
+    act(() => {
+      store.upsert({
+        id: "n",
+        kind: "test",
+        title: "qwen:v1",
+        status: "attention",
+        detail: "Registry: nfs",
+        href: "/nfs",
+      });
+      store.upsert({ id: "r", kind: "test", title: "r", status: "succeeded" });
+      store.setOpen(false);
+    });
+
+    screen.getByTestId("activity-needs-action");
+    const trigger = screen.getByRole("button", {
+      name: "activity.needsActionLabel:1",
+    });
+
+    act(() => {
+      store.upsert({ id: "p", kind: "test", title: "p", status: "paused" });
+    });
+    // The pill takes over while anything is in progress.
+    expect(screen.queryByTestId("activity-needs-action")).toBeNull();
+
+    fireEvent.click(trigger);
+    const groups = screen
+      .getAllByRole("region")
+      .map((g) => g.getAttribute("aria-label"));
+    expect(groups).toEqual([
+      "activity.needsAction",
+      "activity.inProgress",
+      "activity.recent",
+    ]);
+    const needs = screen.getByRole("region", { name: "activity.needsAction" });
+    expect(needs.textContent).toContain("qwen:v1");
+    expect(needs.textContent).toContain("Registry: nfs");
+    expect(needs.textContent).not.toContain("activity.status");
+  });
+
+  it("shows a failure's dot over the needs-action dot", () => {
+    const store = createActivityStore({ onEnded: vi.fn() });
+    render(<ActivityCenter store={store} />);
+    act(() => {
+      store.upsert({ id: "n", kind: "test", title: "n", status: "attention" });
+      store.upsert({ id: "f", kind: "test", title: "f", status: "failed" });
+    });
+
+    screen.getByTestId("activity-unseen");
+    expect(screen.queryByTestId("activity-needs-action")).toBeNull();
+  });
 });
