@@ -12,6 +12,7 @@ import {
   clusterDeviceOf,
   requestedCorePercent,
 } from "@/domains/endpoint/lib/endpoint-display-show";
+import { getEndpointHostResourceSummary } from "@/domains/endpoint/lib/host-usage";
 import {
   cardReplicaUtilization,
   utilizationAcrossGpus,
@@ -53,11 +54,7 @@ import {
 } from "@/foundation/role/chart-palette";
 import { MetricBar } from "@/foundation/role/MetricBar";
 import { ObservationStatus } from "@/foundation/role/ObservationStatus";
-import {
-  formatMiBAsGiB,
-  formatMiBAsGiBValue,
-  formatToDecimal,
-} from "@/foundation/role/unit";
+import { formatMiBAsGiB, formatMiBAsGiBValue } from "@/foundation/role/unit";
 import { Section } from "@/foundation/scene/Section";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
 import type {
@@ -198,6 +195,73 @@ function AggregateStat({ label, value }: { label: string; value: ReactNode }) {
       <strong className="mt-0.5 block truncate text-sm font-semibold tabular-nums">
         {value}
       </strong>
+    </div>
+  );
+}
+
+function HostUsageBar({
+  label,
+  unit,
+  metric,
+  allocation,
+}: {
+  label: string;
+  unit: string;
+  metric: NonNullable<ReturnType<typeof getEndpointHostResourceSummary>>["cpu"];
+  allocation?: EndpointGpuResourceAllocation;
+}) {
+  const { t } = useTranslation();
+  const mark = chartCategoryMark(allocation?.replicaIndex ?? 0);
+  const caption = t("observations.usedAndReserved");
+  const values = `${metric.usedLabel} / ${metric.allocatedLabel}`;
+  const available = metric.percent != null;
+  const excess = metric.excessLabel != null;
+  return (
+    <div className="min-w-0">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[11px] leading-4">
+        <span className="font-medium">
+          {label} <span className="text-muted-foreground">{unit}</span>
+        </span>
+        <span className="whitespace-nowrap text-muted-foreground">
+          {caption}{" "}
+          <strong className="font-semibold tabular-nums text-foreground">
+            {values}
+          </strong>
+        </span>
+      </div>
+      <MetricBar
+        aria-label={`${label} (${unit})`}
+        aria-valuenow={metric.percent ?? undefined}
+        aria-valuetext={`${caption} ${values} ${unit}`}
+        value={metric.percent}
+        series={excess ? "orange" : "blue"}
+        track={available ? "outlined" : "unavailable"}
+        className={cn(
+          "mt-1.5 h-4",
+          available && !excess && "[&>div]:bg-[var(--host-usage-fill)]",
+        )}
+        style={
+          {
+            "--host-usage-fill":
+              allocation != null && allocation.modelWeightsMiB == null
+                ? mark.color
+                : ownerTone(mark.color, OWNER_WEIGHTS_TONE),
+            backgroundColor: available
+              ? ownerTone(mark.color, OWNER_SECONDARY_TONE)
+              : undefined,
+          } as CSSProperties
+        }
+      />
+      {excess && (
+        <p
+          className="mt-1 text-[11px] text-[var(--nt-text-colorful-serious)]"
+          role="status"
+        >
+          {t("observations.exceedsReservedBy", {
+            memory: `${metric.excessLabel} ${unit}`,
+          })}
+        </p>
+      )}
     </div>
   );
 }
@@ -1558,10 +1622,10 @@ function ReplicaIndex({
 }
 
 function fallbackSummary(
-  resources: EndpointResourceStatus | null | undefined,
+  rows: ReturnType<typeof getEndpointResourceSummaryRows>,
   t: (key: string, options?: Record<string, unknown>) => string,
 ) {
-  return getEndpointResourceSummaryRows(resources).map((row) => (
+  return rows.map((row) => (
     <div
       className="grid gap-4 border-b border-[var(--nt-stroke-neutral-trans-2)] px-4 py-2 text-sm last:border-b-0 md:grid-cols-3"
       key={row.product}
@@ -1615,12 +1679,7 @@ export default function EndpointRuntimeResourcesCard({
   });
   const nodes = nodeGroups(devices);
   const identity = { endpointName, workspace, modelName };
-  const requestedCpu = formatToDecimal(requestedResources?.cpu) ?? (
-    <EmptyValue />
-  );
-  const requestedMemory = formatToDecimal(requestedResources?.memory) ?? (
-    <EmptyValue />
-  );
+  const hostSummary = getEndpointHostResourceSummary(resources, samples);
   const summaryRows = getEndpointResourceSummaryRows(resources);
   const allocatedDeviceCount = devices.length;
   const showAggregate = allocatedDeviceCount > 1;
@@ -1628,7 +1687,8 @@ export default function EndpointRuntimeResourcesCard({
     replicaGroups.length > 1 &&
     replicaGroups.some((group) => group.deviceCount > 1 || group.nodeCount > 1);
 
-  if (summaryRows.length === 0 && replicaGroups.length === 0) return null;
+  if (summaryRows.length === 0 && replicaGroups.length === 0 && !hostSummary)
+    return null;
 
   return (
     <TooltipProvider delayDuration={120} skipDelayDuration={200}>
@@ -1640,10 +1700,28 @@ export default function EndpointRuntimeResourcesCard({
         actions={<EndpointRuntimeResourcesSummary resources={resources} />}
       >
         <ObservationStatus status={observationStatus} />
-        {replicaGroups.length === 0 ? (
-          <div data-testid="runtime-resource-summary">
-            {fallbackSummary(resources, t)}
+        {hostSummary && (
+          <div className="grid gap-4 border-b border-[var(--nt-stroke-neutral-trans-2)] px-5 py-3 sm:grid-cols-2">
+            <HostUsageBar
+              label={t("common.fields.cpu")}
+              unit={t("pages.vramCalculator.metrics.cores")}
+              metric={hostSummary.cpu}
+              allocation={devices[0]?.allocations[0]}
+            />
+            <HostUsageBar
+              label={t("common.fields.memory")}
+              unit="GiB"
+              metric={hostSummary.memory}
+              allocation={devices[0]?.allocations[0]}
+            />
           </div>
+        )}
+        {replicaGroups.length === 0 ? (
+          summaryRows.length > 0 && (
+            <div data-testid="runtime-resource-summary">
+              {fallbackSummary(summaryRows, t)}
+            </div>
+          )
         ) : (
           <>
             {showAggregate && (
@@ -1719,12 +1797,6 @@ export default function EndpointRuntimeResourcesCard({
                     </span>
                     <span className="text-[11px] leading-5 text-muted-foreground">
                       {node.devices[0]?.product}
-                    </span>
-                  </div>
-                  <div className="mb-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-                    <span>
-                      {t("common.fields.cpu")} {requestedCpu} ·{" "}
-                      {t("common.fields.memory")} {requestedMemory} GiB
                     </span>
                   </div>
                   <div

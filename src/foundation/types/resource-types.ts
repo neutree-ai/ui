@@ -146,6 +146,9 @@ export type DeviceAllocation = {
 };
 
 export type ReplicaDeviceAllocation = {
+  /** Scheduler reservations in cores and GiB; absent is unknown, zero is unreserved. */
+  cpu_cores?: number | null;
+  memory_gib?: number | null;
   instance_id: string;
   replica_id?: string | null;
   node_id?: string | null;

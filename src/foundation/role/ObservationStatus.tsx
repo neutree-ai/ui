@@ -7,7 +7,7 @@ export function ObservationStatus({ status }: { status: string }) {
   if (status !== "unavailable" && status !== "not_configured") return null;
   return (
     <p role="status" className="mb-3 text-xs text-muted-foreground">
-      {t(`observations.status.${status}`)}
+      {t(`observations.resourceStatus.${status}`)}
     </p>
   );
 }
