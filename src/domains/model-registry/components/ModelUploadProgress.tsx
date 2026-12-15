@@ -14,7 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { LoadingIcon } from "@/components/ui/loading";
 import { Progress } from "@/components/ui/progress";
-import { InboxProblemList } from "@/domains/model-registry/components/InboxProblemList";
+import { RegistryProblemList } from "@/domains/model-registry/components/RegistryProblemList";
 import { UploadFailureAlert } from "@/domains/model-registry/components/UploadFailureAlert";
 import { useUploadTaskState } from "@/domains/model-registry/hooks/use-model-upload";
 import {
@@ -193,7 +193,7 @@ export const ModelUploadProgress = ({
           {state.result.warnings.length ? (
             <AlertDescription className="space-y-1 text-xs">
               <p>{t("model_registries.upload.completedWarnings")}</p>
-              <InboxProblemList
+              <RegistryProblemList
                 problems={state.result.warnings}
                 tone="warning"
               />

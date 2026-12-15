@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { InboxProblemList } from "@/domains/model-registry/components/InboxProblemList";
 import { ModelReferenceList } from "@/domains/model-registry/components/ModelReferenceList";
+import { RegistryProblemList } from "@/domains/model-registry/components/RegistryProblemList";
 import {
   type InboxFailure,
   inboxFailureKey,
@@ -28,7 +28,7 @@ export const InboxFailureAlert = ({
       <AlertTitle>{t(inboxFailureKey(failure.kind))}</AlertTitle>
       <AlertDescription>
         <div className="space-y-2 text-xs">
-          <InboxProblemList problems={failure.problems} tone="error" />
+          <RegistryProblemList problems={failure.problems} tone="error" />
           <ModelReferenceList references={failure.references} />
           {view.showsExportHint ? (
             <p>{t("model_registries.inbox.status.checkNfs")}</p>

@@ -42,7 +42,7 @@ describe("useImportFromRegistryInbox", () => {
     expect(client.getQueryData(key)).toEqual([]);
     expect(toast.success).toHaveBeenCalledWith(
       "model_registries.inbox.success:qwen3:v1",
-      { description: "model_registries.inbox.problems.tokenizer_missing" },
+      { description: "model_registries.problems.tokenizer_missing" },
     );
     expect(refetchModels).toHaveBeenCalledWith({
       queryKey: ["registry-models", "default", "nfs"],

@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LoadingIcon } from "@/components/ui/loading";
 import { InboxFailureAlert } from "@/domains/model-registry/components/InboxFailureAlert";
-import { InboxProblemList } from "@/domains/model-registry/components/InboxProblemList";
+import { RegistryProblemList } from "@/domains/model-registry/components/RegistryProblemList";
 import { useImportFromRegistryInbox } from "@/domains/model-registry/hooks/use-registry-inbox";
 import type { InboxEntry } from "@/domains/model-registry/lib/model-registries";
 import {
@@ -143,9 +143,9 @@ export const InboxImportPanel = ({
       {view.warnings.length ? (
         <div className="space-y-1">
           <p className="text-xs text-muted-foreground">
-            {t("model_registries.inbox.form.warnings")}
+            {t("model_registries.problems.warnings")}
           </p>
-          <InboxProblemList problems={view.warnings} tone="warning" />
+          <RegistryProblemList problems={view.warnings} tone="warning" />
         </div>
       ) : null}
 

@@ -143,4 +143,25 @@ describe("ModelUploadForm", () => {
       expect.anything(),
     );
   });
+
+  it("lists structure warnings before upload without blocking it", () => {
+    const mutate = mockCreate();
+    render(
+      <ModelUploadForm target={{ workspace: "default", registry: "nfs" }} />,
+    );
+
+    fireEvent.change(screen.getByTestId("model-upload-choose-input"), {
+      target: {
+        files: [
+          picked("models/Qwen3/config.json", 2),
+          picked("models/Qwen3/model.safetensors", 5),
+        ],
+      },
+    });
+
+    screen.getByText("model_registries.problems.config_missing");
+    screen.getByText("model_registries.problems.tokenizer_missing");
+    fireEvent.click(screen.getByTestId("model-upload-submit"));
+    expect(mutate).toHaveBeenCalledOnce();
+  });
 });

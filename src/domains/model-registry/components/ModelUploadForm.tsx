@@ -1,5 +1,5 @@
 import { TriangleAlert } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LoadingIcon } from "@/components/ui/loading";
 import { DirectoryPicker } from "@/domains/model-registry/components/DirectoryPicker";
+import { RegistryProblemList } from "@/domains/model-registry/components/RegistryProblemList";
 import { UploadFailureAlert } from "@/domains/model-registry/components/UploadFailureAlert";
 import {
   useCreateUpload,
@@ -40,6 +41,7 @@ import {
 } from "@/domains/model-registry/lib/model-upload-store";
 import type { ModelUploadTask } from "@/domains/model-registry/lib/model-upload-task";
 import type { UploadTarget } from "@/domains/model-registry/lib/model-uploads";
+import { pathStructureWarnings } from "@/domains/model-registry/lib/registry-problems";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { formatBytes } from "@/foundation/role/unit";
 
@@ -95,6 +97,10 @@ export const ModelUploadForm = ({
   const [confirmOverwrite, setConfirmOverwrite] = useState(false);
 
   const dirError = dir ? pickedDirectoryError(dir) : null;
+  const warnings = useMemo(
+    () => (dir ? pathStructureWarnings(dir.files.map((f) => f.path)) : []),
+    [dir],
+  );
   const nameError = importNameError(name);
   const versionError = importVersionError(version);
   const tag = importTag(
@@ -166,6 +172,14 @@ export const ModelUploadForm = ({
       ) : null}
       {dirError ? (
         <p className="text-xs text-destructive">{t(dirError)}</p>
+      ) : null}
+      {warnings.length ? (
+        <div className="space-y-1" data-testid="model-upload-warnings">
+          <p className="text-xs text-muted-foreground">
+            {t("model_registries.problems.warnings")}
+          </p>
+          <RegistryProblemList problems={warnings} tone="warning" />
+        </div>
       ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2">
