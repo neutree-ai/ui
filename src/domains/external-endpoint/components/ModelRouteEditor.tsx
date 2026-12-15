@@ -90,14 +90,14 @@ function DefaultParameters({
   onChange: (next: NonNullable<ModelRoute["default_parameters"]>) => void;
 }) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<boolean>();
   const { pills, remaining } = parameterSummary(value);
   return (
     <Disclosure
       variant="plain"
       className="mt-3"
-      keepMounted
-      open={open}
+      keepMounted={open !== undefined || Boolean(value)}
+      open={open === true}
       onOpenChange={setOpen}
       title={
         <span className="flex flex-wrap items-center gap-2">

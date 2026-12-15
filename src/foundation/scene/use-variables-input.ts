@@ -27,9 +27,8 @@ export interface EditingRow {
   value: string;
 }
 
-export const INVALID_JSON_ERROR = "components.variablesInput.invalidJsonValue";
-export const INVALID_PATTERN_ERROR =
-  "components.variablesInput.invalidPatternValue";
+const INVALID_JSON_ERROR = "components.variablesInput.invalidJsonValue";
+const INVALID_PATTERN_ERROR = "components.variablesInput.invalidPatternValue";
 
 export const INCOMPLETE_ROW_ERROR = "components.variablesInput.incompleteRow";
 export const DUPLICATE_KEY_ERROR = "components.variablesInput.duplicateKey";
@@ -198,7 +197,16 @@ export function useVariablesInput({
       )
         return { error: INVALID_JSON_ERROR };
     } else if (type === "number" || type === "float" || type === "integer") {
-      if (!raw && unknownValueMode === "string") return { value: "" };
+      if (unknownValueMode === "string") {
+        if (!raw) return { value: "" };
+        parsed =
+          type === "integer"
+            ? Number.parseInt(raw, 10)
+            : Number.parseFloat(raw);
+        return Number.isNaN(parsed)
+          ? { error: INVALID_PATTERN_ERROR }
+          : { value: parsed };
+      }
       parsed = Number(raw);
       if (
         !raw.trim() ||
@@ -221,10 +229,12 @@ export function useVariablesInput({
     const rowsById = new Map(
       editingRowsRef.current.map((row) => [row.id, row]),
     );
-    const nextValue = Object.assign(Object.create(null), value);
+    const nextValue: Record<string, unknown> = Object.assign(
+      Object.create(null),
+      value,
+    );
     const savedIds = new Set<string>();
     const nextErrors: Record<string, string> = {};
-    let changed = false;
 
     for (const id of ids) {
       const found = rowsById.get(id);
@@ -267,7 +277,6 @@ export function useVariablesInput({
       }
       nextValue[row.key] = result.value;
       savedIds.add(id);
-      changed = true;
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -277,11 +286,8 @@ export function useVariablesInput({
       }));
     }
 
-    if (changed) {
-      onChange({ ...nextValue });
-    }
-
     if (savedIds.size > 0) {
+      onChange({ ...nextValue });
       updateEditingRows((prev) => {
         const remainingRows = prev.filter((row) => !savedIds.has(row.id));
         if (remainingRows.length === 0) {
