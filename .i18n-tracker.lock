@@ -33,7 +33,7 @@
   "src/pages/endpoints/create.tsx": "f9818904dc5ec803f5773914feae99f1",
   "src/pages/endpoints/edit.tsx": "294ee7e013085f6cb8ef4ca91b2782dd",
   "src/pages/endpoints/list.tsx": "89387462a9ff56a3dd35b102cdc7a832",
-  "src/pages/endpoints/show.tsx": "a96d52b763b273eaafa417c4c37f7692",
+  "src/pages/endpoints/show.tsx": "a8182d3b5cbd3c446f8c167920016f64",
   "src/pages/dashboard/Dashboard.tsx": "427e96c20584bd2186437850572eb3c8",
   "src/pages/clusters/create.tsx": "c0cf6fc4fe222fe839009b99b918f15f",
   "src/pages/clusters/edit.tsx": "0d55cbfc5eeab64fd74dfb95910bcff0",
@@ -100,7 +100,7 @@
   "src/foundation/lib/api/index.ts": "dd598b7ac20a55d8a1791983f31d47c0",
   "src/foundation/hooks/use-mobile.tsx": "21f0293b823c5298aa735fc013840cff",
   "src/foundation/hooks/use-system-api.ts": "47d26d7ac6fff15c368b82e5a8fcb66b",
-  "src/foundation/hooks/use-workspace.ts": "34353cda917c75f98994c4ce671478de",
+  "src/foundation/hooks/use-workspace.ts": "5b75889be0a9bd6d0128003efe327f80",
   "src/foundation/components/AppBreadcrumbs.tsx": "e772adfcf4378047e6bdd545044e342e",
   "src/foundation/components/AppSidebar.tsx": "86d7b9672f5d4d3b08a8d9340df10e09",
   "src/foundation/components/BaseLayout.tsx": "64ddc4474cb6be136156ab722644c460",
@@ -188,7 +188,7 @@
   "src/pages/external-endpoints/create.tsx": "d61af04e866926ba03637c9beefcfb3a",
   "src/pages/external-endpoints/edit.tsx": "4524356603504c9a2b27099ab8e48c38",
   "src/pages/external-endpoints/list.tsx": "29b0068b072d90e212d7e49f68e6f8c6",
-  "src/pages/external-endpoints/show.tsx": "2618fc8ce65d4942a4fbc63c3b42b1a6",
+  "src/pages/external-endpoints/show.tsx": "212e3119ad3ba3093a4f5f14450df65e",
   "src/domains/external-endpoint/types.ts": "93053468b0adaae0e1ea7a1172ab06ce",
   "src/domains/external-endpoint/hooks/use-external-endpoint-form.tsx": "307b07a93e03ba99c9a0cefd36f52b6a",
   "src/domains/external-endpoint/components/CurlExample.tsx": "20084d662c026beeeb9cc6cb69335ed1",
@@ -802,7 +802,7 @@
   "src/domains/gateway-policy/components/PolicyChainEditor.tsx": "9202b10fdc5c5be3a53cf66a8c6c5010",
   "src/domains/gateway-policy/hooks/use-gateway-policies.ts": "94387af66e358541b8dc3dcf5320cb78",
   "src/domains/gateway-policy/lib/callout.ts": "e93fa8d0eca7c0230cb8ee60b696f620",
-  "src/domains/gateway-policy/lib/policies.ts": "0cf72b13c503aefc70ac3ae0c01fd981",
+  "src/domains/gateway-policy/lib/policies.ts": "fd6bf8fab8c1e3ccbabd3fe3f584b7a0",
   "src/domains/gateway-policy/types.ts": "b9e114cb9a3988dc59ff1500d06430e6",
-  "src/pages/gateway-policies/list.tsx": "be23bcbceecb9fc7e5152c810fa55c6b"
+  "src/pages/gateway-policies/list.tsx": "b8de291ae7fa2a8b5c75a6d645334e20"
 }

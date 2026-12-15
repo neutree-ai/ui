@@ -96,14 +96,7 @@ function TargetSelect({
     ));
   return (
     <Select
-      value={
-        target
-          ? new URLSearchParams({
-              kind: target.kind,
-              name: target.name,
-            }).toString()
-          : ""
-      }
+      value={target ? new URLSearchParams(target).toString() : ""}
       onValueChange={(value) => setParams(value)}
     >
       <SelectTrigger
@@ -112,7 +105,7 @@ function TargetSelect({
       >
         <SelectValue placeholder={t("gateway_policies.pick")}>
           {target &&
-            t(`gateway_policies.kind.${target.kind}`) + " / " + target.name}
+            `${t(`gateway_policies.kind.${target.kind}`)} / ${target.name}`}
         </SelectValue>
       </SelectTrigger>
       <SelectContent>
@@ -192,15 +185,13 @@ function WorkspacePolicies({ workspace }: { workspace: string }) {
       ) : (
         scope && (
           <PolicyChainEditor
-            key={new URLSearchParams(scope).toString()}
+            key={policyLink(workspace, target?.kind, target?.name)}
             scope={scope}
             chain={findChain(data.data, scope)}
             editable={!!write}
             title={
               target
-                ? t(`gateway_policies.kind.${target.kind}`) +
-                  " / " +
-                  target.name
+                ? `${t(`gateway_policies.kind.${target.kind}`)} / ${target.name}`
                 : t("gateway_policies.workspaceChain", { workspace })
             }
           />

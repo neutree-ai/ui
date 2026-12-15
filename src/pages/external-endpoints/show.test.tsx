@@ -14,6 +14,10 @@ vi.mock("@refinedev/core", () => ({
   }),
 }));
 
+vi.mock("@/foundation/hooks/use-workspace", () => ({
+  useWorkspace: () => ({ current: "default" }),
+}));
+
 vi.mock("@/components/ui/tabs", () => ({
   Tabs: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   TabsContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,

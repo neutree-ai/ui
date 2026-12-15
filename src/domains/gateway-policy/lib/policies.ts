@@ -10,6 +10,13 @@ import { stages } from "./callout";
 export const policiesUrl = "/gateway_policies";
 export type RouteTarget = { workspace: string; kind: TargetKind; name: string };
 
+export function policyTarget(
+  { workspace, name }: { workspace: string | null; name: string },
+  kind: TargetKind,
+) {
+  return workspace && workspace !== "_all_" ? { workspace, kind, name } : null;
+}
+
 export function policyLink(
   workspace: string,
   kind?: TargetKind,

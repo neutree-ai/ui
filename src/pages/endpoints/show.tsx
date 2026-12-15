@@ -41,6 +41,7 @@ import type { Endpoint } from "@/domains/endpoint/types";
 import { resolvePlayground } from "@/domains/engine/lib/resolve-capabilities";
 import type { Engine } from "@/domains/engine/types";
 import { EffectivePoliciesCard } from "@/domains/gateway-policy/components/EffectivePoliciesCard";
+import { policyTarget } from "@/domains/gateway-policy/lib/policies";
 import { gpuAllocations as collectGpuAllocations } from "@/foundation/accelerator/accelerator-observations";
 import {
   parseTflops,
@@ -53,7 +54,6 @@ import GrafanaDashboard from "@/foundation/grafana/GrafanaDashboard";
 import { GrafanaDashboardLink } from "@/foundation/grafana/GrafanaDashboardLink";
 import { getEndpointSplitDashboardProps } from "@/foundation/grafana/grafana-dashboard-configs";
 import { useSystemApi } from "@/foundation/hooks/use-system-api";
-import { isValidWorkspace } from "@/foundation/hooks/use-workspace";
 import { PhaseStatus } from "@/foundation/role/PhaseStatus";
 import { DetailFields } from "@/foundation/scene/DetailFields";
 import {
@@ -252,6 +252,7 @@ export const EndpointsShow: React.FC<IResourceComponentsProps> = () => {
   );
   const playground = resolvePlayground(engineVersion, record.spec.model?.task);
 
+  const target = policyTarget(record.metadata, "endpoint");
   return (
     <EndpointSaveAsCatalogProvider>
       <ShowPage
@@ -342,13 +343,7 @@ export const EndpointsShow: React.FC<IResourceComponentsProps> = () => {
                 cacheConfigured && usesZCache(record.spec.kv_cache)
               }
             />
-            {isValidWorkspace(record.metadata.workspace) && (
-              <EffectivePoliciesCard
-                workspace={record.metadata.workspace}
-                kind="endpoint"
-                name={record.metadata.name}
-              />
-            )}
+            {target && <EffectivePoliciesCard {...target} />}
             {!inactive && (
               <EndpointRuntimeResourcesCard
                 {...runtimeCardIdentity(record)}
