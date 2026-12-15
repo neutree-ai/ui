@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { type ComponentProps, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { describe, expect, it, vi } from "vitest";
+import { ResourceFormSubmitContext } from "@/foundation/scene/resource-form-submit-context";
 import { pickOption } from "@/foundation/testing/interactions";
 import type { EditableModelRoute } from "../lib/route-strategy";
 import { makeRoute, makeTarget } from "../testing/fixtures";
@@ -23,6 +24,13 @@ function renderEditor(
   props: Partial<ComponentProps<typeof ModelRouteEditor>> = {},
 ) {
   const onChange = vi.fn();
+  const handlers = new Set<() => boolean | undefined>();
+  const context = {
+    registerBeforeSubmit(handler: () => boolean | undefined) {
+      handlers.add(handler);
+      return () => handlers.delete(handler);
+    },
+  };
   function Harness() {
     const form = useForm();
     const [value, setValue] = useState(initial);
@@ -40,8 +48,14 @@ function renderEditor(
       </FormProvider>
     );
   }
-  render(<Harness />);
+  render(
+    <ResourceFormSubmitContext.Provider value={context}>
+      <Harness />
+    </ResourceFormSubmitContext.Provider>,
+  );
   return {
+    beforeSubmit: () =>
+      Array.from(handlers).every((handler) => handler() !== false),
     onChange,
     routes: () => onChange.mock.lastCall?.[0] as EditableModelRoute[],
   };
@@ -71,6 +85,47 @@ const priorityRoute = (...targets: ReturnType<typeof makeTarget>[]) =>
   makeRoute({ strategy: "priority", targets });
 
 describe("route", () => {
+  it("reopens a collapsed invalid JSON edit and preserves custom effort as a literal", () => {
+    const { beforeSubmit } = renderEditor([
+      makeRoute({ default_parameters: { reasoning_effort: "custom" } }),
+    ]);
+    const toggle = screen.getByRole("button", {
+      name: /reasoning_effort: custom/,
+    });
+    fireEvent.click(toggle);
+    change(screen.getByDisplayValue('"custom"'), "{");
+    fireEvent.click(toggle);
+    act(() => {
+      expect(beforeSubmit()).toBe(false);
+    });
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    screen.getByText("components.variablesInput.invalidJsonValue");
+  });
+
+  it("commits a suggested effort and clears the last default", () => {
+    const { routes } = renderEditor([makeRoute()]);
+    fireEvent.click(
+      screen.getByText("external_endpoints.sections.defaultParameters"),
+    );
+    change(
+      screen.getByPlaceholderText("components.variablesInput.selectOrTypeKey"),
+      "reasoning_effort",
+    );
+    pickOption(
+      screen.getByText("components.variablesInput.selectValue"),
+      "medium",
+    );
+    expect(routes()[0].default_parameters).toEqual({
+      reasoning_effort: "medium",
+    });
+    fireEvent.click(
+      within(screen.getByRole("row", { name: /reasoning_effort/ })).getByTestId(
+        "remove-variable",
+      ),
+    );
+    expect(routes()[0].default_parameters).toEqual({});
+  });
+
   it("titles the route with its model name", () => {
     renderEditor([makeRoute({ model: "" })]);
     screen.getByRole("heading", {

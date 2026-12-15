@@ -242,7 +242,7 @@ describe("ExternalEndpointsShow", () => {
       .closest("section") as HTMLElement;
     within(services).getByText("primary");
     within(services).getByText(
-      "external_endpoints.options.upstreamTypeExternal",
+      /external_endpoints.options.upstreamTypeWithProtocol/,
     );
     screen.getByText("external_endpoints.actions.viewModelMappings");
     const table = screen.getByRole("table");

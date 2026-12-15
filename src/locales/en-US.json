@@ -2037,6 +2037,7 @@
 			"upstreamType": "Upstream Type",
 			"endpointRef": "Internal Endpoint",
 			"upstreamUrl": "Upstream URL",
+			"supportedProtocols": "API Protocol",
 			"authType": "Auth Type",
 			"credential": "API Key",
 			"modelMapping": "Model Mapping",
@@ -2055,6 +2056,7 @@
 		},
 		"sections": {
 			"configuration": "Configuration",
+			"defaultParameters": "Default parameters",
 			"routeConfiguration": "Configuration: {{model}}",
 			"upstream": "Upstream {{index}}",
 			"modelService": "Upstream Channel {{index}}",
@@ -2087,6 +2089,11 @@
 		"options": {
 			"chatCompletions": "Chat Completions",
 			"upstreamTypeExternal": "External",
+			"upstreamTypeWithProtocol": "{{type}} · {{protocol}}",
+			"protocolOpenaiChat": "OpenAI Chat",
+			"protocolOpenaiResponses": "OpenAI Responses",
+			"protocolOpenaiChatResponses": "OpenAI Chat + Responses",
+			"protocolAnthropicMessages": "Anthropic Messages",
 			"upstreamTypeInternal": "Internal",
 			"upstreamTypeEndpointRef": "Endpoint Ref",
 			"upstreamTypeMixed": "Mixed",
@@ -2135,6 +2142,7 @@
 			"fixedRoutingHint": "Send all requests to the single upstream model configured below.",
 			"priorityRoutingHint": "Prefer available primary targets, then standby targets. Unavailable internal endpoints are excluded automatically and restored after recovery.",
 			"weightedRoutingHint": "Distribute requests among available upstream models according to their weights. Unavailable internal endpoints are excluded automatically.",
+			"defaultParametersHint": "Applied only when client requests omit the parameter or send null.",
 			"maxInflightRequestsHint": "Leave empty or set to 0 for no limit.",
 			"curlHint": "Set your API key first: {{exportCmd}}. You can create one at {{apiKeyPage}}.",
 			"curlExampleOpenai": "OpenAI",
@@ -2173,6 +2181,9 @@
 			"unknownUpstreamModel": "This model was not found in the upstream's model list",
 			"overlappingModelKeys": "Model key(s) {{keys}} already used in another upstream",
 			"virtualModelRequired": "Exposed model name is required",
+			"parameterNameRequired": "Enter a parameter name.",
+			"reservedParameter": "This parameter is reserved by the gateway.",
+			"unsafeParameterNumber": "Use finite numbers and integers between -9007199254740991 and 9007199254740991.",
 			"routeTargetRequired": "Select a model service and enter its upstream model",
 			"weightTotal": "Weighted targets must total 100%",
 			"duplicateProvider": "Model service names must be unique"
@@ -2989,7 +3000,10 @@
 			"addVariable": "Add Variable",
 			"selectOrTypeKey": "Select from schema or type custom key",
 			"noSchemaKeys": "No schema keys available",
-			"invalidJsonValue": "Enter a valid JSON object or array",
+			"jsonLiteral": "JSON value, e.g. 0.7, \"text\" or [1, 2]",
+			"duplicateKey": "This key already exists.",
+			"valueRequired": "Enter a value.",
+			"invalidJsonValue": "Enter a valid JSON value",
 			"invalidPatternValue": "Enter a value in the required format"
 		},
 		"playground": {

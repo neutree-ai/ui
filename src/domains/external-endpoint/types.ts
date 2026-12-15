@@ -14,9 +14,17 @@ export type AuthSpec = {
   credential?: string;
 };
 
+export type UpstreamProtocol =
+  | "openai.chat"
+  | "openai.responses"
+  | "anthropic.messages";
+
 export type UpstreamSpec = {
   name?: string;
-  upstream?: { url: string } | null;
+  upstream?: {
+    url: string;
+    supported_protocols?: UpstreamProtocol[] | null;
+  } | null;
   auth?: AuthSpec | null;
   endpoint_ref?: string;
   model_mapping: Record<string, string>;
@@ -31,9 +39,18 @@ export type ModelRouteTarget = {
   max_inflight_requests?: number;
 };
 
+type JsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | JsonValue[]
+  | { [key: string]: JsonValue };
+
 export type ModelRoute = {
   model: string;
   strategy?: "fixed" | "priority" | "weighted" | null;
+  default_parameters?: Record<string, JsonValue> | null;
   retryable_conditions?: string[];
   max_attempts?: number;
   targets: ModelRouteTarget[];

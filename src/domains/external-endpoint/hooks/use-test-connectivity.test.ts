@@ -6,6 +6,7 @@ vi.mock("@refinedev/core", () => ({
   useCustomMutation: () => ({ mutateAsync: mockMutateAsync }),
 }));
 
+import { makeUpstream } from "../testing/fixtures";
 import { useTestConnectivity } from "./use-test-connectivity";
 
 type Params = Parameters<ReturnType<typeof useTestConnectivity>["test"]>[1];
@@ -13,8 +14,7 @@ type Params = Parameters<ReturnType<typeof useTestConnectivity>["test"]>[1];
 const external = (overrides: Partial<Params> = {}) =>
   ({
     type: "external",
-    url: "https://api.example.com/v1",
-    credential: "sk-test",
+    entry: makeUpstream({ auth: { type: "bearer", credential: "sk-test" } }),
     ...overrides,
   }) as Params;
 
@@ -33,21 +33,33 @@ describe("useTestConnectivity", () => {
       name: "external upstream",
       params: external(),
       values: {
-        upstream: { url: "https://api.example.com/v1" },
+        upstream: {
+          url: "https://example.com",
+          supported_protocols: ["openai.chat"],
+        },
         auth: { type: "bearer", credential: "sk-test" },
       },
     },
     {
       name: "external upstream of a saved endpoint",
       params: external({
-        credential: "",
+        entry: makeUpstream({
+          auth: { type: "api_key" },
+          upstream: {
+            url: "https://example.com",
+            supported_protocols: ["anthropic.messages"],
+          },
+        }),
         name: "my-ee",
         workspace: "default",
         stored_upstream_url: "https://api.old.com/v1",
       }),
       values: {
-        upstream: { url: "https://api.example.com/v1" },
-        auth: { type: "bearer", credential: "" },
+        upstream: {
+          url: "https://example.com",
+          supported_protocols: ["anthropic.messages"],
+        },
+        auth: { type: "api_key", credential: "" },
         name: "my-ee",
         workspace: "default",
         stored_upstream_url: "https://api.old.com/v1",

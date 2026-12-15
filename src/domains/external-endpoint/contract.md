@@ -22,6 +22,7 @@ UI type: `src/domains/external-endpoint/types.ts`. Owner is user unless noted; "
 | `spec.upstreams[]` | array | yes (may be empty); `[]` | no | yes | `mergekey:"upstream.url,endpoint_ref"` (identity for secret backfill); no other rule |
 | `...upstreams[].name` | string | optional in Go, UI always sets `provider-N`, unique | no | yes | gateway `compileExternalEndpointModelRoutes` errors on duplicate when `model_routes` is set |
 | `...upstreams[].upstream.url` | string | external kind; `""` | no | yes | none at write; gateway resolves per upstream (failure -> upstream `Failed`) |
+| `...upstreams[].upstream.supported_protocols` | ordered array of `openai.chat`, `openai.responses`, `anthropic.messages` | optional; omitted, null or empty resolves to `["openai.chat"]` | no | yes | #824: `ValidateSupportedProtocols` rejects unknown and duplicate IDs; `ResolveSupportedProtocols` supplies the default |
 | `...upstreams[].auth.type` | `bearer` / `api_key` | no; `bearer` (hidden, `api_key` not offered) | no | no UI | none; `AuthHeaderValue` |
 | `...upstreams[].auth.credential` | string | no; `""` | yes (`api:"-"`) | write-only | none; never returned, not even by the credentials route (`RegisterCredentialsRoutes` omits external endpoints) |
 | `...upstreams[].endpoint_ref` | string | internal kind; absent | no | yes | `Kind()` is `endpoint_ref` when the pointer is non-nil |
@@ -29,6 +30,7 @@ UI type: `src/domains/external-endpoint/types.ts`. Owner is user unless noted; "
 | `...upstreams[].models` | string[] / null | UI-only; `null` | no | - | not in `ExternalEndpointUpstreamEntry`; sent from `blankExternalUpstream`; deviation 3 |
 | `spec.model_routes[]` | array | no; one blank fixed route on create, absent on edit | no | yes | gateway `compileExternalEndpointModelRoutes` (not at write): model non-empty and unique, >= 1 target, `max_attempts >= 0`, known target upstream, non-empty `upstream_model`, no negative priority / weight / `max_inflight_requests` |
 | `...model_routes[].model` | string | yes; `""` | no | yes | as above |
+| `...model_routes[].default_parameters` | `Record<string, JsonValue>` or null | optional, absent | no | yes | Gateway applies each default only for a missing or null request parameter. Omission or `{}` clears the route's defaults. |
 | `...model_routes[].strategy` | `fixed` / `priority` / `weighted` | no; `fixed` | no | locked once `priority` / `weighted` | Go: "optional UI presentation hint"; behavior follows priority and weight |
 | `...targets[].{upstream,upstream_model}` | string | yes; `""` | no | yes | as above |
 | `...targets[].priority` | int >= 0 | no; `0` (`1` standby) | no | yes | gateway negative check; UI exposes two tiers |
@@ -82,6 +84,12 @@ deviations 1, 2).
   as validation), tiers by `priorityTargetIndices` (0 / unset primary, > 0 fallback), removal kept off for the last
   target and a priority route's last primary (`canRemoveTarget`), new targets `newRouteTarget`,
   number inputs empty = unset (`withTargetNumber`), model source only once the route is named.
+- Default parameters sit below each route's targets, collapsed initially. Show up to two key/value pills
+  (objects as `{…}`, arrays as `[…]`) and a count of the rest. Suggest numeric inputs for `temperature`,
+  `top_p`, `presence_penalty`, `frequency_penalty`, integer inputs for `max_tokens` and `seed`, and a
+  `reasoning_effort` select (none, minimal, low, medium, high, xhigh, max). Other keys and stored values
+  outside these suggestions use JSON literals. Reopening and saving preserves omitted, null and explicit
+  values. Removing the last parameter writes `{}`.
 - Create (`use-external-endpoint-form.tsx`): `mode: "all"`; one blank fixed route, no upstream; switching an upstream
   between external and endpoint_ref resets the other kind's fields.
 - Form rules live in `lib/external-endpoint-form-routes.ts` (routes, model sources) and
@@ -97,6 +105,13 @@ deviations 1, 2).
 - New upstream rows (`blankExternalUpstream`) are named by `newUpstreamName`; removing a row drops its targets and the
   routes left empty (`removeRouteUpstream`). Quick-create (`QuickUpstreamDialog`, `quickUpstream`) refuses
   `takenUpstreamNames` and points the target that opened it at the new row (`setRouteTargetUpstream`).
+- External rows and Quick Create share one API Protocol select. New external connections (including a switch
+  from internal) start with OpenAI Chat. Presets are OpenAI Chat, OpenAI Responses, OpenAI Chat + Responses
+  (`["openai.chat","openai.responses"]` in that order) and Anthropic Messages. Subtitles list operation suffixes
+  (`/chat/completions`, `/responses`, `/messages`) in declaration order. A non-preset array is an extra option
+  only while selected. Reopening, collapsing and editing sibling fields preserve the original order and any
+  omitted, null or empty value. Only display and probes resolve the default. The form summary and detail kind
+  pill include the protocol label for external rows only. An empty endpoint reference is internal in the form.
 - Submit adapter (`onFinish` in `useExternalEndpointForm`), in order: `cleanUpstreamsForSubmit` (drop `upstream` and
   `auth` from endpoint_ref entries, `endpoint_ref` from external ones, an empty untouched credential on edit); reject
   blank or duplicate trimmed upstream names (`hasInvalidUpstreamNames`, `duplicateProvider`) and route problems
@@ -104,8 +119,10 @@ deviations 1, 2).
   `model_mapping` = `{}`; `routesForSubmit`: default `strategy` fixed, `priority` 0, `weight` 1 for non-weighted;
   rewrite target upstream names from stored to trimmed; drop `strategyLocked`. Whole record (incl. `id`, `status`,
   `route_type`) is the PATCH body.
-- Connectivity test (`TestConnectivityButton`, `useTestConnectivity`): external entries post `{upstream:{url},
-  auth:{type:"bearer", credential}}`, on edit also `name`, `workspace`, `stored_upstream_url` (URL as first loaded, per
+- Connectivity test (`TestConnectivityButton`, `useTestConnectivity`): external entries and model discovery use
+  `{upstream:{url, supported_protocols}, auth:{type, credential}}`, preserving the stored auth type (empty or
+  missing defaults to bearer). The server probes GET /models under the versioned base, adding Anthropic-Version
+  when Messages is declared. On edit include `name`, `workspace`, `stored_upstream_url` (URL as first loaded, per
   row by stable field id) so the server backfills the stored credential for the original URL; endpoint_ref entries post
   `{endpoint_ref, workspace}`.
 - Delete: Foundation "Soft delete and force". `validateExternalEndpoint` has no deletion pre-check (name only; soft
@@ -114,6 +131,11 @@ deviations 1, 2).
   export").
 
 ## Descriptions
+
+- Default parameters: reject empty names and, ignoring case, `model`, `stream`, `messages`, `input`,
+  `stream_options`, `conversation`, `previous_response_id`, `background`, `store`, `tools`. Values must be
+  valid JSON with finite numbers and integers in [-9007199254740991, 9007199254740991] at every depth.
+  Invalid drafts show inline errors and block submission even when collapsed.
 
 - `metadata.name`: only `required` (`validation.nameRequired`). `metadata.workspace`: required, `isValidWorkspace`.
 - `spec.timeout`: `NumberInput`, unit s / min, empty = nil (default); validated 1..2147483646 ms (`getTimeoutError`). `upstreams[].name`: unique at submit only. `upstream.url`: required
