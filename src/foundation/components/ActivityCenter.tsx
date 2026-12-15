@@ -262,8 +262,9 @@ const Group = ({
   ) : null;
 
 /**
- * The top bar's activity center: a quiet icon when nothing runs, a pill with
- * overall progress and the running count while tasks run, and a popover with
+ * The top bar's activity center: a quiet icon when nothing is in progress, a
+ * pill with overall progress and the running (or paused) count otherwise, and
+ * a popover with
  * the tasks in progress and the recent ones.
  */
 export const ActivityCenter = ({
@@ -274,9 +275,12 @@ export const ActivityCenter = ({
   const { t } = useTranslation();
   const { inProgress, recent, unseen } = useActivities(store);
   const { open, focusId } = useActivityCenter(store);
-  const moving = inProgress.filter((a) => a.status !== "paused");
-  const running = moving.length;
-  const progress = overallProgress(moving);
+  const running = inProgress.filter((a) => a.status !== "paused").length;
+  const paused = inProgress.length - running;
+  const busy = inProgress.length > 0;
+  // Paused tasks still count toward the ring, so pausing one does not make
+  // the overall progress jump.
+  const progress = overallProgress(inProgress);
   const close = () => store.setOpen(false);
   const [confirming, setConfirming] = useState<ActivityAction | null>(null);
   const runAction = (action: ActivityAction) =>
@@ -291,32 +295,40 @@ export const ActivityCenter = ({
             aria-label={
               running
                 ? t("activity.runningLabel", { count: running })
-                : t("activity.title")
+                : paused
+                  ? t("activity.pausedLabel", { count: paused })
+                  : t("activity.title")
             }
             className={cn(
               "relative h-8 gap-0 overflow-hidden rounded-full border px-[7px] [transition:background-color_var(--nt-motion-medium),border-color_var(--nt-motion-medium),color_var(--nt-motion-medium),padding_var(--nt-motion-medium)]",
               running
                 ? "border-[var(--nt-stroke-outstanding-light)] bg-[var(--nt-fill-outstanding-thin)] pl-2 pr-3 text-[var(--nt-text-colorful-outstanding)] hover:bg-[var(--nt-fill-outstanding-light)] hover:text-[var(--nt-text-colorful-outstanding)]"
-                : "border-transparent",
+                : busy
+                  ? "border-[var(--nt-stroke-neutral-trans-2)] bg-[var(--nt-fill-neutral-opaque-1)] pl-2 pr-3 text-[var(--nt-text-neutral-secondary)] hover:bg-[var(--nt-fill-neutral-opaque-2)] hover:text-[var(--nt-text-neutral-primary)]"
+                  : "border-transparent",
             )}
             data-testid="activity-center"
           >
             {running ? (
               <Ring value={progress} />
+            ) : busy ? (
+              <Pause data-testid="activity-paused" />
             ) : (
               <ActivityIcon className="text-[var(--nt-text-neutral-secondary)]" />
             )}
             <span
               className={cn(
                 "overflow-hidden whitespace-nowrap text-xs font-medium tabular-nums [transition:max-width_var(--nt-motion-medium),opacity_var(--nt-motion-medium),margin_var(--nt-motion-medium)]",
-                running
-                  ? "ml-1.5 max-w-[8rem] opacity-100"
-                  : "max-w-0 opacity-0",
+                busy ? "ml-1.5 max-w-[8rem] opacity-100" : "max-w-0 opacity-0",
               )}
             >
-              {running ? t("activity.running", { count: running }) : null}
+              {running
+                ? t("activity.running", { count: running })
+                : paused
+                  ? t("activity.paused", { count: paused })
+                  : null}
             </span>
-            {!running && unseen.count ? (
+            {!busy && unseen.count ? (
               <span
                 className={cn(
                   "absolute right-1 top-1 h-2 w-2 rounded-full ring-2 ring-[var(--nt-pagebackground-primary)]",
@@ -346,7 +358,7 @@ export const ActivityCenter = ({
               {t("activity.title")}
             </span>
           </div>
-          {running || recent.length ? (
+          {busy || recent.length ? (
             <div className="max-h-[min(32rem,70vh)] overflow-y-auto border-t border-[var(--nt-stroke-neutral-trans-2)]">
               <Group
                 title={t("activity.inProgress")}
