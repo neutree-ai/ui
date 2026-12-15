@@ -230,8 +230,8 @@
   "src/domains/api-key/hooks/use-workspace-usage.ts": "180f77971f87663df6c5c22191d020f6",
   "src/components/ui/calendar.tsx": "02dd213f55b7d4d0c541f991ca231277",
   "src/domains/endpoint/lib/vgpu.ts": "814d4862148e8be6396076591b298f65",
-  "src/domains/endpoint/lib/resource-status.ts": "0342bab534449ab8d494dfdf7d88b9f1",
-  "src/domains/endpoint/components/EndpointRuntimeResourcesCard.tsx": "1af52a65f06434ef5607177186953b0e",
+  "src/domains/endpoint/lib/resource-status.ts": "45920a3a2581ea2cb3a24b209a500d09",
+  "src/domains/endpoint/components/EndpointRuntimeResourcesCard.tsx": "b1b8b38b590889fd909c52c4384ff63b",
   "src/domains/cluster/lib/resource-status.ts": "35d911578f65ad13d4f5d33f65a4f9dd",
   "src/domains/endpoint/components/EndpointClusterGpuResourcesPanel.tsx": "e3dd7a7e9e18802d4fd5399a3ae5022d",
   "src/domains/cluster/lib/accelerator-virtualization.ts": "1dd92e93bb75bf024bfce03beaaa5bec",
@@ -791,5 +791,5 @@
   "src/pages/model-usage/components/CostSummary.tsx": "9402f11a61c3d3c5428d026737c868f1",
   "src/pages/model-usage/components/CostTable.tsx": "a50e28661fc9749b721309072066f4a4",
   "src/pages/model-usage/components/ScopeLayout.tsx": "ce5ced192e8afb9e282312582b5592b3",
-  "src/domains/endpoint/lib/host-usage.ts": "a519e31c54abfc129afd0964b442fc3f"
+  "src/domains/endpoint/lib/host-usage.ts": "1caecb3e2ca2af8d38892e1ef961d6cc"
 }

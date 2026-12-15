@@ -106,7 +106,13 @@ const endpointLabels = (
 });
 
 describe("EndpointRuntimeResourcesCard", () => {
-  it("shows CPU-only monitored usage and reservations in the summary", () => {
+  it("shows CPU-only monitored usage and reservations in the summary", ({
+    onTestFinished,
+  }) => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(1_700_000_000_000);
+    onTestFinished(() => {
+      clock.mockRestore();
+    });
     const labels = {
       node: "cpu-node",
       replica: "cpu-replica",
@@ -115,7 +121,7 @@ describe("EndpointRuntimeResourcesCard", () => {
       container_id: "container-a",
       workload_role: "backend",
     };
-    const at = Date.now() / 1000;
+    const at = 1_699_999_985;
     const samples = [
       {
         ...sample("neutree_endpoint_replica_cpu_usage_cores", 0.5, labels),

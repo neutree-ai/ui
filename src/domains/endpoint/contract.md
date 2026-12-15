@@ -66,14 +66,15 @@ type and a positive count); the form and submit transform both normalize `gpu` t
 - Resource units: `normalizeEndpointResourcesForForm` and submit share `getVgpuVirtualization` decoding.
   Tests: `lib/endpoint-form-helpers.test.ts`, `lib/vgpu.test.ts`.
 - Structured arguments: `parseStructuredArgument` serves submit and `EndpointAdvancedParameters`; colocated tests.
-- Runtime allocations: `lib/resource-status.ts`, `EndpointRuntimeResourcesCard`; their tests. One summary row
+- Runtime allocations use `lib/resource-status.ts`, `lib/host-usage.ts` and `EndpointRuntimeResourcesCard`. One summary row
   compares this Endpoint's total monitored CPU/memory usage with its scheduler reservations in cores/GiB, counting
   each replica once across nodes regardless of GPU count. CPU-only endpoints use the same row without GPU cards.
   Requested CPU/memory values from the spec are not shown as runtime allocations beneath GPU nodes.
   Missing replica values keep the corresponding total unknown; explicit zero remains zero. CPU labels use two fixed
-  decimal places and memory one; calculations retain full precision. CPU uses the latest scrape-interval rate of
-  cumulative CPU seconds and memory the container working set converted from bytes to GiB. Samples match node/replica
-  and the latest runtime container identity; duplicate targets are not summed and missing/stale readings stay unknown.
+  decimal places and memory one. Calculations retain full precision. CPU uses the last two valid counter samples.
+  Memory uses the container working set converted from bytes to GiB. Samples match node, replica and container name.
+  Changing either the instance ID or the container ID starts a new runtime, even when a Ray Actor reuses a container.
+  Duplicate targets count once. Missing, stale or ambiguous readings stay unknown.
   Zero/unknown reservation has no percentage. Usage above reservation retains its value and excess marker while bar
   width is capped. Host fills follow the first displayed GPU allocation's occupied fill and unused-reservation tint;
   CPU-only endpoints use the default GPU tint. GPU grouping, diagrams and aggregate strip retain their existing semantics.
