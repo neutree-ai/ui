@@ -1,0 +1,207 @@
+import { useSyncExternalStore } from "react";
+import { toast } from "sonner";
+import { i18n } from "@/foundation/lib/i18n";
+
+/**
+ * Long-running work the user started and may leave the page for: uploads,
+ * upgrades, imports. Producers report each task with `activity.upsert` and the
+ * top bar's activity center shows them. Ended tasks are kept for this tab
+ * only, newest first, up to `RECENT_LIMIT`; persisting a task across reloads
+ * is the producer's job.
+ */
+
+export type ActivityStatus =
+  | "running"
+  | "waiting"
+  | "succeeded"
+  | "failed"
+  | "canceled";
+
+export type ActivityAction = {
+  label: string;
+  onSelect: () => void;
+  /** Destructive actions (cancel, discard) are drawn in the serious tone. */
+  destructive?: boolean;
+};
+
+export type ActivityInput = {
+  /** Stable per task; upserting the same id updates it. */
+  id: string;
+  /** The producer, such as `model-upload`. */
+  kind: string;
+  title: string;
+  status: ActivityStatus;
+  /** 0 to 100; absent while the total is unknown. */
+  progress?: number;
+  /** One line under the title, such as speed and time left. */
+  detail?: string;
+  /** Where the task's own page or dialog is; shown as "Open". */
+  href?: string;
+  actions?: ActivityAction[];
+  /** False while the producer shows the outcome itself, such as in its own
+   * open dialog: reaching succeeded or failed then shows no toast. */
+  notify?: boolean;
+};
+
+export type Activity = ActivityInput & {
+  startedAt: number;
+  endedAt?: number;
+};
+
+type ActivitySnapshot = {
+  inProgress: Activity[];
+  recent: Activity[];
+  /** Ended since the center was last opened. */
+  unseen: { count: number; failed: boolean };
+};
+
+type CenterState = { open: boolean; focusId: string | null };
+
+export const RECENT_LIMIT = 20;
+
+export const isActive = (status: ActivityStatus) =>
+  status === "running" || status === "waiting";
+
+/** The mean progress of the tasks in progress that report one, or null. */
+export function overallProgress(items: Activity[]): number | null {
+  const known = items.filter((a) => a.progress !== undefined);
+  if (!known.length) return null;
+  const sum = known.reduce((n, a) => n + clamp(a.progress ?? 0), 0);
+  return Math.floor(sum / known.length);
+}
+
+const clamp = (n: number) => Math.min(100, Math.max(0, n));
+
+type Deps = {
+  now?: () => number;
+  /** Called once when a task reaches succeeded or failed with `notify` on. */
+  onEnded?: (item: Activity, show: () => void) => void;
+};
+
+export function createActivityStore({
+  now = Date.now,
+  onEnded = toastEnded,
+}: Deps = {}) {
+  const items = new Map<string, Activity>();
+  const unseen = new Set<string>();
+  const listeners = new Set<() => void>();
+  let snapshot: ActivitySnapshot = {
+    inProgress: [],
+    recent: [],
+    unseen: { count: 0, failed: false },
+  };
+  let center: CenterState = { open: false, focusId: null };
+
+  const emit = () => {
+    const all = [...items.values()];
+    snapshot = {
+      inProgress: all
+        .filter((a) => isActive(a.status))
+        .sort((a, b) => a.startedAt - b.startedAt),
+      recent: all
+        .filter((a) => !isActive(a.status))
+        .sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0)),
+      unseen: {
+        count: unseen.size,
+        failed: [...unseen].some((id) => items.get(id)?.status === "failed"),
+      },
+    };
+    for (const l of listeners) l();
+  };
+
+  const trimRecent = () => {
+    const ended = [...items.values()]
+      .filter((a) => !isActive(a.status))
+      .sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0));
+    for (const old of ended.slice(RECENT_LIMIT)) {
+      items.delete(old.id);
+      unseen.delete(old.id);
+    }
+  };
+
+  const show = (focusId: string | null = null) => {
+    center = { open: true, focusId };
+    unseen.clear();
+    emit();
+  };
+
+  const store = {
+    upsert(input: ActivityInput) {
+      const prev = items.get(input.id);
+      const wasActive = prev ? isActive(prev.status) : true;
+      const ends = wasActive && !isActive(input.status);
+      const restarts = !wasActive && isActive(input.status);
+      const item: Activity = {
+        ...input,
+        progress:
+          input.progress === undefined ? undefined : clamp(input.progress),
+        startedAt: !prev || restarts ? now() : prev.startedAt,
+        endedAt: isActive(input.status)
+          ? undefined
+          : ends
+            ? now()
+            : (prev?.endedAt ?? now()),
+      };
+      items.set(item.id, item);
+      if (isActive(item.status)) unseen.delete(item.id);
+      if (ends) {
+        if (!center.open) unseen.add(item.id);
+        trimRecent();
+      }
+      emit();
+      if (
+        ends &&
+        item.notify !== false &&
+        (item.status === "succeeded" || item.status === "failed")
+      ) {
+        onEnded(item, () => show(item.id));
+      }
+    },
+    remove(id: string) {
+      if (!items.delete(id)) return;
+      unseen.delete(id);
+      emit();
+    },
+    /** Opens the center, optionally at one task. */
+    show,
+    setOpen(open: boolean) {
+      if (open) show();
+      else {
+        center = { open: false, focusId: null };
+        emit();
+      }
+    },
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    getSnapshot: () => snapshot,
+    getCenter: () => center,
+  };
+
+  return store;
+}
+
+function toastEnded(item: Activity, show: () => void) {
+  const notify = item.status === "succeeded" ? toast.success : toast.error;
+  notify(item.title, {
+    id: `activity:${item.id}`,
+    description: item.detail ?? i18n.t(`activity.status.${item.status}`),
+    action: { label: i18n.t("activity.view"), onClick: show },
+  });
+}
+
+export type ActivityStore = ReturnType<typeof createActivityStore>;
+
+/** The tab's activity store. */
+export const activity = createActivityStore();
+
+export const useActivities = (
+  store: ActivityStore = activity,
+): ActivitySnapshot => useSyncExternalStore(store.subscribe, store.getSnapshot);
+
+export const useActivityCenter = (
+  store: ActivityStore = activity,
+): CenterState => useSyncExternalStore(store.subscribe, store.getCenter);

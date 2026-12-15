@@ -67,6 +67,7 @@ const SHELL_DIRS = [
 // resource field. Any other module outside type/role/scene belongs to a
 // concept directory: data several kinds read, counted as Description.
 const APP_SHELL = [
+  "components/ActivityCenter",
   "components/AppBreadcrumbs",
   "components/AppSidebar",
   "components/BaseLayout",
@@ -86,6 +87,7 @@ const APP_SHELL = [
   "hooks/use-has-permission",
   "hooks/use-system-api",
   "hooks/use-workspace",
+  "lib/activity",
   "lib/clipboard",
   "lib/i18n",
   "lib/utils",

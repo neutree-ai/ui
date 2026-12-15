@@ -145,6 +145,29 @@ that needs another domain's component takes it as a renderer from the page. Test
 (positive text) or `.failed` (serious text) with the relative time, `.never` when there is no test or no time.
 Used by Log Sink and Identity Source. Tests: `role/ConnectionTestResult.test.tsx`.
 
+## Activity center
+
+Long-running work the user starts and may leave the page for (model uploads; later cluster upgrades, batch imports)
+reports to one place: `foundation/lib/activity.ts` (store) shown by `foundation/components/ActivityCenter.tsx` in the
+top bar, left of the theme toggle. Use it for a task that outlives the dialog or page that started it; a request that
+finishes while its form is open keeps its own spinner and toast.
+
+- `activity.upsert({ id, kind, title, status, progress?, detail?, href?, actions?, notify? })` adds or replaces the
+  task `id`. `status` is `running | waiting | succeeded | failed | canceled`; `progress` is 0–100 (clamped; absent
+  while unknown); `detail` is one caller-written line (speed, time left, error); `href` adds "Open"; `actions` are
+  `{ label, onSelect, destructive? }` buttons (retry, pause, cancel). `activity.remove(id)` drops a task.
+  `activity.show(id?)` opens the center, scrolled to and highlighting `id`.
+- `useActivities()` gives `{ inProgress, recent, unseen }`: running and waiting tasks in start order; ended tasks newest
+  first, kept in memory for this tab only and capped at `RECENT_LIMIT` (20). Upserting an ended task as running again
+  moves it back. Persisting a task across reloads is the producer's job.
+- The trigger is a quiet icon when nothing runs, with a dot (serious when a failure is among them) for tasks that
+  ended since the center was last opened; while tasks run it widens to a pill with a ring for the mean progress of the
+  tasks that report one (`overallProgress`) and the running count. It animates only on change.
+- Reaching `succeeded` or `failed` from an active state shows one sonner toast (title, `detail` or the status) with a
+  "View" action that opens the center at the task. `canceled` shows none. A producer passes `notify: false` while it
+  shows the outcome itself, such as in its own open dialog.
+- Tests: `lib/activity.test.ts` (grouping, ends, cap, unseen), `components/ActivityCenter.test.tsx` (wiring).
+
 ## Concepts
 
 Besides the layers (`type/`, `role/`, `scene/`) and the app shell, `src/foundation/` holds one directory per data

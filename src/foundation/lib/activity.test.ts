@@ -1,0 +1,116 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  type ActivityInput,
+  createActivityStore,
+  overallProgress,
+  RECENT_LIMIT,
+} from "@/foundation/lib/activity";
+
+function setup() {
+  let t = 0;
+  const onEnded = vi.fn();
+  const store = createActivityStore({ now: () => ++t, onEnded });
+  const upsert = (id: string, patch: Partial<ActivityInput> = {}) =>
+    store.upsert({ id, kind: "test", title: id, status: "running", ...patch });
+  const ids = () => {
+    const { inProgress, recent } = store.getSnapshot();
+    return {
+      inProgress: inProgress.map((a) => a.id),
+      recent: recent.map((a) => a.id),
+    };
+  };
+  return { store, upsert, ids, onEnded };
+}
+
+describe("activity store", () => {
+  it("keeps running and waiting tasks in start order and ended ones newest first", () => {
+    const { upsert, ids } = setup();
+    upsert("a");
+    upsert("b", { status: "waiting" });
+    upsert("c");
+    upsert("a", { status: "succeeded" });
+    upsert("c", { status: "canceled" });
+    upsert("b", { progress: 40 });
+
+    expect(ids()).toEqual({ inProgress: ["b"], recent: ["c", "a"] });
+  });
+
+  it("notifies once per end, only for succeeded or failed, unless suppressed", () => {
+    const { upsert, onEnded } = setup();
+    upsert("a");
+    upsert("a", { status: "failed" });
+    upsert("a", { status: "failed", detail: "again" });
+    upsert("b");
+    upsert("b", { status: "canceled" });
+    upsert("c", { notify: false });
+    upsert("c", { status: "succeeded", notify: false });
+
+    expect(onEnded.mock.calls.map(([item]) => item.id)).toEqual(["a"]);
+  });
+
+  it("moves a retried task back to in progress and notifies its next end", () => {
+    const { upsert, ids, onEnded } = setup();
+    upsert("a");
+    upsert("a", { status: "failed" });
+    upsert("a");
+
+    expect(ids()).toEqual({ inProgress: ["a"], recent: [] });
+
+    upsert("a", { status: "succeeded" });
+    expect(onEnded).toHaveBeenCalledTimes(2);
+  });
+
+  it(`keeps the newest ${RECENT_LIMIT} ended tasks`, () => {
+    const { upsert, ids } = setup();
+    for (let i = 0; i <= RECENT_LIMIT; i++)
+      upsert(`t${i}`, { status: "succeeded" });
+
+    expect(ids().recent).toHaveLength(RECENT_LIMIT);
+    expect(ids().recent).not.toContain("t0");
+  });
+
+  it("counts ends while closed and opens at a task from its notice", () => {
+    const { store, upsert, onEnded } = setup();
+    upsert("a");
+    upsert("a", { status: "succeeded" });
+    upsert("b");
+    upsert("b", { status: "failed" });
+
+    expect(store.getSnapshot().unseen).toEqual({ count: 2, failed: true });
+
+    const [, show] = onEnded.mock.calls[1];
+    show();
+
+    expect(store.getCenter()).toEqual({ open: true, focusId: "b" });
+    expect(store.getSnapshot().unseen).toEqual({ count: 0, failed: false });
+  });
+
+  it("removes a task", () => {
+    const { store, upsert, ids } = setup();
+    upsert("a");
+    store.remove("a");
+
+    expect(ids()).toEqual({ inProgress: [], recent: [] });
+  });
+});
+
+describe("overallProgress", () => {
+  const item = (progress?: number) =>
+    ({
+      id: "x",
+      kind: "k",
+      title: "x",
+      status: "running",
+      progress,
+      startedAt: 0,
+    }) as const;
+
+  it.each([
+    { items: [], expected: null },
+    { items: [item()], expected: null },
+    { items: [item(62), item(18), item()], expected: 40 },
+    { items: [item(150), item(-5)], expected: 50 },
+  ])("$expected", ({ items, expected }) => {
+    expect(overallProgress([...items])).toBe(expected);
+  });
+});
