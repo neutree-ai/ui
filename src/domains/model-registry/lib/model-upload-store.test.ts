@@ -7,6 +7,7 @@ import {
   startTask,
   tasksFor,
   UploadBusyError,
+  unfinishedConflict,
   uploadBusy,
 } from "@/domains/model-registry/lib/model-upload-store";
 import {
@@ -89,6 +90,28 @@ describe("rememberedUploads", () => {
 
     expect(rememberedUploads(target).map((u) => u.id)).toEqual(["v1", "v2"]);
     expect(items.has("neutree:model-uploads:default/nfs")).toBe(false);
+  });
+});
+
+describe("unfinishedConflict", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("finds a remembered session of the same version until the server's list says otherwise", () => {
+    stubStorage();
+    remember("v1", "v2");
+    const confirmed = [
+      {
+        remembered: { id: "v2", name: "qwen", version: "v2", root: "qwen" },
+        session: session("v2"),
+      },
+    ];
+
+    expect(unfinishedConflict(target, "Qwen", "V1", undefined)?.id).toBe("v1");
+    expect(unfinishedConflict(target, "qwen", "v3", undefined)).toBeNull();
+    expect(unfinishedConflict(target, "qwen", "", undefined)).toBeNull();
+    // The server no longer has v1; v2 is still unfinished.
+    expect(unfinishedConflict(target, "qwen", "v1", confirmed)).toBeNull();
+    expect(unfinishedConflict(target, "qwen", "v2", confirmed)?.id).toBe("v2");
   });
 });
 

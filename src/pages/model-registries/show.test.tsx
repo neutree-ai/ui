@@ -58,6 +58,9 @@ vi.mock("@/domains/model-registry/hooks/use-registry-inbox", () => ({
 vi.mock("@/domains/model-registry/components/ModelUploadAction", () => ({
   ModelUploadAction: () => null,
 }));
+vi.mock("@/domains/model-registry/components/UnfinishedUploadsBanner", () => ({
+  UnfinishedUploadsBanner: () => null,
+}));
 vi.mock("@/domains/model-registry/hooks/use-model-upload", () => ({
   useUploadEntryPoint: () => ({ kind: "hidden" }),
 }));

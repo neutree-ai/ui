@@ -115,9 +115,17 @@ Masked: `spec.credentials`, one flat string inside the `spec` composite (Foundat
   activity center's, suppressed while the dialog shows that task (`showTask`); a task dismissed unfinished is removed
   from it. Started sessions are remembered in localStorage, one record per model version under
   `neutree:model-uploads:<workspace>/<registry>/<name>/<version>` (the earlier per-registry list is dropped on read);
-  the dialog lists the unfinished ones not held by a task, read with `readSession` (`readUnfinishedUploads`; closing the
-  dialog cancels the reads),
-  and continues one after the same directory is picked again (`matchSessionFiles`: same paths and sizes), or discards it.
+  the dialog and a banner at the top of the registry page (`UnfinishedUploadsBanner`, shown while uploads are offered)
+  list the unfinished ones not held by a task (`UnfinishedUploadList`), read with `readSession`
+  (`readUnfinishedUploads`; each place reads on its own, closing the dialog cancels its reads, and both read again
+  when the registry's tasks change). Each row shows `name:version` and how much was uploaded, continues after the
+  same directory is picked again (`matchSessionFiles`: same paths and sizes; from the banner the page then opens the
+  dialog at the new task through `?upload=`), or discards the server session and the record after a confirm. The list
+  says why the directory must be picked again: a page cannot read a folder again unless the user chooses it (the
+  File System Access API is not used). A new upload whose `name:version` matches an unfinished session
+  (`unfinishedConflict`: the server-confirmed list once read, the remembered records until then) is refused in the
+  form with a message to continue or discard that session first, since its record would be replaced and the session
+  left unreachable. Tasks a task holds are not in the banner; the activity center shows them.
   Success refetches the models listing and the registry row (while the registry page is open) and offers to open the
   model in the drawer.
 - Create (`use-model-registry-form.tsx`): `mode: "all"`; payload `{api_version:"v1", kind:"ModelRegistry",

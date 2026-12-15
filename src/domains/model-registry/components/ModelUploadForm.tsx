@@ -1,4 +1,6 @@
+import { TriangleAlert } from "lucide-react";
 import { useState } from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,6 +34,10 @@ import {
   uploadFailure,
   uploadFailureView,
 } from "@/domains/model-registry/lib/model-upload";
+import {
+  type UnfinishedUpload,
+  unfinishedConflict,
+} from "@/domains/model-registry/lib/model-upload-store";
 import type { ModelUploadTask } from "@/domains/model-registry/lib/model-upload-task";
 import type { UploadTarget } from "@/domains/model-registry/lib/model-uploads";
 import { useTranslation } from "@/foundation/lib/i18n";
@@ -68,12 +74,16 @@ const Field = ({
 
 /** Picks a directory, names the model and creates the upload session. Name
  * and version follow the same rules as an inbox import. A version that is
- * already uploading on the registry is refused. */
+ * already uploading on the registry, or has an unfinished session in this
+ * browser, is refused: a new session would replace the remembered one. */
 export const ModelUploadForm = ({
   target,
+  unfinished,
   onStarted,
 }: {
   target: UploadTarget;
+  /** The unfinished sessions as the server confirmed them, once read. */
+  unfinished?: UnfinishedUpload[];
   onStarted?: (task: ModelUploadTask) => void;
 }) => {
   const { t } = useTranslation();
@@ -93,6 +103,8 @@ export const ModelUploadForm = ({
     t("model_registries.upload.form.autoVersion"),
   );
   const busy = useUploadBusy(target, name, version);
+  const conflict = unfinishedConflict(target, name, version, unfinished);
+  const blocked = busy || !!conflict;
   const failure = create.error ? uploadFailure(create.error) : null;
 
   const pick = (picked: PickedDirectory) => {
@@ -107,7 +119,7 @@ export const ModelUploadForm = ({
     const body = importRequest(name, version, force);
 
     setShowErrors(true);
-    if (!dir || dirError || !body || busy) return;
+    if (!dir || dirError || !body || blocked) return;
 
     create.mutate(
       {
@@ -182,6 +194,14 @@ export const ModelUploadForm = ({
           {t("model_registries.upload.busy", { tag })}
         </p>
       ) : null}
+      {conflict ? (
+        <Alert variant="warning" data-testid="model-upload-unfinished-conflict">
+          <TriangleAlert className="h-4 w-4" />
+          <AlertDescription>
+            {t("model_registries.upload.unfinished.conflict", { tag })}
+          </AlertDescription>
+        </Alert>
+      ) : null}
 
       {failure ? (
         <UploadFailureAlert
@@ -204,7 +224,7 @@ export const ModelUploadForm = ({
       <div className="flex justify-end">
         <Button
           onClick={() => submit(false)}
-          disabled={!dir || !!dirError || busy || create.isLoading}
+          disabled={!dir || !!dirError || blocked || create.isLoading}
           data-testid="model-upload-submit"
         >
           {create.isLoading ? <LoadingIcon className="mr-2" /> : null}

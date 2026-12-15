@@ -64,6 +64,55 @@ describe("ModelUploadForm", () => {
     vi.mocked(useUploadBusy).mockReturnValue(false);
   });
 
+  it("refuses a version with an unfinished session until it is continued or discarded", () => {
+    const mutate = mockCreate();
+    const unfinished = [
+      {
+        remembered: { id: "s1", name: "qwen3", version: "v1", root: "Qwen3" },
+        session: {
+          id: "s1",
+          name: "qwen3",
+          version: "v1",
+          force: false,
+          created_at: "",
+          phase: "uploading" as const,
+          complete: false,
+          files: [],
+        },
+      },
+    ];
+    const { rerender } = render(
+      <ModelUploadForm
+        target={{ workspace: "default", registry: "nfs" }}
+        unfinished={unfinished}
+      />,
+    );
+
+    fireEvent.change(screen.getByTestId("model-upload-choose-input"), {
+      target: { files: [picked("Qwen3/config.json", 2)] },
+    });
+    fireEvent.change(screen.getByTestId("model-upload-version"), {
+      target: { value: "v1" },
+    });
+
+    screen.getByTestId("model-upload-unfinished-conflict");
+    expect(screen.getByTestId("model-upload-submit")).toHaveProperty(
+      "disabled",
+      true,
+    );
+
+    // Discarded: the server's list no longer has it.
+    rerender(
+      <ModelUploadForm
+        target={{ workspace: "default", registry: "nfs" }}
+        unfinished={[]}
+      />,
+    );
+    expect(screen.queryByTestId("model-upload-unfinished-conflict")).toBeNull();
+    fireEvent.click(screen.getByTestId("model-upload-submit"));
+    expect(mutate).toHaveBeenCalledOnce();
+  });
+
   it("sends the picked directory's manifest under the directory's name", () => {
     const mutate = mockCreate();
     render(

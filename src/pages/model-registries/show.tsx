@@ -9,6 +9,7 @@ import { ModelDetailDrawer } from "@/domains/model-registry/components/ModelDeta
 import { ModelUploadAction } from "@/domains/model-registry/components/ModelUploadAction";
 import { RegistryAvailabilityNotice } from "@/domains/model-registry/components/RegistryAvailabilityNotice";
 import { RegistryModelsTable } from "@/domains/model-registry/components/RegistryModelsTable";
+import { UnfinishedUploadsBanner } from "@/domains/model-registry/components/UnfinishedUploadsBanner";
 import { useUploadEntryPoint } from "@/domains/model-registry/hooks/use-model-upload";
 import { useInboxEntryPoint } from "@/domains/model-registry/hooks/use-registry-inbox";
 import { modelRegistryHeaderFields } from "@/domains/model-registry/lib/detail-fields";
@@ -122,6 +123,18 @@ export const ModelRegistriesShow = () => {
         }
       />
       <div className="mt-4 space-y-3 overflow-auto">
+        <UnfinishedUploadsBanner
+          workspace={workspace}
+          registry={record.metadata.name}
+          entry={upload}
+          onStarted={(task) =>
+            setSearchParams((prev) => {
+              const next = new URLSearchParams(prev);
+              next.set(UPLOAD_PARAM, task.getState().id);
+              return next;
+            })
+          }
+        />
         <div className="empty:hidden">
           <RegistryAvailabilityNotice workspace={workspace} registry={record} />
         </div>
