@@ -98,4 +98,86 @@ describe("ActivityCenter", () => {
     fireEvent.click(screen.getByTestId("activity-confirm"));
     expect(cancel).toHaveBeenCalledOnce();
   });
+
+  const ringValue = (button: HTMLElement) => {
+    const arcs = button.querySelectorAll("circle");
+    const arc = arcs[1];
+    if (!arc) return null;
+    const length = Number(arc.getAttribute("stroke-dasharray"));
+    const offset = Number(arc.getAttribute("stroke-dashoffset"));
+    return Math.round(100 * (1 - offset / length));
+  };
+
+  it("shows the running count while any task runs", () => {
+    const store = createActivityStore({ onEnded: vi.fn() });
+    render(<ActivityCenter store={store} />);
+    act(() => {
+      store.upsert({
+        id: "a",
+        kind: "test",
+        title: "a",
+        status: "running",
+        progress: 20,
+      });
+    });
+    const pill = screen.getByRole("button", {
+      name: "activity.runningLabel:1",
+    });
+    expect(pill.textContent).toBe("activity.running:1");
+    expect(ringValue(pill)).toBe(20);
+  });
+
+  it("shows the paused count when every task is paused", () => {
+    const store = createActivityStore({ onEnded: vi.fn() });
+    render(<ActivityCenter store={store} />);
+    act(() => {
+      for (const id of ["a", "b"]) {
+        store.upsert({
+          id,
+          kind: "test",
+          title: id,
+          status: "paused",
+          progress: 50,
+        });
+      }
+    });
+    const pill = screen.getByRole("button", {
+      name: "activity.pausedLabel:2",
+    });
+    expect(pill.textContent).toBe("activity.paused:2");
+    screen.getByTestId("activity-paused");
+
+    fireEvent.click(pill);
+    expect(
+      screen.getByRole("region", { name: "activity.inProgress" }).textContent,
+    ).toContain("activity.status.paused");
+  });
+
+  it("counts paused tasks in the ring but not in the running count", () => {
+    const store = createActivityStore({ onEnded: vi.fn() });
+    render(<ActivityCenter store={store} />);
+    act(() => {
+      store.upsert({
+        id: "a",
+        kind: "test",
+        title: "a",
+        status: "running",
+        progress: 20,
+        weight: 1,
+      });
+      store.upsert({
+        id: "b",
+        kind: "test",
+        title: "b",
+        status: "paused",
+        progress: 80,
+        weight: 3,
+      });
+    });
+    const pill = screen.getByRole("button", {
+      name: "activity.runningLabel:1",
+    });
+    expect(pill.textContent).toBe("activity.running:1");
+    expect(ringValue(pill)).toBe(65);
+  });
 });
