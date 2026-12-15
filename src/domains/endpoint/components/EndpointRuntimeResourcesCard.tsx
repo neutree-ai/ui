@@ -12,6 +12,7 @@ import {
   clusterDeviceOf,
   requestedCorePercent,
 } from "@/domains/endpoint/lib/endpoint-display-show";
+import { getEndpointHostResourceSummary } from "@/domains/endpoint/lib/host-usage";
 import {
   cardReplicaUtilization,
   utilizationAcrossGpus,
@@ -21,7 +22,6 @@ import {
   type EndpointGpuResourceGroup,
   type EndpointReplicaResourceGroup,
   getEndpointGpuResourceGroups,
-  getEndpointHostResourceSummary,
   getEndpointReplicaResourceGroups,
   getEndpointResourceSummaryRows,
   replicaGroupKey,
@@ -214,6 +214,10 @@ function HostUsageBar({
 }) {
   const { t } = useTranslation();
   const mark = chartCategoryMark(allocation?.replicaIndex ?? 0);
+  const caption = t("observations.usedAndReserved");
+  const values = `${metric.usedLabel} / ${metric.allocatedLabel}`;
+  const available = metric.percent != null;
+  const excess = metric.excessLabel != null;
   return (
     <div className="min-w-0">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[11px] leading-4">
@@ -221,24 +225,22 @@ function HostUsageBar({
           {label} <span className="text-muted-foreground">{unit}</span>
         </span>
         <span className="whitespace-nowrap text-muted-foreground">
-          {t("observations.usedAndReserved")}{" "}
+          {caption}{" "}
           <strong className="font-semibold tabular-nums text-foreground">
-            {metric.usedLabel} / {metric.allocatedLabel}
+            {values}
           </strong>
         </span>
       </div>
       <MetricBar
         aria-label={`${label} (${unit})`}
         aria-valuenow={metric.percent ?? undefined}
-        aria-valuetext={`${t("observations.usedAndReserved")} ${metric.usedLabel} / ${metric.allocatedLabel} ${unit}`}
+        aria-valuetext={`${caption} ${values} ${unit}`}
         value={metric.percent}
-        series={metric.excessLabel == null ? "blue" : "orange"}
-        track={metric.percent == null ? "unavailable" : "outlined"}
+        series={excess ? "orange" : "blue"}
+        track={available ? "outlined" : "unavailable"}
         className={cn(
           "mt-1.5 h-4",
-          metric.percent != null &&
-            metric.excessLabel == null &&
-            "[&>div]:bg-[var(--host-usage-fill)]",
+          available && !excess && "[&>div]:bg-[var(--host-usage-fill)]",
         )}
         style={
           {
@@ -246,14 +248,13 @@ function HostUsageBar({
               allocation != null && allocation.modelWeightsMiB == null
                 ? mark.color
                 : ownerTone(mark.color, OWNER_WEIGHTS_TONE),
-            backgroundColor:
-              metric.percent == null
-                ? undefined
-                : ownerTone(mark.color, OWNER_SECONDARY_TONE),
+            backgroundColor: available
+              ? ownerTone(mark.color, OWNER_SECONDARY_TONE)
+              : undefined,
           } as CSSProperties
         }
       />
-      {metric.excessLabel != null && (
+      {excess && (
         <p
           className="mt-1 text-[11px] text-[var(--nt-text-colorful-serious)]"
           role="status"
@@ -1630,10 +1631,10 @@ function ReplicaIndex({
 }
 
 function fallbackSummary(
-  resources: EndpointResourceStatus | null | undefined,
+  rows: ReturnType<typeof getEndpointResourceSummaryRows>,
   t: (key: string, options?: Record<string, unknown>) => string,
 ) {
-  return getEndpointResourceSummaryRows(resources).map((row) => (
+  return rows.map((row) => (
     <div
       className="grid gap-4 border-b border-[var(--nt-stroke-neutral-trans-2)] px-4 py-2 text-sm last:border-b-0 md:grid-cols-3"
       key={row.product}
@@ -1714,10 +1715,7 @@ export default function EndpointRuntimeResourcesCard({
       >
         <ObservationStatus status={observationStatus} />
         {hostSummary && (
-          <div
-            className="grid gap-4 border-b border-[var(--nt-stroke-neutral-trans-2)] px-5 py-3 sm:grid-cols-2"
-            data-testid="runtime-host-resources"
-          >
+          <div className="grid gap-4 border-b border-[var(--nt-stroke-neutral-trans-2)] px-5 py-3 sm:grid-cols-2">
             <HostUsageBar
               label={t("common.fields.cpu")}
               unit={t("pages.vramCalculator.metrics.cores")}
@@ -1733,9 +1731,11 @@ export default function EndpointRuntimeResourcesCard({
           </div>
         )}
         {replicaGroups.length === 0 ? (
-          <div data-testid="runtime-resource-summary">
-            {fallbackSummary(resources, t)}
-          </div>
+          summaryRows.length > 0 && (
+            <div data-testid="runtime-resource-summary">
+              {fallbackSummary(summaryRows, t)}
+            </div>
+          )
         ) : (
           <>
             {showAggregate && (
