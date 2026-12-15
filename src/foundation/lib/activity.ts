@@ -13,6 +13,7 @@ import { i18n } from "@/foundation/lib/i18n";
 export type ActivityStatus =
   | "running"
   | "waiting"
+  | "paused"
   | "succeeded"
   | "failed"
   | "canceled";
@@ -22,6 +23,8 @@ export type ActivityAction = {
   onSelect: () => void;
   /** Destructive actions (cancel, discard) are drawn in the serious tone. */
   destructive?: boolean;
+  /** Asks before `onSelect` runs, for actions that cannot be undone. */
+  confirm?: { title: string; description?: string; cancelLabel?: string };
 };
 
 export type ActivityInput = {
@@ -33,6 +36,8 @@ export type ActivityInput = {
   status: ActivityStatus;
   /** 0 to 100; absent while the total is unknown. */
   progress?: number;
+  /** How much this task counts in the overall progress, such as its bytes. */
+  weight?: number;
   /** One line under the title, such as speed and time left. */
   detail?: string;
   /** Where the task's own page or dialog is; shown as "Open". */
@@ -59,15 +64,23 @@ type CenterState = { open: boolean; focusId: string | null };
 
 export const RECENT_LIMIT = 20;
 
+/** Not ended yet; a paused task is listed in progress but does not run. */
 export const isActive = (status: ActivityStatus) =>
-  status === "running" || status === "waiting";
+  status === "running" || status === "waiting" || status === "paused";
 
-/** The mean progress of the tasks in progress that report one, or null. */
+/** The mean progress of the given tasks that report one, or null. Weighted
+ * when every such task gives a positive `weight`. */
 export function overallProgress(items: Activity[]): number | null {
   const known = items.filter((a) => a.progress !== undefined);
   if (!known.length) return null;
-  const sum = known.reduce((n, a) => n + clamp(a.progress ?? 0), 0);
-  return Math.floor(sum / known.length);
+  const weighted = known.every((a) => (a.weight ?? 0) > 0);
+  const weightOf = (a: Activity) => (weighted ? (a.weight ?? 0) : 1);
+  const total = known.reduce((n, a) => n + weightOf(a), 0);
+  const sum = known.reduce(
+    (n, a) => n + clamp(a.progress ?? 0) * weightOf(a),
+    0,
+  );
+  return Math.floor(sum / total);
 }
 
 const clamp = (n: number) => Math.min(100, Math.max(0, n));

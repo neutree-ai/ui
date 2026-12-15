@@ -77,6 +77,9 @@ export type UploadTaskState = {
   failure: { stage: UploadFailureStage; failure: UploadFailure } | null;
   /** A file request is waiting to be retried. */
   retrying: boolean;
+  /** Nothing is sent now: every file still to go waits for a busy or slow
+   * server, or for a retry. */
+  waiting: boolean;
 };
 
 /** A counting semaphore; waiters are served in arrival order. */
@@ -261,6 +264,10 @@ export class ModelUploadTask {
   private samples: [number, number][] = [];
   private emitTimer: ReturnType<typeof setTimeout> | null = null;
   private retryingFiles = 0;
+  /** Waits for a busy or slow server in progress. */
+  private serverWaits = 0;
+  /** Tab upload slots this task holds. */
+  private heldSlots = 0;
   private incompleteRounds = 0;
   /** When the complete this task follows started, as the server said. */
   private completeStartedAt: string | null = null;
@@ -304,6 +311,7 @@ export class ModelUploadTask {
       result: null,
       failure: null,
       retrying: false,
+      waiting: false,
     };
     this.applyFiles(session);
   }
@@ -400,7 +408,7 @@ export class ModelUploadTask {
       const current =
         session ??
         (await readSession(this.api, this.target, this.state.id, signal, {
-          sleep: this.sleep,
+          sleep: (ms, s) => this.waitForServer(ms, s),
           retryDelaysS: this.retryDelays,
         }));
 
@@ -466,6 +474,29 @@ export class ModelUploadTask {
     }
 
     this.fail(stage, uploadFailure(err));
+  }
+
+  private holdSlot(release: () => void): () => void {
+    this.heldSlots += 1;
+    if (this.state.waiting) this.update({});
+    let held = true;
+    return () => {
+      if (!held) return;
+      held = false;
+      this.heldSlots -= 1;
+      release();
+    };
+  }
+
+  private async waitForServer(ms: number, signal?: AbortSignal) {
+    this.serverWaits += 1;
+    this.update({});
+    try {
+      await this.sleep(ms, signal);
+    } finally {
+      this.serverWaits -= 1;
+      this.update({});
+    }
   }
 
   private fail(stage: UploadFailureStage, failure: UploadFailure): void {
@@ -544,7 +575,7 @@ export class ModelUploadTask {
 
     for (;;) {
       // The slot is held per attempt and freed before a retry backoff.
-      const release = await this.limiter.acquire(signal);
+      const release = this.holdSlot(await this.limiter.acquire(signal));
 
       try {
         let offset = 0;
@@ -617,7 +648,7 @@ export class ModelUploadTask {
           const ms =
             ((err as UploadRequestError).retryAfterS ?? DEFAULT_WAIT_S) * 1000;
           release();
-          await this.sleep(ms, signal);
+          await this.waitForServer(ms, signal);
           waitedMs += ms;
           continue;
         }
@@ -874,7 +905,7 @@ export class ModelUploadTask {
     const speed =
       this.state.phase === "uploading" ? uploadSpeed(this.samples) : null;
 
-    this.state = {
+    this.state = this.withWaiting({
       ...this.state,
       sentBytes,
       percent: percent(sentBytes, this.state.totalBytes),
@@ -883,13 +914,21 @@ export class ModelUploadTask {
         this.state.phase === "uploading"
           ? secondsLeft(this.state.totalBytes - sentBytes, speed)
           : this.state.secondsLeft,
-    };
+    });
     this.emit(immediate);
   }
 
   private update(patch: Partial<UploadTaskState>): void {
-    this.state = { ...this.state, ...patch };
+    this.state = this.withWaiting({ ...this.state, ...patch });
     this.emit(true);
+  }
+
+  private withWaiting(state: UploadTaskState): UploadTaskState {
+    const waiting =
+      state.phase === "uploading" &&
+      this.heldSlots === 0 &&
+      this.serverWaits + this.retryingFiles > 0;
+    return waiting === state.waiting ? state : { ...state, waiting };
   }
 
   private emit(immediate: boolean): void {

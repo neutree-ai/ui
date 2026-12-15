@@ -3,9 +3,20 @@ import {
   Ban,
   CheckCircle2,
   Clock,
+  Pause,
   XCircle,
 } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -16,6 +27,7 @@ import { Progress } from "@/components/ui/progress";
 import { Link } from "@/foundation/components/Link";
 import {
   type Activity,
+  type ActivityAction,
   type ActivityStore,
   activity,
   isActive,
@@ -86,6 +98,10 @@ const StatusIcon = ({ item }: { item: Activity }) => {
       return (
         <Clock className="h-4 w-4 shrink-0 text-[var(--nt-text-colorful-notice)]" />
       );
+    case "paused":
+      return (
+        <Pause className="h-4 w-4 shrink-0 text-[var(--nt-text-neutral-tertiary)]" />
+      );
     case "succeeded":
       return (
         <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--nt-text-colorful-positive)]" />
@@ -104,6 +120,7 @@ const StatusIcon = ({ item }: { item: Activity }) => {
 const STATUS_TEXT: Record<Activity["status"], string> = {
   running: "text-[var(--nt-text-colorful-outstanding)]",
   waiting: "text-[var(--nt-text-colorful-notice)]",
+  paused: "text-[var(--nt-text-neutral-tertiary)]",
   succeeded: "text-[var(--nt-text-colorful-positive)]",
   failed: "text-[var(--nt-text-colorful-serious)]",
   canceled: "text-[var(--nt-text-neutral-tertiary)]",
@@ -113,10 +130,12 @@ const Item = ({
   item,
   focused,
   onLeave,
+  onAction,
 }: {
   item: Activity;
   focused: boolean;
   onLeave: () => void;
+  onAction: (action: ActivityAction) => void;
 }) => {
   const { t } = useTranslation();
   const ref = useRef<HTMLLIElement>(null);
@@ -159,7 +178,14 @@ const Item = ({
           </span>
         </div>
         {active && item.progress !== undefined ? (
-          <Progress className="h-1" value={item.progress} />
+          <Progress
+            className={cn(
+              "h-1",
+              item.status === "paused" &&
+                "bg-[var(--nt-fill-neutral-opaque-2)] [&>div]:bg-[var(--nt-text-neutral-quaternary)]",
+            )}
+            value={item.progress}
+          />
         ) : null}
         {item.detail ? (
           <p className="break-words text-xs text-[var(--nt-text-neutral-secondary)]">
@@ -190,7 +216,7 @@ const Item = ({
                   action.destructive &&
                     "text-[var(--nt-text-colorful-serious)] hover:text-[var(--nt-text-colorful-serious)]",
                 )}
-                onClick={action.onSelect}
+                onClick={() => onAction(action)}
               >
                 {action.label}
               </Button>
@@ -207,11 +233,13 @@ const Group = ({
   items,
   focusId,
   onLeave,
+  onAction,
 }: {
   title: string;
   items: Activity[];
   focusId: string | null;
   onLeave: () => void;
+  onAction: (action: ActivityAction) => void;
 }) =>
   items.length ? (
     <section aria-label={title}>
@@ -226,6 +254,7 @@ const Group = ({
             item={item}
             focused={item.id === focusId}
             onLeave={onLeave}
+            onAction={onAction}
           />
         ))}
       </ul>
@@ -245,98 +274,136 @@ export const ActivityCenter = ({
   const { t } = useTranslation();
   const { inProgress, recent, unseen } = useActivities(store);
   const { open, focusId } = useActivityCenter(store);
-  const running = inProgress.length;
-  const progress = overallProgress(inProgress);
+  const moving = inProgress.filter((a) => a.status !== "paused");
+  const running = moving.length;
+  const progress = overallProgress(moving);
   const close = () => store.setOpen(false);
+  const [confirming, setConfirming] = useState<ActivityAction | null>(null);
+  const runAction = (action: ActivityAction) =>
+    action.confirm ? setConfirming(action) : action.onSelect();
 
   return (
-    <Popover open={open} onOpenChange={store.setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          aria-label={
-            running
-              ? t("activity.runningLabel", { count: running })
-              : t("activity.title")
-          }
-          className={cn(
-            "relative h-8 gap-0 overflow-hidden rounded-full border px-[7px] [transition:background-color_var(--nt-motion-medium),border-color_var(--nt-motion-medium),color_var(--nt-motion-medium),padding_var(--nt-motion-medium)]",
-            running
-              ? "border-[var(--nt-stroke-outstanding-light)] bg-[var(--nt-fill-outstanding-thin)] pl-2 pr-3 text-[var(--nt-text-colorful-outstanding)] hover:bg-[var(--nt-fill-outstanding-light)] hover:text-[var(--nt-text-colorful-outstanding)]"
-              : "border-transparent",
-          )}
-          data-testid="activity-center"
-        >
-          {running ? (
-            <Ring value={progress} />
-          ) : (
-            <ActivityIcon className="text-[var(--nt-text-neutral-secondary)]" />
-          )}
-          <span
+    <>
+      <Popover open={open} onOpenChange={store.setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            variant="ghost"
+            aria-label={
+              running
+                ? t("activity.runningLabel", { count: running })
+                : t("activity.title")
+            }
             className={cn(
-              "overflow-hidden whitespace-nowrap text-xs font-medium tabular-nums [transition:max-width_var(--nt-motion-medium),opacity_var(--nt-motion-medium),margin_var(--nt-motion-medium)]",
-              running ? "ml-1.5 max-w-[8rem] opacity-100" : "max-w-0 opacity-0",
+              "relative h-8 gap-0 overflow-hidden rounded-full border px-[7px] [transition:background-color_var(--nt-motion-medium),border-color_var(--nt-motion-medium),color_var(--nt-motion-medium),padding_var(--nt-motion-medium)]",
+              running
+                ? "border-[var(--nt-stroke-outstanding-light)] bg-[var(--nt-fill-outstanding-thin)] pl-2 pr-3 text-[var(--nt-text-colorful-outstanding)] hover:bg-[var(--nt-fill-outstanding-light)] hover:text-[var(--nt-text-colorful-outstanding)]"
+                : "border-transparent",
             )}
+            data-testid="activity-center"
           >
-            {running ? t("activity.running", { count: running }) : null}
-          </span>
-          {!running && unseen.count ? (
+            {running ? (
+              <Ring value={progress} />
+            ) : (
+              <ActivityIcon className="text-[var(--nt-text-neutral-secondary)]" />
+            )}
             <span
               className={cn(
-                "absolute right-1 top-1 h-2 w-2 rounded-full ring-2 ring-[var(--nt-pagebackground-primary)]",
-                unseen.failed
-                  ? "bg-[var(--nt-fill-serious-base)]"
-                  : "bg-[var(--nt-fill-positive-base)]",
+                "overflow-hidden whitespace-nowrap text-xs font-medium tabular-nums [transition:max-width_var(--nt-motion-medium),opacity_var(--nt-motion-medium),margin_var(--nt-motion-medium)]",
+                running
+                  ? "ml-1.5 max-w-[8rem] opacity-100"
+                  : "max-w-0 opacity-0",
               )}
-              data-testid="activity-unseen"
-            />
-          ) : null}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="end"
-        sideOffset={8}
-        className="w-[22rem] overflow-hidden p-0"
-        tabIndex={-1}
-        // Focus the panel, not its first action, so opening shows no ring.
-        onOpenAutoFocus={(e) => {
-          e.preventDefault();
-          (e.currentTarget as HTMLElement).focus();
+            >
+              {running ? t("activity.running", { count: running }) : null}
+            </span>
+            {!running && unseen.count ? (
+              <span
+                className={cn(
+                  "absolute right-1 top-1 h-2 w-2 rounded-full ring-2 ring-[var(--nt-pagebackground-primary)]",
+                  unseen.failed
+                    ? "bg-[var(--nt-fill-serious-base)]"
+                    : "bg-[var(--nt-fill-positive-base)]",
+                )}
+                data-testid="activity-unseen"
+              />
+            ) : null}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="end"
+          sideOffset={8}
+          className="w-[22rem] overflow-hidden p-0"
+          tabIndex={-1}
+          // Focus the panel, not its first action, so opening shows no ring.
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            (e.currentTarget as HTMLElement).focus();
+          }}
+          data-testid="activity-center-panel"
+        >
+          <div className="flex items-center justify-between px-4 py-3">
+            <span className="text-sm font-semibold text-[var(--nt-text-neutral-primary)]">
+              {t("activity.title")}
+            </span>
+            <span className="text-xs text-[var(--nt-text-neutral-tertiary)]">
+              {t("activity.scope")}
+            </span>
+          </div>
+          {running || recent.length ? (
+            <div className="max-h-[min(32rem,70vh)] overflow-y-auto border-t border-[var(--nt-stroke-neutral-trans-2)]">
+              <Group
+                title={t("activity.inProgress")}
+                items={inProgress}
+                focusId={focusId}
+                onLeave={close}
+                onAction={runAction}
+              />
+              <Group
+                title={t("activity.recent")}
+                items={recent}
+                focusId={focusId}
+                onLeave={close}
+                onAction={runAction}
+              />
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-2 border-t border-[var(--nt-stroke-neutral-trans-2)] px-6 py-8 text-center">
+              <ActivityIcon className="h-5 w-5 text-[var(--nt-text-neutral-quaternary)]" />
+              <p className="text-sm text-[var(--nt-text-neutral-secondary)]">
+                {t("activity.empty")}
+              </p>
+            </div>
+          )}
+        </PopoverContent>
+      </Popover>
+      <AlertDialog
+        open={confirming !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirming(null);
         }}
-        data-testid="activity-center-panel"
       >
-        <div className="flex items-center justify-between px-4 py-3">
-          <span className="text-sm font-semibold text-[var(--nt-text-neutral-primary)]">
-            {t("activity.title")}
-          </span>
-          <span className="text-xs text-[var(--nt-text-neutral-tertiary)]">
-            {t("activity.scope")}
-          </span>
-        </div>
-        {running || recent.length ? (
-          <div className="max-h-[min(32rem,70vh)] overflow-y-auto border-t border-[var(--nt-stroke-neutral-trans-2)]">
-            <Group
-              title={t("activity.inProgress")}
-              items={inProgress}
-              focusId={focusId}
-              onLeave={close}
-            />
-            <Group
-              title={t("activity.recent")}
-              items={recent}
-              focusId={focusId}
-              onLeave={close}
-            />
-          </div>
-        ) : (
-          <div className="flex flex-col items-center gap-2 border-t border-[var(--nt-stroke-neutral-trans-2)] px-6 py-8 text-center">
-            <ActivityIcon className="h-5 w-5 text-[var(--nt-text-neutral-quaternary)]" />
-            <p className="text-sm text-[var(--nt-text-neutral-secondary)]">
-              {t("activity.empty")}
-            </p>
-          </div>
-        )}
-      </PopoverContent>
-    </Popover>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{confirming?.confirm?.title}</AlertDialogTitle>
+            {confirming?.confirm?.description ? (
+              <AlertDialogDescription>
+                {confirming.confirm.description}
+              </AlertDialogDescription>
+            ) : null}
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>
+              {confirming?.confirm?.cancelLabel ?? t("buttons.cancel")}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => confirming?.onSelect()}
+              data-testid="activity-confirm"
+            >
+              {confirming?.label}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 };

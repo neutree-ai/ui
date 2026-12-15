@@ -152,21 +152,26 @@ reports to one place: `foundation/lib/activity.ts` (store) shown by `foundation/
 top bar, left of the theme toggle. Use it for a task that outlives the dialog or page that started it; a request that
 finishes while its form is open keeps its own spinner and toast.
 
-- `activity.upsert({ id, kind, title, status, progress?, detail?, href?, actions?, notify? })` adds or replaces the
-  task `id`. `status` is `running | waiting | succeeded | failed | canceled`; `progress` is 0–100 (clamped; absent
-  while unknown); `detail` is one caller-written line (speed, time left, error); `href` adds "Open"; `actions` are
-  `{ label, onSelect, destructive? }` buttons (retry, pause, cancel). `activity.remove(id)` drops a task.
+- `activity.upsert({ id, kind, title, status, progress?, weight?, detail?, href?, actions?, notify? })` adds or
+  replaces the task `id`. `status` is `running | waiting | paused | succeeded | failed | canceled`; `paused` is listed
+  in progress but does not run. `progress` is 0–100 (clamped; absent while unknown); `weight` is how much the task
+  counts in the overall progress (bytes for an upload); `detail` is one caller-written line (speed, time left, error);
+  `href` adds "Open"; `actions` are `{ label, onSelect, destructive?, confirm? }` buttons (retry, pause, cancel), and
+  `confirm: { title, description?, cancelLabel? }` asks in an alert dialog before `onSelect` runs.
+  `activity.remove(id)` drops a task.
   `activity.show(id?)` opens the center, scrolled to and highlighting `id`.
-- `useActivities()` gives `{ inProgress, recent, unseen }`: running and waiting tasks in start order; ended tasks newest
+- `useActivities()` gives `{ inProgress, recent, unseen }`: running, waiting and paused tasks in start order; ended tasks newest
   first, kept in memory for this tab only and capped at `RECENT_LIMIT` (20). Upserting an ended task as running again
   moves it back. Persisting a task across reloads is the producer's job.
 - The trigger is a quiet icon when nothing runs, with a dot (serious when a failure is among them) for tasks that
-  ended since the center was last opened; while tasks run it widens to a pill with a ring for the mean progress of the
-  tasks that report one (`overallProgress`) and the running count. It animates only on change.
+  ended since the center was last opened; while tasks run or wait it widens to a pill with a ring for their mean
+  progress (`overallProgress`: weighted when every task that reports progress gives a positive `weight`, plain
+  otherwise) and their count; paused tasks count in neither. It animates only on change.
 - Reaching `succeeded` or `failed` from an active state shows one sonner toast (title, `detail` or the status) with a
   "View" action that opens the center at the task. `canceled` shows none. A producer passes `notify: false` while it
   shows the outcome itself, such as in its own open dialog.
-- Tests: `lib/activity.test.ts` (grouping, ends, cap, unseen), `components/ActivityCenter.test.tsx` (wiring).
+- Tests: `lib/activity.test.ts` (grouping, ends, cap, unseen, paused, weights), `components/ActivityCenter.test.tsx`
+  (wiring, confirm, paused count).
 
 ## Concepts
 

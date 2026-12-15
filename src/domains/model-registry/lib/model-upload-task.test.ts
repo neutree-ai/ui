@@ -393,6 +393,7 @@ describe("ModelUploadTask", () => {
     task.subscribe(() => {
       for (const f of state().files) seen.add(f.state);
       if (state().retrying) seen.add("task-retrying");
+      if (state().waiting) seen.add("task-waiting");
     });
 
     await task.start();
@@ -401,6 +402,25 @@ describe("ModelUploadTask", () => {
     expect(delays.slice(0, 5)).toEqual([7000, 7000, 7000, 7000, 7000]);
     expect(seen.has("retrying")).toBe(false);
     expect(seen.has("task-retrying")).toBe(false);
+    // Its only file waits, so the task as a whole is waiting.
+    expect(seen.has("task-waiting")).toBe(true);
+    expect(state().waiting).toBe(false);
+  });
+
+  it("is not waiting while another of its files still sends", async () => {
+    const { server, task, state } = run(fresh([8, 8]));
+    server.fail.patchFile = [
+      new UploadRequestError(503, "busy", { reason: "too_many_uploads" }),
+    ];
+    let waitingSeen = false;
+    task.subscribe(() => {
+      waitingSeen ||= state().waiting;
+    });
+
+    await task.start();
+
+    expect(state().phase).toBe("completed");
+    expect(waitingSeen).toBe(false);
   });
 
   it("waits a default time when a busy server names none", async () => {

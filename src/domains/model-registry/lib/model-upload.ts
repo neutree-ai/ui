@@ -366,7 +366,7 @@ export function secondsLeft(
 }
 
 /** Splits seconds into the largest two units, for "about 3 min 20 s left". */
-export function durationParts(seconds: number): {
+function durationParts(seconds: number): {
   hours: number;
   minutes: number;
   seconds: number;
@@ -376,6 +376,22 @@ export function durationParts(seconds: number): {
     minutes: Math.floor((seconds % 3600) / 60),
     seconds: seconds % 60,
   };
+}
+
+type Translate = (key: string, options?: Record<string, unknown>) => string;
+
+/** "3 min 20 s": the largest two units of `seconds`. */
+export function formatDuration(seconds: number, t: Translate): string {
+  const { hours, minutes, seconds: s } = durationParts(seconds);
+  const unit = (key: string, count: number) =>
+    t(`model_registries.upload.progress.${key}`, { count });
+  const parts = hours
+    ? [unit("hours", hours), unit("minutes", minutes)]
+    : minutes
+      ? [unit("minutes", minutes), unit("seconds", s)]
+      : [unit("seconds", s)];
+
+  return parts.join(" ");
 }
 
 /** Whole percent, never 100 before the end. */

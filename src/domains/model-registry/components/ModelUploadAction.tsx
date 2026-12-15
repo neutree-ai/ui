@@ -1,6 +1,5 @@
 import { Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ModelUploadDialog } from "@/domains/model-registry/components/ModelUploadDialog";
 import { useInvalidateRegistryModels } from "@/domains/model-registry/hooks/use-invalidate-registry-models";
@@ -13,6 +12,7 @@ import {
   percent,
   type UploadEntryPoint,
 } from "@/domains/model-registry/lib/model-upload";
+import type { ModelUploadTask } from "@/domains/model-registry/lib/model-upload-task";
 import { useTranslation } from "@/foundation/lib/i18n";
 
 /** The "Upload model" button on a registry page, and its dialog. While
@@ -22,16 +22,23 @@ export const ModelUploadAction = ({
   registry,
   entry,
   onViewModel,
+  focusUpload,
+  onFocusHandled,
 }: {
   workspace: string;
   registry: string;
   entry: UploadEntryPoint;
   onViewModel?: (name: string, version: string) => void;
+  /** A session id to open the dialog at, as linked from the activity center. */
+  focusUpload?: string | null;
+  onFocusHandled?: () => void;
 }) => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const target = { workspace, registry };
-  const states = useUploadTaskStates(useUploadTasks(target));
+  const tasks = useUploadTasks(target);
+  const states = useUploadTaskStates(tasks);
+  const [focus, setFocus] = useState<ModelUploadTask | undefined>();
   const invalidateModels = useInvalidateRegistryModels();
   const announced = useRef(new Set<string>());
 
@@ -50,14 +57,20 @@ export const ModelUploadAction = ({
       )
         continue;
       announced.current.add(state.id);
+      // The activity center announces the outcome.
       invalidateModels(workspace, registry);
-      toast.success(
-        t("model_registries.upload.success", {
-          tag: `${state.result.name}:${state.result.version}`,
-        }),
-      );
     }
-  }, [states, workspace, registry, invalidateModels, t]);
+  }, [states, workspace, registry, invalidateModels]);
+
+  useEffect(() => {
+    if (!focusUpload || entry.kind !== "available") return;
+    const task = tasks.find((x) => x.getState().id === focusUpload);
+    if (task) {
+      setFocus(task);
+      setOpen(true);
+    }
+    onFocusHandled?.();
+  }, [focusUpload, entry.kind, tasks, onFocusHandled]);
 
   const overall = percent(
     uploading.reduce((n, s) => n + s.sentBytes, 0),
@@ -92,8 +105,12 @@ export const ModelUploadAction = ({
       {entry.kind === "available" ? (
         <ModelUploadDialog
           open={open}
-          onOpenChange={setOpen}
+          onOpenChange={(next) => {
+            setOpen(next);
+            if (!next) setFocus(undefined);
+          }}
           target={target}
+          focus={focus}
           onViewModel={onViewModel}
         />
       ) : null}

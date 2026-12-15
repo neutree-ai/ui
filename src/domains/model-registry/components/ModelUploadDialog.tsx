@@ -177,6 +177,8 @@ type Props = {
   onOpenChange: (open: boolean) => void;
   target: UploadTarget;
   onViewModel?: (name: string, version: string) => void;
+  /** The task to show on opening instead of the newest. */
+  focus?: ModelUploadTask;
 };
 
 /** Uploads model directories, and shows the uploads running on this
@@ -187,6 +189,7 @@ export const ModelUploadDialog = ({
   onOpenChange,
   target,
   onViewModel,
+  focus,
 }: Props) => {
   const { t } = useTranslation();
   const tasks = useUploadTasks(target);
@@ -197,8 +200,8 @@ export const ModelUploadDialog = ({
   );
 
   useEffect(() => {
-    if (open) setSelected(null);
-  }, [open]);
+    if (open) setSelected(focus ?? null);
+  }, [open, focus]);
 
   const task =
     selected === "new"

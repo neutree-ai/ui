@@ -1,5 +1,5 @@
 import { CheckCircle2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -19,34 +19,19 @@ import { UploadFailureAlert } from "@/domains/model-registry/components/UploadFa
 import { useUploadTaskState } from "@/domains/model-registry/hooks/use-model-upload";
 import {
   completionStepKey,
-  durationParts,
+  formatDuration,
   percent,
   uploadFailureView,
   visibleFiles,
 } from "@/domains/model-registry/lib/model-upload";
+import { showTask } from "@/domains/model-registry/lib/model-upload-activity";
 import type { ModelUploadTask } from "@/domains/model-registry/lib/model-upload-task";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { formatBytes } from "@/foundation/role/unit";
 
 const useDuration = () => {
   const { t } = useTranslation();
-
-  return (seconds: number) => {
-    const { hours, minutes, seconds: s } = durationParts(seconds);
-    const parts = hours
-      ? [
-          t("model_registries.upload.progress.hours", { count: hours }),
-          t("model_registries.upload.progress.minutes", { count: minutes }),
-        ]
-      : minutes
-        ? [
-            t("model_registries.upload.progress.minutes", { count: minutes }),
-            t("model_registries.upload.progress.seconds", { count: s }),
-          ]
-        : [t("model_registries.upload.progress.seconds", { count: s })];
-
-    return parts.join(" ");
-  };
+  return (seconds: number) => formatDuration(seconds, t);
 };
 
 /** The transfer, completion and outcome of one upload task. */
@@ -68,6 +53,8 @@ export const ModelUploadProgress = ({
   const { t } = useTranslation();
   const duration = useDuration();
   const state = useUploadTaskState(task);
+  // Its outcome shows here, so the activity center shows no toast for it.
+  useEffect(() => showTask(task), [task]);
   const [confirmCancel, setConfirmCancel] = useState(false);
 
   if (!state) return null;
