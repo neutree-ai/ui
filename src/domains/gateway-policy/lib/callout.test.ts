@@ -23,6 +23,57 @@ it("checks stage-local uniqueness and the byte length of IDs", () => {
   ).toBeDefined();
 });
 
+const atLimit = "é".repeat(4095) + "\t~";
+it.each(["", atLimit])(
+  "accepts optional credentials up to 8192 bytes (#%#)",
+  (credential) => {
+    expect(
+      calloutErrors(
+        "request",
+        { ...item, credential, credential_header: "X-Auth_2" },
+        [],
+      ),
+    ).toEqual({});
+  },
+);
+
+it.each([atLimit + "x", " \t ", "a\r", "a\n", "a\0", "a\x1f", "a\x7f"])(
+  "rejects invalid credential #%#",
+  (credential) => {
+    expect(
+      calloutErrors("request", { ...item, credential }, []).credential,
+    ).toBeDefined();
+  },
+);
+
+it.each(["Bad Name", "X:Token", "X-é"])(
+  "rejects invalid header name %s",
+  (credential_header) => {
+    expect(
+      calloutErrors("request", { ...item, credential_header }, [])
+        .credential_header,
+    ).toBeDefined();
+  },
+);
+
+it("sends only the requested credential operation per callout in a PUT", () => {
+  const stored = { ...item, has_credential: true };
+  const { values } = saveRequest(
+    { scope_type: "global" },
+    {
+      request: [
+        { ...stored, credential: "", clear_credential: false },
+        { ...stored, id: "replace", credential: "new", clear_credential: true },
+      ],
+      response: [{ ...stored, clear_credential: true }],
+    },
+  );
+  expect(values?.chain).toStrictEqual({
+    request: [item, { ...item, id: "replace", credential: "new" }],
+    response: [{ ...item, clear_credential: true }],
+  });
+});
+
 it("accepts stream minima and rejects values inside the gap above zero", () => {
   expect(
     calloutErrors(

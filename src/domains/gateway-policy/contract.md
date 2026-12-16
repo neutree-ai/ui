@@ -1,7 +1,7 @@
 # Gateway Policies
 
-Sources: neutree #841 (cf758907), internal/routes/gatewaypolicies/{routes,read}.go,
-internal/gatewaypolicy/scope.go and migrations 156/157. Callouts: #834 (6cbe8ae5),
+Sources: neutree #841 (fe4faf68), internal/routes/gatewaypolicies/{routes,read,dto}.go,
+internal/gatewaypolicy/scope.go and migrations 156/157. Callouts: #834 (358ee30b),
 internal/icp/state/policy.go and internal/icp/plugins/callout/.
 
 ## Identity and permissions
@@ -43,9 +43,19 @@ The editor shows Payload Scope (input) only for request, where both choices are 
 
 - Required id (Name): unique within stage, 1–64 UTF-8 bytes, no outer whitespace, controls, / or #.
   Required url: HTTP(S), host, no userinfo, query, fragment or unspecified IP.
-- Optional credential_ref names a mounted secret file (no slash, backslash, CR or LF).
-  credential_header defaults to Authorization. required_revision is an optional string.
-  No secret input or requires_principal (true rejected).
+- `credential` is an optional write-only HTTP header value. It is never returned by GET.
+  When non-empty it is at most 8192 UTF-8 bytes, not whitespace-only, and every byte is
+  allowed by RFC 7230 field-value rules (0x20–0x7E, tab, or >= 0x80).
+  GET and PUT responses expose only the optional read-only boolean `has_credential`.
+  PUT sends a new `credential` or the write-only flag `clear_credential: true` to remove
+  it (both together return 400). Omit empty values and false flags. Without a clear,
+  an omitted or empty credential preserves the stored value only for the same
+  (stage, id, url), including after reordering.
+- Show a password field, with Clear and Undo for stored credentials. Typing cancels a
+  pending clear. Warn on Name or Service URL changes unless replacing or clearing.
+  Advanced `credential_header` defaults to Authorization and, when non-empty, must be
+  an RFC 7230 header name token. required_revision is optional. requires_principal=true
+  is rejected.
 - Empty input, fail_mode and on_oversize select stage default, close and reject respectively.
   Alternatives for the latter two are open and truncate.
 - Integers: timeout_ms 0–10000 (stream 0–5000), max_inflight 0–128, max_request_bytes

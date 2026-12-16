@@ -83,6 +83,19 @@ export function calloutView(stage: Stage, item: PolicyItem) {
   };
 }
 
+export function credentialView(item: PolicyItem, initial?: PolicyItem) {
+  const stored = initial?.has_credential;
+  const changed =
+    stored && (item.id !== initial.id || item.url !== initial.url);
+  return {
+    value: item.credential ?? "",
+    stored,
+    clearing: item.clear_credential,
+    keep: stored && !item.clear_credential && !changed,
+    warn: changed && !item.credential && !item.clear_credential,
+  };
+}
+
 function validURL(value: string) {
   if (
     !/^https?:\/\/[^/\\\s]/i.test(value) ||
@@ -109,7 +122,7 @@ export function calloutErrors(
   otherIds: string[],
 ) {
   const errors: Partial<Record<keyof PolicyItem, string>> = {};
-  const { id, url, credential_ref, inspect_blocks } = item;
+  const { id, url, credential, credential_header, inspect_blocks } = item;
   const view = calloutView(stage, item);
   if (
     !id ||
@@ -120,8 +133,20 @@ export function calloutErrors(
     errors.id = "id";
   else if (otherIds.includes(id)) errors.id = "duplicate";
   if (!validURL(url)) errors.url = "url";
-  if (credential_ref && /[/\\\r\n]/.test(credential_ref))
-    errors.credential_ref = "credential";
+  if (credential) {
+    const encoded = bytes.encode(credential);
+    if (
+      encoded.length > 8192 ||
+      !credential.trim() ||
+      encoded.some((b) => (b < 0x20 && b !== 0x09) || b === 0x7f)
+    )
+      errors.credential = "credential";
+  }
+  if (
+    credential_header &&
+    !/^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/.test(credential_header)
+  )
+    errors.credential_header = "credential_header";
   if (!view.inputs.some((v) => v === view.input)) errors.input = "input";
   if (!["open", "close"].includes(view.failMode)) errors.fail_mode = "option";
   if (!["reject", "truncate"].includes(view.oversize))

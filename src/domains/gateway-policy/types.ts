@@ -14,7 +14,9 @@ export type Stage = "ingress" | "request" | "response" | "response_stream";
 export type PolicyItem = {
   id: string;
   url: string;
-  credential_ref?: string;
+  readonly has_credential?: boolean;
+  credential?: string;
+  clear_credential?: boolean;
   credential_header?: string;
   required_revision?: string;
   input?: "" | "metadata" | "conversation";

@@ -65,12 +65,31 @@ export function findChain(rows: GatewayPolicy[], scope: PolicyScope) {
 
 export function saveRequest(scope: PolicyScope, chain: PolicyChain) {
   return stages.some((stage) => chain[stage]?.length)
-    ? { method: "put" as const, url: policiesUrl, values: { ...scope, chain } }
+    ? {
+        method: "put" as const,
+        url: policiesUrl,
+        values: { ...scope, chain: prepareChainForSave(chain) },
+      }
     : {
         method: "delete" as const,
         url: `${policiesUrl}?${new URLSearchParams(scope)}`,
         values: undefined,
       };
+}
+
+function prepareChainForSave(chain: PolicyChain) {
+  const result: PolicyChain = {};
+  for (const stage of stages) {
+    const items = chain[stage];
+    if (!items) continue;
+    result[stage] = items.map(
+      ({ has_credential: _, credential, clear_credential, ...item }) => {
+        if (credential) return { ...item, credential };
+        return clear_credential ? { ...item, clear_credential } : item;
+      },
+    );
+  }
+  return result;
 }
 
 export function overrides(rows: GatewayPolicy[], filter: string) {

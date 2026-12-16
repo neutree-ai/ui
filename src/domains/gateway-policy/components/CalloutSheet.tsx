@@ -15,6 +15,7 @@ import {
   blocks,
   calloutErrors,
   calloutView,
+  credentialView,
   limits,
   listLimits,
   streamFields,
@@ -46,6 +47,7 @@ export function CalloutSheet({
   const [submitted, setSubmitted] = useState(false);
   const [advanced, setAdvanced] = useState(false);
   const view = calloutView(stage, item);
+  const credential = credentialView(item, initial);
   const errors = calloutErrors(stage, item, otherIds);
   const field = (key: keyof PolicyItem) => t(`gateway_policies.fields.${key}`);
   const option = (value: string) => t(`gateway_policies.options.${value}`);
@@ -57,12 +59,7 @@ export function CalloutSheet({
     ) : null;
 
   const textField = (
-    key:
-      | "id"
-      | "url"
-      | "credential_ref"
-      | "credential_header"
-      | "required_revision",
+    key: "id" | "url" | "credential_header" | "required_revision",
     placeholder?: string,
   ) => (
     <label htmlFor={prefix + key} className="block space-y-1.5 text-sm">
@@ -161,7 +158,7 @@ export function CalloutSheet({
                     ![
                       "id",
                       "url",
-                      "credential_ref",
+                      "credential",
                       "timeout_ms",
                       "input",
                       "fail_mode",
@@ -184,10 +181,59 @@ export function CalloutSheet({
             </div>
             {textField("url", "https://…")}
             <div className="space-y-1">
-              {textField("credential_ref")}
-              <p className="text-xs text-muted-foreground">
-                {t("gateway_policies.secretHint")}
-              </p>
+              <label
+                htmlFor={prefix + "credential"}
+                className="block space-y-1.5 text-sm"
+              >
+                {field("credential")}
+                <Input
+                  id={prefix + "credential"}
+                  type="password"
+                  autoComplete="new-password"
+                  value={credential.value}
+                  placeholder={
+                    credential.keep
+                      ? t("common.messages.leaveEmptyToKeepValue")
+                      : t("gateway_policies.credentialPlaceholder")
+                  }
+                  onChange={(e) =>
+                    setItem({
+                      ...item,
+                      credential: e.target.value || undefined,
+                      clear_credential: undefined,
+                    })
+                  }
+                />
+                {error("credential")}
+              </label>
+              {credential.stored && (
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  {credential.clearing &&
+                    t("gateway_policies.credentialWillBeRemoved")}
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="sm"
+                    className="h-auto p-0 text-xs"
+                    onClick={() =>
+                      setItem({
+                        ...item,
+                        credential: undefined,
+                        clear_credential: !credential.clearing,
+                      })
+                    }
+                  >
+                    {credential.clearing
+                      ? t("buttons.undo")
+                      : t("gateway_policies.clearCredential")}
+                  </Button>
+                </div>
+              )}
+              {credential.warn && (
+                <p className="text-xs text-muted-foreground">
+                  {t("gateway_policies.identityChangeCredentialHint")}
+                </p>
+              )}
             </div>
             {view.inputs.length > 1 && (
               <div className="space-y-1.5 text-sm">

@@ -54,3 +54,55 @@ it("keeps conversation mutations until explicitly unchecked and preserves untouc
     allow_mutations: ["model"],
   });
 });
+
+it("clears or replaces a stored credential and warns on identity changes", () => {
+  const onApply = vi.fn();
+  const initial = {
+    id: "guard",
+    url: "https://guard.example",
+    has_credential: true,
+  };
+  render(
+    <CalloutSheet
+      stage="request"
+      initial={initial}
+      otherIds={[]}
+      onClose={vi.fn()}
+      onApply={onApply}
+    />,
+  );
+  const credential = screen.getByPlaceholderText(
+    "common.messages.leaveEmptyToKeepValue",
+  );
+  const warning = "gateway_policies.identityChangeCredentialHint";
+  const clear = "gateway_policies.clearCredential";
+  const name = screen.getByLabelText("gateway_policies.fields.id");
+  fireEvent.change(name, { target: { value: "renamed" } });
+  screen.getByText(warning);
+  fireEvent.change(name, { target: { value: initial.id } });
+  expect(screen.queryByText(warning)).toBeNull();
+  fireEvent.change(screen.getByLabelText("gateway_policies.fields.url"), {
+    target: { value: "https://other.example" },
+  });
+  screen.getByText(warning);
+  fireEvent.click(screen.getByText(clear));
+  expect(screen.queryByText(warning)).toBeNull();
+  fireEvent.click(screen.getByText("buttons.undo"));
+  screen.getByText(warning);
+  fireEvent.change(credential, { target: { value: "first" } });
+  expect(screen.queryByText(warning)).toBeNull();
+  fireEvent.click(screen.getByText(clear));
+  screen.getByText("gateway_policies.credentialWillBeRemoved");
+  expect(screen.queryByDisplayValue("first")).toBeNull();
+  fireEvent.click(screen.getByText("buttons.apply"));
+  expect(onApply).toHaveBeenCalledWith(
+    expect.objectContaining({ clear_credential: true }),
+  );
+  fireEvent.change(credential, { target: { value: "replacement" } });
+  fireEvent.click(screen.getByText("buttons.apply"));
+  expect(onApply).toHaveBeenLastCalledWith({
+    ...initial,
+    url: "https://other.example",
+    credential: "replacement",
+  });
+});
