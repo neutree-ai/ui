@@ -67,6 +67,29 @@ export type EndpointGpuResourceGroup = {
   allocations: EndpointGpuResourceAllocation[];
 };
 
+export function replicaGroupKey(
+  group: Pick<EndpointReplicaResourceGroup, "instanceId" | "replicaId">,
+  index: number,
+) {
+  return `${group.instanceId}\u0000${group.replicaId || index}`;
+}
+
+export function resolveReplicaSelection({
+  currentKeys,
+  selectedKey,
+  hoveredKey,
+}: {
+  currentKeys: ReadonlySet<string>;
+  selectedKey: string | null;
+  hoveredKey: string | null;
+}) {
+  const current = (key: string | null) =>
+    key != null && currentKeys.has(key) ? key : null;
+  const selected = current(selectedKey);
+
+  return { activeKey: current(hoveredKey) ?? selected, selectedKey: selected };
+}
+
 type EndpointResourceResolutionOptions = {
   clusterResourceInfo?: ClusterResourceInfo | null;
   acceleratorType?: string | null;
@@ -204,7 +227,7 @@ export function getEndpointGpuResourceGroups(
       const allocation: EndpointGpuResourceAllocation = {
         ...row,
         replicaIndex,
-        replicaKey: `${replica.instanceId}\u0000${replica.replicaId || replicaIndex}`,
+        replicaKey: replicaGroupKey(replica, replicaIndex),
       };
 
       if (existing) {

@@ -23,6 +23,8 @@ import {
   getEndpointGpuResourceGroups,
   getEndpointReplicaResourceGroups,
   getEndpointResourceSummaryRows,
+  replicaGroupKey,
+  resolveReplicaSelection,
 } from "@/domains/endpoint/lib/resource-status";
 import { otherGpuReservation } from "@/domains/endpoint/lib/shared-gpu";
 import {
@@ -1512,7 +1514,7 @@ function ReplicaIndex({
   onSelect: (key: string | null) => void;
 }) {
   const { t } = useTranslation();
-  const key = `${group.instanceId}\u0000${group.replicaId || groupIndex}`;
+  const key = replicaGroupKey(group, groupIndex);
   const mark = chartCategoryMark(groupIndex);
   return (
     <button
@@ -1596,13 +1598,12 @@ export default function EndpointRuntimeResourcesCard({
   gpuAllocations = [],
 }: Props) {
   const { t } = useTranslation();
-  const [selectedReplicaKey, setSelectedReplicaKey] = useState<string | null>(
-    null,
-  );
+  const [storedSelectedReplicaKey, setSelectedReplicaKey] = useState<
+    string | null
+  >(null);
   const [hoveredReplicaKey, setHoveredReplicaKey] = useState<string | null>(
     null,
   );
-  const activeReplicaKey = hoveredReplicaKey ?? selectedReplicaKey;
   const acceleratorType = requestedResources?.accelerator?.type;
   const requestedCorePerCard = requestedCorePercent(requestedResources);
   const replicaGroups = getEndpointReplicaResourceGroups(resources, {
@@ -1613,6 +1614,12 @@ export default function EndpointRuntimeResourcesCard({
     clusterResourceInfo,
     acceleratorType,
   });
+  const { activeKey: activeReplicaKey, selectedKey: selectedReplicaKey } =
+    resolveReplicaSelection({
+      currentKeys: new Set(replicaGroups.map(replicaGroupKey)),
+      selectedKey: storedSelectedReplicaKey,
+      hoveredKey: hoveredReplicaKey,
+    });
   const nodes = nodeGroups(devices);
   const identity = { endpointName, workspace, modelName };
   const requestedCpu = formatToDecimal(requestedResources?.cpu) ?? (
@@ -1779,7 +1786,7 @@ export default function EndpointRuntimeResourcesCard({
             {showReplicaIndex && (
               <div className="grid grid-cols-2 border-t border-[var(--nt-stroke-neutral-trans-2)] bg-[var(--nt-fill-neutral-trans-1)] p-2 md:grid-cols-3 xl:grid-cols-4">
                 {replicaGroups.map((group, groupIndex) => {
-                  const key = `${group.instanceId}\u0000${group.replicaId || groupIndex}`;
+                  const key = replicaGroupKey(group, groupIndex);
                   return (
                     <ReplicaIndex
                       active={activeReplicaKey === key}

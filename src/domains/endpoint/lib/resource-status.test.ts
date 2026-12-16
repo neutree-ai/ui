@@ -8,9 +8,27 @@ import {
   getEndpointReplicaResourceGroups,
   getEndpointReplicaResourceRows,
   getEndpointResourceSummaryRows,
+  resolveReplicaSelection,
 } from "./resource-status";
 
 describe("endpoint resource status helpers", () => {
+  it.each([
+    ["a hover over the selection", "a", "b", "b", "a"],
+    ["an absent selection", "removed", null, null, null],
+    ["an absent hover", "a", "removed", "a", "a"],
+  ] as const)(
+    "resolves the highlighted replica for %s",
+    (_case, selectedKey, hoveredKey, activeKey, expectedSelectedKey) => {
+      expect(
+        resolveReplicaSelection({
+          currentKeys: new Set(["a", "b"]),
+          selectedKey,
+          hoveredKey,
+        }),
+      ).toEqual({ activeKey, selectedKey: expectedSelectedKey });
+    },
+  );
+
   it("builds product summary rows from endpoint resource status", () => {
     const resourceStatus: EndpointResourceStatus = {
       summary: {
