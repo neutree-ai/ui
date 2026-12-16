@@ -1839,6 +1839,12 @@
 		"simplified": {
 			"autoConfigured": "Model, engine and resources are auto-configured from the selected variant."
 		},
+		"pauseConfirm": {
+			"pauseTitle": "Pause endpoint?",
+			"pauseDescription": "Pausing \"{{name}}\" stops its inference service and scales it to 0 replicas, releasing its compute resources. You can resume it later.",
+			"resumeTitle": "Resume endpoint?",
+			"resumeDescription": "Resuming \"{{name}}\" restores it to {{count}} replica(s) and allocates compute resources to it again."
+		},
 		"saveAsCatalog": {
 			"title": "Save as Catalog",
 			"description": "Creates a new catalog from this endpoint's current configuration. It is not linked to the catalog this endpoint was deployed from, and carries no variants or features.",
