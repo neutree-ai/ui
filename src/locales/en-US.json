@@ -2103,7 +2103,8 @@
 			"primaryRole": "Primary",
 			"fallbackRole": "Fallback",
 			"noRetry": "Do not switch on failure",
-			"retryProvider": "Switch provider on failure"
+			"retryProvider": "Switch provider on failure",
+			"deletedEndpointRef": "{{name}} (deleted)"
 		},
 		"actions": {
 			"addUpstream": "Add Upstream",
@@ -2164,7 +2165,8 @@
 			"fallbackTargetsHint": "Used when no primary target can accept a request. Requests are distributed equally among available standby targets; targets at their concurrency limit are skipped.",
 			"maxInflightRequestsInvalid": "Enter a whole-number concurrency limit from 0 to 2147483647, or leave empty for no limit.",
 			"upstreamConnectionFailed": "Upstream connection failed",
-			"checkUpstreamConnection": "Check the upstream URL, API key and network connectivity."
+			"checkUpstreamConnection": "Check the upstream URL, API key and network connectivity.",
+			"endpointRefDeleted": "This internal endpoint has been deleted. Select another one or remove this upstream channel."
 		},
 		"validation": {
 			"nameRequired": "Name is required",

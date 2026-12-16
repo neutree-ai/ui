@@ -35,6 +35,7 @@ import {
 } from "@/domains/external-endpoint/lib/external-endpoint-form-routes";
 import {
   blankExternalUpstream,
+  endpointRefChoices,
   endpointRefOptions,
   hasInvalidUpstreamNames,
   nameUnnamedUpstreams,
@@ -254,7 +255,8 @@ export const useExternalEndpointForm = ({
   // Fetch internal endpoints for the combobox
   const endpoints = useSelect({
     resource: "endpoints",
-    meta: { workspace: currentWorkspace },
+    meta: { workspace: currentWorkspace, select: "metadata,status" },
+    pagination: { mode: "off" },
   });
 
   const endpointOptions = endpointRefOptions(
@@ -436,6 +438,11 @@ export const useExternalEndpointForm = ({
           <div className="col-span-4 space-y-3">
             {fields.map((field, index) => {
               const currentType = deriveUpstreamType(upstreams?.[index]);
+              const refChoices = endpointRefChoices(
+                endpointOptions,
+                upstreams?.[index]?.endpoint_ref,
+                endpoints.query.isSuccess,
+              );
               return (
                 <Disclosure
                   key={field.id}
@@ -620,10 +627,17 @@ export const useExternalEndpointForm = ({
                           {...form}
                           name={`spec.upstreams.${index}.endpoint_ref`}
                           label={t("external_endpoints.fields.endpointRef")}
+                          description={
+                            refChoices.deleted
+                              ? t(
+                                  "external_endpoints.messages.endpointRefDeleted",
+                                )
+                              : undefined
+                          }
                           className="sm:col-span-4"
                         >
                           <EndpointRefSelect
-                            options={endpointOptions}
+                            options={refChoices.options}
                             onChange={(val) => {
                               const ref = String(val);
                               form.setValue(

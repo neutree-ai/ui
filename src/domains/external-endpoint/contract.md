@@ -117,8 +117,11 @@ deviations 1, 2).
 
 - `metadata.name`: only `required` (`validation.nameRequired`). `metadata.workspace`: required, `isValidWorkspace`.
 - `spec.timeout`: `NumberInput`, unit s / min, empty = nil (default); validated 1..2147483646 ms (`getTimeoutError`). `upstreams[].name`: unique at submit only. `upstream.url`: required
-  (`validation.upstreamUrlRequired`). `endpoint_ref`: `EndpointRefSelect` over `useSelect("endpoints")`
-  via `endpointRefOptions` (Running first; phase shown only when reported).
+  (`validation.upstreamUrlRequired`). `endpoint_ref`: `EndpointRefSelect` over every endpoint of the workspace
+  (`useSelect("endpoints")`, pagination off) via `endpointRefOptions` (Running first; phase shown only when reported).
+  `endpointRefChoices`: once the list has loaded, a stored ref it lacks stays as a disabled option labelled
+  `options.deletedEndpointRef` with `messages.endpointRefDeleted` under the field; it is still sent on save, and the API
+  accepts a ref the row already stores (`externalEndpointWriteTargets`), so other edits save.
 - Routes: `getRouteStrategyError` (weight integer 0-100 summing to 100; on fixed and priority routes a set
   `max_inflight_requests` is an integer 0..2147483647; priority needs a primary target), shared by inline feedback,
   `submitBlocked` and the submit guard. Model name,
@@ -143,7 +146,8 @@ deviations 1, 2).
 
 No field mapping; Foundation "Error toast path". Submit adapter sets form errors on `spec.model_routes`:
 `duplicateProvider`, `routeTargetRequired`, `virtualModelRequired`. Connectivity results show inline (`error` from the
-response, or `getErrorMessage`). Unmapped codes: 10232 (UI only requires non-empty), 10231 (malformed payload),
+response, or `getErrorMessage`). Unmapped codes: 10232 (UI only requires non-empty), 10231 (malformed payload), 10237 (a new or changed
+`endpoint_ref` that names no live endpoint; a stored one is not checked on PATCH),
 10240-10242 (model sources; 10240 no longer raised after `101`), 10331. `compileExternalEndpointModelRoutes` messages
 surface only as status errors, not at save.
 

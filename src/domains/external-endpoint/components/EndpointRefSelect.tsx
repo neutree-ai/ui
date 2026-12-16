@@ -6,8 +6,15 @@ import { FormCombobox } from "@/foundation/role/FormCombobox";
 import { PhaseStatus } from "@/foundation/role/PhaseStatus";
 import type { BaseStatus } from "@/foundation/types/basic-types";
 
-/** `status` is set only when the endpoint reports a phase (`endpointRefOptions`). */
-export type EndpointOption = BaseOption & { status?: BaseStatus };
+/**
+ * `status` is set only when the endpoint reports a phase (`endpointRefOptions`);
+ * `deleted` marks a stored reference the endpoint list no longer has
+ * (`endpointRefChoices`), shown as such and not selectable.
+ */
+export type EndpointOption = BaseOption & {
+  status?: BaseStatus;
+  deleted?: boolean;
+};
 
 type Props = Pick<ComponentProps<typeof FormCombobox>, "value" | "onChange"> & {
   options: EndpointOption[];
@@ -21,6 +28,17 @@ export const EndpointRefSelect = forwardRef<
   return (
     <FormCombobox
       {...props}
+      options={props.options.map((option) =>
+        option.deleted
+          ? {
+              ...option,
+              disabled: true,
+              label: t("external_endpoints.options.deletedEndpointRef", {
+                name: option.label,
+              }),
+            }
+          : option,
+      )}
       ref={ref}
       placeholder={t("external_endpoints.placeholders.selectEndpointRef")}
       renderOption={(option) => {

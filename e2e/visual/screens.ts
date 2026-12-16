@@ -243,11 +243,12 @@ const externalEndpoint = (
   id: string,
   row: typeof routedExternalEndpoint,
   page: "show" | "edit",
+  endpoints = [chatEndpoint],
 ): Screen => ({
   id: `external-endpoint-${id}`,
   route: `/${VISUAL_WORKSPACE}/external-endpoints/${page}/${row.metadata.name}`,
   data: {
-    tables: { external_endpoints: [row], endpoints: [chatEndpoint] },
+    tables: { external_endpoints: [row], endpoints },
   },
   // A route card names its model only once the record has loaded.
   ready: page === "show" ? row.metadata.name : "Configuration: chat",
@@ -614,6 +615,8 @@ export const screens: Screen[] = [
   ),
   externalEndpoint("edit", routedExternalEndpoint, "edit"),
   externalEndpoint("edit-legacy", legacyExternalEndpoint, "edit"),
+  // The internal endpoint the first upstream references no longer exists.
+  externalEndpoint("edit-deleted-ref", routedExternalEndpoint, "edit", []),
 
   {
     id: "organization-departments",
