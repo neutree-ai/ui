@@ -13,32 +13,19 @@ import {
 
 describe("endpoint resource status helpers", () => {
   it.each([
-    {
-      stale: "selection",
-      selectedKey: "removed",
-      hoveredKey: null,
-      expectedSelectedKey: null,
-    },
-    {
-      stale: "hover",
-      selectedKey: "current",
-      hoveredKey: "removed",
-      expectedSelectedKey: "current",
-    },
-  ])(
-    "ignores an absent replica $stale",
-    ({ selectedKey, hoveredKey, expectedSelectedKey }) => {
+    ["a hover over the selection", "a", "b", "b", "a"],
+    ["an absent selection", "removed", null, null, null],
+    ["an absent hover", "a", "removed", "a", "a"],
+  ] as const)(
+    "resolves the highlighted replica for %s",
+    (_case, selectedKey, hoveredKey, activeKey, expectedSelectedKey) => {
       expect(
         resolveReplicaSelection({
-          currentKeys: new Set(["current"]),
+          currentKeys: new Set(["a", "b"]),
           selectedKey,
           hoveredKey,
         }),
-      ).toEqual({
-        activeKey: expectedSelectedKey,
-        selectedKey: expectedSelectedKey,
-        hoveredKey: null,
-      });
+      ).toEqual({ activeKey, selectedKey: expectedSelectedKey });
     },
   );
 

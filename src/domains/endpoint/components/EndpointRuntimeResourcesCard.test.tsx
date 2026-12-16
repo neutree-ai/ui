@@ -419,44 +419,26 @@ describe("EndpointRuntimeResourcesCard", () => {
   it("keeps a current replica selected while the selector is hidden", () => {
     const replicaA = makeReplica();
     const replicaB = makeReplica({ replica_id: "endpoint-abc-1" });
-    const { rerender } = render(
+    const card = (...replicas: Replica[]) => (
       <EndpointRuntimeResourcesCard
         endpointName="endpoint-abc"
-        resources={withReplicas(replicaA, replicaB)}
-      />,
+        resources={withReplicas(...replicas)}
+      />
     );
+    const firstReplicaChip = () =>
+      screen.getAllByRole("button", {
+        name: /observations\.replicaLabel R0/,
+      })[0];
+    const { rerender } = render(card(replicaA, replicaB));
 
-    const allocation = screen.getAllByRole("button", {
-      name: /observations\.replicaLabel R0/,
-    })[0];
-    fireEvent.click(allocation);
-    expect(allocation.getAttribute("aria-pressed")).toBe("true");
-
-    rerender(
-      <EndpointRuntimeResourcesCard
-        endpointName="endpoint-abc"
-        resources={withReplicas(replicaA)}
-      />,
-    );
+    fireEvent.click(firstReplicaChip());
+    rerender(card(replicaA));
     expect(
-      screen.queryByRole("button", {
-        name: /observations\.replicaLabel/,
-      }),
+      screen.queryByRole("button", { name: /observations\.replicaLabel/ }),
     ).toBeNull();
+    rerender(card(replicaA, replicaB));
 
-    rerender(
-      <EndpointRuntimeResourcesCard
-        endpointName="endpoint-abc"
-        resources={withReplicas(replicaA, replicaB)}
-      />,
-    );
-    expect(
-      screen
-        .getAllByRole("button", {
-          name: /observations\.replicaLabel R0/,
-        })[0]
-        .getAttribute("aria-pressed"),
-    ).toBe("true");
+    expect(firstReplicaChip().getAttribute("aria-pressed")).toBe("true");
   });
 
   it("opens once from the card pointer action, not from a synthetic click", () => {

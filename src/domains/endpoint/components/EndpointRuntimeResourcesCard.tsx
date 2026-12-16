@@ -23,6 +23,7 @@ import {
   getEndpointGpuResourceGroups,
   getEndpointReplicaResourceGroups,
   getEndpointResourceSummaryRows,
+  replicaGroupKey,
   resolveReplicaSelection,
 } from "@/domains/endpoint/lib/resource-status";
 import { otherGpuReservation } from "@/domains/endpoint/lib/shared-gpu";
@@ -1513,7 +1514,7 @@ function ReplicaIndex({
   onSelect: (key: string | null) => void;
 }) {
   const { t } = useTranslation();
-  const key = `${group.instanceId}\u0000${group.replicaId || groupIndex}`;
+  const key = replicaGroupKey(group, groupIndex);
   const mark = chartCategoryMark(groupIndex);
   return (
     <button
@@ -1597,12 +1598,12 @@ export default function EndpointRuntimeResourcesCard({
   gpuAllocations = [],
 }: Props) {
   const { t } = useTranslation();
-  const [selectedReplicaKeyState, setSelectedReplicaKey] = useState<
+  const [storedSelectedReplicaKey, setSelectedReplicaKey] = useState<
     string | null
   >(null);
-  const [hoveredReplicaKeyState, setHoveredReplicaKey] = useState<
-    string | null
-  >(null);
+  const [hoveredReplicaKey, setHoveredReplicaKey] = useState<string | null>(
+    null,
+  );
   const acceleratorType = requestedResources?.accelerator?.type;
   const requestedCorePerCard = requestedCorePercent(requestedResources);
   const replicaGroups = getEndpointReplicaResourceGroups(resources, {
@@ -1613,16 +1614,11 @@ export default function EndpointRuntimeResourcesCard({
     clusterResourceInfo,
     acceleratorType,
   });
-  const currentReplicaKeys = new Set(
-    devices.flatMap((device) =>
-      device.allocations.map((allocation) => allocation.replicaKey),
-    ),
-  );
   const { activeKey: activeReplicaKey, selectedKey: selectedReplicaKey } =
     resolveReplicaSelection({
-      currentKeys: currentReplicaKeys,
-      selectedKey: selectedReplicaKeyState,
-      hoveredKey: hoveredReplicaKeyState,
+      currentKeys: new Set(replicaGroups.map(replicaGroupKey)),
+      selectedKey: storedSelectedReplicaKey,
+      hoveredKey: hoveredReplicaKey,
     });
   const nodes = nodeGroups(devices);
   const identity = { endpointName, workspace, modelName };
@@ -1790,7 +1786,7 @@ export default function EndpointRuntimeResourcesCard({
             {showReplicaIndex && (
               <div className="grid grid-cols-2 border-t border-[var(--nt-stroke-neutral-trans-2)] bg-[var(--nt-fill-neutral-trans-1)] p-2 md:grid-cols-3 xl:grid-cols-4">
                 {replicaGroups.map((group, groupIndex) => {
-                  const key = `${group.instanceId}\u0000${group.replicaId || groupIndex}`;
+                  const key = replicaGroupKey(group, groupIndex);
                   return (
                     <ReplicaIndex
                       active={activeReplicaKey === key}
