@@ -683,7 +683,7 @@
   "src/domains/endpoint/lib/endpoint-display-summary.ts": "bdd20c990fa415353a8ae0523009b506",
   "src/domains/endpoint/lib/endpoint-form-capacity.ts": "d6b40c790a19f62833dd61867801ba23",
   "src/domains/endpoint/lib/endpoint-form-model.ts": "b0d4ef3300ed1e0908f1d2acf1b69189",
-  "src/domains/endpoint/lib/endpoint-form-resources.ts": "8b3bff8ba991fec9d13c20df80d6b8b1",
+  "src/domains/endpoint/lib/endpoint-form-resources.ts": "fe8a218468f67e59223bc7542b7152d3",
   "src/domains/endpoint/testing/visual-fixtures.ts": "883cf6fa87d8c0372f4f2c424fdb0106",
   "src/domains/api-key/lib/api-key-limits-view.ts": "1fc4e74cb4ec71e688cfdc936f2b6dcd",
   "src/domains/api-key/lib/api-key-policy-form.ts": "c7bcd64ea1bb36883095faa629ad299f",
