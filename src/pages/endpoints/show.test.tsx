@@ -64,7 +64,9 @@ vi.mock("@/domains/endpoint/components/EndpointRuntimeResourcesCard", () => ({
 
 vi.mock("@/domains/endpoint/components/EndpointSaveAsCatalogAction", () => ({
   EndpointSaveAsCatalogAction: () => null,
-  EndpointSaveAsCatalogProvider: ({ children }: { children: ReactNode }) => (
+}));
+vi.mock("@/domains/endpoint/components/EndpointActionProviders", () => ({
+  EndpointActionProviders: ({ children }: { children: ReactNode }) => (
     <>{children}</>
   ),
 }));

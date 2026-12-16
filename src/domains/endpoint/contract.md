@@ -98,8 +98,10 @@ type and a positive count); the form and submit transform both normalize `gpu` t
   seeding"), so a catalog saved minutes earlier is not prefilled from the cached list.
 - Edit: `normalizeEndpointRecordForForm` prefills; name/workspace/cluster locked; other loaded fields retained.
   `endpointReviewChanges` blocks unchanged Save.
-- Pause/resume: `EndpointPauseAction` whole-record PATCH changes only replicas/labels; pause stores old count and
-  sends zero; resume restores positive stored count or one and removes the label. No form transform.
+- Pause/resume: `EndpointPauseAction` asks first in a confirmation held by `EndpointPauseProvider` (outside the
+  menu); cancel sends nothing, and resume names the replica count it restores. On confirm a whole-record PATCH
+  changes only replicas/labels; pause stores old count and sends zero; resume restores positive stored count or one
+  and removes the label. No form transform.
 - Scale/engine/version use edit; no separate RPC. Edit mechanics: `src/foundation/contract.md`, “Edit PATCH”.
 - Delete: `src/foundation/contract.md`, “Soft delete and force”. No reference pre-check; `endpointValidationSoftDelete`
   skips admission.

@@ -1,7 +1,12 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeEndpoint } from "@/domains/endpoint/testing/builders";
-import { EndpointPauseAction } from "./EndpointPauseAction";
+import type { Endpoint } from "@/domains/endpoint/types";
+import {
+  EndpointPauseAction,
+  EndpointPauseProvider,
+} from "./EndpointPauseAction";
 
 const mocks = vi.hoisted(() => ({
   update: vi.fn(),
@@ -21,41 +26,82 @@ vi.mock("@/foundation/scene/Table", () => ({
   ),
 }));
 
-describe("EndpointPauseAction write payload", () => {
+// The action lives inside a dropdown that closes on the click opening the
+// confirmation; the harness drops the action the same way.
+function MenuHarness({ endpoint }: { endpoint: Endpoint }) {
+  const [menuOpen, setMenuOpen] = useState(true);
+
+  return (
+    <EndpointPauseProvider>
+      {menuOpen && (
+        <div>
+          <EndpointPauseAction endpoint={endpoint} />
+          <button type="button" onClick={() => setMenuOpen(false)}>
+            close menu
+          </button>
+        </div>
+      )}
+    </EndpointPauseProvider>
+  );
+}
+
+const cases = [
+  {
+    action: "pause",
+    count: 3,
+    next: 0,
+    labels: { team: "inference" },
+    nextLabels: { team: "inference", "neutree.ai/last_replicas": "3" },
+    title: "endpoints.pauseConfirm.pauseTitle",
+    description: "endpoints.pauseConfirm.pauseDescription:chat",
+  },
+  {
+    action: "resume",
+    count: 0,
+    next: 3,
+    labels: { team: "inference", "neutree.ai/last_replicas": "3" },
+    nextLabels: { team: "inference" },
+    title: "endpoints.pauseConfirm.resumeTitle",
+    description: "endpoints.pauseConfirm.resumeDescription:chat,3",
+  },
+];
+
+const endpointFor = ({ count, labels }: (typeof cases)[number]) =>
+  makeEndpoint({
+    metadata: {
+      labels: labels as Record<string, string>,
+      annotations: { owner: "operator" },
+    },
+    spec: { replicas: { num: count } },
+  });
+
+const openConfirm = (action: string) => {
+  fireEvent.click(
+    screen.getByRole("button", { name: `endpoints.actions.${action}` }),
+  );
+  fireEvent.click(screen.getByText("close menu"));
+  return screen.getByRole("alertdialog");
+};
+
+describe("EndpointPauseAction", () => {
   beforeEach(() => {
     mocks.update.mockReset().mockResolvedValue({});
     mocks.invalidate.mockReset().mockResolvedValue(undefined);
   });
 
-  it.each([
-    {
-      action: "pause",
-      count: 3,
-      next: 0,
-      labels: { team: "inference" },
-      nextLabels: { team: "inference", "neutree.ai/last_replicas": "3" },
-    },
-    {
-      action: "resume",
-      count: 0,
-      next: 3,
-      labels: { team: "inference", "neutree.ai/last_replicas": "3" },
-      nextLabels: { team: "inference" },
-    },
-  ])(
-    "$action sends the complete record with only replicas and labels changed",
-    async ({ action, count, next, labels, nextLabels }) => {
-      const endpoint = makeEndpoint({
-        metadata: {
-          labels: labels as Record<string, string>,
-          annotations: { owner: "operator" },
-        },
-        spec: { replicas: { num: count } },
-      });
-      render(<EndpointPauseAction endpoint={endpoint} />);
+  it.each(cases)(
+    "$action asks for confirmation, then sends the complete record with only replicas and labels changed",
+    async (row) => {
+      const endpoint = endpointFor(row);
+      render(<MenuHarness endpoint={endpoint} />);
+
+      const dialog = openConfirm(row.action);
+      expect(dialog.textContent).toContain(row.title);
+      expect(dialog.textContent).toContain(row.description);
+      expect(mocks.update).not.toHaveBeenCalled();
 
       fireEvent.click(
-        screen.getByRole("button", { name: `endpoints.actions.${action}` }),
+        screen.getByRole("button", { name: `endpoints.actions.${row.action}` }),
       );
 
       await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(1));
@@ -64,8 +110,8 @@ describe("EndpointPauseAction write payload", () => {
         id: "chat",
         values: {
           ...endpoint,
-          metadata: { ...endpoint.metadata, labels: nextLabels },
-          spec: { ...endpoint.spec, replicas: { num: next } },
+          metadata: { ...endpoint.metadata, labels: row.nextLabels },
+          spec: { ...endpoint.spec, replicas: { num: row.next } },
         },
         mutationMode: "pessimistic",
         meta: {
@@ -76,7 +122,18 @@ describe("EndpointPauseAction write payload", () => {
         successNotification: false,
         errorNotification: false,
       });
-      expect(endpoint.spec.replicas?.num).toBe(count);
+      expect(endpoint.spec.replicas?.num).toBe(row.count);
+      await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     },
   );
+
+  it("sends nothing when the confirmation is cancelled", async () => {
+    render(<MenuHarness endpoint={endpointFor(cases[0])} />);
+
+    openConfirm("pause");
+    fireEvent.click(screen.getByRole("button", { name: "buttons.cancel" }));
+
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
 });

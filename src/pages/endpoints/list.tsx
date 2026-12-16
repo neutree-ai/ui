@@ -1,10 +1,8 @@
+import { EndpointActionProviders } from "@/domains/endpoint/components/EndpointActionProviders";
 import EndpointEngine from "@/domains/endpoint/components/EndpointEngine";
 import EndpointModel from "@/domains/endpoint/components/EndpointModel";
 import { EndpointPauseAction } from "@/domains/endpoint/components/EndpointPauseAction";
-import {
-  EndpointSaveAsCatalogAction,
-  EndpointSaveAsCatalogProvider,
-} from "@/domains/endpoint/components/EndpointSaveAsCatalogAction";
+import { EndpointSaveAsCatalogAction } from "@/domains/endpoint/components/EndpointSaveAsCatalogAction";
 import ModelTask from "@/domains/endpoint/components/ModelTask";
 import { ModelTaskFilter } from "@/domains/endpoint/components/ModelTaskFilter";
 import { endpointModelRef } from "@/domains/endpoint/lib/endpoint-display-model";
@@ -32,7 +30,7 @@ export const EndpointsList = () => {
   });
 
   return (
-    <EndpointSaveAsCatalogProvider>
+    <EndpointActionProviders>
       <ListPage title={t("endpoints.title")} breadcrumb={false}>
         <Table
           enableSorting
@@ -143,6 +141,6 @@ export const EndpointsList = () => {
           {metadataColumns.action}
         </Table>
       </ListPage>
-    </EndpointSaveAsCatalogProvider>
+    </EndpointActionProviders>
   );
 };

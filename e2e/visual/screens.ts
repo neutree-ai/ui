@@ -28,6 +28,7 @@ import {
   gpuDeviceSamples,
   gpuEndpoints,
   gpuReplicaSamples,
+  pausedEndpoint,
   unversionedEngineEndpoint,
 } from "../../src/domains/endpoint/testing/visual-fixtures";
 import {
@@ -542,6 +543,24 @@ export const screens: Screen[] = [
     ready: gpuCluster.metadata.name,
   },
 
+  {
+    id: "endpoint-list",
+    route: `/${VISUAL_WORKSPACE}/endpoints`,
+    data: { tables: { endpoints: [chatEndpoint, pausedEndpoint] } },
+    ready: pausedEndpoint.metadata.name,
+  },
+  {
+    id: "endpoint-show",
+    route: `/${VISUAL_WORKSPACE}/endpoints/show/${chatEndpoint.metadata.name}`,
+    data: record("endpoints", chatEndpoint),
+    ready: chatEndpoint.metadata.name,
+  },
+  {
+    id: "endpoint-show-paused",
+    route: `/${VISUAL_WORKSPACE}/endpoints/show/${pausedEndpoint.metadata.name}`,
+    data: record("endpoints", pausedEndpoint),
+    ready: pausedEndpoint.metadata.name,
+  },
   {
     id: "endpoint-engine-unversioned",
     route: `/${VISUAL_WORKSPACE}/endpoints/show/${unversionedEngineEndpoint.metadata.name}`,
