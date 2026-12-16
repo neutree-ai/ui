@@ -2,27 +2,22 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { CalloutSheet } from "./CalloutSheet";
 
-const renderSheet = (stage: "ingress" | "request") =>
+it("hides the fixed response scope and distinguishes inspecting text from rewriting it", () => {
   render(
     <CalloutSheet
-      stage={stage}
+      stage="response"
       otherIds={[]}
       onClose={vi.fn()}
       onApply={vi.fn()}
     />,
   );
 
-it("shows Name copy and the payload scope toggle only when both inputs are available", () => {
-  renderSheet("ingress");
-  screen.getByRole("textbox", { name: /gateway_policies\.fields\.id/ });
-  screen.getByPlaceholderText("e.g. pii-redact");
-  screen.getByText("gateway_policies.idHint");
   expect(
     screen.queryByRole("group", { name: "gateway_policies.fields.input" }),
   ).toBeNull();
-
-  renderSheet("request");
-  screen.getByRole("group", { name: "gateway_policies.fields.input" });
+  fireEvent.click(screen.getByText("gateway_policies.advanced"));
+  screen.getByRole("checkbox", { name: "gateway_policies.blocks.text" });
+  screen.getByRole("checkbox", { name: "gateway_policies.options.text" });
 });
 
 it("keeps conversation mutations until explicitly unchecked and preserves untouched fields", () => {
@@ -44,6 +39,7 @@ it("keeps conversation mutations until explicitly unchecked and preserves untouc
       onApply={onApply}
     />,
   );
+  screen.getByRole("group", { name: "gateway_policies.fields.input" });
   fireEvent.click(screen.getByText("gateway_policies.options.metadata"));
   screen.getByText("gateway_policies.errors.mutation");
   fireEvent.click(screen.getByText("buttons.apply"));

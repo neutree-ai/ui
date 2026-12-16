@@ -39,11 +39,9 @@ inspect_blocks (text, thinking, tool_use). Changing input leaves incompatible se
 visible until explicitly unchecked. Option names and audit keys are nonblank, at most
 64 UTF-8 bytes and contain no CR/LF.
 
-The callout editor labels the stage-local id as Name. Payload Scope explains the metadata
-and conversation inputs, and its segmented control is shown only for the request stage,
-where both inputs are available.
+The editor shows Payload Scope (input) only for request, where both choices are available.
 
-- Required id: unique within stage, 1–64 UTF-8 bytes, no outer whitespace, controls, / or #.
+- Required id (Name): unique within stage, 1–64 UTF-8 bytes, no outer whitespace, controls, / or #.
   Required url: HTTP(S), host, no userinfo, query, fragment or unspecified IP.
 - Optional credential_ref names a mounted secret file (no slash, backslash, CR or LF).
   credential_header defaults to Authorization. required_revision is an optional string.

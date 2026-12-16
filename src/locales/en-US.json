@@ -3712,8 +3712,9 @@
 		"advanced": "Advanced settings",
 		"lines": "One per line, up to {{max}}",
 		"secretHint": "Enter the filename mounted on the gateway, never the secret itself.",
-		"idHint": "Unique within this stage; shown in policy lists and AI Traces.",
-		"inputHint": "Metadata includes headers and routing metadata only; Conversation includes the prompt and messages.",
+		"idPlaceholder": "e.g. pii-redact",
+		"idHint": "Unique within this stage. Shown in policy lists and AI Traces.",
+		"inputHint": "Metadata sends only headers and routing metadata. Conversation also sends the prompt and messages.",
 		"stages": {
 			"ingress": "Ingress",
 			"request": "Request",
@@ -3761,7 +3762,10 @@
 			"model": "Override model",
 			"messages": "Rewrite messages",
 			"system_prompt_prefix": "Prepend system prompt",
-			"text": "Rewrite response text",
+			"text": "Rewrite response text"
+		},
+		"blocks": {
+			"text": "Text",
 			"thinking": "Thinking",
 			"tool_use": "Tool use"
 		},
@@ -3770,9 +3774,9 @@
 			"duplicate": "This name is already in use in this stage.",
 			"url": "Enter an HTTP or HTTPS URL with a specific host and no credentials, query or fragment.",
 			"credential": "Use a filename without slashes, backslashes or line breaks.",
-			"input": "Choose an input supported by this stage.",
+			"input": "This stage doesn’t support the selected payload scope.",
 			"option": "Choose a supported option.",
-			"mutation": "Messages and system prompt prefix require Conversation. Uncheck them or change the input.",
+			"mutation": "Select Conversation or uncheck “Rewrite messages” and “Prepend system prompt”.",
 			"range": "Enter a whole number between zero and the maximum.",
 			"window": "Enter 0 or 4–16384 bytes.",
 			"wait": "Enter 0 or 10–2000 ms.",

@@ -64,7 +64,6 @@ export function CalloutSheet({
       | "credential_header"
       | "required_revision",
     placeholder?: string,
-    hint?: string,
   ) => (
     <label htmlFor={prefix + key} className="block space-y-1.5 text-sm">
       {field(key)}
@@ -74,9 +73,6 @@ export function CalloutSheet({
         placeholder={placeholder}
         onChange={(e) => setItem({ ...item, [key]: e.target.value })}
       />
-      {hint && (
-        <span className="block text-xs text-muted-foreground">{hint}</span>
-      )}
       {error(key)}
     </label>
   );
@@ -127,7 +123,9 @@ export function CalloutSheet({
             })
           }
         />
-        {option(name)}
+        {key === "inspect_blocks"
+          ? t(`gateway_policies.blocks.${name}`)
+          : option(name)}
       </label>
     );
   };
@@ -178,7 +176,12 @@ export function CalloutSheet({
           }}
         >
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-1 py-2">
-            {textField("id", "e.g. pii-redact", t("gateway_policies.idHint"))}
+            <div className="space-y-1">
+              {textField("id", t("gateway_policies.idPlaceholder"))}
+              <p className="text-xs text-muted-foreground">
+                {t("gateway_policies.idHint")}
+              </p>
+            </div>
             {textField("url", "https://…")}
             <div className="space-y-1">
               {textField("credential_ref")}
@@ -186,9 +189,9 @@ export function CalloutSheet({
                 {t("gateway_policies.secretHint")}
               </p>
             </div>
-            <div className="space-y-1.5 text-sm">
-              <p>{field("input")}</p>
-              {view.inputs.length > 1 && (
+            {view.inputs.length > 1 && (
+              <div className="space-y-1.5 text-sm">
+                <p>{field("input")}</p>
                 <SegmentedControl
                   ariaLabel={field("input")}
                   value={view.input}
@@ -198,12 +201,12 @@ export function CalloutSheet({
                   }))}
                   onValueChange={(input) => setItem({ ...item, input })}
                 />
-              )}
-              <span className="block text-xs text-muted-foreground">
-                {t("gateway_policies.inputHint")}
-              </span>
-              {error("input")}
-            </div>
+                <p className="text-xs text-muted-foreground">
+                  {t("gateway_policies.inputHint")}
+                </p>
+              </div>
+            )}
+            {error("input")}
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5 text-sm">
                 <p>{field("fail_mode")}</p>
