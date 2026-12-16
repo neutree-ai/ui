@@ -796,7 +796,7 @@
   "src/domains/external-endpoint/lib/model-defaults.ts": "55d27930ddee364d1e35b8fa21eee8ce",
   "src/domains/ai-traces/components/PolicySummary.tsx": "fb845eafdf2266eca322635befb7d026",
   "src/domains/ai-traces/lib/policy.ts": "8cba1cb7aa75c3e855d698c9f338b0b7",
-  "src/domains/gateway-policy/components/CalloutSheet.tsx": "aeb7eebd4799db727d41dbf9eb3e7507",
+  "src/domains/gateway-policy/components/CalloutSheet.tsx": "f8a3d2bb1adbb4a238e1d546f79135a2",
   "src/domains/gateway-policy/components/EffectivePoliciesCard.tsx": "733442f37c1888d7844262eaa3b89dfd",
   "src/domains/gateway-policy/components/OverridesTable.tsx": "2b1c1e106b0e84e7fb9f19358b3a18df",
   "src/domains/gateway-policy/components/PolicyChainEditor.tsx": "9202b10fdc5c5be3a53cf66a8c6c5010",

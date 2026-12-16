@@ -64,6 +64,7 @@ export function CalloutSheet({
       | "credential_header"
       | "required_revision",
     placeholder?: string,
+    hint?: string,
   ) => (
     <label htmlFor={prefix + key} className="block space-y-1.5 text-sm">
       {field(key)}
@@ -73,6 +74,9 @@ export function CalloutSheet({
         placeholder={placeholder}
         onChange={(e) => setItem({ ...item, [key]: e.target.value })}
       />
+      {hint && (
+        <span className="block text-xs text-muted-foreground">{hint}</span>
+      )}
       {error(key)}
     </label>
   );
@@ -174,7 +178,7 @@ export function CalloutSheet({
           }}
         >
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-1 py-2">
-            {textField("id")}
+            {textField("id", "e.g. pii-redact", t("gateway_policies.idHint"))}
             {textField("url", "https://…")}
             <div className="space-y-1">
               {textField("credential_ref")}
@@ -184,15 +188,20 @@ export function CalloutSheet({
             </div>
             <div className="space-y-1.5 text-sm">
               <p>{field("input")}</p>
-              <SegmentedControl
-                ariaLabel={field("input")}
-                value={view.input}
-                items={view.inputs.map((value) => ({
-                  value,
-                  label: option(value),
-                }))}
-                onValueChange={(input) => setItem({ ...item, input })}
-              />
+              {view.inputs.length > 1 && (
+                <SegmentedControl
+                  ariaLabel={field("input")}
+                  value={view.input}
+                  items={view.inputs.map((value) => ({
+                    value,
+                    label: option(value),
+                  }))}
+                  onValueChange={(input) => setItem({ ...item, input })}
+                />
+              )}
+              <span className="block text-xs text-muted-foreground">
+                {t("gateway_policies.inputHint")}
+              </span>
               {error("input")}
             </div>
             <div className="grid gap-4 sm:grid-cols-2">

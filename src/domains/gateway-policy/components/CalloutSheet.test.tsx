@@ -2,6 +2,29 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { CalloutSheet } from "./CalloutSheet";
 
+const renderSheet = (stage: "ingress" | "request") =>
+  render(
+    <CalloutSheet
+      stage={stage}
+      otherIds={[]}
+      onClose={vi.fn()}
+      onApply={vi.fn()}
+    />,
+  );
+
+it("shows Name copy and the payload scope toggle only when both inputs are available", () => {
+  renderSheet("ingress");
+  screen.getByRole("textbox", { name: /gateway_policies\.fields\.id/ });
+  screen.getByPlaceholderText("e.g. pii-redact");
+  screen.getByText("gateway_policies.idHint");
+  expect(
+    screen.queryByRole("group", { name: "gateway_policies.fields.input" }),
+  ).toBeNull();
+
+  renderSheet("request");
+  screen.getByRole("group", { name: "gateway_policies.fields.input" });
+});
+
 it("keeps conversation mutations until explicitly unchecked and preserves untouched fields", () => {
   const onApply = vi.fn();
   const initial = {
