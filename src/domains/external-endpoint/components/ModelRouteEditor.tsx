@@ -23,11 +23,13 @@ import { Disclosure } from "@/foundation/scene/Disclosure";
 import { VariablesInput } from "@/foundation/scene/VariablesInput";
 import type { getUpstreamModelRequest } from "../lib/get-upstream-model-request";
 import {
+  incompatibleConfiguredParameters,
   parameterKeyError,
   parameterSchema,
   parameterSummary,
   parameterValueError,
   reasoningEffortOptions,
+  routeTargetProtocols,
 } from "../lib/model-defaults";
 import {
   canChooseModelSource,
@@ -50,7 +52,7 @@ import {
   type RouteStrategy,
 } from "../lib/route-strategy";
 import { getRouteStrategyError } from "../lib/validate-route-strategy";
-import type { ModelRoute, ModelRouteTarget } from "../types";
+import type { ModelRoute, ModelRouteTarget, UpstreamSpec } from "../types";
 import UpstreamModelInput, {
   UpstreamConnectionWarning,
 } from "./UpstreamModelInput";
@@ -65,6 +67,7 @@ type Props = {
     value: string;
     modelListRequest?: ReturnType<typeof getUpstreamModelRequest>;
   }[];
+  upstreams?: UpstreamSpec[];
   onQuickCreate?: (routeIndex: number, targetIndex: number) => void;
   focusModel?: string;
   /**
@@ -85,13 +88,16 @@ type Props = {
 function DefaultParameters({
   value,
   onChange,
+  protocols,
 }: {
   value: ModelRoute["default_parameters"];
   onChange: (next: NonNullable<ModelRoute["default_parameters"]>) => void;
+  protocols: ReturnType<typeof routeTargetProtocols>;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState<boolean>();
   const { pills, remaining } = parameterSummary(value);
+  const incompatible = incompatibleConfiguredParameters(value, protocols);
   return (
     <Disclosure
       variant="plain"
@@ -122,13 +128,20 @@ function DefaultParameters({
       <p className="mb-2 text-xs text-muted-foreground">
         {t("external_endpoints.messages.defaultParametersHint")}
       </p>
+      {incompatible.length > 0 && (
+        <p className="mb-2 text-xs text-amber-600 dark:text-amber-400">
+          {t("external_endpoints.messages.defaultParametersWarning", {
+            parameters: incompatible.join(", "),
+          })}
+        </p>
+      )}
       <VariablesInput
         value={value}
         onChange={(next) =>
           onChange(next as NonNullable<ModelRoute["default_parameters"]>)
         }
         unknownValueMode="json"
-        schema={parameterSchema(value)}
+        schema={parameterSchema(value, protocols)}
         validateKey={parameterKeyError}
         validateValue={parameterValueError}
         onInvalidSubmit={() => setOpen(true)}
@@ -150,6 +163,7 @@ export default function ModelRouteEditor({
   value = [],
   onChange,
   providers,
+  upstreams = [],
   onQuickCreate,
   focusModel,
   modelSources,
@@ -718,6 +732,7 @@ export default function ModelRouteEditor({
             )}
             <DefaultParameters
               value={route.default_parameters}
+              protocols={routeTargetProtocols(route.targets, upstreams)}
               onChange={(default_parameters) =>
                 updateRoute(index, { ...route, default_parameters })
               }

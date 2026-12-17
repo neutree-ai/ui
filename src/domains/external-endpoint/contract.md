@@ -85,11 +85,12 @@ deviations 1, 2).
   target and a priority route's last primary (`canRemoveTarget`), new targets `newRouteTarget`,
   number inputs empty = unset (`withTargetNumber`), model source only once the route is named.
 - Default parameters sit below each route's targets, collapsed initially. Show up to two key/value pills
-  (objects as `{…}`, arrays as `[…]`) and a count of the rest. Suggest numeric inputs for `temperature`,
-  `top_p`, `presence_penalty`, `frequency_penalty`, integer inputs for `max_tokens` and `seed`, and a
-  `reasoning_effort` select (none, minimal, low, medium, high, xhigh, max). Other keys and stored values
-  outside these suggestions use JSON literals. Reopening and saving preserves omitted, null and explicit
-  values. Removing the last parameter writes `{}`.
+  (objects as `{…}`, arrays as `[…]`) and a count of the rest. Suggestions always include cross-protocol
+  `temperature`, `top_p`, `max_tokens`, and `reasoning_effort`; OpenAI Chat-only `presence_penalty`,
+  `frequency_penalty`, and `seed` appear when every selected target supports OpenAI Chat or no target is
+  selected. Other keys and stored values outside these suggestions use JSON literals. Reopening and saving
+  preserves omitted, null and explicit values. Selected Anthropic Messages or OpenAI Responses targets
+  produce a non-blocking warning for configured incompatible parameters. Removing the last parameter writes `{}`.
 - Create (`use-external-endpoint-form.tsx`): `mode: "all"`; one blank fixed route, no upstream; switching an upstream
   between external and endpoint_ref resets the other kind's fields.
 - Form rules live in `lib/external-endpoint-form-routes.ts` (routes, model sources) and
