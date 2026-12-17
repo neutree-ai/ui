@@ -101,7 +101,9 @@ export function CalloutSheet({
     );
   };
   const check = (key: "allow_mutations" | "inspect_blocks", name: string) => {
-    const values = item[key] ?? [];
+    const inspecting = key === "inspect_blocks";
+    const values = inspecting ? view.effectiveBlocks : view.mutations;
+    const checked = values.includes(name);
     return (
       <label
         htmlFor={prefix + key + name}
@@ -110,19 +112,18 @@ export function CalloutSheet({
       >
         <Checkbox
           id={prefix + key + name}
-          checked={values.includes(name)}
-          onCheckedChange={(checked) =>
+          checked={checked}
+          disabled={inspecting && checked && values.length <= 1}
+          onCheckedChange={(next) =>
             setItem({
               ...item,
-              [key]: checked
+              [key]: next
                 ? [...values, name]
                 : values.filter((v) => v !== name),
             })
           }
         />
-        {key === "inspect_blocks"
-          ? t(`gateway_policies.blocks.${name}`)
-          : option(name)}
+        {inspecting ? t(`gateway_policies.blocks.${name}`) : option(name)}
       </label>
     );
   };

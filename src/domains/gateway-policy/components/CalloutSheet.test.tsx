@@ -20,6 +20,41 @@ it("hides the fixed response scope and distinguishes inspecting text from rewrit
   screen.getByRole("checkbox", { name: "gateway_policies.options.text" });
 });
 
+it("defaults response inspection to text without storing it until changed", () => {
+  const onApply = vi.fn();
+  const initial = { id: "guard", url: "https://guard.example" };
+  render(
+    <CalloutSheet
+      stage="response"
+      initial={initial}
+      otherIds={[]}
+      onClose={vi.fn()}
+      onApply={onApply}
+    />,
+  );
+  fireEvent.click(screen.getByText("gateway_policies.advanced"));
+  const text = screen.getByRole("checkbox", {
+    name: "gateway_policies.blocks.text",
+    checked: true,
+  });
+  const toolUse = screen.getByRole("checkbox", {
+    name: "gateway_policies.blocks.tool_use",
+  });
+  expect(text).toHaveProperty("disabled", true);
+  fireEvent.click(screen.getByText("buttons.apply"));
+  expect(onApply.mock.calls[0][0]).toStrictEqual(initial);
+
+  fireEvent.click(toolUse);
+  expect(text).toHaveProperty("disabled", false);
+  fireEvent.click(text);
+  expect(toolUse).toHaveProperty("disabled", true);
+  fireEvent.click(screen.getByText("buttons.apply"));
+  expect(onApply).toHaveBeenLastCalledWith({
+    ...initial,
+    inspect_blocks: ["tool_use"],
+  });
+});
+
 it("keeps conversation mutations until explicitly unchecked and preserves untouched fields", () => {
   const onApply = vi.fn();
   const initial = {

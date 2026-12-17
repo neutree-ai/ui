@@ -35,7 +35,9 @@ deny stops processing. Input defaults and permitted mutations:
 | response_stream | conversation | text |
 
 The output stages are alternatives (non-stream HTTP 200 or SSE). Only output exposes
-inspect_blocks (text, thinking, tool_use). Changing input leaves incompatible selections
+inspect_blocks (text, thinking, tool_use). Missing or empty lists display Text without
+writing it back. Edits start from the displayed selection and must keep at least one block.
+Changing input leaves incompatible selections
 visible until explicitly unchecked. Option names and audit keys are nonblank, at most
 64 UTF-8 bytes and contain no CR/LF.
 

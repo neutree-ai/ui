@@ -75,6 +75,9 @@ export function calloutView(stage: Stage, item: PolicyItem) {
     input,
     choices,
     mutations,
+    effectiveBlocks: item.inspect_blocks?.length
+      ? item.inspect_blocks
+      : ["text"],
     failMode: item.fail_mode || "close",
     oversize: item.on_oversize || "reject",
     timeout: item.timeout_ms || rules.timeoutDefault,
