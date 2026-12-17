@@ -2,7 +2,6 @@ import {
   newestVersion,
   sortVersionsNewestFirst,
 } from "@/foundation/role/version-order";
-import { EMPTY_VALUE } from "@/foundation/type/EmptyValue";
 import type { Engine, EngineVersion } from "../types";
 import { isExceptionalEnginePhase } from "./engine-phase";
 
@@ -50,7 +49,7 @@ export const engineVersionItems = (versions: EngineVersion[]) =>
 
 /**
  * What an engine card shows: its name and detail link, the newest version's
- * label (`-` when it has none), its tasks, and whether its phase is worth a
+ * label (null when it has none), its tasks, and whether its phase is worth a
  * status badge.
  */
 export function engineCardView(engine: Engine) {
@@ -59,7 +58,7 @@ export function engineCardView(engine: Engine) {
     name: engine.metadata.name,
     href: engineShowPath(engine),
     versions,
-    newestLabel: newestVersion(versions)?.version ?? EMPTY_VALUE,
+    newestLabel: newestVersion(versions)?.version ?? null,
     tasks: engine.spec.supported_tasks ?? [],
     showsStatus: isExceptionalEnginePhase(engine.status?.phase),
   };

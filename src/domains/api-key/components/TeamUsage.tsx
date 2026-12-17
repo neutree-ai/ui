@@ -24,6 +24,7 @@ import {
 import { EmptyState } from "@/foundation/scene/EmptyState";
 import { ShowPage } from "@/foundation/scene/ShowPage";
 import { formatTokenQuota } from "@/foundation/token-quota/token-quota";
+import { EmptyValue } from "@/foundation/type/EmptyValue";
 
 function TotalsTable({
   rows,
@@ -55,7 +56,7 @@ function TotalsTable({
       <TableBody>
         {rows.map((row) => (
           <TableRow key={row.key}>
-            <TableCell>{row.label}</TableCell>
+            <TableCell>{row.label ?? <EmptyValue />}</TableCell>
             {detailed && <TableCell>{row.endpoint}</TableCell>}
             {detailed && <TableCell>{row.workspace}</TableCell>}
             <TableCell className="text-right">

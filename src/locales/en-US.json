@@ -52,7 +52,8 @@
 		},
 		"values": {
 			"yes": "Yes",
-			"no": "No"
+			"no": "No",
+			"unknown": "Unknown"
 		},
 		"connectionTest": {
 			"ok": "Succeeded",
@@ -595,7 +596,7 @@
 			"capacityUnit": "GiB",
 			"capacityHelp": "Applied per node.",
 			"configuredTotal": "Configured total",
-			"selectedCapacity": "{{count}} selected × {{size}} GiB",
+			"selectedCapacity": "{{count}} selected ×",
 			"capacityImpact": "Changes restart cache and clear cached data.",
 			"invalidCapacity": "Enter a whole number between 1 and 2147483647.",
 			"capacityChangeTitle": "Adjust cache capacity?",
@@ -1528,11 +1529,9 @@
 				"editTitle": "Review changes",
 				"edit": "Edit",
 				"redeployHint": "Saving these changes will redeploy the endpoint.",
-				"model": "{{model}}",
-				"model_other": "{{model}}",
-				"resources": "{{cluster}} · {{count}} × {{gpu}} GPU · {{cpu}} CPU / {{memory}} GiB",
-				"runtimeCache": "{{engine}} {{version}} · ZCache · {{timeout}} s",
-				"runtimeNoCache": "{{engine}} {{version}} · KV cache not enabled",
+				"resources": "{{count}} × {{gpu}} GPU · {{cpu}} CPU / {{memory}} GiB",
+				"runtimeCache": "ZCache · {{timeout}} s",
+				"runtimeNoCache": "KV cache not enabled",
 				"advanced": "{{scheduler}} · Engine args: {{engine}} · Environment: {{environment}}",
 				"checks": "Deployment checks",
 				"checksPending": "Validation has not run yet.",
@@ -4100,7 +4099,7 @@
 		"deviceAndHealth": "Device / health",
 		"vramAllocation": "VRAM allocation",
 		"usedAndReserved": "used / reserved",
-		"reservedOfPhysical": "Reserved {{reserved}} / {{total}} GiB",
+		"reservedOfPhysical": "Reserved",
 		"physicalVram": "Physical VRAM",
 		"physicalVramUnavailable": "Physical VRAM unavailable",
 		"otherEndpoints": "Other Endpoints",

@@ -160,13 +160,13 @@ function formatUtilizationAcrossGpus(
   devices: EndpointGpuResourceGroup[],
   samples: AcceleratorSample[],
   identity: Identity,
-): string {
+): string | null {
   const across = utilizationAcrossGpus(
     devices.map((device) => deviceUtilization(device, samples, identity).value),
   );
   return across
     ? `${across.average.toFixed(0)}% / ${across.peak.toFixed(0)}%`
-    : "—";
+    : null;
 }
 
 function measuredEndpointMemory(
@@ -288,7 +288,7 @@ function AllocationTooltip({
   allocation: EndpointGpuResourceAllocation;
   actualMiB: number | null;
   mark: ReturnType<typeof chartCategoryMark>;
-  deviceLabel: string;
+  deviceLabel: ReactNode;
 }) {
   const { t } = useTranslation();
   const weights = allocation.modelWeightsMiB;
@@ -951,7 +951,12 @@ function AllocationBar({
                 <AllocationTooltip
                   allocation={allocation}
                   actualMiB={actualMiB}
-                  deviceLabel={`${t("clusters.fields.gpuNumber")} ${device.order ?? "-"}`}
+                  deviceLabel={
+                    <>
+                      {t("clusters.fields.gpuNumber")}{" "}
+                      {device.order ?? <EmptyValue />}
+                    </>
+                  }
                   mark={mark}
                 />
               </TooltipContent>
@@ -1369,11 +1374,13 @@ function GpuResourceCard({
           <span className="text-muted-foreground">
             {t("observations.vramAllocation")}
           </span>
-          <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums">
-            {t("observations.reservedOfPhysical", {
-              reserved: formatMiBAsGiBValue(reservedMiB) ?? "—",
-              total: formatMiBAsGiBValue(physicalMiB) ?? "—",
-            })}
+          <span
+            data-testid="runtime-reserved-vram"
+            className="shrink-0 whitespace-nowrap font-semibold tabular-nums"
+          >
+            {t("observations.reservedOfPhysical")}{" "}
+            {formatMiBAsGiBValue(reservedMiB) ?? <EmptyValue />} /{" "}
+            {formatMiBAsGiBValue(physicalMiB) ?? <EmptyValue />} GiB
           </span>
         </div>
         <div className="mt-1">
@@ -1675,11 +1682,11 @@ export default function EndpointRuntimeResourcesCard({
                 />
                 <AggregateStat
                   label={t("observations.utilizationAcrossGpus")}
-                  value={formatUtilizationAcrossGpus(
-                    devices,
-                    samples,
-                    identity,
-                  )}
+                  value={
+                    formatUtilizationAcrossGpus(devices, samples, identity) ?? (
+                      <EmptyValue />
+                    )
+                  }
                 />
                 {replicaGroups.some(
                   (group) => group.kvCacheCapacityMiB != null,

@@ -46,7 +46,8 @@ Paths: `src/domains/engine/` unless prefixed.
 
 - Status: `lib/engine-phase.ts` `enginePhases` (Foundation "Status tone"): Created positive, Failed serious, Pending
   notice, Deleted neutral; unknown has no tone, absent uses `EmptyValue`.
-- Time: shared `MetadataTimestampMeta` on show only; no card version uses `EMPTY_VALUE` (`-`).
+- Time: shared `MetadataTimestampMeta` on show only; the card's missing newest version stays `null` in its view
+  model and renders through `EmptyValue` in the badge.
 - Versions: `newestVersion` / `sortVersionsNewestFirst`; tests: `foundation/role/version-order.test.ts`.
 - Schema: `buildValueSchemaRows`; tests: `lib/value-schema-rows.test.ts`.
 - Defaults/descriptions: `formatDefaultValue`, `splitDescriptionJson` (`lib/value-schema-rows.ts`); tests beside them.

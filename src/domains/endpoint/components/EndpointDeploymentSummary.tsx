@@ -19,6 +19,7 @@ import { cn } from "@/foundation/lib/utils";
 import { formatGb } from "@/foundation/recipe/vram";
 import { METRIC_BAR_SERIES_FILL_CLASSES } from "@/foundation/role/MetricBar";
 import { InfoHint } from "@/foundation/scene/InfoHint";
+import { EmptyValue } from "@/foundation/type/EmptyValue";
 
 type EndpointDeclaredWeights = {
   /** Weights per replica, from the catalog, the model version's size, or the
@@ -158,7 +159,7 @@ export function EndpointDeploymentSummary({
                 )}
               />
               {weightsLabel}{" "}
-              {weightsGb != null ? `${formatGb(weightsGb)} GB` : "—"}
+              {weightsGb != null ? `${formatGb(weightsGb)} GB` : <EmptyValue />}
               {weightsSourceHint && <InfoHint label={weightsSourceHint} />}
             </span>
             <span className="flex items-center gap-1.5">
@@ -169,7 +170,7 @@ export function EndpointDeploymentSummary({
                 )}
               />
               {t("endpoints.wizard.summary.kvCache")}{" "}
-              {kvGb != null ? `${formatGb(kvGb)} GB` : "—"}
+              {kvGb != null ? `${formatGb(kvGb)} GB` : <EmptyValue />}
             </span>
           </div>
         </div>
@@ -190,11 +191,13 @@ export function EndpointDeploymentSummary({
 
       <dl className="divide-y border-y">
         <SummaryRow label={t("endpoints.wizard.summary.fleetTotal")}>
-          {fleetGb != null
-            ? `${formatGb(knownPerReplicaGb ?? 0)} × ${replicas} = ${formatGb(
-                fleetGb,
-              )} GB`
-            : "—"}
+          {fleetGb != null ? (
+            `${formatGb(knownPerReplicaGb ?? 0)} × ${replicas} = ${formatGb(
+              fleetGb,
+            )} GB`
+          ) : (
+            <EmptyValue />
+          )}
         </SummaryRow>
         <SummaryRow label={t("endpoints.wizard.summary.kvCacheState")}>
           {cacheEnabled

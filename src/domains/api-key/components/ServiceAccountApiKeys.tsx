@@ -45,7 +45,7 @@ import { DeleteConfirmDialog } from "@/foundation/scene/DeleteConfirmDialog";
 import { EmptyState } from "@/foundation/scene/EmptyState";
 import { ShowPage } from "@/foundation/scene/ShowPage";
 import { formatTokenQuota } from "@/foundation/token-quota/token-quota";
-import { EMPTY_VALUE, EmptyValue } from "@/foundation/type/EmptyValue";
+import { EmptyValue } from "@/foundation/type/EmptyValue";
 
 type ServiceAccountApiKeysProps = {
   serviceAccountId: string;
@@ -137,7 +137,7 @@ export function ServiceAccountApiKeys({
         )}`,
       );
     }
-    return parts.length ? parts.join(" · ") : EMPTY_VALUE;
+    return parts.length ? parts.join(" · ") : <EmptyValue />;
   };
 
   return (

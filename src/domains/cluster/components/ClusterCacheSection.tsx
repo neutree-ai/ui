@@ -238,7 +238,10 @@ function ZCacheDetails({
                           </p>
                         )}
                       </td>
-                      <td className="min-w-56 py-3 tabular-nums">
+                      <td
+                        data-testid="cache-node-capacity"
+                        className="min-w-56 py-3 tabular-nums"
+                      >
                         {usedLabel && capacityLabel ? (
                           <div className="flex max-w-64 items-baseline justify-between gap-3">
                             <span>
@@ -251,7 +254,7 @@ function ZCacheDetails({
                         ) : capacityLabel ? (
                           <span>{capacityLabel} GiB</span>
                         ) : (
-                          "—"
+                          <EmptyValue />
                         )}
                         {capacityLabel && (
                           <MetricBar

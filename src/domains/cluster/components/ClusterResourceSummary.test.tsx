@@ -94,8 +94,12 @@ describe("ClusterResourceSummary", () => {
 
     // The whole pool is unknown rather than the T4 share standing in for it,
     // which would have read as the L20 cards being fully consumed.
-    screen.getByRole("progressbar", { name: "VRAM: - / 70.0" });
-    screen.getByRole("progressbar", { name: "Core: - / 300" });
+    screen.getByRole("progressbar", {
+      name: "VRAM: common.values.unknown / 70.0",
+    });
+    screen.getByRole("progressbar", {
+      name: "Core: common.values.unknown / 300",
+    });
   });
 
   it("reports card allocation as unknown when the type omits availability", () => {
@@ -103,7 +107,9 @@ describe("ClusterResourceSummary", () => {
       makeInfo({ allocatable: { nvidia_gpu: group(2) }, available: null }),
     );
 
-    screen.getByRole("img", { name: "GPU Cards: - / 2" });
+    screen.getByRole("img", {
+      name: "GPU Cards: common.values.unknown / 2",
+    });
   });
 
   it("uses a continuous meter with decimals for fractional card availability", () => {

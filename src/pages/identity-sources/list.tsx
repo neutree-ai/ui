@@ -7,6 +7,7 @@ import { useTranslation } from "@/foundation/lib/i18n";
 import { ListPage } from "@/foundation/scene/ListPage";
 import { useMetadataColumns } from "@/foundation/scene/metadata-columns";
 import { defaultSorters, Table } from "@/foundation/scene/Table";
+import { EmptyValue } from "@/foundation/type/EmptyValue";
 
 export const IdentitySourcesList = () => {
   const { t } = useTranslation();
@@ -40,7 +41,9 @@ export const IdentitySourcesList = () => {
           id="type"
           enableHiding
           cell={({ row }) =>
-            identitySourceRowView(row.original as IdentitySource, t).type
+            identitySourceRowView(row.original as IdentitySource, t).type ?? (
+              <EmptyValue />
+            )
           }
         />
         <Table.Column

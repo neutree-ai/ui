@@ -23,11 +23,12 @@ import {
 } from "@/domains/endpoint/lib/performance-trends";
 import { Loader } from "@/foundation/components/Loader";
 import { chartCategoryColor } from "@/foundation/role/chart-palette";
+import { EmptyValue } from "@/foundation/type/EmptyValue";
 
 export type PerformanceTrendLine = {
   metric: PerformanceTrendMetric;
   label: string;
-  formatValue: (value: number) => string;
+  formatValue: (value: number) => string | null;
   formatAxisValue?: (value: number) => string;
   colorIndex?: number;
   /** Lines on both sides render as two stacked rows, each with its own axis. */
@@ -263,7 +264,7 @@ function TrendPlot({
               fontSize: 10,
             }}
             tickFormatter={(value) =>
-              (first.formatAxisValue ?? first.formatValue)(Number(value))
+              (first.formatAxisValue ?? first.formatValue)(Number(value)) ?? ""
             }
             tickLine={false}
             width={30}
@@ -388,7 +389,7 @@ function PerformanceTrendTooltip({
           />
           <span>{line.label}</span>
           <span className="ml-auto font-mono text-foreground">
-            {line.formatValue(value)}
+            {line.formatValue(value) ?? <EmptyValue />}
           </span>
         </div>
       ))}

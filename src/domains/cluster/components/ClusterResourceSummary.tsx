@@ -10,13 +10,10 @@ import {
   type MetricBarSeries,
 } from "@/foundation/role/MetricBar";
 import { formatToDecimal } from "@/foundation/role/unit";
-import { EMPTY_VALUE, EmptyValue } from "@/foundation/type/EmptyValue";
+import { EmptyValue } from "@/foundation/type/EmptyValue";
 import type { ClusterResourceInfo } from "@/foundation/types/resource-types";
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
-
-/** Stands in for a number the cluster never reported. */
-const UNKNOWN_VALUE = EMPTY_VALUE;
 
 type UsageMetricProps = {
   label: string;
@@ -34,10 +31,7 @@ type UsageMetricProps = {
 };
 
 const formatValue = (value: number, valueScale: number, precision: number) =>
-  formatToDecimal(value * valueScale, precision) ?? EMPTY_VALUE;
-
-const renderValue = (value: string) =>
-  value === EMPTY_VALUE ? <EmptyValue /> : value;
+  formatToDecimal(value * valueScale, precision);
 
 type ResourcePool = { total: number | null; available: number | null };
 
@@ -97,10 +91,13 @@ const UsageMetric = ({
   const totalText = formatValue(total, valueScale, precision);
   const usedText = usageIsKnown
     ? formatValue(used, valueScale, precision)
-    : UNKNOWN_VALUE;
+    : null;
   const freeText = usageIsKnown
     ? formatValue(free, valueScale, precision)
-    : UNKNOWN_VALUE;
+    : null;
+  const accessibleUsed = usedText ?? t("common.values.unknown");
+  const accessibleTotal =
+    formatValue(total, valueScale, precision) ?? t("common.values.unknown");
   const filledSegments = usageIsKnown ? Math.round(used) : 0;
 
   return (
@@ -108,7 +105,7 @@ const UsageMetric = ({
       <div className="text-sm text-muted-foreground">{label}</div>
       <div className="mt-1 flex items-baseline justify-between gap-3">
         <div className="min-w-0 whitespace-nowrap text-2xl font-semibold leading-8 tabular-nums text-foreground">
-          {renderValue(usedText)} / {renderValue(totalText)}
+          {usedText ?? <EmptyValue />} / {totalText ?? <EmptyValue />}
           {unit && (
             <span className="ml-1.5 text-base font-medium text-muted-foreground">
               {unit}
@@ -126,7 +123,7 @@ const UsageMetric = ({
             gridTemplateColumns: `repeat(${Math.round(total)}, minmax(0, 1fr))`,
           }}
           role="img"
-          aria-label={`${label}: ${usedText} / ${totalText}`}
+          aria-label={`${label}: ${accessibleUsed} / ${accessibleTotal}`}
         >
           {Array.from({ length: Math.round(total) }, (_, index) => (
             <span
@@ -147,7 +144,7 @@ const UsageMetric = ({
           size="sm"
           series={series}
           track={usageIsKnown ? "subtle" : "unavailable"}
-          aria-label={`${label}: ${usedText} / ${totalText}`}
+          aria-label={`${label}: ${accessibleUsed} / ${accessibleTotal}`}
           className="mt-3"
         />
       )}
@@ -155,14 +152,14 @@ const UsageMetric = ({
         <span className="min-w-0 truncate">
           {usedLabel}{" "}
           <strong className="font-medium tabular-nums text-foreground">
-            {renderValue(usedText)}
+            {usedText ?? <EmptyValue />}
             {unit && usageIsKnown && ` ${unit}`}
           </strong>
         </span>
         <span className="min-w-0 truncate text-right">
           {freeLabel}{" "}
           <strong className="font-medium tabular-nums text-foreground">
-            {renderValue(freeText)}
+            {freeText ?? <EmptyValue />}
             {unit && usageIsKnown && ` ${unit}`}
           </strong>
         </span>

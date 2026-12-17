@@ -1,5 +1,4 @@
 import { formatToDecimal } from "@/foundation/role/unit";
-import { EMPTY_VALUE } from "@/foundation/type/EmptyValue";
 
 /**
  * Calculate resource usage from allocatable and available values.
@@ -18,9 +17,9 @@ export function formatResourceUsageRatio(
   allocatable: number | null | undefined,
   available?: number | null,
   unit = "",
-): string {
+): string | null {
   if (allocatable == null) {
-    return EMPTY_VALUE;
+    return null;
   }
 
   const { used } = calcResourceUsage(allocatable, available ?? undefined);

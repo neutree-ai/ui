@@ -1,5 +1,11 @@
 import type { UseFormReturnType } from "@refinedev/react-hook-form";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -177,6 +183,42 @@ describe("ZCacheFields", () => {
     screen.getAllByText("endpoint-a");
     screen.getAllByText("clusters.zcache.dependencyInstruction");
     screen.getByText("cache runtime unavailable");
+  });
+
+  it("uses the shared empty value for unavailable capacity figures", () => {
+    cacheDependencies.rows = [];
+    render(
+      <Form
+        onSubmit={vi.fn()}
+        status={{
+          ...observed,
+          nodes: [
+            {
+              name: "a",
+              runtime: "Ready",
+              cache: "Available",
+              capacity_bytes: 0,
+            },
+          ],
+        }}
+      />,
+    );
+
+    const row = screen.getByRole("checkbox", { name: "a" }).closest("tr");
+    if (!row) throw new Error("cache node row not found");
+    within(within(row).getByTestId("zcache-candidate-capacity")).getByTestId(
+      "empty-value",
+    );
+
+    const capacity = screen.getByRole("spinbutton");
+    fireEvent.change(capacity, { target: { value: "" } });
+    const configuredTotal = screen.getByText(
+      "clusters.zcache.configuredTotal",
+    ).parentElement;
+    if (!configuredTotal) throw new Error("configured total not found");
+    expect(within(configuredTotal).getAllByTestId("empty-value")).toHaveLength(
+      2,
+    );
   });
   it("links each dependent endpoint to its detail route by resource name", () => {
     cacheDependencies.rows = [

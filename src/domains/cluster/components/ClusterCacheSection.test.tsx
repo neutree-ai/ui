@@ -295,6 +295,37 @@ describe("ClusterCacheSection", () => {
     within(nodeRow).getByText("status.phases.endpoint.Running");
   });
 
+  it("uses the shared empty value when a node has not reported capacity", () => {
+    render(
+      <ClusterCacheSection
+        cluster={makeCluster(
+          { l1_size_gib: 8, target_nodes: ["a"] },
+          {
+            phase: "Ready",
+            details: {
+              observed_at: "now",
+              current: { enabled: true, l1_size_gib: 8, target_nodes: ["a"] },
+              nodes: [
+                {
+                  name: "a",
+                  runtime: "Ready",
+                  cache: "Available",
+                  capacity_bytes: 0,
+                },
+              ],
+            },
+          },
+        )}
+      />,
+    );
+
+    const nodeRow = screen.getByText("a").closest("tr");
+    if (!nodeRow) throw new Error("cache node row not found");
+    within(within(nodeRow).getByTestId("cache-node-capacity")).getByTestId(
+      "empty-value",
+    );
+  });
+
   it.each([
     {
       endpointsLoading: true,

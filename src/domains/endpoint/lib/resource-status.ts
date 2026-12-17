@@ -2,7 +2,6 @@ import {
   compareDevicesByOrderThenUuid,
   getDeviceOrder,
 } from "@/foundation/accelerator/device-resource-utils";
-import { EMPTY_VALUE } from "@/foundation/type/EmptyValue";
 import type {
   ClusterResourceInfo,
   DeviceAllocation,
@@ -270,7 +269,7 @@ function groupDevicesByNode(
   const groups = new Map<string, EndpointReplicaNodeResourceGroup>();
 
   for (const device of devices) {
-    const nodeId = device.nodeId || EMPTY_VALUE;
+    const nodeId = device.nodeId || "";
     const existing = groups.get(nodeId);
 
     const group = existing ?? {

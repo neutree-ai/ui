@@ -1,4 +1,5 @@
 import { X } from "lucide-react";
+import type { ReactNode } from "react";
 import { modelEntryView } from "@/domains/group-policy/lib/model-entries";
 import type { GroupPolicyModel } from "@/domains/group-policy/types";
 import { useTranslation } from "@/foundation/lib/i18n";
@@ -12,7 +13,7 @@ export function ModelEntryList({
 }: {
   entries: GroupPolicyModel[];
   onRemove?: (entry: GroupPolicyModel) => void;
-  emptyText?: string;
+  emptyText?: ReactNode;
   "data-testid"?: string;
 }) {
   const { t } = useTranslation();

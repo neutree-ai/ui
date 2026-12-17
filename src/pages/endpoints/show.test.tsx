@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { buildCatalogFromEndpoint } from "@/domains/endpoint/lib/save-as-catalog";
@@ -509,7 +509,10 @@ describe("EndpointsShow", () => {
 
   it("shows a placeholder while served models have not been discovered", () => {
     render(<EndpointsShow />);
-    screen.getByText("endpoints.fields.servedModels");
-    screen.getByText("-");
+    const field = screen.getByText(
+      "endpoints.fields.servedModels",
+    ).parentElement;
+    if (!field) throw new Error("served models field not found");
+    within(field).getByTestId("empty-value");
   });
 });

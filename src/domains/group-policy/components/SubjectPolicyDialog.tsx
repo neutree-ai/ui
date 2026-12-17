@@ -35,7 +35,7 @@ import { Loader } from "@/foundation/components/Loader";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { InactiveBadge } from "@/foundation/role/InactiveBadge";
 import { LabelWithHint } from "@/foundation/scene/InfoHint";
-import { EMPTY_VALUE } from "@/foundation/type/EmptyValue";
+import { EmptyValue } from "@/foundation/type/EmptyValue";
 import type { LabeledScope } from "@/foundation/types/group-scope";
 
 /**
@@ -218,7 +218,7 @@ function EffectiveLimits({
               <div className="space-y-1">
                 <ModelEntryList
                   entries={rule.allowed}
-                  emptyText={rule.denied.length ? undefined : EMPTY_VALUE}
+                  emptyText={rule.denied.length ? undefined : <EmptyValue />}
                 />
                 {rule.denied.length > 0 && (
                   <div className="text-xs text-muted-foreground">

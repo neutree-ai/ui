@@ -35,6 +35,6 @@ describe("formatResourceUsageRatio", () => {
   });
 
   it("returns dash when total capacity is not known", () => {
-    expect(formatResourceUsageRatio(null, 33792, "MiB")).toBe("-");
+    expect(formatResourceUsageRatio(null, 33792, "MiB")).toBeNull();
   });
 });

@@ -97,6 +97,28 @@ describe("NodeResourcesTable", () => {
     screen.getByText("39%");
   });
 
+  it("uses the shared empty value when L1 usage is not reported", () => {
+    render(
+      <NodeResourcesTable
+        nodeResources={{
+          "node-a": {
+            allocatable: { cpu: 16, memory: 64, accelerator_groups: null },
+            available: { cpu: 12, memory: 48, accelerator_groups: null },
+            devices: [],
+          },
+        }}
+        l1CacheByNode={{
+          "node-a": { usedGiB: null, capacityGiB: 32 },
+        }}
+        acceleratorTypes={[]}
+        t={t}
+      />,
+    );
+
+    const cache = screen.getByTestId("node-l1-cache-bar");
+    expect(within(cache).getAllByTestId("empty-value")).toHaveLength(2);
+  });
+
   it("renders the expanded GPU devices as cards when selected", () => {
     render(
       <NodeResourcesTable

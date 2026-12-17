@@ -1,9 +1,10 @@
 import { cn } from "@/foundation/lib/utils";
 
 /**
- * The character for a value a resource does not have. Exported on its own for
- * the places that build a string rather than an element — a translated message,
- * a table sort key, a form value — so those stay on the same character.
+ * The character for a value a resource does not have. Keep it inside the
+ * component unless a non-React slot, such as a native input placeholder or a
+ * stable data key, genuinely needs text; rendering this string directly skips
+ * the shared tone.
  */
 export const EMPTY_VALUE = "-";
 

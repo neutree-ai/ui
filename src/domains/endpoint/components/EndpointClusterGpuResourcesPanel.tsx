@@ -36,7 +36,7 @@ import { cn } from "@/foundation/lib/utils";
 import { MetricBar, type MetricBarSeries } from "@/foundation/role/MetricBar";
 import { Disclosure } from "@/foundation/scene/Disclosure";
 import { EmptyState } from "@/foundation/scene/EmptyState";
-import { EMPTY_VALUE, EmptyValue } from "@/foundation/type/EmptyValue";
+import { EmptyValue } from "@/foundation/type/EmptyValue";
 import type {
   ClusterResourceInfo,
   NodeResourceStatus,
@@ -71,10 +71,10 @@ type EndpointClusterGpuResourcesPanelProps = {
 const VRAM_VALUE_SCALE = 1 / 1024;
 const ACCELERATOR_USAGE_WARNING_PERCENT = 75;
 
-const formatCount = (value: number | null | undefined): string => {
-  if (value == null) return EMPTY_VALUE;
+const formatCount = (value: number | null | undefined): string | null => {
+  if (value == null) return null;
   const numericValue = Number(value);
-  return Number.isFinite(numericValue) ? numericValue.toFixed(1) : EMPTY_VALUE;
+  return Number.isFinite(numericValue) ? numericValue.toFixed(1) : null;
 };
 
 const scaleMetricValue = (
@@ -96,19 +96,23 @@ const formatUsage = (
     return <EmptyValue />;
   }
 
-  return `${formatCount(scaleMetricValue(used, valueScale))} / ${formatCount(scaleMetricValue(total, valueScale))}${unit}`;
+  const usedText = formatCount(scaleMetricValue(used, valueScale));
+  const totalText = formatCount(scaleMetricValue(total, valueScale));
+  return usedText != null && totalText != null ? (
+    `${usedText} / ${totalText}${unit}`
+  ) : (
+    <EmptyValue />
+  );
 };
 
 const formatPoolValue = (
   value: number | null | undefined,
   unit = "",
   valueScale = 1,
-): ReactNode =>
-  value == null ? (
-    <EmptyValue />
-  ) : (
-    `${formatCount(scaleMetricValue(value, valueScale))}${unit}`
-  );
+): ReactNode => {
+  const formatted = formatCount(scaleMetricValue(value, valueScale));
+  return formatted == null ? <EmptyValue /> : `${formatted}${unit}`;
+};
 
 /**
  * Tooltip text for a reading built by the formatters above: the value itself,
@@ -119,7 +123,7 @@ const readingTitle = (value: ReactNode) =>
 
 const formatUnitLabel = (unit: string | undefined) => unit?.trim() ?? "";
 
-const formatPercent = (value: number) => `${formatCount(value)}%`;
+const formatPercent = (value: number) => `${formatCount(value) ?? ""}%`;
 
 const sumOptionalNumbers = (values: Array<number | null | undefined>) => {
   let hasValue = false;

@@ -26,11 +26,11 @@ describe("identitySourceRowView", () => {
     ).toEqual({ displayName: "corp", type: "identity_sources.types.ldap" });
   });
 
-  it("shows a dash without a type", () => {
+  it("leaves the type empty", () => {
     expect(
       identitySourceRowView({ metadata: { name: "x" } } as IdentitySource, t)
         .type,
-    ).toBe("-");
+    ).toBeNull();
   });
 });
 

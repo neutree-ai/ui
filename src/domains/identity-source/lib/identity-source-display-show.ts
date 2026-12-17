@@ -5,7 +5,7 @@ import type {
 } from "@/domains/identity-source/types";
 import { displayName } from "@/foundation/role/display-name";
 
-/** A list row: the display name rule and the translated type, "-" without one. */
+/** A list row: the display name rule and the translated type, null without one. */
 export const identitySourceRowView = (
   record: IdentitySource,
   t: TFunction,
@@ -13,7 +13,7 @@ export const identitySourceRowView = (
   displayName: displayName(record.metadata),
   type: record.spec?.type
     ? t(`identity_sources.types.${record.spec.type}`)
-    : "-",
+    : null,
 });
 
 /** The settings the show page lists: only the chosen protocol's, and only LDAP syncs. */

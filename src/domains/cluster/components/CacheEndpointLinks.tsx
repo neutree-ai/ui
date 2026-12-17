@@ -7,6 +7,7 @@ import {
 import { endpointHref } from "@/foundation/accelerator/accelerator-observations";
 import { Link } from "@/foundation/components/Link";
 import { cn } from "@/foundation/lib/utils";
+import { EmptyValue } from "@/foundation/type/EmptyValue";
 import type { CacheEndpointRef } from "../lib/cache-endpoints";
 
 function CacheEndpointList({
@@ -61,7 +62,7 @@ export function CacheEndpointLinks({
   const { t } = useTranslation();
 
   if (!error && endpoints.length === 0) {
-    return <span className="text-muted-foreground">—</span>;
+    return <EmptyValue />;
   }
 
   return (
