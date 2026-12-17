@@ -213,20 +213,21 @@ type AcceleratorOption = { type: string; product: string };
 /**
  * The offered option an accelerator names: its exact product, otherwise the
  * one option of its type whose product matches by name tokens (a catalog's
- * `H100` for a cluster's `NVIDIA-H100-80GB-HBM3`, or the reverse). Null when
+ * `H100` for a cluster's `NVIDIA-H100-80GB-HBM3`, or the reverse); an
+ * accelerator without a product matches every option of its type. Null when
  * no option matches or several do.
  */
 export function canonicalAcceleratorOption<T extends AcceleratorOption>(
-  accelerator: AcceleratorOption,
+  accelerator: { type: string; product?: string },
   options: T[],
 ): T | null {
+  const { product } = accelerator;
   const sameType = options.filter((option) => option.type === accelerator.type);
-  const exact = sameType.find(
-    (option) => option.product === accelerator.product,
-  );
+  if (!product) return sameType.length === 1 ? sameType[0] : null;
+  const exact = sameType.find((option) => option.product === product);
   if (exact) return exact;
   const matching = sameType.filter((option) =>
-    acceleratorProductsMatch(option.product, accelerator.product),
+    acceleratorProductsMatch(option.product, product),
   );
   return matching.length === 1 ? matching[0] : null;
 }

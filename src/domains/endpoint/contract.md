@@ -133,8 +133,9 @@ Without snapshots, legacy aggregate checks apply. Empty cache pools fail positiv
 retain values above the per-node maximum. Virtualization edits (unsupported keys dropped, memory aligned to the shown
 GiB, typed memory/core) and accelerator reconciliation with the cluster inventory: `lib/endpoint-form-resources.ts`.
 Reconciliation (`reconcileAccelerator`) renames a catalog product alias to the one engine-compatible cluster product it
-matches (`canonicalAcceleratorOption`: exact name first, then name tokens), so labels, capacity and the payload use the
-cluster's key; an unmatched or ambiguous alias is cleared with the GPU count for the user to choose.
+matches (`canonicalAcceleratorOption`: exact name first, then name tokens; a catalog accelerator with a type and no
+product matches every option of that type), so labels, capacity and the payload use the cluster's key; an unmatched or
+ambiguous alias is cleared with the GPU count for the user to choose.
 Tests beside each; the hook tests prove the wiring.
 
 ## Submit and reopen
