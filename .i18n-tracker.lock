@@ -190,7 +190,7 @@
   "src/pages/external-endpoints/list.tsx": "29b0068b072d90e212d7e49f68e6f8c6",
   "src/pages/external-endpoints/show.tsx": "490ee4a766f44d3bbf7bd440e0363951",
   "src/domains/external-endpoint/types.ts": "93053468b0adaae0e1ea7a1172ab06ce",
-  "src/domains/external-endpoint/hooks/use-external-endpoint-form.tsx": "8b09bc4cee4d6d4a4adfa983867b98c0",
+  "src/domains/external-endpoint/hooks/use-external-endpoint-form.tsx": "4682740019a62116940ef46832b717f4",
   "src/domains/external-endpoint/components/CurlExample.tsx": "20084d662c026beeeb9cc6cb69335ed1",
   "src/domains/external-endpoint/lib/build-curl-command.ts": "aef504b00a7ee2db2ff13d55784c114d",
   "src/domains/external-endpoint/lib/clean-upstreams-for-submit.ts": "4b8f30c86e76977d7e9c19796064b6cb",
@@ -314,7 +314,7 @@
   "src/foundation/hooks/use-stick-to-bottom.ts": "71b1e6eda865e4132d555ceae2afa198",
   "src/pages/model-usage/components/UsageChart.tsx": "1bc483865f5254240b12e9febab52c3b",
   "src/pages/model-usage/lib/usage-series.ts": "d0081f9c64d4ec6baf16c9d87770ec2c",
-  "src/domains/external-endpoint/components/ModelRouteEditor.tsx": "7e4b0be89474cf68a4d89fa35f653f50",
+  "src/domains/external-endpoint/components/ModelRouteEditor.tsx": "c22911748ef6f1ac4a1bcae7f0b6f755",
   "src/domains/external-endpoint/lib/get-upstream-model-mappings.ts": "83f08a26ea8f3d5293820a5dd138306e",
   "src/domains/external-endpoint/lib/validate-route-strategy.ts": "4cef1b01c8649fa4f5cf232836c5d712",
   "src/domains/external-endpoint/components/EndpointRefSelect.tsx": "d52a0418e53fc40fcf648a62951bfde4",
@@ -940,5 +940,5 @@
   "src/foundation/accelerator/use-allocation-preview.ts": "0c56e61490b36c995d7bc35a8c418eb2",
   "src/domains/external-endpoint/lib/upstream-protocols.ts": "423dfc9f9e59c29b4bdcdc0ee21e5478",
   "src/domains/external-endpoint/components/UpstreamProtocolsField.tsx": "1449af7368eb5c279e3fed64a53a8f02",
-  "src/domains/external-endpoint/lib/model-defaults.ts": "f293b84ad19b14507971baff7f936b51"
+  "src/domains/external-endpoint/lib/model-defaults.ts": "55d27930ddee364d1e35b8fa21eee8ce"
 }

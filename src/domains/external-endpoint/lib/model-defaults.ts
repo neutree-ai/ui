@@ -1,5 +1,7 @@
 import type { Schema } from "@/foundation/scene/use-variables-input";
-import type { ModelRoute } from "../types";
+import type { ModelRoute, UpstreamProtocol, UpstreamSpec } from "../types";
+import { deriveUpstreamType } from "./derive-upstream-type";
+import { resolveUpstreamProtocols } from "./get-upstream-model-request";
 
 type Defaults = ModelRoute["default_parameters"];
 
@@ -49,17 +51,43 @@ export const reasoningEffortOptions = [
   "max",
 ].map((value) => ({ label: value, value }));
 
+const chatParameters: Schema = {
+  presence_penalty: { type: "float" },
+  frequency_penalty: { type: "float" },
+  seed: { type: "integer" },
+};
+
+export function routeTargetProtocols(
+  targets: ModelRoute["targets"],
+  upstreams: UpstreamSpec[],
+) {
+  const protocols: UpstreamProtocol[][] = [];
+  for (const { upstream } of targets) {
+    if (!upstream) continue;
+    const entry = upstreams.find((row) => row.name === upstream);
+    if (!entry) continue;
+    protocols.push(
+      deriveUpstreamType(entry) === "endpoint_ref"
+        ? ["openai.chat"]
+        : resolveUpstreamProtocols(entry.upstream?.supported_protocols),
+    );
+  }
+  return protocols;
+}
+
 // Suggestions never coerce a provider-specific value to fit a control.
-export function parameterSchema(defaults: Defaults): Schema {
+export function parameterSchema(
+  defaults: Defaults,
+  protocols: UpstreamProtocol[][],
+): Schema {
   const schema: Schema = {
     temperature: { type: "float" },
     top_p: { type: "float" },
     max_tokens: { type: "integer" },
-    presence_penalty: { type: "float" },
-    frequency_penalty: { type: "float" },
-    seed: { type: "integer" },
     reasoning_effort: { type: "string" },
   };
+  if (protocols.every((ids) => ids.includes("openai.chat")))
+    Object.assign(schema, chatParameters);
   for (const [key, { type }] of Object.entries(schema)) {
     const stored = defaults?.[key];
     if (stored === undefined) continue;
@@ -72,6 +100,20 @@ export function parameterSchema(defaults: Defaults): Schema {
     if (!matches) delete schema[key];
   }
   return schema;
+}
+
+export function incompatibleConfiguredParameters(
+  defaults: Defaults,
+  protocols: UpstreamProtocol[][],
+) {
+  const selected = protocols.flat();
+  return Object.keys(defaults ?? {}).filter(
+    (key) =>
+      (selected.includes("anthropic.messages") &&
+        Object.hasOwn(chatParameters, key)) ||
+      (selected.includes("openai.responses") &&
+        (key === "stop" || key === "stop_sequences")),
+  );
 }
 
 export function parameterSummary(defaults: Defaults) {

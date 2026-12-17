@@ -386,6 +386,10 @@ export const useExternalEndpointForm = ({
             className="col-span-4"
           >
             <ModelRouteEditor
+              upstreams={upstreams?.map((row, index) => ({
+                ...row,
+                name: storedNames[index],
+              }))}
               focusModel={focusModel}
               modelSources={modelSources}
               onModelSourceChange={handleModelSourceChange}
