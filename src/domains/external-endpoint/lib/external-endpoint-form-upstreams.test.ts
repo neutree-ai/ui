@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { makeUpstream } from "../testing/fixtures";
 import {
+  endpointRefChoices,
   endpointRefOptions,
   hasInvalidUpstreamNames,
   nameUnnamedUpstreams,
@@ -70,5 +71,29 @@ describe("endpointRefOptions", () => {
       ["pending", "Pending"],
       ["none", undefined],
     ]);
+  });
+});
+
+describe("endpointRefChoices", () => {
+  const options = endpointRefOptions([{ metadata: { name: "live" } }]);
+
+  it("adds a stored ref missing from the list as a deleted option", () => {
+    const choices = endpointRefChoices(options, "gone", true);
+    expect(choices.deleted).toBe(true);
+    expect(choices.options.at(-1)).toMatchObject({
+      value: "gone",
+      deleted: true,
+    });
+  });
+
+  it.each([
+    { case: "a listed ref", ref: "live", loaded: true },
+    { case: "an empty ref", ref: "", loaded: true },
+    { case: "a ref before the list loads", ref: "gone", loaded: false },
+  ])("leaves $case alone", ({ ref, loaded }) => {
+    expect(endpointRefChoices(options, ref, loaded)).toEqual({
+      deleted: false,
+      options,
+    });
   });
 });
