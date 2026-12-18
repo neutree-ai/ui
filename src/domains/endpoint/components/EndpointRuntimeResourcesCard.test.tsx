@@ -416,6 +416,31 @@ describe("EndpointRuntimeResourcesCard", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("keeps a current replica selected while the selector is hidden", () => {
+    const replicaA = makeReplica();
+    const replicaB = makeReplica({ replica_id: "endpoint-abc-1" });
+    const card = (...replicas: Replica[]) => (
+      <EndpointRuntimeResourcesCard
+        endpointName="endpoint-abc"
+        resources={withReplicas(...replicas)}
+      />
+    );
+    const firstReplicaChip = () =>
+      screen.getAllByRole("button", {
+        name: /observations\.replicaLabel R0/,
+      })[0];
+    const { rerender } = render(card(replicaA, replicaB));
+
+    fireEvent.click(firstReplicaChip());
+    rerender(card(replicaA));
+    expect(
+      screen.queryByRole("button", { name: /observations\.replicaLabel/ }),
+    ).toBeNull();
+    rerender(card(replicaA, replicaB));
+
+    expect(firstReplicaChip().getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("opens once from the card pointer action, not from a synthetic click", () => {
     render(
       <EndpointRuntimeResourcesCard

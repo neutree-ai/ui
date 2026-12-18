@@ -121,6 +121,18 @@ describe("canonicalAcceleratorOption", () => {
     },
     { name: "unoffered", current: L4, options: [T4], expected: null },
     {
+      name: "no product, one of the type",
+      current: { type: "nvidia_gpu" },
+      options: [T4],
+      expected: T4,
+    },
+    {
+      name: "no product, several of the type",
+      current: { type: "nvidia_gpu" },
+      options: [T4, L4],
+      expected: null,
+    },
+    {
       name: "other type",
       current: { type: "amd_gpu", product: "T4" },
       options: [T4],

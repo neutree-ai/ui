@@ -1,11 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   ADD_VERSION_URL,
@@ -31,26 +25,18 @@ vi.mock("@refinedev/core", async () => {
   return billingRefineCore;
 });
 
-const storage = vi.hoisted(() => ({ data: new Map<string, string>() }));
-
 beforeEach(() => {
   resetBillingApi();
-  // Node 26 has no usable localStorage under jsdom; an in-memory one keeps
-  // the remembered currency testable.
-  storage.data.clear();
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => storage.data.get(key) ?? null,
-    setItem: (key: string, value: string) => storage.data.set(key, value),
-    removeItem: (key: string) => storage.data.delete(key),
-  });
 });
 
 afterEach(() => {
   vi.useRealTimers();
-  vi.unstubAllGlobals();
 });
 
-const renderDrawer = (target: BillingTarget = makeTarget()) => {
+const renderDrawer = (
+  target: BillingTarget = makeTarget(),
+  fallbackCurrency: string | null = null,
+) => {
   const onClose = vi.fn();
   const onSaved = vi.fn();
   render(
@@ -58,6 +44,7 @@ const renderDrawer = (target: BillingTarget = makeTarget()) => {
       <MeteringDialog
         target={target}
         canManage
+        fallbackCurrency={fallbackCurrency}
         onClose={onClose}
         onSaved={onSaved}
       />
@@ -281,30 +268,22 @@ it("has no default currency and refuses to save without one", () => {
   expect(savedValues()).toBeUndefined();
 });
 
-it("remembers the saved currency for the workspace and offers it next time", async () => {
-  const first = renderDrawer();
-  fireEvent.click(pricingSwitch());
-  pickCurrency("USD");
-  fillPrice("2");
-  save();
-  await waitFor(() => expect(first.onClose).toHaveBeenCalled());
-  expect(savedValues()).toMatchObject({ p_currency: "USD" });
-
-  cleanup();
-  renderDrawer();
+it("pre-fills the fallback currency for a target without a price", () => {
+  renderDrawer(makeTarget(), "USD");
   fireEvent.click(pricingSwitch());
   expect(screen.getByRole("combobox").textContent).toContain(
     "USD · billing_prices.currencies.USD",
   );
 });
 
-it("does not remember a currency when the save is refused", async () => {
-  api.writeError = { code: "10351", message: "off" };
+it("pre-fills no currency when there is no fallback", () => {
   renderDrawer();
   fireEvent.click(pricingSwitch());
-  pickCurrency("EUR");
+  expect(screen.getByRole("combobox").textContent).toContain(
+    "billing_prices.drawer.currencyPlaceholder",
+  );
   fillPrice("2");
   save();
-  await screen.findByText("billing_prices.errors.notMetered:");
-  expect(storage.data.size).toBe(0);
+  screen.getByText("billing_prices.validation.currency");
+  expect(savedValues()).toBeUndefined();
 });

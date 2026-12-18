@@ -33,9 +33,8 @@ domain code below is relative to `src/domains/billing/`.
   covers every model under that endpoint in the current filter, regardless of whether the group is expanded;
   partial row selection shows the indeterminate state. Collapsing a group preserves its selection, and the top
   checkbox covers matching rows in collapsed groups too. Selecting targets shows one bulk action. The bulk editor
-  can leave metering unchanged, turn it on or off, and optionally append the same new price version (currency,
-  mode, rates, cache rate and effective date) to every selected target. It does not disable an existing price or
-  edit different prices per target.
+  uses the same Metering and Pricing switches as the single editor; it sets explicit final states for every
+  selected target and does not offer Leave unchanged.
 - Filters (`lib/billing-display.ts:filterTargets`, all local, kept in the URL by `read/writePriceListFilters`):
   `q` search on model or endpoint, `type` internal/external, `deleted=1` shows deleted endpoints, `status`
   priced/unpriced/not_metered (segmented, with counts under the other filters). The search box keeps its own
@@ -43,8 +42,10 @@ domain code below is relative to `src/domains/billing/`.
   metered. A not-metered row is dimmed and shows Off. `_all_` workspace shows a prompt to pick one.
 - Dialog (`components/MeteringDialog.tsx`): one editor owns the target's metering and pricing switches. With
   pricing on, the form orders currency and effective date first, then mode unified/split, followed by the rates
-  for that mode. Currency is a `FormCombobox` of common codes that also takes any three-letter code; no default:
-  the target's own, else the workspace's last saved one in localStorage, else empty. Effective date uses the
+  for that mode. Currency is a `FormCombobox` of common codes sorted by ISO 4217 code, with no code pinned first,
+  that also takes any three-letter code; no fixed default: the target's own, else the currency of the workspace's
+  latest price in force (`lib/price-form.ts:workspaceCurrency`: latest `effective_from`, ties by code), else empty
+  and required. Effective date uses the
   shared `DatePicker` (calendar with Today/Tomorrow shortcuts; defaults to tomorrow, with a notice while today is
   chosen because that reprices today's usage). All these fields are required. With pricing off, only the
   effective date is required and saving appends a
@@ -122,7 +123,7 @@ pages show the same scopes to the same caller and link to each other with scope,
   no department (`scope=unassigned`, alone or as a user's group) are `direct=true` without `org_unit`: the users'
   usage under no department or a deleted one, without application usage. Only a global `workspace:usage-read`
   opens it; the platform's `_none` row leads there.
-- Trend, model card and shares are of one currency (`pickCurrency`: the picked one, else CNY, else the first),
+- Trend, model card and shares are of one currency (`pickCurrency`: the picked one when the scope has cost in it, else the first by ISO 4217 code; no currency is preferred),
   with a switch when the scope has several. Tables list every currency of a row.
 - Tabs (`costTabs`): overview (platform), breakdown, Team and scenario (global `workspace:usage-read` only; not
   under no department), applications (platform, Team), daily detail (prices and amount parts; CSV export has the same query).

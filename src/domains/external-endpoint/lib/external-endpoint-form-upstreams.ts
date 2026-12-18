@@ -106,3 +106,25 @@ export const endpointRefOptions = (items: EndpointRefItem[]) =>
         (a.status?.phase === "Running" ? 0 : 1) -
         (b.status?.phase === "Running" ? 0 : 1),
     );
+
+type EndpointRefOption = ReturnType<typeof endpointRefOptions>[number];
+
+/**
+ * One upstream row's endpoint choices. A stored `ref` the loaded endpoint list
+ * no longer has is added as a `deleted` option, so the field still names it;
+ * nothing is judged until the list has `loaded`.
+ */
+export function endpointRefChoices(
+  options: EndpointRefOption[],
+  ref: string | null | undefined,
+  loaded: boolean,
+) {
+  const deleted =
+    loaded && !!ref && !options.some((option) => option.value === ref);
+  return {
+    deleted,
+    options: deleted
+      ? [...options, { label: ref, value: ref, deleted: true } as const]
+      : options,
+  };
+}

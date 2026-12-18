@@ -25,11 +25,6 @@ import {
 } from "@/domains/billing/lib/billing-display";
 import { billingErrorMessage } from "@/domains/billing/lib/billing-errors";
 import {
-  normalizeCurrency,
-  readLastCurrency,
-  rememberCurrency,
-} from "@/domains/billing/lib/currency";
-import {
   batchEditorPlans,
   blankPriceForm,
   combinedPriceDateBound,
@@ -46,11 +41,13 @@ import { PricingFields } from "./PricingFields";
 /** Sets metering and pricing state, optionally adding a common price version. */
 export const BulkEditDialog = ({
   workspace,
+  fallbackCurrency,
   targets,
   onClose,
   onCompleted,
 }: {
   workspace: string;
+  fallbackCurrency?: string | null;
   targets: BillingTarget[];
   onClose: () => void;
   onCompleted: () => void;
@@ -69,7 +66,7 @@ export const BulkEditDialog = ({
   );
   const [effectiveFrom, setEffectiveFrom] = useDefaultDate(addDays(today, 1));
   const [fields, setFields] = useState(() =>
-    blankPriceForm(readLastCurrency(workspace)),
+    blankPriceForm(fallbackCurrency ?? null),
   );
   const [shown, setShown] = useState<Set<PriceFormField>>(() => new Set());
   const [saving, setSaving] = useState(false);
@@ -138,9 +135,6 @@ export const BulkEditDialog = ({
         })),
       );
       if (failed.length === 0) {
-        if (priceChanges && pricingEnabled) {
-          rememberCurrency(workspace, normalizeCurrency(values.currency));
-        }
         notify?.({
           type: "success",
           message: priceChanges

@@ -10,15 +10,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getRayDashboardProxy } from "@/domains/cluster/lib/get-ray-dashboard-proxy";
 import { type Cluster, zcacheStatus } from "@/domains/cluster/types";
 import { EndpointAccessSummary } from "@/domains/endpoint/components/EndpointAccessSummary";
+import { EndpointActionProviders } from "@/domains/endpoint/components/EndpointActionProviders";
 import { EndpointAdvancedParameters } from "@/domains/endpoint/components/EndpointAdvancedParameters";
 import { EndpointKVCacheSummary } from "@/domains/endpoint/components/EndpointKVCacheSummary";
 import { EndpointPauseAction } from "@/domains/endpoint/components/EndpointPauseAction";
 import { EndpointPerformanceCard } from "@/domains/endpoint/components/EndpointPerformanceCard";
 import EndpointRuntimeResourcesCard from "@/domains/endpoint/components/EndpointRuntimeResourcesCard";
-import {
-  EndpointSaveAsCatalogAction,
-  EndpointSaveAsCatalogProvider,
-} from "@/domains/endpoint/components/EndpointSaveAsCatalogAction";
+import { EndpointSaveAsCatalogAction } from "@/domains/endpoint/components/EndpointSaveAsCatalogAction";
 import { useEndpointMonitorPanels } from "@/domains/endpoint/hooks/use-endpoint-monitor-panels";
 import {
   endpointIdentityFields,
@@ -251,7 +249,7 @@ export const EndpointsShow: React.FC<IResourceComponentsProps> = () => {
   const playground = resolvePlayground(engineVersion, record.spec.model?.task);
 
   return (
-    <EndpointSaveAsCatalogProvider>
+    <EndpointActionProviders>
       <ShowPage
         record={record}
         showCurrentBreadcrumb={false}
@@ -465,6 +463,6 @@ export const EndpointsShow: React.FC<IResourceComponentsProps> = () => {
           )}
         </Tabs>
       </ShowPage>
-    </EndpointSaveAsCatalogProvider>
+    </EndpointActionProviders>
   );
 };

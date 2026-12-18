@@ -49,6 +49,7 @@ import {
   writePriceListFilters,
 } from "@/domains/billing/lib/billing-display";
 import { billingErrorMessage } from "@/domains/billing/lib/billing-errors";
+import { workspaceCurrency } from "@/domains/billing/lib/price-form";
 import type { BillingTarget } from "@/domains/billing/types";
 import { useDebouncedValue } from "@/foundation/hooks/use-debounced-value";
 import { useHasWorkspacePermission } from "@/foundation/hooks/use-has-permission";
@@ -597,6 +598,7 @@ export const BillingPricesList = () => {
         <MeteringDialog
           target={editing}
           canManage={canManage}
+          fallbackCurrency={workspaceCurrency(targets)}
           onClose={() => setEditing(null)}
           onSaved={() => setEditing(null)}
         />
@@ -610,6 +612,7 @@ export const BillingPricesList = () => {
       {bulkOpen && selectedTargets.length > 0 && (
         <BulkEditDialog
           workspace={workspace}
+          fallbackCurrency={workspaceCurrency(targets)}
           targets={selectedTargets}
           onClose={() => setBulkOpen(false)}
           onCompleted={() => setSelected(new Set())}

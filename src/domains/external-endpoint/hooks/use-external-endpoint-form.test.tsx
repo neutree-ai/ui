@@ -73,6 +73,7 @@ vi.mock("@refinedev/core", () => ({
         ],
       },
       isLoading: false,
+      isSuccess: true,
     },
   }),
 }));
@@ -407,6 +408,30 @@ describe("model services", () => {
         .getValues("spec.model_routes")
         ?.map((r: ModelRoute) => r.model),
     ).toEqual([""]);
+  });
+
+  it("marks a stored endpoint reference that no longer exists as deleted", () => {
+    renderEndpointForm({
+      spec: {
+        upstreams: [
+          makeUpstream({
+            upstream: null,
+            auth: null,
+            endpoint_ref: "endpoint-gone",
+          }),
+        ],
+      },
+    });
+
+    expect(
+      screen.getByTestId("endpoint-ref-options").getAttribute("data-values"),
+    ).toBe(
+      "endpoint-running,endpoint-deploying,endpoint-unknown,endpoint-gone",
+    );
+    screen.getByText(
+      "external_endpoints.options.deletedEndpointRef:endpoint-gone",
+    );
+    screen.getByText("external_endpoints.messages.endpointRefDeleted");
   });
 
   it("restores an external URL channel when switching back from an endpoint reference", () => {

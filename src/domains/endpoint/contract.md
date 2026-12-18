@@ -98,8 +98,10 @@ type and a positive count); the form and submit transform both normalize `gpu` t
   seeding"), so a catalog saved minutes earlier is not prefilled from the cached list.
 - Edit: `normalizeEndpointRecordForForm` prefills; name/workspace/cluster locked; other loaded fields retained.
   `endpointReviewChanges` blocks unchanged Save.
-- Pause/resume: `EndpointPauseAction` whole-record PATCH changes only replicas/labels; pause stores old count and
-  sends zero; resume restores positive stored count or one and removes the label. No form transform.
+- Pause/resume: `EndpointPauseAction` asks first in a confirmation held by `EndpointPauseProvider` (outside the
+  menu); cancel sends nothing, and resume names the replica count it restores. On confirm a whole-record PATCH
+  changes only replicas/labels; pause stores old count and sends zero; resume restores positive stored count or one
+  and removes the label. No form transform.
 - Scale/engine/version use edit; no separate RPC. Edit mechanics: `src/foundation/contract.md`, “Edit PATCH”.
 - Delete: `src/foundation/contract.md`, “Soft delete and force”. No reference pre-check; `endpointValidationSoftDelete`
   skips admission.
@@ -131,8 +133,9 @@ Without snapshots, legacy aggregate checks apply. Empty cache pools fail positiv
 retain values above the per-node maximum. Virtualization edits (unsupported keys dropped, memory aligned to the shown
 GiB, typed memory/core) and accelerator reconciliation with the cluster inventory: `lib/endpoint-form-resources.ts`.
 Reconciliation (`reconcileAccelerator`) renames a catalog product alias to the one engine-compatible cluster product it
-matches (`canonicalAcceleratorOption`: exact name first, then name tokens), so labels, capacity and the payload use the
-cluster's key; an unmatched or ambiguous alias is cleared with the GPU count for the user to choose.
+matches (`canonicalAcceleratorOption`: exact name first, then name tokens; a catalog accelerator with a type and no
+product matches every option of that type), so labels, capacity and the payload use the cluster's key; an unmatched or
+ambiguous alias is cleared with the GPU count for the user to choose.
 Tests beside each; the hook tests prove the wiring.
 
 ## Submit and reopen

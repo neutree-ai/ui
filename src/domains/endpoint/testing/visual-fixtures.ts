@@ -29,6 +29,24 @@ export const unversionedEngineEndpoint = running(
   "endpoint-b",
 );
 
+/** A paused endpoint that resumes to two replicas. */
+export const pausedEndpoint: Endpoint = {
+  ...running(
+    makeEndpoint({ spec: { replicas: { num: 0 } } }),
+    "endpoint-paused",
+  ),
+  metadata: fixtureMetadata("endpoint-paused", {
+    workspace: VISUAL_WORKSPACE,
+    labels: { "neutree.ai/last_replicas": "2" },
+  }),
+  status: {
+    phase: "Paused",
+    last_transition_time: "2026-05-30T10:00:00Z",
+    service_url: null,
+    error_message: null,
+  } as unknown as Endpoint["status"],
+};
+
 /** What the edit wizard reads besides the endpoint: its cluster, engine and registry. */
 export const endpointFormTables = {
   engines: [

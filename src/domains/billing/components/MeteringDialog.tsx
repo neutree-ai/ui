@@ -22,11 +22,6 @@ import { addDays } from "@/domains/billing/lib/billing-date";
 import { targetRowView } from "@/domains/billing/lib/billing-display";
 import { billingErrorMessage } from "@/domains/billing/lib/billing-errors";
 import {
-  normalizeCurrency,
-  readLastCurrency,
-  rememberCurrency,
-} from "@/domains/billing/lib/currency";
-import {
   dateError,
   initialPriceForm,
   meteringEditorActions,
@@ -47,11 +42,14 @@ import { PricingFields } from "./PricingFields";
 export const MeteringDialog = ({
   target,
   canManage,
+  fallbackCurrency,
   onClose,
   onSaved,
 }: {
   target: BillingTarget;
   canManage: boolean;
+  /** Pre-fills a target without a price; see `workspaceCurrency`. */
+  fallbackCurrency: string | null;
   onClose: () => void;
   onSaved: () => void;
 }) => {
@@ -64,7 +62,7 @@ export const MeteringDialog = ({
   const [pricingEnabled, setPricingEnabled] = useState(row.pricingEnabled);
   const [effectiveFrom, setEffectiveFrom] = useDefaultDate(addDays(today, 1));
   const [fields, setValues] = useState(() =>
-    initialPriceForm(target, readLastCurrency(target.workspace)),
+    initialPriceForm(target, fallbackCurrency),
   );
   const [shown, setShown] = useState<Set<PriceFormField>>(() => new Set());
   const [saving, setSaving] = useState(false);
@@ -119,7 +117,6 @@ export const MeteringDialog = ({
       let version: PriceVersion | null = null;
       if (plannedPriceAction === "activate") {
         version = await addPrice(target, values);
-        rememberCurrency(target.workspace, normalizeCurrency(values.currency));
       } else if (plannedPriceAction === "disable") {
         version = await disablePrice(target, values.effectiveFrom);
       }

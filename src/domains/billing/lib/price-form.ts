@@ -37,16 +37,36 @@ const PRICE_RE = /^\d+(\.\d+)?$/;
 const text = (value: number | null) => formatPrice(value) ?? "";
 
 /**
+ * The currency of the workspace's latest price in force: the latest
+ * `effective_from`, ties by currency code. Null when nothing is priced.
+ */
+export const workspaceCurrency = (
+  targets: readonly BillingTarget[],
+): string | null => {
+  const priced = targets.flatMap((t) =>
+    t.currency && t.effective_from
+      ? [{ currency: t.currency, from: t.effective_from }]
+      : [],
+  );
+  priced.sort(
+    (a, b) =>
+      b.from.localeCompare(a.from) || a.currency.localeCompare(b.currency),
+  );
+  return priced[0]?.currency ?? null;
+};
+
+/**
  * Opens on the price in force, or on a blank unified price. The currency has
- * no default: it is the target's own, else the one last saved in the
- * workspace, else empty and the user must choose. The date is the drawer's.
+ * no default: it is the target's own, else the workspace's latest price
+ * currency (`workspaceCurrency`), else empty and the user must choose. The
+ * date is the drawer's.
  */
 export const initialPriceForm = (
   target: BillingTarget,
-  lastCurrency: string | null = null,
+  fallbackCurrency: string | null = null,
 ): Omit<PriceFormValues, "effectiveFrom"> => ({
   mode: target.mode ?? "unified",
-  currency: target.currency ?? lastCurrency ?? "",
+  currency: target.currency ?? fallbackCurrency ?? "",
   unified: text(target.unified),
   input: text(target.input),
   output: text(target.output),
