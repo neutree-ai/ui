@@ -13,6 +13,7 @@ import {
   versionsQueryKey,
 } from "@/domains/billing/lib/billing-rpc";
 import {
+  type BatchBillingPlan,
   disablePricePayload,
   type PriceFormValues,
   priceVersionPayload,
@@ -89,12 +90,70 @@ export const useBillingWrites = () => {
     targetsQueryKey(key.workspace),
     versionsQueryKey(key),
   ];
+  const updateBillingBatch = async (
+    workspace: string,
+    plans: BatchBillingPlan[],
+  ) => {
+    try {
+      return await Promise.all(
+        plans.map(async (plan) => {
+          let meteringUpdated = false;
+          try {
+            if (plan.metering !== undefined) {
+              await rpc(SET_METERING_URL, {
+                ...targetParams(plan.target),
+                p_enabled: plan.metering,
+              });
+              meteringUpdated = true;
+            }
+            const version = plan.priceVersion
+              ? await rpc<PriceVersion>(
+                  ADD_VERSION_URL,
+                  plan.priceVersion.kind === "activate"
+                    ? priceVersionPayload(plan.target, plan.priceVersion.values)
+                    : disablePricePayload(
+                        plan.target,
+                        plan.priceVersion.effectiveFrom,
+                      ),
+                )
+              : null;
+            return {
+              target: plan.target,
+              meteringUpdated,
+              version,
+            };
+          } catch (error) {
+            return {
+              target: plan.target,
+              meteringUpdated,
+              version: null,
+              error,
+              failedStage:
+                plan.metering !== undefined && !meteringUpdated
+                  ? ("metering" as const)
+                  : ("price" as const),
+            };
+          }
+        }),
+      );
+    } finally {
+      await Promise.all(
+        [
+          targetsQueryKey(workspace),
+          ...plans.map((plan) => versionsQueryKey(plan.target)),
+        ].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }, { cancelRefetch: true }),
+        ),
+      );
+    }
+  };
 
   return {
     setMetering: (key: BillingTargetKey, enabled: boolean) =>
       write(SET_METERING_URL, { ...targetParams(key), p_enabled: enabled }, [
         targetsQueryKey(key.workspace),
       ]),
+    updateBillingBatch,
     addPrice: (key: BillingTargetKey, values: PriceFormValues) =>
       write<PriceVersion>(
         ADD_VERSION_URL,

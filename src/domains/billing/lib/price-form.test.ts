@@ -4,15 +4,21 @@ import {
   makeTarget,
 } from "@/domains/billing/testing/billing-builders";
 import {
+  batchEditorPlans,
+  combinedPriceDateBound,
   dateError,
   disablePricePayload,
   initialPriceForm,
+  meteringEditorActions,
+  meteringPriceChanged,
+  meteringPriceWriteOrder,
   type PriceFormValues,
   priceDateBound,
   pricesPastUsage,
   priceVersionPayload,
   repricesToday,
   todayBound,
+  validateMeteringForm,
   validatePriceForm,
 } from "./price-form";
 
@@ -158,6 +164,128 @@ describe("validatePriceForm", () => {
         first,
       ),
     ).toEqual({ effectiveFrom: "billing_prices.validation.beforeFirstUsage" });
+  });
+});
+
+describe("combined metering form", () => {
+  it("turning metering on with blank price fields does not create a price", () => {
+    const values = form();
+    expect(meteringPriceChanged(makeTarget(), values)).toBe(false);
+    expect(validateMeteringForm(values, bound, true, false)).toEqual({});
+  });
+
+  it("ignores invalid price fields while metering is off", () => {
+    const values = form({ unified: "-1", currency: "" });
+    expect(validateMeteringForm(values, bound, false, true)).toEqual({});
+  });
+
+  it("recognizes the current version as unchanged, including implied cache price", () => {
+    const target = makePricedTarget({
+      mode: "split",
+      unified: null,
+      input: 1,
+      output: 2,
+      cache_read: null,
+    });
+    const values: PriceFormValues = {
+      ...initialPriceForm(target),
+      effectiveFrom: "2026-12-01",
+    };
+    expect(meteringPriceChanged(target, values)).toBe(false);
+    values.input = "1.1";
+    expect(meteringPriceChanged(target, values)).toBe(true);
+  });
+
+  it("turns a combined edit into the minimal set of RPCs", () => {
+    const target = makePricedTarget({ enabled: false, status: "not_metered" });
+    expect(meteringEditorActions(target, true, true, false)).toEqual({
+      setMetering: true,
+      priceAction: "none",
+    });
+    expect(meteringEditorActions(target, true, true, true)).toEqual({
+      setMetering: true,
+      priceAction: "activate",
+    });
+    expect(meteringEditorActions(target, true, false, false)).toEqual({
+      setMetering: true,
+      priceAction: "disable",
+    });
+    expect(
+      meteringEditorActions(makeTarget({ enabled: false }), false, true, false),
+    ).toEqual({
+      setMetering: false,
+      priceAction: "activate",
+    });
+  });
+
+  it.each([
+    {
+      enabled: false,
+      metering: true,
+      priceVersion: true,
+      expected: { enableBeforePrice: true, disableAfterPrice: false },
+    },
+    {
+      enabled: true,
+      metering: false,
+      priceVersion: true,
+      expected: { enableBeforePrice: false, disableAfterPrice: true },
+    },
+    {
+      enabled: true,
+      metering: false,
+      priceVersion: false,
+      expected: { enableBeforePrice: false, disableAfterPrice: false },
+    },
+  ])(
+    "orders the metering write around a price version: $enabled / $metering / $priceVersion",
+    ({ enabled, metering, priceVersion, expected }) => {
+      expect(
+        meteringPriceWriteOrder(
+          makeTarget({ enabled }),
+          metering,
+          priceVersion,
+        ),
+      ).toEqual(expected);
+    },
+  );
+
+  it("uses the most restrictive date accepted by every selected target", () => {
+    const first = makeTarget({ first_usage_date: "2026-11-01" });
+    const later = makeTarget({ first_usage_date: "2026-11-10" });
+    expect(combinedPriceDateBound([first, later], TODAY).min).toBe(
+      "2026-11-10",
+    );
+    expect(
+      combinedPriceDateBound(
+        [first, makePricedTarget({ first_usage_date: "2026-11-01" })],
+        TODAY,
+      ).min,
+    ).toBe(TODAY);
+  });
+
+  it("builds explicit metering and pricing plans for a bulk edit", () => {
+    const enabled = makeTarget({ endpoint_name: "enabled", enabled: true });
+    const disabled = makeTarget({ endpoint_name: "disabled", enabled: false });
+    const price = form({ unified: "2", currency: "CNY" });
+    expect(
+      batchEditorPlans([enabled, disabled], true, true, price).map((plan) => ({
+        endpoint: plan.target.endpoint_name,
+        metering: plan.metering,
+        priceKind: plan.priceVersion?.kind,
+      })),
+    ).toEqual([
+      { endpoint: "enabled", metering: undefined, priceKind: "activate" },
+      { endpoint: "disabled", metering: true, priceKind: "activate" },
+    ]);
+    expect(batchEditorPlans([enabled, disabled], true, null, price)).toEqual([
+      { target: disabled, metering: true },
+    ]);
+    expect(
+      batchEditorPlans([makePricedTarget(), enabled], true, false, price).map(
+        (plan) => plan.priceVersion,
+      ),
+    ).toEqual([{ kind: "disable", effectiveFrom: "2026-11-30" }]);
   });
 });
 

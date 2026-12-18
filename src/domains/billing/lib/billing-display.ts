@@ -82,6 +82,8 @@ type TargetRowView = {
   status: BillingTargetStatus;
   price: PriceView | null;
   effectiveFrom: string | null;
+  version: number | null;
+  pricingEnabled: boolean;
 };
 
 export const targetRowView = (target: BillingTarget): TargetRowView => ({
@@ -94,6 +96,11 @@ export const targetRowView = (target: BillingTarget): TargetRowView => ({
   status: target.status,
   price: target.status === "priced" ? priceView(target) : null,
   effectiveFrom: target.status === "priced" ? target.effective_from : null,
+  version: target.price_version,
+  pricingEnabled:
+    target.price_version != null &&
+    target.mode != null &&
+    target.currency != null,
 });
 
 export type StatusFilter = "all" | BillingTargetStatus;

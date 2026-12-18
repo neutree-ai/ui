@@ -24,23 +24,53 @@ domain code below is relative to `src/domains/billing/`.
 
 ## Scenes
 
-- List: endpoint (name, type badge, Deleted badge), model, metering switch, current price (mode, prices, currency,
-  date), status, actions. Rows are grouped by endpoint type + name (`groupByEndpoint`, server order); an endpoint
-  with several visible models gets a collapsible header (expanded by default, "N models · M with no price"), one
-  with a single visible model is a plain row. Price history opens below its row from the row's own button.
+- List: target (endpoint name/type/Deleted badge and model), metering state, mode, unified/input/output/cache-read
+  prices, effective date/version, status, history and combined metering editor. Rows are grouped by endpoint type +
+  name (`groupByEndpoint`, server order); an endpoint with several visible models gets a collapsible header
+  (expanded by default, "N models · M with no price"), one with a single visible model is a plain row. Price
+  history opens in a side panel from the row's own button.
+- Selection: `billing:manage` adds row, endpoint-group and filtered-row select-all checkboxes. A group checkbox
+  covers every model under that endpoint in the current filter, regardless of whether the group is expanded;
+  partial row selection shows the indeterminate state. Collapsing a group preserves its selection, and the top
+  checkbox covers matching rows in collapsed groups too. Selecting targets shows one bulk action. The bulk editor
+  can leave metering unchanged, turn it on or off, and optionally append the same new price version (currency,
+  mode, rates, cache rate and effective date) to every selected target. It does not disable an existing price or
+  edit different prices per target.
 - Filters (`lib/billing-display.ts:filterTargets`, all local, kept in the URL by `read/writePriceListFilters`):
   `q` search on model or endpoint, `type` internal/external, `deleted=1` shows deleted endpoints, `status`
   priced/unpriced/not_metered (segmented, with counts under the other filters). The search box keeps its own
   text and writes `q` debounced. A deleted endpoint (`endpoint_exists` false) is hidden unless shown or still
-  metered. A not-metered row is dimmed and says no cost is counted. `_all_` workspace shows a prompt to pick one.
-- Drawer (`components/PriceDrawer.tsx`): currency (a `FormCombobox` of common codes that also takes any three-letter code; no default: the target's own, else the workspace's last saved one in localStorage, else empty), mode unified/split, prices per 1M tokens,
-  kv-cache switch (on when `cache_read` is not null, not stored), effective date (`DateTextField`: text,
-  Today, Tomorrow, calendar; defaults to tomorrow, and a notice shows while today is chosen because that reprices today's usage). For a first price (`has_versions` false) with `first_usage_date` before today, the date may go back to that day: the hint names it and a notice says the usage since the chosen date is billed at this price; otherwise days before today are refused (`lib/price-form.ts:priceDateBound`) and greyed out in the calendar. Opens on the price in force. Success toast names the new version.
-- History (`components/PriceHistory.tsx`): versions with the in-force one highlighted; a disabled version shows no
-  price and the Disabled state. "Disable price" adds `{p_effective_from, p_enabled:false}` only, dated today or later.
+  metered. A not-metered row is dimmed and shows Off. `_all_` workspace shows a prompt to pick one.
+- Dialog (`components/MeteringDialog.tsx`): one editor owns the target's metering and pricing switches. With
+  pricing on, the form orders currency and effective date first, then mode unified/split, followed by the rates
+  for that mode. Currency is a `FormCombobox` of common codes that also takes any three-letter code; no default:
+  the target's own, else the workspace's last saved one in localStorage, else empty. Effective date uses the
+  shared `DatePicker` (calendar with Today/Tomorrow shortcuts; defaults to tomorrow, with a notice while today is
+  chosen because that reprices today's usage). All these fields are required. With pricing off, only the
+  effective date is required and saving appends a
+  disabled version from that date; earlier versions stay visible. Turning metering off keeps existing versions but
+  excludes usage from cost. Pricing changes and metering changes are independent; because `add_price_version`
+  needs metering on, a combined enable + price edit calls
+  `set_target_metering` first; if the price call then fails, the drawer says metering changed but the price did
+  not, and reloads the real state. For a first price (`has_versions` false) with `first_usage_date` before today,
+  the date may go back to that day; otherwise days before today are refused (`lib/price-form.ts:priceDateBound`)
+  and greyed out in the calendar. Success names the new version when one was added.
+- Bulk edit (`components/BulkEditDialog.tsx`): uses the same Metering and Pricing switches as the single editor.
+  Metering and Pricing are explicit final states for the selection, with no Leave unchanged option. Pricing on
+  requires the common currency, mode, rates and effective date and appends an active version to every selected
+  target; Pricing off appends a disabled version to every selected target with an active price. Metering off hides
+  Pricing, just as in the single editor. The dialog header summarizes targets and endpoints rather than listing
+  each selected row. Per target it calls `set_target_metering` when needed and `add_price_version` for the chosen
+  pricing state; unchanged targets are skipped. There is no backend transaction across targets: the dialog stays
+  open after a partial failure, distinguishes a failed metering write from a price failure after metering
+  succeeded, and only closes when every attempted target succeeds.
+- History (`components/PriceHistory.tsx`): a read-only side panel with versions, the in-force one highlighted; a
+  disabled version shows no price and the Disabled state. Pricing changes, including disabling, live only in the
+  combined dialog.
 - Writes reload the targets query, and a new version also that target's versions query (`hooks/use-billing.ts`),
-  on failure too, so a refused write (e.g. 10351) does not leave a stale switch. Drawer and disable dialog share
-  `hooks/use-billing-submit.ts`: success toast, then close; a refusal shows inline.
+  on failure too, so a refused write (e.g. 10351) does not leave a stale switch. A bulk call invalidates the
+  workspace target list and the affected version lists once after all per-target RPCs settle. The combined dialog
+  shows a refusal inline; the bulk dialog shows partial results inline.
 
 ## Descriptions
 
@@ -53,8 +83,8 @@ Prices display in plain decimals (`formatPrice`).
 
 ## Permission
 
-`useHasWorkspacePermission("billing:manage", workspace)` (`has_permission` with the workspace). Without it the
-switch, set/change price and disable are disabled with a read-only hint; the list and history stay readable.
+`useHasWorkspacePermission("billing:manage", workspace)` (`has_permission` with the workspace). Without it row
+selection and the combined editor are disabled with a read-only hint; the list and history stay readable.
 `lib/billing-display.ts:versionBlockedReason`: a new version also needs metering on (server 10351).
 The menu entry has no permission gate, like Model Usage; a reader without rights sees the 10350 message.
 
