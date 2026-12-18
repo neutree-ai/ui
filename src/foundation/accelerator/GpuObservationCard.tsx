@@ -268,6 +268,7 @@ function EndpointAllocationTooltip({
     actualUsedMiB != null && allocation.memoryMiB > 0
       ? (actualUsedMiB / allocation.memoryMiB) * 100
       : null;
+  const overageMemory = memoryText((actualUsedMiB ?? 0) - allocation.memoryMiB);
   const hasComposition = allocation.modelWeightsMiB != null;
   const metric = (
     label: string,
@@ -378,12 +379,10 @@ function EndpointAllocationTooltip({
         <p className="mt-1 text-right text-[10px] leading-4 text-muted-foreground">
           {actualPercent == null
             ? t("observations.noMeasurement")
-            : actualPercent > 100
+            : actualPercent > 100 && overageMemory != null
               ? t("observations.usedAndExceedsReserved", {
                   percent: Math.round(actualPercent),
-                  memory:
-                    memoryText((actualUsedMiB ?? 0) - allocation.memoryMiB) ??
-                    "",
+                  memory: overageMemory,
                 })
               : t("observations.actualOfReserved", {
                   percent: Math.round(actualPercent),
@@ -990,7 +989,9 @@ function AllocationVram({
             ? actualExceedsReserved
               ? t("observations.usedAndExceedsReserved", {
                   percent: Math.round(share),
-                  memory: memoryText(overageMiB) ?? "",
+                  memory:
+                    memoryText(overageMiB) ??
+                    t("observations.allocationUnknown"),
                 })
               : t("observations.actualOfReserved", {
                   percent: Math.round(share),
@@ -1291,6 +1292,10 @@ export function GpuDetailsSheet({
   const physical = readings.total;
   const reserved = device.allocatedMiB;
   const actual = readings.actual;
+  const physicalOverage =
+    reserved != null && physical != null && reserved > physical
+      ? memoryText(reserved - physical)
+      : null;
   const actualExceedsPhysical =
     actual != null && physical != null && actual > physical;
   const hasComputeAllocation =
@@ -1509,15 +1514,13 @@ export function GpuDetailsSheet({
                 onSelect={(key) => toggle(key)}
                 showLegend
               />
-              {reserved != null && physical != null && reserved > physical && (
+              {physicalOverage != null && (
                 <p
                   role="status"
                   className="text-[11px] text-[var(--nt-text-colorful-serious)]"
                 >
                   {t("observations.allocationExceedsPhysicalBy", {
-                    memory:
-                      memoryText(reserved - physical) ??
-                      t("observations.allocationUnknown"),
+                    memory: physicalOverage,
                   })}
                 </p>
               )}
@@ -1771,7 +1774,10 @@ export function GpuDetailsSheet({
                                               "observations.exceedsReservedBy",
                                               {
                                                 memory:
-                                                  memoryText(overageMiB) ?? "",
+                                                  memoryText(overageMiB) ??
+                                                  t(
+                                                    "observations.allocationUnknown",
+                                                  ),
                                               },
                                             )
                                           : t("observations.usedShare", {

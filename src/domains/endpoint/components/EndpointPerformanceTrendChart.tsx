@@ -37,6 +37,22 @@ export type PerformanceTrendLine = {
   groupLabel?: string;
 };
 
+export function performanceTrendAxisFormatter(
+  line: Pick<PerformanceTrendLine, "formatAxisValue" | "formatValue">,
+): (value: number) => string {
+  return (value) => (line.formatAxisValue ?? line.formatValue)(value) ?? "";
+}
+
+export function PerformanceTrendValue({
+  line,
+  value,
+}: {
+  line: PerformanceTrendLine;
+  value: number;
+}) {
+  return line.formatValue(value) ?? <EmptyValue />;
+}
+
 type PerformanceTrendChartProps = {
   ariaLabel: string;
   series: PerformanceTrendSeries[];
@@ -263,9 +279,7 @@ function TrendPlot({
               fill: chartCategoryColor(first.colorIndex ?? 0),
               fontSize: 10,
             }}
-            tickFormatter={(value) =>
-              (first.formatAxisValue ?? first.formatValue)(Number(value)) ?? ""
-            }
+            tickFormatter={performanceTrendAxisFormatter(first)}
             tickLine={false}
             width={30}
           />
@@ -389,7 +403,7 @@ function PerformanceTrendTooltip({
           />
           <span>{line.label}</span>
           <span className="ml-auto font-mono text-foreground">
-            {line.formatValue(value) ?? <EmptyValue />}
+            <PerformanceTrendValue line={line} value={value} />
           </span>
         </div>
       ))}
