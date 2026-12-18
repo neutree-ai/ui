@@ -10,6 +10,7 @@ import {
   endpointWizardIssues,
   firstEndpointErrorPath,
   firstEndpointErrorStep,
+  runtimeEngineAcceleratorConflictPath,
 } from "./endpoint-wizard";
 
 const complete = makeEndpoint({
@@ -235,7 +236,22 @@ describe("endpoint wizard error mapping", () => {
     expect(endpointStepValidationPaths[2]).toEqual(
       expect.arrayContaining(["spec.engine", "spec.model.task"]),
     );
+    expect(endpointStepValidationPaths[2]).not.toContain(
+      runtimeEngineAcceleratorConflictPath,
+    );
     expect(endpointStepValidationPaths[4]).toEqual([]);
+  });
+
+  it("maps compatibility errors to Runtime without adding them to Next validation", () => {
+    const errors = {
+      [runtimeEngineAcceleratorConflictPath]: {
+        type: "manual",
+        message: "Engine and accelerator conflict",
+      },
+    };
+    expect(endpointErrorsByStep(errors)).toEqual({
+      2: ["Engine and accelerator conflict"],
+    });
   });
 
   it("separates untouched, in-progress and completed create steps", () => {

@@ -19,6 +19,20 @@ type EndpointStepIndex = (typeof EndpointStep)[keyof typeof EndpointStep];
 
 export const LAST_ENDPOINT_STEP = EndpointStep.confirm;
 
+/** Cross-step compatibility is attributed to Runtime without attaching a
+ * message to either underlying field. */
+export const runtimeEngineAcceleratorConflictPath =
+  "-engine-runtime-accelerator-conflict" as FieldPath<Endpoint>;
+export const engineAcceleratorValidationPaths = [
+  runtimeEngineAcceleratorConflictPath,
+] as const;
+const engineAcceleratorValidationEntries = [
+  {
+    path: runtimeEngineAcceleratorConflictPath,
+    step: EndpointStep.runtime,
+  },
+] as const;
+
 export type EndpointWizardErrors = Record<number, string[]>;
 
 export type EndpointDeploymentIssue = {
@@ -70,6 +84,12 @@ export const endpointStepValidationPaths = {
 const stepPrefixes = Object.entries(endpointStepValidationPaths)
   .flatMap(([step, paths]) =>
     paths.map((prefix: string) => ({ prefix, step: Number(step) })),
+  )
+  .concat(
+    engineAcceleratorValidationEntries.map(({ path, step }) => ({
+      prefix: path,
+      step,
+    })),
   )
   .sort((left, right) => right.prefix.length - left.prefix.length);
 

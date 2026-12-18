@@ -94,8 +94,17 @@ type and a positive count); the form and submit transform both normalize `gpu` t
   belong to the resources step, including review and server-error navigation; no catalog reapplication on edit.
 - Create: manual unless model_catalog hash query; registry-model links prefill identity. Ordinary catalogs merge
   defaults; recipes compose variant/features. Cluster stays independent. The catalog preselect, the registry-model
-  prefill and the default engine are seeded once from this visit's fetch (`src/foundation/contract.md`, "Form
-  seeding"), so a catalog saved minutes earlier is not prefilled from the cached list.
+  prefill are seeded once from this visit's fetch (`src/foundation/contract.md`, "Form seeding"), so a catalog saved
+  minutes earlier is not prefilled from the cached list. A new endpoint does not choose an inference engine
+  automatically: Engine and Version stay empty unless a Catalog supplies them. Accelerator selection neither filters
+  engines nor causes an engine to be selected, and the current engine does not filter accelerators. After the user
+  picks an engine, Version defaults to that engine's newest listed version, independent of the accelerator, and the
+  user may override it. Compatibility is checked after both values exist. Versions with missing image metadata show
+  an unknown-compatibility warning and remain selectable. If a known version conflicts with the accelerator, both
+  values are retained and a full-width notice appears on Resources and Runtime. Next remains available so users can
+  inspect later steps; Review counts the conflict once under Runtime, and final submission blocks and returns to it.
+  When the selected engine supports none of the cluster's accelerator types, Resources shows a non-blocking summary
+  and still permits the CPU path.
 - Edit: `normalizeEndpointRecordForForm` prefills; name/workspace/cluster locked; other loaded fields retained.
   `endpointReviewChanges` blocks unchanged Save.
 - Pause/resume: `EndpointPauseAction` asks first in a confirmation held by `EndpointPauseProvider` (outside the

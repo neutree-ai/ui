@@ -5,6 +5,7 @@ import {
 } from "@/domains/endpoint/lib/endpoint-form-resources";
 import type {
   Endpoint,
+  EndpointEngineVersionRef,
   EndpointModelCatalogRef,
   EndpointModelRegistryRef,
   ModelSpec,
@@ -15,6 +16,14 @@ type EndpointForm = Pick<
   UseFormReturn,
   "setValue" | "getValues" | "getFieldState"
 >;
+
+type AcceleratorChoice =
+  | {
+      product?: string;
+      type?: string;
+    }
+  | null
+  | undefined;
 
 /** The model fields a deployment names, each "" while unset. */
 export type ModelIdentity = Pick<
@@ -109,6 +118,75 @@ export function applyRegistryModelPreselection(
 const defaultEngineTask = (tasks: string[]) =>
   tasks.includes("text-generation") ? "text-generation" : (tasks[0] ?? "");
 
+export const engineAcceleratorTypesForVersion = (
+  version: Pick<EndpointEngineVersionRef, "images"> | undefined,
+) => Object.keys(version?.images ?? {});
+
+/** Whether images prove support, prove incompatibility, or are unavailable. */
+function engineAcceleratorCompatibility(
+  version: Pick<EndpointEngineVersionRef, "images"> | undefined,
+  acceleratorType?: string,
+) {
+  if (!acceleratorType) return "compatible" as const;
+  if (!version) return "unknown" as const;
+  const imageTypes = engineAcceleratorTypesForVersion(version);
+  if (imageTypes.length === 0) return "unknown" as const;
+  return imageTypes.includes(acceleratorType)
+    ? ("compatible" as const)
+    : ("incompatible" as const);
+}
+
+/** Whether an engine version can be used for an accelerator choice. Unknown
+ * compatibility remains selectable by the user. */
+export function engineSupportsAccelerator(
+  version: Pick<EndpointEngineVersionRef, "images"> | undefined,
+  acceleratorType?: string,
+) {
+  return (
+    engineAcceleratorCompatibility(version, acceleratorType) !== "incompatible"
+  );
+}
+
+export const engineAcceleratorConflict = (
+  engine:
+    | {
+        engine?: string;
+        version?: string;
+      }
+    | null
+    | undefined,
+  engineAcceleratorTypes: readonly string[],
+  accelerator: AcceleratorChoice,
+) => {
+  if (
+    !engine?.engine ||
+    !accelerator?.type ||
+    engineAcceleratorTypes.length === 0 ||
+    engineAcceleratorTypes.includes(accelerator.type)
+  ) {
+    return null;
+  }
+  return {
+    engine: engine.engine,
+    version: engine.version ?? "",
+    accelerator: accelerator.product || accelerator.type,
+  };
+};
+
+export const engineAcceleratorCompatibilityUnknown = (
+  engine:
+    | {
+        engine?: string;
+      }
+    | null
+    | undefined,
+  engineAcceleratorTypes: readonly string[],
+  accelerator: AcceleratorChoice,
+) =>
+  engine?.engine && accelerator?.type && engineAcceleratorTypes.length === 0
+    ? { accelerator: accelerator.product || accelerator.type }
+    : null;
+
 /** The engine reference (at its newest version) and task for a picked engine. */
 export function engineChoice<E>(
   engine: E,
@@ -119,28 +197,6 @@ export function engineChoice<E>(
     engine: { engine, version: newestVersion(versions)?.version ?? "" },
     task: defaultEngineTask(tasks),
   };
-}
-
-/**
- * A new endpoint starts on vLLM at its newest version, unless an engine is
- * already set; the task is set only when none is.
- */
-export function applyDefaultEngine(
-  form: EndpointForm,
-  engineNames: string[],
-  engineVersions: Record<string, { version: string }[]>,
-  engineTasks: Record<string, string[]>,
-) {
-  if (form.getValues("spec.engine.engine") || !engineNames.includes("vllm")) {
-    return;
-  }
-  const version = newestVersion(engineVersions.vllm ?? []);
-  if (!version) return;
-  const task = defaultEngineTask(engineTasks.vllm ?? []);
-  form.setValue("spec.engine", { engine: "vllm", version: version.version });
-  if (!form.getValues("spec.model.task") && task) {
-    form.setValue("spec.model.task", task);
-  }
 }
 
 /** Moves the task to the engine version's default when that version does not serve it. */

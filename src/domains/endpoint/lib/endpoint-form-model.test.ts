@@ -4,8 +4,9 @@ import { type FieldValues, useForm } from "react-hook-form";
 import { describe, expect, it } from "vitest";
 import {
   alignTaskWithEngine,
-  applyDefaultEngine,
   countModelChanges,
+  engineAcceleratorCompatibilityUnknown,
+  engineAcceleratorConflict,
   engineChoice,
   modelIdentity,
 } from "./endpoint-form-model";
@@ -29,38 +30,57 @@ describe("engineChoice", () => {
   });
 });
 
-describe("applyDefaultEngine", () => {
-  const apply = (spec: Record<string, unknown>, names = ["vllm"]) => {
-    const form = engineForm(spec);
-    act(() =>
-      applyDefaultEngine(
-        form,
-        names,
-        { vllm: versions },
-        { vllm: ["text-generation"] },
-      ),
-    );
-    return form.getValues("spec");
-  };
+describe("engineAcceleratorConflict", () => {
+  const engine = { engine: "vllm", version: "v0.11.0" };
+  const accelerator = { type: "ascend_npu", product: "Ascend-910B" };
 
-  it("starts on vLLM at its newest version with its default task", () => {
-    expect(apply({ engine: {}, model: { task: "" } })).toMatchObject({
-      engine: { engine: "vllm", version: "v0.10.1" },
-      model: { task: "text-generation" },
+  it("describes an explicit engine that does not serve the accelerator", () => {
+    expect(
+      engineAcceleratorConflict(engine, ["nvidia_gpu"], accelerator),
+    ).toEqual({
+      engine: "vllm",
+      version: "v0.11.0",
+      accelerator: "Ascend-910B",
     });
   });
 
-  it("keeps a chosen engine and an existing task", () => {
+  it.each([
+    ["a supported accelerator", engine, ["ascend_npu"], accelerator, null],
+    ["unknown engine images", engine, [], accelerator, null],
+    ["no engine", undefined, ["nvidia_gpu"], accelerator, null],
+    ["no accelerator", engine, ["nvidia_gpu"], null, null],
+  ])("returns null for %s", (_name, selected, types, chosen, expected) => {
     expect(
-      apply({ engine: { engine: "llama-cpp" }, model: { task: "" } }).engine,
-    ).toEqual({ engine: "llama-cpp" });
-    expect(apply({ engine: {}, model: { task: "embedding" } }).model.task).toBe(
-      "embedding",
-    );
+      engineAcceleratorConflict(
+        selected as typeof engine | undefined,
+        types as string[],
+        chosen as typeof accelerator | null,
+      ),
+    ).toEqual(expected);
+  });
+});
+
+describe("engineAcceleratorCompatibilityUnknown", () => {
+  it("reports an unknown image matrix for a selected accelerator", () => {
+    expect(
+      engineAcceleratorCompatibilityUnknown({ engine: "vllm" }, [], {
+        type: "ascend_gpu",
+        product: "Ascend-910B",
+      }),
+    ).toEqual({ accelerator: "Ascend-910B" });
   });
 
-  it("sets nothing without vLLM", () => {
-    expect(apply({ engine: {} }, ["llama-cpp"]).engine).toEqual({});
+  it.each([
+    ["known image types", ["nvidia_gpu"], null],
+    ["no accelerator", [], null],
+  ])("stays quiet for %s", (_name, types, expected) => {
+    expect(
+      engineAcceleratorCompatibilityUnknown(
+        { engine: "vllm" },
+        types,
+        types.length === 0 ? { type: "" } : { type: "ascend_gpu" },
+      ),
+    ).toEqual(expected);
   });
 });
 
