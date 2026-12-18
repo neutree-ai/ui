@@ -969,6 +969,7 @@ function AllocationVram({
     actualExceedsReserved && actual != null && reserved != null
       ? actual - reserved
       : null;
+  const overageMemory = memoryText(overageMiB);
   const unused =
     actual != null && reserved != null ? Math.max(0, reserved - actual) : null;
 
@@ -986,12 +987,10 @@ function AllocationVram({
         </span>
         <span className="shrink-0 truncate text-[11px] text-muted-foreground">
           {share != null
-            ? actualExceedsReserved
+            ? overageMemory != null
               ? t("observations.usedAndExceedsReserved", {
                   percent: Math.round(share),
-                  memory:
-                    memoryText(overageMiB) ??
-                    t("observations.allocationUnknown"),
+                  memory: overageMemory,
                 })
               : t("observations.actualOfReserved", {
                   percent: Math.round(share),
@@ -1722,6 +1721,9 @@ export function GpuDetailsSheet({
                                       actualTotal - allocation.memoryMiB,
                                     )
                                   : null;
+                              const overageMemory = exceedsReserved
+                                ? memoryText(overageMiB)
+                                : null;
                               const weights = allocation.modelWeightsMiB;
                               const kv = allocation.kvCacheCapacityMiB;
                               const hasComposition = weights != null;
@@ -1769,15 +1771,11 @@ export function GpuDetailsSheet({
                                       )}
                                     >
                                       {actualPercent != null
-                                        ? exceedsReserved
+                                        ? overageMemory != null
                                           ? t(
                                               "observations.exceedsReservedBy",
                                               {
-                                                memory:
-                                                  memoryText(overageMiB) ??
-                                                  t(
-                                                    "observations.allocationUnknown",
-                                                  ),
+                                                memory: overageMemory,
                                               },
                                             )
                                           : t("observations.usedShare", {

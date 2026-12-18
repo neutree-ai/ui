@@ -71,21 +71,6 @@ type EndpointClusterGpuResourcesPanelProps = {
 const VRAM_VALUE_SCALE = 1 / 1024;
 const ACCELERATOR_USAGE_WARNING_PERCENT = 75;
 
-const formatCount = (value: number | null | undefined): string | null => {
-  if (value == null) return null;
-  const numericValue = Number(value);
-  return Number.isFinite(numericValue) ? numericValue.toFixed(1) : null;
-};
-
-const scaleMetricValue = (
-  value: number | null | undefined,
-  valueScale: number,
-) => {
-  if (value == null) return null;
-  const numericValue = Number(value);
-  return Number.isFinite(numericValue) ? numericValue * valueScale : null;
-};
-
 const formatUsage = (
   used: number | null | undefined,
   total: number | null | undefined,
@@ -96,13 +81,7 @@ const formatUsage = (
     return <EmptyValue />;
   }
 
-  const usedText = formatCount(scaleMetricValue(used, valueScale));
-  const totalText = formatCount(scaleMetricValue(total, valueScale));
-  return usedText != null && totalText != null ? (
-    `${usedText} / ${totalText}${unit}`
-  ) : (
-    <EmptyValue />
-  );
+  return `${(used * valueScale).toFixed(1)} / ${(total * valueScale).toFixed(1)}${unit}`;
 };
 
 const formatPoolValue = (
@@ -110,8 +89,11 @@ const formatPoolValue = (
   unit = "",
   valueScale = 1,
 ): ReactNode => {
-  const formatted = formatCount(scaleMetricValue(value, valueScale));
-  return formatted == null ? <EmptyValue /> : `${formatted}${unit}`;
+  return value == null ? (
+    <EmptyValue />
+  ) : (
+    `${(value * valueScale).toFixed(1)}${unit}`
+  );
 };
 
 /**
@@ -123,7 +105,7 @@ const readingTitle = (value: ReactNode) =>
 
 const formatUnitLabel = (unit: string | undefined) => unit?.trim() ?? "";
 
-const formatPercent = (value: number) => `${formatCount(value) ?? ""}%`;
+const formatPercent = (value: number) => `${value.toFixed(1)}%`;
 
 const sumOptionalNumbers = (values: Array<number | null | undefined>) => {
   let hasValue = false;
