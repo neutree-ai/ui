@@ -22,6 +22,15 @@ export const limits = {
   context_tail_bytes: 4096,
   max_buffer_bytes: 262144,
 };
+export const defaults: Record<keyof typeof limits, number> = {
+  max_inflight: 64,
+  max_request_bytes: 65536,
+  window_bytes: 512,
+  window_max_wait_ms: 250,
+  holdback_bytes: 0,
+  context_tail_bytes: 256,
+  max_buffer_bytes: 65536,
+};
 export const streamFields = [
   "window_bytes",
   "window_max_wait_ms",

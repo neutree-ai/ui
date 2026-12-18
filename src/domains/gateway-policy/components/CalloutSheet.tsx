@@ -16,6 +16,7 @@ import {
   calloutErrors,
   calloutView,
   credentialView,
+  defaults,
   limits,
   listLimits,
   streamFields,
@@ -75,6 +76,8 @@ export function CalloutSheet({
   );
   const numberField = (key: keyof typeof limits | "timeout_ms") => {
     const max = key === "timeout_ms" ? view.timeoutMax : limits[key];
+    const defaultValue =
+      key === "timeout_ms" ? view.timeoutDefault : defaults[key];
     return (
       <label
         htmlFor={prefix + key}
@@ -94,7 +97,7 @@ export function CalloutSheet({
           }
         />
         <span className="block text-xs text-muted-foreground">
-          {t("gateway_policies.maximum", { max })}
+          {t("gateway_policies.maximum", { default: defaultValue, max })}
         </span>
         {error(key)}
       </label>

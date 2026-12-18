@@ -3708,7 +3708,7 @@
 		"down": "Move {{id}} down",
 		"window": "Window: {{bytes}} B / {{wait}} ms",
 		"mutates": "Mutates: {{values}}",
-		"maximum": "Maximum: {{max}}",
+		"maximum": "Default: {{default}} · Maximum: {{max}}",
 		"advanced": "Advanced settings",
 		"lines": "One per line, up to {{max}}",
 		"credentialPlaceholder": "e.g. Bearer sk-...",
