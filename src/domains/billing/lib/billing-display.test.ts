@@ -13,7 +13,6 @@ import {
   priceText,
   readPriceListFilters,
   targetRowView,
-  versionBlockedReason,
   versionRowView,
   writePriceListFilters,
 } from "./billing-display";
@@ -196,14 +195,6 @@ it("a disabled version shows no price", () => {
       }),
     ),
   ).toMatchObject({ disabled: true, price: null });
-});
-
-it.each([
-  [true, true, null],
-  [false, true, "billing_prices.readOnly"],
-  [true, false, "billing_prices.configureDisabled"],
-])("manage %s, metered %s -> %s", (canManage, enabled, reason) => {
-  expect(versionBlockedReason(makeTarget({ enabled }), canManage)).toBe(reason);
 });
 
 describe("price list filters in the URL", () => {

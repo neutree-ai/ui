@@ -48,11 +48,11 @@ domain code below is relative to `src/domains/billing/`.
   and required. Effective date uses the
   shared `DatePicker` (calendar with Today/Tomorrow shortcuts; defaults to tomorrow, with a notice while today is
   chosen because that reprices today's usage). All these fields are required. With pricing off, only the
-  effective date is required and saving appends a
-  disabled version from that date; earlier versions stay visible. Turning metering off keeps existing versions but
+  effective date is required, and saving appends a disabled version from that date only when the target has an
+  active price (`lib/price-form.ts:meteringEditorPlan`); earlier versions stay visible. Turning metering off keeps existing versions but
   excludes usage from cost. Pricing changes and metering changes are independent; because `add_price_version`
   needs metering on, a combined enable + price edit calls
-  `set_target_metering` first; if the price call then fails, the drawer says metering changed but the price did
+  `set_target_metering` first; if the price call then fails, the dialog says metering changed but the price did
   not, and reloads the real state. For a first price (`has_versions` false) with `first_usage_date` before today,
   the date may go back to that day; otherwise days before today are refused (`lib/price-form.ts:priceDateBound`)
   and greyed out in the calendar. Success names the new version when one was added.
@@ -68,10 +68,10 @@ domain code below is relative to `src/domains/billing/`.
 - History (`components/PriceHistory.tsx`): a read-only side panel with versions, the in-force one highlighted; a
   disabled version shows no price and the Disabled state. Pricing changes, including disabling, live only in the
   combined dialog.
-- Writes reload the targets query, and a new version also that target's versions query (`hooks/use-billing.ts`),
-  on failure too, so a refused write (e.g. 10351) does not leave a stale switch. A bulk call invalidates the
-  workspace target list and the affected version lists once after all per-target RPCs settle. The combined dialog
-  shows a refusal inline; the bulk dialog shows partial results inline.
+- Both dialogs write through `hooks/use-billing.ts:useBillingWrites`, which reloads every billing query of the
+  workspace (targets and version lists) once after all per-target RPCs settle, on failure too, so a refused write
+  (e.g. 10351) does not leave a stale switch. The combined dialog shows a refusal inline; the bulk dialog shows
+  partial results inline.
 
 ## Descriptions
 
@@ -79,14 +79,14 @@ domain code below is relative to `src/domains/billing/`.
 text so NUMERIC keeps every digit; only the current mode's fields are checked and sent; `cache_read` only with
 kv-cache on. Dates must be real YYYY-MM-DD days. Today is `billing_today` (`useBillingToday`, `lib/billing-date.ts:resolveToday`);
 the browser's local day stands in while it loads or fails, and the server refuses a date earlier than its bound. A default date
-(tomorrow) follows today until the user picks one (`useDefaultDate`). Errors show after a save attempt.
+(tomorrow) follows today until the user picks one (`useDefaultDate`, via `usePriceEditor`). Errors show after a save attempt.
 Prices display in plain decimals (`formatPrice`).
 
 ## Permission
 
 `useHasWorkspacePermission("billing:manage", workspace)` (`has_permission` with the workspace). Without it row
 selection and the combined editor are disabled with a read-only hint; the list and history stay readable.
-`lib/billing-display.ts:versionBlockedReason`: a new version also needs metering on (server 10351).
+A new version also needs metering on (server 10351), so both dialogs hide Pricing while Metering is off.
 The menu entry has no permission gate, like Model Usage; a reader without rights sees the 10350 message.
 
 ## Error mapping
@@ -94,7 +94,7 @@ The menu entry has no permission gate, like Model Usage; a reader without rights
 `lib/billing-errors.ts`: 10350 permission, 10351 not metered, 10352 mode/price mismatch, 10353 negative price,
 10354 currency, 10355 target, 10356 missing value, 10359 effective date too early → `billing_prices.errors.*`, without the server hint (it names RPC
 arguments); other codes keep the server text.
-Errors show inline (list, history, drawer) or as a toast (metering switch).
+Errors show inline (list, history, dialogs); a successful save shows a toast.
 
 ## Cost
 

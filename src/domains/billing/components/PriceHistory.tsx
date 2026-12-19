@@ -20,24 +20,13 @@ import { EmptyValue } from "@/foundation/type/EmptyValue";
 import { PriceSummary } from "./PriceSummary";
 
 /** A target's versions, newest first, with the one in force highlighted. */
-export const PriceHistory = ({
-  target,
-  showTitle = true,
-}: {
-  target: BillingTarget;
-  showTitle?: boolean;
-}) => {
+export const PriceHistory = ({ target }: { target: BillingTarget }) => {
   const { t } = useTranslation();
   const { data, isLoading, error, refetch } = usePriceVersions(target);
   const rows = (data ?? []).map(versionRowView);
 
   return (
     <div className="space-y-2 px-2 py-3">
-      {showTitle && (
-        <span className="text-sm font-medium">
-          {t("billing_prices.history.title")}
-        </span>
-      )}
       {isLoading ? (
         <Skeleton className="h-16 w-full" />
       ) : error ? (

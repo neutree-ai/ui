@@ -41,7 +41,7 @@ export const PriceHistorySheet = ({
           </SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-3">
-          <PriceHistory target={target} showTitle={false} />
+          <PriceHistory target={target} />
         </div>
         <SheetFooter className="border-t px-6 py-4">
           <Button type="button" variant="outline" onClick={onClose}>

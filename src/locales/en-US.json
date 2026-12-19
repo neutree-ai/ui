@@ -2671,13 +2671,8 @@
 			"off": "Off",
 			"offWarning": "Existing price versions are kept, but this target is reported as not metered and its usage is excluded from cost, including historical dates in a queried range.",
 			"pricing": "Pricing",
-			"pricingOnDescription": "An active price version is required. Currency, method, rates and effective date must all be set.",
-			"pricingOffDescription": "No price is active from the effective date. Existing versions are kept.",
 			"pricingOffWarning": "Saving appends a disabled version from the chosen effective date; earlier versions are kept.",
 			"disableDateHint": "Must be today or later.",
-			"turnOnToChangePrice": "Turn on metering to change this target's price schedule.",
-			"pricingOptional": "Pricing (optional)",
-			"pricingOptionalHint": "Leave the price unchanged to edit metering only. Once a first price is entered or the current price changes, currency, method, price and effective date become required.",
 			"appendOnly": "A price change creates a new version; earlier versions are kept.",
 			"updated": "Metering updated",
 			"updateFailed": "Failed to update metering",
@@ -2685,22 +2680,15 @@
 		},
 		"bulk": {
 			"title": "Edit selected targets · {{count}}",
-			"description": "Change metering and, optionally, add the same new price version to every selected target.",
 			"summary": "{{targets}} targets across {{endpoints}} endpoints",
 			"action": "Edit metering",
 			"editSelected": "Edit {{count}} selected targets",
 			"apply": "Apply",
 			"saved": "Metering updated for {{count}} targets",
 			"savedWithPrices": "Metering and prices updated for {{count}} targets",
-			"noChanges": "All selected targets already use this state.",
 			"partial": "{{updated}} updated, {{failed}} failed",
 			"failed": "Failed to update the target",
-			"meteringKeep": "Leave unchanged",
 			"pricingHint": "A new price version is added to every selected target.",
-			"setPrice": "Set a new price version",
-			"setPriceHint": "The same currency, method, rates and effective date are appended to each target. Existing versions are kept.",
-			"priceNeedsMetering": "Turn metering on for every selected target before adding a price.",
-			"selectedTargets": "Selected targets · {{count}}",
 			"priceFailedAfterMetering": "Metering was updated, but the new price version failed."
 		},
 		"deleted": "Deleted",
@@ -2710,15 +2698,9 @@
 		"loadFailed": "Failed to load billing configuration",
 		"retry": "Retry",
 		"readOnly": "Read only: changing metering or prices requires billing:manage in this workspace.",
-		"configureDisabled": "Turn on metering to set a price",
-		"notMeteredHint": "Metering is off, no cost is counted",
-		"meteringFor": "Metering for {{target}}",
-		"meteringFailed": "Failed to change the metering setting",
 		"columns": {
 			"endpointType": "Endpoint type",
 			"target": "Target",
-			"endpoint": "Endpoint",
-			"model": "Model",
 			"metering": "Metering",
 			"mode": "Mode",
 			"unified": "Unified",
@@ -2726,7 +2708,6 @@
 			"output": "Output",
 			"cacheRead": "Cache read",
 			"effective": "Effective",
-			"price": "Current price",
 			"status": "Status",
 			"actions": "Actions"
 		},
@@ -2749,14 +2730,10 @@
 			"splitCache": "In {{input}} · Cached {{cacheRead}} · Out {{output}} {{currency}} / 1M tokens",
 			"perMillion": "per 1M",
 			"usesInput": "Uses input",
-			"version": "v{{version}}",
-			"from": "From {{date}}"
+			"version": "v{{version}}"
 		},
 		"actions": {
-			"configure": "Set price",
-			"adjust": "Change price",
 			"history": "History",
-			"hideHistory": "Hide history",
 			"disable": "Disable price"
 		},
 		"drawer": {
@@ -2795,8 +2772,7 @@
 		"date": {
 			"placeholder": "YYYY-MM-DD",
 			"today": "Today",
-			"tomorrow": "Tomorrow",
-			"calendar": "Open calendar"
+			"tomorrow": "Tomorrow"
 		},
 		"history": {
 			"title": "Price history",
@@ -2809,14 +2785,6 @@
 			"enabled": "Enabled",
 			"disabled": "Disabled",
 			"empty": "No price versions yet."
-		},
-		"disable": {
-			"title": "Disable price",
-			"description": "From this date the target has no price, and its usage counts as unpriced. Earlier versions are kept.",
-			"dateHint": "Disabling takes effect from 00:00 of that day, which must be today or later.",
-			"confirm": "Disable",
-			"saved": "Price disabled (v{{version}})",
-			"failed": "Failed to disable the price"
 		},
 		"validation": {
 			"required": "Required",

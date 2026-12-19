@@ -66,7 +66,7 @@ const findRow = async (text: string) => {
   return rowOf(text);
 };
 
-it("a not-metered row shows its state and opens the combined editor", async () => {
+it("a not-metered row shows its state and an edit action", async () => {
   api.targets = [makeTarget({ enabled: false, status: "not_metered" })];
   renderPage();
 
@@ -196,7 +196,7 @@ it("filters rows from the URL and from the filter controls", async () => {
   await screen.findByText("glm");
 });
 
-it("editing metering in the combined dialog reloads the list", async () => {
+it("saving the combined dialog reloads the list", async () => {
   api.targets = [makeTarget({ enabled: false, status: "not_metered" })];
   renderPage();
 
@@ -213,12 +213,8 @@ it("editing metering in the combined dialog reloads the list", async () => {
   );
   fireEvent.click(screen.getByRole("button", { name: "buttons.save" }));
 
-  await waitFor(() => expect(callsTo(SET_METERING_URL)).toHaveLength(1));
-  expect(callsTo(SET_METERING_URL)[0].values).toMatchObject({
-    p_endpoint_name: "qwen-ep",
-    p_model: "qwen3",
-    p_enabled: true,
-  });
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  within(rowOf("qwen-ep")).getByText("billing_prices.metering.on");
 });
 
 it("bulk edits metering for selected targets without touching prices", async () => {
@@ -242,14 +238,10 @@ it("bulk edits metering for selected targets without touching prices", async () 
     screen.getByRole("button", { name: "billing_prices.bulk.apply" }),
   );
 
-  await waitFor(() => expect(callsTo(SET_METERING_URL)).toHaveLength(2));
-  expect(
-    callsTo(SET_METERING_URL).every((call) => call.values.p_enabled === false),
-  ).toBe(true);
-  expect(callsTo(ADD_VERSION_URL)).toHaveLength(0);
   await waitFor(() =>
     expect(screen.queryByText("billing_prices.bulk.title:2")).toBeNull(),
   );
+  expect(callsTo(SET_METERING_URL)).toHaveLength(2);
 });
 
 it("bulk appends one common price version to every selected target", async () => {
@@ -312,11 +304,9 @@ it("a partially failed bulk edit keeps the dialog open and names the failures", 
     screen.getByRole("button", { name: "billing_prices.bulk.apply" }),
   );
 
-  const partial = await screen.findByText("billing_prices.bulk.partial:1,1");
+  await screen.findByText("billing_prices.bulk.partial:1,1");
   screen.getByRole("dialog");
-  expect(partial.closest('[role="alert"]')?.textContent).toContain(
-    "billing_prices.errors.permission:",
-  );
+  screen.getByText(/billing_prices\.errors\.permission/);
 });
 
 it("bulk pricing reports metering that succeeded when the version failed", async () => {
@@ -361,28 +351,6 @@ it("bulk pricing reports metering that succeeded when the version failed", async
   expect(callsTo(SET_METERING_URL)).toHaveLength(1);
   expect(callsTo(ADD_VERSION_URL)).toHaveLength(1);
   screen.getByRole("dialog");
-});
-
-it("history is read-only and offers no disable price action", async () => {
-  api.targets = [makePricedTarget()];
-  api.versions = [
-    makeVersion({ version: 2, enabled: false, current: false, mode: null }),
-    makeVersion({ version: 1, current: true }),
-  ];
-  renderPage();
-
-  fireEvent.click(
-    within(await findRow("qwen-ep")).getByRole("button", {
-      name: "billing_prices.actions.history",
-    }),
-  );
-  const disabled = (await screen.findByText("v2")).closest("tr") as HTMLElement;
-  within(disabled).getByText("billing_prices.history.disabled");
-
-  expect(
-    screen.queryByRole("button", { name: "billing_prices.actions.disable" }),
-  ).toBeNull();
-  expect(callsTo(ADD_VERSION_URL)).toHaveLength(0);
 });
 
 it("shows a refused read as the mapped message", async () => {

@@ -10,33 +10,30 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
 import { LoadingIcon } from "@/components/ui/loading";
-import { Switch } from "@/components/ui/switch";
 import {
   useBillingToday,
   useBillingWrites,
-  useDefaultDate,
 } from "@/domains/billing/hooks/use-billing";
-import { addDays } from "@/domains/billing/lib/billing-date";
+import { usePriceEditor } from "@/domains/billing/hooks/use-price-editor";
 import {
   groupByEndpoint,
   targetRowView,
 } from "@/domains/billing/lib/billing-display";
 import { billingErrorMessage } from "@/domains/billing/lib/billing-errors";
 import {
+  type BatchBillingFailure,
   batchEditorPlans,
   blankPriceForm,
   combinedPriceDateBound,
-  dateError,
+  meteringEditorErrors,
   type PriceFormField,
-  type PriceFormValues,
   targetHasActivePrice,
-  validatePriceForm,
 } from "@/domains/billing/lib/price-form";
 import type { BillingTarget } from "@/domains/billing/types";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { PricingFields } from "./PricingFields";
+import { SwitchCard } from "./SwitchCard";
 
 /** Sets metering and pricing state, optionally adding a common price version. */
 export const BulkEditDialog = ({
@@ -47,7 +44,8 @@ export const BulkEditDialog = ({
   onCompleted,
 }: {
   workspace: string;
-  fallbackCurrency?: string | null;
+  /** Pre-fills the common price; see `workspaceCurrency`. */
+  fallbackCurrency: string | null;
   targets: BillingTarget[];
   onClose: () => void;
   onCompleted: () => void;
@@ -64,84 +62,46 @@ export const BulkEditDialog = ({
   const [pricingEnabled, setPricingEnabled] = useState(() =>
     targets.some(targetHasActivePrice),
   );
-  const [effectiveFrom, setEffectiveFrom] = useDefaultDate(addDays(today, 1));
-  const [fields, setFields] = useState(() =>
-    blankPriceForm(fallbackCurrency ?? null),
-  );
-  const [shown, setShown] = useState<Set<PriceFormField>>(() => new Set());
+  const editor = usePriceEditor(() => blankPriceForm(fallbackCurrency), today);
   const [saving, setSaving] = useState(false);
-  const [updated, setUpdated] = useState<number | null>(null);
-  const [failures, setFailures] = useState<
-    {
-      target: BillingTarget;
-      error: unknown;
-      meteringUpdated: boolean;
-      failedStage: "metering" | "price";
-    }[]
-  >([]);
+  const [updated, setUpdated] = useState(0);
+  const [failures, setFailures] = useState<BatchBillingFailure[]>([]);
   const [requestError, setRequestError] = useState("");
-  const values: PriceFormValues = { ...fields, effectiveFrom };
-  const pricingVisible = meteringEnabled;
-  const errors: Partial<Record<PriceFormField, string>> = !pricingVisible
-    ? {}
-    : pricingEnabled
-      ? validatePriceForm(values, bound)
-      : (() => {
-          const date = dateError(values.effectiveFrom, bound);
-          return date ? { effectiveFrom: date } : {};
-        })();
+  const { values } = editor;
+  const errors = meteringEditorErrors(values, bound, {
+    meteringEnabled,
+    pricingEnabled,
+    writesVersion: true,
+  });
   const plans = batchEditorPlans(
     targets,
     meteringEnabled,
-    pricingVisible ? pricingEnabled : null,
+    meteringEnabled ? pricingEnabled : null,
     values,
   );
   const priceChanges = plans.some((plan) => plan.priceVersion);
-  const errorOf = (field: PriceFormField) =>
-    shown.has(field) && errors[field] ? t(errors[field]) : undefined;
+  const errorOf = (field: PriceFormField) => {
+    const key = editor.shownError(errors, field);
+    return key ? t(key) : undefined;
+  };
 
   const save = async () => {
-    if (plans.length === 0 || saving) return;
-    if (pricingVisible) {
-      const invalid = Object.keys(errors) as PriceFormField[];
-      if (invalid.length) {
-        setShown(new Set(invalid));
-        return;
-      }
-    }
-
+    if (plans.length === 0 || saving || !editor.reveal(errors)) return;
     setSaving(true);
-    setUpdated(null);
     setFailures([]);
     setRequestError("");
     try {
-      const results = await updateBillingBatch(workspace, plans);
-      const failed = results.filter(
-        (
-          result,
-        ): result is typeof result & {
-          error: unknown;
-          failedStage: "metering" | "price";
-        } => "error" in result,
-      );
-      const succeeded = results.filter((result) => !("error" in result)).length;
-      setUpdated(succeeded);
-      setFailures(
-        failed.map((result) => ({
-          target: result.target,
-          error: result.error,
-          meteringUpdated: result.meteringUpdated,
-          failedStage: result.failedStage,
-        })),
-      );
+      const { saved, failed } = await updateBillingBatch(workspace, plans);
+      setUpdated(saved.length);
+      setFailures(failed);
       if (failed.length === 0) {
         notify?.({
           type: "success",
           message: priceChanges
             ? t("billing_prices.bulk.savedWithPrices", {
-                count: succeeded,
+                count: saved.length,
               })
-            : t("billing_prices.bulk.saved", { count: succeeded }),
+            : t("billing_prices.bulk.saved", { count: saved.length }),
         });
         onCompleted();
         onClose();
@@ -171,72 +131,34 @@ export const BulkEditDialog = ({
         </DialogHeader>
 
         <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
-          <div className="space-y-3 rounded-md border p-4">
-            <div className="flex items-start justify-between gap-4">
-              <div className="space-y-1">
-                <Label htmlFor="billing-bulk-metering">
-                  {t("billing_prices.columns.metering")}
-                </Label>
-                <p className="text-xs text-muted-foreground">
-                  {t("billing_prices.metering.description")}
-                </p>
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
-                <Switch
-                  id="billing-bulk-metering"
-                  checked={meteringEnabled}
-                  disabled={saving}
-                  onCheckedChange={setMeteringEnabled}
-                />
-                <span className="w-7 text-sm text-muted-foreground">
-                  {t(
-                    meteringEnabled
-                      ? "billing_prices.metering.on"
-                      : "billing_prices.metering.off",
-                  )}
-                </span>
-              </div>
-            </div>
-            {!meteringEnabled && (
-              <Alert variant="warning">
-                <AlertDescription>
-                  {t("billing_prices.metering.offWarning")}
-                </AlertDescription>
-              </Alert>
-            )}
-          </div>
+          <SwitchCard
+            id="billing-bulk-metering"
+            label={t("billing_prices.columns.metering")}
+            description={t("billing_prices.metering.description")}
+            checked={meteringEnabled}
+            disabled={saving}
+            warning={
+              meteringEnabled
+                ? undefined
+                : t("billing_prices.metering.offWarning")
+            }
+            onCheckedChange={setMeteringEnabled}
+          />
 
-          {pricingVisible && (
+          {meteringEnabled && (
             <>
-              <div className="space-y-3 rounded-md border p-4">
-                <div className="flex items-start justify-between gap-4">
-                  <Label htmlFor="billing-bulk-pricing">
-                    {t("billing_prices.metering.pricing")}
-                  </Label>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <Switch
-                      id="billing-bulk-pricing"
-                      checked={pricingEnabled}
-                      disabled={saving}
-                      onCheckedChange={setPricingEnabled}
-                    />
-                    <span className="w-7 text-sm text-muted-foreground">
-                      {t(
-                        pricingEnabled
-                          ? "billing_prices.metering.on"
-                          : "billing_prices.metering.off",
-                      )}
-                    </span>
-                  </div>
-                </div>
-                {!pricingEnabled && (
-                  <Alert variant="warning">
-                    <AlertDescription>
-                      {t("billing_prices.metering.pricingOffWarning")}
-                    </AlertDescription>
-                  </Alert>
-                )}
-              </div>
+              <SwitchCard
+                id="billing-bulk-pricing"
+                label={t("billing_prices.metering.pricing")}
+                checked={pricingEnabled}
+                disabled={saving}
+                warning={
+                  pricingEnabled
+                    ? undefined
+                    : t("billing_prices.metering.pricingOffWarning")
+                }
+                onCheckedChange={setPricingEnabled}
+              />
               <PricingFields
                 idPrefix="billing-bulk-price"
                 variant={pricingEnabled ? "price" : "disable"}
@@ -245,12 +167,7 @@ export const BulkEditDialog = ({
                 today={today}
                 disabled={saving}
                 errorOf={errorOf}
-                onChange={(change) => {
-                  if (change.effectiveFrom !== undefined) {
-                    setEffectiveFrom(change.effectiveFrom);
-                  }
-                  setFields((previous) => ({ ...previous, ...change }));
-                }}
+                onChange={editor.onChange}
               />
               {pricingEnabled && (
                 <p className="text-xs text-muted-foreground">
@@ -260,7 +177,7 @@ export const BulkEditDialog = ({
             </>
           )}
 
-          {updated != null && failures.length > 0 && (
+          {failures.length > 0 && (
             <Alert variant="destructive">
               <AlertDescription>
                 <p>
@@ -270,27 +187,25 @@ export const BulkEditDialog = ({
                   })}
                 </p>
                 <ul className="mt-2 space-y-1">
-                  {failures.map(
-                    ({ target, error, meteringUpdated, failedStage }) => {
-                      const row = targetRowView(target);
-                      return (
-                        <li key={row.id}>
-                          <span className="font-medium">
-                            {row.endpoint}
-                            {row.model ? ` / ${row.model}` : ""}
-                          </span>
-                          {": "}
-                          {failedStage === "price" && meteringUpdated
-                            ? t("billing_prices.bulk.priceFailedAfterMetering")
-                            : billingErrorMessage(
-                                t,
-                                error,
-                                "billing_prices.bulk.failed",
-                              )}
-                        </li>
-                      );
-                    },
-                  )}
+                  {failures.map(({ target, error, partial }) => {
+                    const row = targetRowView(target);
+                    return (
+                      <li key={row.id}>
+                        <span className="font-medium">
+                          {row.endpoint}
+                          {row.model ? ` / ${row.model}` : ""}
+                        </span>
+                        {": "}
+                        {partial
+                          ? t("billing_prices.bulk.priceFailedAfterMetering")
+                          : billingErrorMessage(
+                              t,
+                              error,
+                              "billing_prices.bulk.failed",
+                            )}
+                      </li>
+                    );
+                  })}
                 </ul>
               </AlertDescription>
             </Alert>

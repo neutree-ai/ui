@@ -209,46 +209,29 @@ export const meteringPriceChanged = (
     ? !priceFormMatchesTarget(target, values)
     : hasPriceInputs(values);
 
-/** A metering-only edit ignores the disabled pricing fields. */
-export const validateMeteringForm = (
+/**
+ * Errors that block saving a metering editor: none while metering is off,
+ * the whole price while pricing is on, and only the date of a disabled
+ * version while pricing is off.
+ */
+export const meteringEditorErrors = (
   values: PriceFormValues,
   bound: DateBound,
-  enabled: boolean,
-  priceChanged: boolean,
-): PriceFormErrors =>
-  enabled && priceChanged ? validatePriceForm(values, bound) : {};
-
-/** The RPCs needed when saving the combined metering editor. */
-export const meteringEditorActions = (
-  target: BillingTarget,
-  meteringEnabled: boolean,
-  pricingEnabled: boolean,
-  priceChanged: boolean,
-) => {
-  const priceActive = targetHasActivePrice(target);
-  return {
-    setMetering: meteringEnabled !== target.enabled,
-    priceAction: !pricingEnabled
-      ? priceActive
-        ? ("disable" as const)
-        : ("none" as const)
-      : !priceActive || priceChanged
-        ? ("activate" as const)
-        : ("none" as const),
-  };
-};
-
-/** Price RPCs require metering on, so an on/off change may need to happen on
- * a specific side of the price write. */
-export const meteringPriceWriteOrder = (
-  target: BillingTarget,
-  meteringEnabled: boolean,
-  hasPriceVersion: boolean,
-) => {
-  return {
-    enableBeforePrice: hasPriceVersion && !target.enabled && meteringEnabled,
-    disableAfterPrice: hasPriceVersion && target.enabled && !meteringEnabled,
-  };
+  {
+    meteringEnabled,
+    pricingEnabled,
+    writesVersion,
+  }: {
+    meteringEnabled: boolean;
+    pricingEnabled: boolean;
+    writesVersion: boolean;
+  },
+): PriceFormErrors => {
+  if (!meteringEnabled) return {};
+  if (pricingEnabled) return validatePriceForm(values, bound);
+  if (!writesVersion) return {};
+  const date = dateError(values.effectiveFrom, bound);
+  return date ? { effectiveFrom: date } : {};
 };
 
 export const targetHasActivePrice = (target: BillingTarget) =>
@@ -256,12 +239,61 @@ export const targetHasActivePrice = (target: BillingTarget) =>
   target.mode != null &&
   target.currency != null;
 
+type PriceVersionPlan =
+  | { kind: "activate"; values: PriceFormValues }
+  | { kind: "disable"; effectiveFrom: string };
+
 export type BatchBillingPlan = {
   target: BillingTarget;
   metering?: boolean;
-  priceVersion?:
-    | { kind: "activate"; values: PriceFormValues }
-    | { kind: "disable"; effectiveFrom: string };
+  priceVersion?: PriceVersionPlan;
+};
+
+/** A planned target whose writes stopped on an error. */
+export type BatchBillingFailure = {
+  target: BillingTarget;
+  error: unknown;
+  /** Metering was written before the price write failed. */
+  partial: boolean;
+};
+
+const plan = (
+  target: BillingTarget,
+  meteringEnabled: boolean,
+  priceVersion: PriceVersionPlan | undefined,
+): BatchBillingPlan | null => {
+  const metering =
+    target.enabled !== meteringEnabled ? meteringEnabled : undefined;
+  if (metering === undefined && priceVersion === undefined) return null;
+  return {
+    target,
+    ...(metering === undefined ? {} : { metering }),
+    ...(priceVersion ? { priceVersion } : {}),
+  };
+};
+
+/**
+ * What saving the single-target editor writes, or null when nothing changed.
+ * Price RPCs need metering on, so turning metering off writes no version; a
+ * version is added for a first price, a changed price, or pricing turned off.
+ */
+export const meteringEditorPlan = (
+  target: BillingTarget,
+  meteringEnabled: boolean,
+  pricingEnabled: boolean,
+  values: PriceFormValues,
+): BatchBillingPlan | null => {
+  const priceActive = targetHasActivePrice(target);
+  const priceVersion: PriceVersionPlan | undefined = !meteringEnabled
+    ? undefined
+    : pricingEnabled
+      ? !priceActive || meteringPriceChanged(target, values)
+        ? { kind: "activate", values }
+        : undefined
+      : priceActive
+        ? { kind: "disable", effectiveFrom: values.effectiveFrom }
+        : undefined;
+  return plan(target, meteringEnabled, priceVersion);
 };
 
 /** The most restrictive date bound that every selected target accepts. */
@@ -269,16 +301,11 @@ export const combinedPriceDateBound = (
   targets: readonly BillingTarget[],
   today: string,
 ): DateBound => {
-  const bounds = targets.map((target) => priceDateBound(target, today));
-  const min = bounds
-    .map((entry) => entry.min)
-    .reduce((latest, value) => (value > latest ? value : latest));
-  return {
-    min,
-    tooEarly:
-      bounds.find((entry) => entry.min === min)?.tooEarly ??
-      "billing_prices.validation.beforeToday",
-  };
+  return targets
+    .map((target) => priceDateBound(target, today))
+    .reduce((strictest, bound) =>
+      bound.min > strictest.min ? bound : strictest,
+    );
 };
 
 /** Per-target RPC intent for one bulk edit; unchanged targets are omitted. */
@@ -289,24 +316,15 @@ export const batchEditorPlans = (
   price: PriceFormValues,
 ): BatchBillingPlan[] =>
   targets.flatMap((target) => {
-    const metering =
-      target.enabled !== meteringEnabled ? meteringEnabled : undefined;
-    const priceVersion =
+    const priceVersion: PriceVersionPlan | undefined =
       pricingEnabled === null
         ? undefined
         : pricingEnabled
-          ? ({ kind: "activate", values: price } as const)
+          ? { kind: "activate", values: price }
           : targetHasActivePrice(target)
-            ? ({ kind: "disable", effectiveFrom: price.effectiveFrom } as const)
+            ? { kind: "disable", effectiveFrom: price.effectiveFrom }
             : undefined;
-    if (metering === undefined && priceVersion === undefined) return [];
-    return [
-      {
-        target,
-        ...(metering === undefined ? {} : { metering }),
-        ...(priceVersion ? { priceVersion } : {}),
-      },
-    ];
+    return plan(target, meteringEnabled, priceVersion) ?? [];
   });
 
 const RPC_ARG: Record<string, string> = {

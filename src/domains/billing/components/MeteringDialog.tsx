@@ -10,33 +10,28 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
 import { LoadingIcon } from "@/components/ui/loading";
-import { Switch } from "@/components/ui/switch";
 import {
   useBillingToday,
   useBillingWrites,
-  useDefaultDate,
 } from "@/domains/billing/hooks/use-billing";
-import { addDays } from "@/domains/billing/lib/billing-date";
+import { usePriceEditor } from "@/domains/billing/hooks/use-price-editor";
 import { targetRowView } from "@/domains/billing/lib/billing-display";
 import { billingErrorMessage } from "@/domains/billing/lib/billing-errors";
 import {
-  dateError,
   initialPriceForm,
-  meteringEditorActions,
-  meteringPriceChanged,
-  meteringPriceWriteOrder,
+  meteringEditorErrors,
+  meteringEditorPlan,
   type PriceFormField,
-  type PriceFormValues,
   priceDateBound,
-  validatePriceForm,
+  targetHasActivePrice,
 } from "@/domains/billing/lib/price-form";
-import type { BillingTarget, PriceVersion } from "@/domains/billing/types";
+import type { BillingTarget } from "@/domains/billing/types";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
 import { EndpointName } from "./EndpointName";
 import { PricingFields } from "./PricingFields";
+import { SwitchCard } from "./SwitchCard";
 
 /** Changes a target's metering and, optionally, appends a new price version. */
 export const MeteringDialog = ({
@@ -55,78 +50,59 @@ export const MeteringDialog = ({
 }) => {
   const { t } = useTranslation();
   const { open: notify } = useNotification();
-  const { addPrice, disablePrice, setMetering } = useBillingWrites();
+  const { updateBillingBatch } = useBillingWrites();
   const today = useBillingToday();
   const row = targetRowView(target);
-  const [meteringEnabled, setMeteringEnabled] = useState(target.enabled);
-  const [pricingEnabled, setPricingEnabled] = useState(row.pricingEnabled);
-  const [effectiveFrom, setEffectiveFrom] = useDefaultDate(addDays(today, 1));
-  const [fields, setValues] = useState(() =>
-    initialPriceForm(target, fallbackCurrency),
+  const [meteringEnabled, setMeteringEnabled] = useState(row.metered);
+  const [pricingEnabled, setPricingEnabled] = useState(() =>
+    targetHasActivePrice(target),
   );
-  const [shown, setShown] = useState<Set<PriceFormField>>(() => new Set());
+  const editor = usePriceEditor(
+    () => initialPriceForm(target, fallbackCurrency),
+    today,
+  );
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
-  const values: PriceFormValues = { ...fields, effectiveFrom };
+  const { values } = editor;
   const bound = priceDateBound(target, today);
-  const priceChanged = meteringPriceChanged(target, values);
-  const actions = meteringEditorActions(
+  const plan = meteringEditorPlan(
     target,
     meteringEnabled,
     pricingEnabled,
-    priceChanged,
+    values,
   );
-  const plannedPriceAction = meteringEnabled ? actions.priceAction : "none";
-  const priceVersion = plannedPriceAction !== "none";
-  const writeOrder = meteringPriceWriteOrder(
-    target,
+  const errors = meteringEditorErrors(values, bound, {
     meteringEnabled,
-    priceVersion,
-  );
-  const allErrors: Partial<Record<PriceFormField, string>> = !meteringEnabled
-    ? {}
-    : pricingEnabled
-      ? validatePriceForm(values, bound)
-      : priceVersion
-        ? (() => {
-            const date = dateError(values.effectiveFrom, bound);
-            return date ? { effectiveFrom: date } : {};
-          })()
-        : {};
-  const hasChanges = actions.setMetering || priceVersion;
-  const errorOf = (field: PriceFormField) =>
-    shown.has(field) && allErrors[field] ? t(allErrors[field]) : undefined;
+    pricingEnabled,
+    writesVersion: plan?.priceVersion !== undefined,
+  });
+  const errorOf = (field: PriceFormField) => {
+    const key = editor.shownError(errors, field);
+    return key ? t(key) : undefined;
+  };
 
   const save = async () => {
-    if (!hasChanges || saving) return;
-    const invalid = Object.keys(allErrors) as PriceFormField[];
-    if (invalid.length) {
-      setShown(new Set(invalid));
-      return;
-    }
-
+    if (!plan || saving || !editor.reveal(errors)) return;
     setSaving(true);
     setSaveError("");
-    let meteringEnabledFirst = false;
     try {
-      if (writeOrder.enableBeforePrice) {
-        await setMetering(target, true);
-        meteringEnabledFirst = true;
+      const { saved, failed } = await updateBillingBatch(target.workspace, [
+        plan,
+      ]);
+      const [failure] = failed;
+      if (failure) {
+        setSaveError(
+          failure.partial
+            ? t("billing_prices.metering.partialSave")
+            : billingErrorMessage(
+                t,
+                failure.error,
+                "billing_prices.metering.updateFailed",
+              ),
+        );
+        return;
       }
-
-      let version: PriceVersion | null = null;
-      if (plannedPriceAction === "activate") {
-        version = await addPrice(target, values);
-      } else if (plannedPriceAction === "disable") {
-        version = await disablePrice(target, values.effectiveFrom);
-      }
-
-      if (!priceVersion && actions.setMetering) {
-        await setMetering(target, meteringEnabled);
-      } else if (writeOrder.disableAfterPrice) {
-        await setMetering(target, false);
-      }
-
+      const version = saved[0]?.version;
       notify?.({
         type: "success",
         message: version
@@ -135,16 +111,6 @@ export const MeteringDialog = ({
       });
       onSaved();
       onClose();
-    } catch (error) {
-      setSaveError(
-        meteringEnabledFirst && priceVersion
-          ? t("billing_prices.metering.partialSave")
-          : billingErrorMessage(
-              t,
-              error,
-              "billing_prices.metering.updateFailed",
-            ),
-      );
     } finally {
       setSaving(false);
     }
@@ -167,72 +133,34 @@ export const MeteringDialog = ({
           </DialogDescription>
         </DialogHeader>
         <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
-          <div className="space-y-3 rounded-md border p-4">
-            <div className="flex items-start justify-between gap-4">
-              <div className="space-y-1">
-                <Label htmlFor="billing-metering-enabled">
-                  {t("billing_prices.columns.metering")}
-                </Label>
-                <p className="text-xs text-muted-foreground">
-                  {t("billing_prices.metering.description")}
-                </p>
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
-                <Switch
-                  id="billing-metering-enabled"
-                  checked={meteringEnabled}
-                  disabled={!canManage || saving}
-                  onCheckedChange={setMeteringEnabled}
-                />
-                <span className="w-7 text-sm text-muted-foreground">
-                  {t(
-                    meteringEnabled
-                      ? "billing_prices.metering.on"
-                      : "billing_prices.metering.off",
-                  )}
-                </span>
-              </div>
-            </div>
-            {!meteringEnabled && (
-              <Alert variant="warning">
-                <AlertDescription>
-                  {t("billing_prices.metering.offWarning")}
-                </AlertDescription>
-              </Alert>
-            )}
-          </div>
+          <SwitchCard
+            id="billing-metering-enabled"
+            label={t("billing_prices.columns.metering")}
+            description={t("billing_prices.metering.description")}
+            checked={meteringEnabled}
+            disabled={!canManage || saving}
+            warning={
+              meteringEnabled
+                ? undefined
+                : t("billing_prices.metering.offWarning")
+            }
+            onCheckedChange={setMeteringEnabled}
+          />
 
           {meteringEnabled && (
             <>
-              <div className="space-y-3 rounded-md border p-4">
-                <div className="flex items-start justify-between gap-4">
-                  <Label htmlFor="billing-pricing-enabled">
-                    {t("billing_prices.metering.pricing")}
-                  </Label>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <Switch
-                      id="billing-pricing-enabled"
-                      checked={pricingEnabled}
-                      disabled={!canManage || saving}
-                      onCheckedChange={setPricingEnabled}
-                    />
-                    <span className="w-7 text-sm text-muted-foreground">
-                      {t(
-                        pricingEnabled
-                          ? "billing_prices.metering.on"
-                          : "billing_prices.metering.off",
-                      )}
-                    </span>
-                  </div>
-                </div>
-                {!pricingEnabled && priceVersion && (
-                  <Alert variant="warning">
-                    <AlertDescription>
-                      {t("billing_prices.metering.pricingOffWarning")}
-                    </AlertDescription>
-                  </Alert>
-                )}
-              </div>
+              <SwitchCard
+                id="billing-pricing-enabled"
+                label={t("billing_prices.metering.pricing")}
+                checked={pricingEnabled}
+                disabled={!canManage || saving}
+                warning={
+                  plan?.priceVersion?.kind === "disable"
+                    ? t("billing_prices.metering.pricingOffWarning")
+                    : undefined
+                }
+                onCheckedChange={setPricingEnabled}
+              />
               <PricingFields
                 idPrefix="billing-price"
                 variant={pricingEnabled ? "price" : "disable"}
@@ -241,12 +169,7 @@ export const MeteringDialog = ({
                 today={today}
                 disabled={!canManage || saving}
                 errorOf={errorOf}
-                onChange={(change) => {
-                  if (change.effectiveFrom !== undefined) {
-                    setEffectiveFrom(change.effectiveFrom);
-                  }
-                  setValues((previous) => ({ ...previous, ...change }));
-                }}
+                onChange={editor.onChange}
               />
               {pricingEnabled && (
                 <p className="text-xs text-muted-foreground">
@@ -268,7 +191,7 @@ export const MeteringDialog = ({
           </Button>
           <Button
             type="button"
-            disabled={!canManage || saving || !hasChanges}
+            disabled={!canManage || saving || !plan}
             onClick={save}
           >
             {saving && <LoadingIcon className="mr-2" />}
