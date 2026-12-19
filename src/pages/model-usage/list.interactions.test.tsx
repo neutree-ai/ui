@@ -435,17 +435,19 @@ describe("a reader of the whole platform", () => {
       "model_usage.tabs.overview",
       "model_usage.tabs.departments",
       "model_usage.tabs.teams",
+      "model_usage.tabs.applications",
       "model_usage.tabs.apiKeys",
       "model_usage.tabs.detail",
     ]);
     expect(screen.getByRole("tab", { selected: true }).textContent).toBe(
       "model_usage.tabs.overview",
     );
+    // Applications belong to no department, so they have their own tab.
     openTab("model_usage.tabs.departments");
+    expect(tableRows()).toEqual(["R&D", "model_usage.scope.unassigned"]);
+    openTab("model_usage.tabs.applications");
     expect(tableRows()).toEqual([
-      "R&D",
-      "model_usage.scope.applicationsNoDepartment",
-      "model_usage.scope.unassigned",
+      "sa1-namemodel_usage.applicationOf.team(Team A)",
     ]);
     // Key usage is fetched only for its tab.
     expect(keyFetched).toBe(false);
@@ -462,18 +464,21 @@ describe("a reader of the whole platform", () => {
 
     const block = (id: string) =>
       within(screen.getByTestId(`usage-overview-${id}`));
-    // The departments, the usage under none and the applications add up to
-    // the platform's 530.
+    // Shares are of the platform's 530. The applications belong to no
+    // department, so the block leaves them out and sums to less than 100%.
     const departments = block("departments");
-    departments.getByRole("button", { name: /R&D/ });
     expect(
       departments.getByRole("button", { name: /R&D/ }).textContent,
     ).toContain("75.5%");
     expect(
-      departments.getByRole("button", {
+      departments.getByRole("button", { name: /model_usage.scope.unassigned/ })
+        .textContent,
+    ).toContain("9.4%");
+    expect(
+      departments.queryByRole("button", {
         name: /model_usage.scope.applicationsNoDepartment/,
-      }).textContent,
-    ).toContain("15.1%");
+      }),
+    ).toBeNull();
     // The scenario is in its own block, not among the Teams.
     expect(
       block("teams").getByRole("button", { name: /team-a-name/ }).textContent,
@@ -563,15 +568,8 @@ describe("a reader of the whole platform", () => {
     );
   });
 
-  it("opens the platform's applications from the breakdown", () => {
-    renderPage();
-    openTab("model_usage.tabs.departments");
-
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: "model_usage.scope.applicationsNoDepartment",
-      }),
-    );
+  it("opens the platform's applications from the URL", () => {
+    renderPage("/?scope=applications");
 
     expect(summary("total")).toContain("80");
     expect(heading()).toBe(

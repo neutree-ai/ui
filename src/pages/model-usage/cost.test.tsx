@@ -56,7 +56,7 @@ const summary = (url: string) => {
             ? [row("user:u1", "Ann")]
             : query.get("direct") === "true"
               ? [row("user:u2", "Bo")]
-              : [row("unit:rnd", "R&D"), row("_none", "")]
+              : [row("unit:rnd", "R&D"), row("_none", ""), row("_app", "")]
         : [];
   return makeCostSummary({
     total: makeCostTotals({
@@ -203,6 +203,25 @@ it("opens on the platform for the last 30 days and the period before", async () 
   expect(link.getAttribute("href")).toBe(
     "/default/billing/prices?status=unpriced",
   );
+});
+
+it("leaves the applications out of the platform's departments", async () => {
+  renderPage("?tab=breakdown");
+  const table = await screen.findByRole("table");
+  await within(table).findByRole("button", { name: /R&D/ });
+  within(table).getByRole("button", { name: /model_usage.scope.unassigned/ });
+  expect(
+    within(table).queryByText(/model_usage.scope.applicationsNoDepartment/),
+  ).toBeNull();
+});
+
+it("leaves the applications out of the overview's departments", async () => {
+  renderPage();
+  const card = await screen.findByTestId("usage-overview-departments");
+  await within(card).findByRole("button", { name: /R&D/ });
+  expect(
+    within(card).queryByText(/model_usage.scope.applicationsNoDepartment/),
+  ).toBeNull();
 });
 
 it("drills from a department down to one user and their daily detail", async () => {

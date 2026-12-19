@@ -42,6 +42,7 @@ import {
   APPLICATIONS_KEY,
   type BreakdownLabels,
   breakdownLabelKeys,
+  departmentEntries,
   isOwnerScope,
   UNASSIGNED_KEY,
   type UsageScope,
@@ -140,6 +141,7 @@ export const ModelUsageList = () => {
       ...(scope.type === "platform" ? (["overview"] as const) : []),
       "breakdown",
       ...(canReadAllGroups ? (["team"] as const) : []),
+      ...(scope.type === "platform" ? (["applications"] as const) : []),
       "apiKey",
       "detail",
     ];
@@ -180,6 +182,7 @@ export const ModelUsageList = () => {
     activity,
     breakdown,
     breakdownSeries,
+    applicationRows,
     keyFacts,
     keyRows,
     teamFacts,
@@ -202,6 +205,13 @@ export const ModelUsageList = () => {
     applicationTeams,
     deletedKeyLabel,
   });
+
+  // The department tabs leave out the applications, which no department
+  // holds; shares stay of the platform total.
+  const departmentRows = useMemo(
+    () => departmentEntries(breakdownSeries),
+    [breakdownSeries],
+  );
 
   const { isSingleDay, changeRange, pickDay, resetRange, backLabel } =
     useDayDrill({
@@ -444,7 +454,7 @@ export const ModelUsageList = () => {
           </div>
           <TabsContent value="overview" className="mt-0">
             <UsageScopeOverview
-              departments={breakdownSeries}
+              departments={departmentRows}
               teams={overview.teams}
               scenarios={overview.scenarios}
               total={totals.total}
@@ -459,7 +469,7 @@ export const ModelUsageList = () => {
           <TabsContent value="breakdown" className="mt-0">
             <UsageTable
               nameHeader={labelKeys.column ? t(labelKeys.column) : ""}
-              rows={breakdownSeries}
+              rows={departmentRows}
               resetKey={scopeKey}
               total={totals.total}
               showRequests
@@ -475,6 +485,16 @@ export const ModelUsageList = () => {
               rows={teamRows}
               resetKey={scopeKey}
               total={null}
+              showRequests
+              onOpen={changeScope}
+            />
+          </TabsContent>
+          <TabsContent value="applications" className="mt-0">
+            <UsageTable
+              nameHeader={t("model_usage.group.kinds.ServiceAccount")}
+              rows={applicationRows}
+              resetKey={scopeKey}
+              total={totals.total}
               showRequests
               onOpen={changeScope}
             />

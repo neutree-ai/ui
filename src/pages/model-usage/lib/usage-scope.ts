@@ -380,6 +380,15 @@ export const UNASSIGNED_KEY = "__unassigned";
 /** The platform's application usage, which no department holds either. */
 export const APPLICATIONS_KEY = "__applications";
 
+/**
+ * The platform's entries that departments hold, and the users under no
+ * department. Applications belong to Teams and scenarios, not departments,
+ * so their entry stays out.
+ */
+export function departmentEntries<R extends { key: string }>(rows: R[]): R[] {
+  return rows.filter((row) => row.key !== APPLICATIONS_KEY);
+}
+
 /** Adds up the rows; `requests` is counted, from 0, only when asked for. */
 export function sumUsage(
   rows: UsageFact[],

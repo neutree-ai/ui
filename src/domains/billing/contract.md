@@ -127,6 +127,9 @@ pages show the same scopes to the same caller and link to each other with scope,
   with a switch when the scope has several. Tables list every currency of a row.
 - Tabs (`costTabs`): overview (platform), breakdown, Team and scenario (global `workspace:usage-read` only; not
   under no department), applications (platform, Team), daily detail (prices and amount parts; CSV export has the same query).
+- The platform's `_app` row is not a department. The overview's departments card and the by-department tab leave it
+  out (`pages/model-usage/lib/usage-scope.ts:departmentEntries`), and the applications tab lists the applications.
+  Shares stay of the platform total in the current currency, so the departments can add up to less than 100%.
 - Amounts (`lib/cost-amount.ts`): rounded half away from zero on the digits to 2 decimals; a positive amount below
   0.01 shows `<0.01` with the full value in a tooltip.
 - Cards: total by currency with its change from the previous period, tokens, unpriced tokens (links to prices

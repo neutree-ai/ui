@@ -267,6 +267,29 @@ export function useScopeUsage({
     [breakdown, members, group],
   );
 
+  // The platform's applications, each opening on its own usage. They belong
+  // to no department, so the platform lists them apart from its departments.
+  const applicationRows = useMemo(
+    () =>
+      scope?.type === "platform"
+        ? summarizeBreakdown(
+            buildBreakdown({
+              scope: { type: "applications" },
+              nodes: nodesByName,
+              roots,
+              userRows: [],
+              unitRows: [],
+              directRows: [],
+              appRows: appIn,
+              labels: breakdownLabels,
+            }),
+            [],
+            null,
+          )
+        : [],
+    [scope, nodesByName, roots, appIn, breakdownLabels],
+  );
+
   const keyRows = useMemo(
     () => aggregateSeries(keyFacts, (r) => r.who.key, whoMeta),
     [keyFacts],
@@ -303,6 +326,7 @@ export function useScopeUsage({
     activity,
     breakdown,
     breakdownSeries,
+    applicationRows,
     keyFacts,
     keyRows,
     teamFacts: teamIn,
@@ -320,6 +344,7 @@ export function useScopeUsage({
         activity: null,
         breakdown: [],
         breakdownSeries: [],
+        applicationRows: [],
         keyFacts: [],
         keyRows: [],
         teamFacts: [],

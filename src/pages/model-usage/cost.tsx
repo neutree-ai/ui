@@ -63,6 +63,7 @@ import {
 import {
   type BreakdownLabels,
   breakdownLabelKeys,
+  departmentEntries,
   type UsageScope,
 } from "@/pages/model-usage/lib/usage-scope";
 import { daysIn } from "@/pages/model-usage/lib/usage-series";
@@ -201,6 +202,10 @@ export const BillingCostList = () => {
       currency,
     );
   }, [cost.main.data, cost.split, scope, names, members, model, currency]);
+
+  // The department tabs leave out the applications, which no department
+  // holds; shares stay of the platform total.
+  const departmentRows = useMemo(() => departmentEntries(entries), [entries]);
 
   const applicationEntries = rankEntries(
     costEntries(
@@ -419,7 +424,7 @@ export const BillingCostList = () => {
           </div>
           <TabsContent value="overview" className="mt-0">
             <UsageScopeOverview
-              departments={entries}
+              departments={departmentRows}
               teams={plainTeams}
               scenarios={scenarios}
               total={shownTotal}
@@ -439,7 +444,7 @@ export const BillingCostList = () => {
           <TabsContent value="breakdown" className="mt-0">
             {table(
               labelKeys.column ? t(labelKeys.column) : "",
-              entries,
+              departmentRows,
               loading,
               "breakdown",
             )}
