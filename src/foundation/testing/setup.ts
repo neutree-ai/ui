@@ -57,4 +57,16 @@ if (typeof Element !== "undefined") {
   Element.prototype.hasPointerCapture ??= () => false;
   Element.prototype.setPointerCapture ??= () => {};
   Element.prototype.releasePointerCapture ??= () => {};
+
+  // Newer Node versions define a localStorage of their own that shadows
+  // jsdom's and fails without a backing file. Each test starts empty.
+  const { jsdom } = globalThis as { jsdom?: { window: Window } };
+  if (jsdom) {
+    Object.defineProperty(globalThis, "localStorage", {
+      value: jsdom.window.localStorage,
+      configurable: true,
+      writable: true,
+    });
+    beforeEach(() => localStorage.clear());
+  }
 }
