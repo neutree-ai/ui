@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   anyTaskActive,
   discardUpload,
@@ -193,7 +193,12 @@ const completed = (task: ModelUploadTask) =>
   });
 
 /** Starts a task on its own server; its files are `sizes`. */
-function start(id: string, version: string, sizes: number[]) {
+function start(
+  id: string,
+  version: string,
+  sizes: number[],
+  onCompleted?: () => void,
+) {
   const files = freshUploadFiles(sizes);
   const server = fakeUploadServer(files, {
     id,
@@ -203,16 +208,19 @@ function start(id: string, version: string, sizes: number[]) {
   return startTask(target, server.session(), uploadBlobs(files), "qwen", {
     api: server.api,
     sleep: async () => {},
+    onCompleted,
   });
 }
 
 describe("startTask", () => {
   afterEach(() => {
     for (const task of tasksFor(target)) dismissTask(task);
+    vi.restoreAllMocks();
   });
 
   it("remembers the session while it runs and forgets it once published", async () => {
-    const task = start("a", "v1", [4]);
+    const onCompleted = vi.fn();
+    const task = start("a", "v1", [4], onCompleted);
 
     expect(tasksFor(target)).toEqual([task]);
     expect(ids()).toEqual(["a"]);
@@ -220,6 +228,8 @@ describe("startTask", () => {
     await completed(task);
 
     expect(ids()).toEqual([]);
+    expect(onCompleted).toHaveBeenCalledOnce();
+    expect(onCompleted).toHaveBeenCalledWith(target);
   });
 
   it("refuses a second task for a model version that is still held", () => {
@@ -232,11 +242,20 @@ describe("startTask", () => {
     expect(tasksFor(target)).toEqual([first]);
   });
 
-  it("counts paused tasks as not active", () => {
+  it("warns before unload while a task runs, on any page", () => {
+    const unload = () => {
+      const e = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
     const task = start("a", "v1", [4]);
 
     expect(anyTaskActive()).toBe(true);
+    expect(unload()).toBe(true);
+
     task.pause();
+
     expect(anyTaskActive()).toBe(false);
+    expect(unload()).toBe(false);
   });
 });

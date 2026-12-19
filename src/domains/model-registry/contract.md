@@ -144,8 +144,8 @@ Rules in `lib/model-upload.ts`, orchestration in `lib/model-upload-task.ts`, tas
   tab's `UploadLimiter` (3 PATCHes in flight in total). The dialog lists the registry's tasks when there is more
   than one, or while the form is shown, and shows the picked one (`shownTask`, newest by default); "Upload
   another model" opens the form while the others keep running.
-- While the registry page is open, it warns before unload while a task runs, and a completed task refetches the
-  models listing and the registry row.
+- Store-wide effects (any page): the tab warns before unload while any task runs, and a completed task refetches
+  the models listing and the registry row (`startTask` `onCompleted`, supplied by `useStartUpload`).
 - Activity (Foundation "Activity center"):
   - Id `model-upload:<session id>`. Status: uploading → `running` (`waiting` when no file holds a slot and one
     waits for a busy or slow server or a retry), paused → `paused`, completing and cancelling → `running`,
@@ -176,7 +176,7 @@ Rules in `lib/model-upload.ts`, orchestration in `lib/model-upload-task.ts`, tas
     other tabs' (`subscribeRecords` listens to `storage` events).
 - Tests: `lib/model-upload.test.ts` (rules, controls, summaries), `lib/model-upload-task.test.ts` (orchestration,
   `UploadLimiter`), `lib/model-upload-store.test.ts`, `lib/model-upload-activity.test.ts`,
-  `lib/model-upload-unfinished-activity.test.ts`, `lib/model-uploads.test.ts`,
+  `lib/model-upload-unfinished-activity.test.ts`, `lib/model-uploads.test.ts`, `hooks/use-model-upload.test.tsx`,
   `components/ModelUploadForm.test.tsx`, `components/UnfinishedUploadsBanner.test.tsx`,
   `components/ModelUploadAction.test.tsx`.
 

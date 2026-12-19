@@ -1,12 +1,10 @@
 import { Upload } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ModelUploadDialog } from "@/domains/model-registry/components/ModelUploadDialog";
-import { useInvalidateRegistryModels } from "@/domains/model-registry/hooks/use-invalidate-registry-models";
 import {
   useUploadTaskStates,
   useUploadTasks,
-  useUploadUnloadWarning,
 } from "@/domains/model-registry/hooks/use-model-upload";
 import {
   type UploadEntryPoint,
@@ -18,18 +16,10 @@ import type {
 } from "@/domains/model-registry/lib/model-upload-task";
 import { useTranslation } from "@/foundation/lib/i18n";
 
-const transfer = ({
-  id,
+const transfer = ({ phase, sentBytes, totalBytes }: UploadTaskState) => ({
   phase,
   sentBytes,
   totalBytes,
-  result,
-}: UploadTaskState) => ({
-  id,
-  phase,
-  sentBytes,
-  totalBytes,
-  published: phase === "completed" && !!result,
 });
 
 /** The "Upload model" button on a registry page, and its dialog. While
@@ -54,24 +44,8 @@ export const ModelUploadAction = ({
   const [open, setOpen] = useState(false);
   const target = { workspace, registry };
   const tasks = useUploadTasks(target);
-  const states = useUploadTaskStates(tasks, transfer);
-  const uploading = uploadingSummary(states);
+  const uploading = uploadingSummary(useUploadTaskStates(tasks, transfer));
   const [focus, setFocus] = useState<ModelUploadTask | undefined>();
-  const invalidateModels = useInvalidateRegistryModels();
-  const announced = useRef(new Set<string>());
-
-  useUploadUnloadWarning(
-    states.some((s) => s.phase === "uploading" || s.phase === "completing"),
-  );
-
-  useEffect(() => {
-    for (const state of states) {
-      if (!state.published || announced.current.has(state.id)) continue;
-      announced.current.add(state.id);
-      // The activity center announces the outcome.
-      invalidateModels(workspace, registry);
-    }
-  }, [states, workspace, registry, invalidateModels]);
 
   useEffect(() => {
     if (!focusUpload || entry.kind !== "available") return;

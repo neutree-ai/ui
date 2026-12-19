@@ -7,12 +7,6 @@ vi.mock("@/domains/model-registry/components/ModelUploadDialog", () => ({
   ModelUploadDialog: ({ open }: { open: boolean }) =>
     open ? <div role="dialog" /> : null,
 }));
-vi.mock(
-  "@/domains/model-registry/hooks/use-invalidate-registry-models",
-  () => ({
-    useInvalidateRegistryModels: () => vi.fn(),
-  }),
-);
 
 const ACTION = "model_registries.upload.action";
 

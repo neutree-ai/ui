@@ -6,13 +6,13 @@ import {
   useRef,
   useSyncExternalStore,
 } from "react";
+import { useInvalidateRegistryModels } from "@/domains/model-registry/hooks/use-invalidate-registry-models";
 import {
   registryAcceptsUploads,
   type UploadEntryPoint,
   uploadEntryPoint,
 } from "@/domains/model-registry/lib/model-upload";
 import {
-  anyTaskActive,
   discardUpload,
   type RememberedUpload,
   readUnfinishedUploads,
@@ -131,12 +131,24 @@ export const useUploadBusy = (
   return !!name && !!version && uploadBusy(target, name, version);
 };
 
-/** Starts a task for a session. Throws `UploadBusyError` when another task
- * holds the same model version. */
-export const useStartUpload =
-  () =>
-  (target: UploadTarget, session: UploadSession, files: File[], root: string) =>
-    startTask(target, session, files, root, { api: uploadApi });
+/** Starts a task for a session; its completion refetches the registry's
+ * models wherever the user is then. Throws `UploadBusyError` when another
+ * task holds the same model version. */
+export const useStartUpload = () => {
+  const invalidateModels = useInvalidateRegistryModels();
+
+  return (
+    target: UploadTarget,
+    session: UploadSession,
+    files: File[],
+    root: string,
+  ) =>
+    startTask(target, session, files, root, {
+      api: uploadApi,
+      onCompleted: ({ workspace, registry }) =>
+        invalidateModels(workspace, registry),
+    });
+};
 
 type CreateVariables = {
   target: UploadTarget;
@@ -236,20 +248,4 @@ export const useDiscardUpload = () => {
       queryClient.invalidateQueries({ queryKey: unfinishedKey(target) });
     },
   });
-};
-
-/** Asks before the page is closed or reloaded while an upload is running. */
-export const useUploadUnloadWarning = (active: boolean) => {
-  useEffect(() => {
-    if (!active) return;
-
-    const warn = (e: BeforeUnloadEvent) => {
-      if (!anyTaskActive()) return;
-      e.preventDefault();
-      e.returnValue = "";
-    };
-
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [active]);
 };

@@ -279,9 +279,25 @@ export function heldSessions(): Set<string> {
   return new Set([...tasks.values()].map((t) => t.getState().id));
 }
 
-/** Whether any task is transferring or completing, to warn before unload. */
+/** Whether any task is transferring or completing. */
 export function anyTaskActive(): boolean {
   return [...tasks.values()].some((t) => t.active);
+}
+
+const warnBeforeUnload = (e: BeforeUnloadEvent) => {
+  e.preventDefault();
+  e.returnValue = "";
+};
+let unloadWarning = false;
+
+/** Asks before the tab is closed or reloaded while a task runs, whatever page
+ * is shown. */
+function syncUnloadWarning() {
+  const active = anyTaskActive();
+  if (active === unloadWarning) return;
+  unloadWarning = active;
+  if (active) window.addEventListener("beforeunload", warnBeforeUnload);
+  else window.removeEventListener("beforeunload", warnBeforeUnload);
 }
 
 export class UploadBusyError extends Error {
@@ -290,10 +306,16 @@ export class UploadBusyError extends Error {
   }
 }
 
+export type StartTaskDeps = UploadTaskDeps & {
+  /** Called once when the task publishes, whatever page is shown then. */
+  onCompleted?: (target: UploadTarget) => void;
+};
+
 function dropTask(key: string, task: ModelUploadTask, drop: boolean) {
   tasks.delete(key);
   teardowns.get(task)?.(drop);
   teardowns.delete(task);
+  syncUnloadWarning();
 }
 
 /**
@@ -306,7 +328,7 @@ export function startTask(
   session: UploadSession,
   files: File[],
   root: string,
-  deps: UploadTaskDeps,
+  { onCompleted, ...deps }: StartTaskDeps,
 ): ModelUploadTask {
   const key = uploadKey(target, session);
   const previous = tasks.get(key);
@@ -316,8 +338,14 @@ export function startTask(
   if (previous) dropTask(key, previous, false);
 
   const task = new ModelUploadTask(target, session, files, deps);
+  let completed = false;
   const off = task.subscribe(() => {
+    syncUnloadWarning();
     if (ended(task)) forgetUpload(target, session);
+    if (!completed && task.getState().phase === "completed") {
+      completed = true;
+      onCompleted?.(target);
+    }
   });
   tasks.set(key, task);
   // After the task holds it, so record listeners do not see it as left behind.
@@ -334,6 +362,7 @@ export function startTask(
   });
   notify();
   void task.start(session);
+  syncUnloadWarning();
 
   return task;
 }
