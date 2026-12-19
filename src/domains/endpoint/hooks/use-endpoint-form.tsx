@@ -33,6 +33,7 @@ import {
   buildCatalogOriginAnnotations,
   readCatalogOrigin,
 } from "@/domains/endpoint/lib/catalog-origin";
+import { selectedEngineVersion } from "@/domains/endpoint/lib/endpoint-deploy-engine";
 import {
   acceleratorChoiceValue,
   endpointEditCredit,
@@ -52,12 +53,15 @@ import {
 } from "@/domains/endpoint/lib/endpoint-form-helpers";
 import {
   alignTaskWithEngine,
-  applyDefaultEngine,
   applyRegistryModelPreselection,
   catalogVariantEstimate,
   countModelChanges,
   dropMissingModel,
+  engineAcceleratorNotice,
+  engineAcceleratorTypesForVersion,
   engineChoice,
+  engineSupportsAccelerator,
+  engineSupportsNoClusterAccelerator,
   findRegistry,
   hasDeploymentPreview,
   type ModelIdentity,
@@ -84,7 +88,10 @@ import {
   writeFormResources,
 } from "@/domains/endpoint/lib/endpoint-form-resources";
 import { endpointValuesEqual } from "@/domains/endpoint/lib/endpoint-review-changes";
-import { endpointStepCompletions } from "@/domains/endpoint/lib/endpoint-wizard";
+import {
+  endpointStepCompletions,
+  runtimeEngineAcceleratorConflictPath,
+} from "@/domains/endpoint/lib/endpoint-wizard";
 import {
   findEngineCacheArgControls,
   readEngineCacheArgs,
@@ -104,6 +111,7 @@ import type {
   Endpoint,
   EndpointClusterRef,
   EndpointEngineRef,
+  EndpointEngineVersionRef,
   EndpointModelCatalogRef,
   EndpointModelRegistryRef,
   ModelSpec,
@@ -268,9 +276,11 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
   const [gpuAllocationModeChoice, setGpuAllocationModeChoice] =
     useState<GpuAllocationMode | null>(null);
   const effectiveGpuAllocationModeRef = useRef<GpuAllocationMode>("full");
-  // Accelerator types the selected engine version ships images for; empty
-  // while the engine is unknown, which leaves every accelerator acceptable.
-  const engineAcceleratorTypesRef = useRef<string[]>([]);
+  // The engines' versions, by engine name; the resolver reads the selected
+  // version's image types from it.
+  const engineVersionsRef = useRef<Record<string, EndpointEngineVersionRef[]>>(
+    {},
+  );
   // Why ZCache cannot serve the current selection; null while it can.
   const kvCacheUnavailableRef = useRef<string | null>(null);
 
@@ -319,17 +329,26 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
         },
         t,
       );
-      const acceleratorType = values.spec?.resources?.accelerator?.type;
-      const engineAcceleratorTypes = engineAcceleratorTypesRef.current;
+      const engineNotice = engineAcceleratorNotice(
+        values.spec?.engine?.engine,
+        engineAcceleratorTypesForVersion(
+          selectedEngineVersion(
+            engineVersionsRef.current,
+            values.spec?.engine?.engine ?? "",
+            values.spec?.engine?.version ?? "",
+          ),
+        ),
+        values.spec?.resources?.accelerator,
+      );
       if (
-        acceleratorType &&
-        engineAcceleratorTypes.length > 0 &&
-        !engineAcceleratorTypes.includes(acceleratorType) &&
-        !fieldErrors["spec.resources.accelerator"]
+        engineNotice?.status === "incompatible" &&
+        !fieldErrors["spec.engine"]
       ) {
-        fieldErrors["spec.resources.accelerator"] = {
+        fieldErrors[runtimeEngineAcceleratorConflictPath] = {
           type: "manual",
-          message: t("endpoints.messages.engineAcceleratorIncompatible"),
+          message: t("endpoints.messages.engineAcceleratorConflict", {
+            accelerator: engineNotice.accelerator,
+          }),
         };
       }
       if (
@@ -830,12 +849,7 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
     enginesData: engines.query.data?.data,
     engineSpec,
   });
-  useSeedOnce(
-    engines.query,
-    action === "create" && engineNames.length > 0,
-    () => applyDefaultEngine(form, engineNames, engineVersions, engineTasks),
-  );
-
+  engineVersionsRef.current = engineVersions;
   useEffect(() => {
     if (engineSpec.engine) alignTaskWithEngine(form, engineTasksForVersion);
   }, [engineSpec.engine, engineTasksForVersion, form]);
@@ -1293,10 +1307,50 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
     );
   }, [modelSourceMode, selectedCatalog]);
   const engineAcceleratorTypes = useMemo(
-    () => Object.keys(engineVersion?.images ?? {}),
+    () => engineAcceleratorTypesForVersion(engineVersion),
     [engineVersion],
   );
-  engineAcceleratorTypesRef.current = engineAcceleratorTypes;
+  const engineNotice = engineAcceleratorNotice(
+    engineSpec.engine,
+    engineAcceleratorTypes,
+    selectedAccelerator,
+  );
+  const noCompatibleAcceleratorForEngine = engineSupportsNoClusterAccelerator(
+    engineSpec.engine,
+    engineAcceleratorTypes,
+    acceleratorOptions.map((option) => option.type),
+  );
+  // The resolver reports the conflict on its own path; revalidate it when the
+  // conflicting accelerator appears, changes or goes away.
+  const engineConflictAccelerator =
+    engineNotice?.status === "incompatible" ? engineNotice.accelerator : "";
+  const lastEngineConflictRef = useRef("");
+  useEffect(() => {
+    if (lastEngineConflictRef.current === engineConflictAccelerator) return;
+    lastEngineConflictRef.current = engineConflictAccelerator;
+    void form.trigger(runtimeEngineAcceleratorConflictPath);
+  }, [engineConflictAccelerator, form]);
+  const engineAcceleratorAlert = (testIdPrefix: string) =>
+    engineNotice ? (
+      <Alert
+        variant={
+          engineNotice.status === "incompatible" ? "destructive" : "warning"
+        }
+        className="col-span-full"
+        data-testid={`${testIdPrefix}engine-accelerator-${
+          engineNotice.status === "incompatible" ? "conflict" : "unknown"
+        }`}
+      >
+        <AlertDescription>
+          {t(
+            engineNotice.status === "incompatible"
+              ? "endpoints.messages.engineAcceleratorConflict"
+              : "endpoints.messages.engineAcceleratorCompatibilityUnknown",
+            { accelerator: engineNotice.accelerator },
+          )}
+        </AlertDescription>
+      </Alert>
+    ) : null;
   // A recipe's validated list orders and labels the accelerators; it never
   // removes any. Sort is stable, so the cluster's own order survives within
   // each group.
@@ -1312,9 +1366,10 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
           free: formatCapacityValue(free),
           total: formatCapacityValue(total),
         }),
-        engineCompatible:
-          engineAcceleratorTypes.length === 0 ||
-          engineAcceleratorTypes.includes(option.type),
+        engineCompatible: engineSupportsAccelerator(
+          engineAcceleratorTypes,
+          option.type,
+        ),
         verified:
           verifiedProducts.size > 0 &&
           matchesAcceleratorName(option.product, verifiedProducts),
@@ -1343,12 +1398,10 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
     reconcileAccelerator(
       form,
       acceleratorOptions,
-      engineAcceleratorTypes,
       isSelectedClusterVgpuEnabled,
     );
   }, [
     acceleratorOptions,
-    engineAcceleratorTypes,
     currentCluster,
     form,
     isSelectedClusterVgpuEnabled,
@@ -1486,9 +1539,18 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
               engineVersions[String(value)] ?? [],
               engineTasks[String(value)] ?? [],
             );
-            form.setValue("spec.engine", choice.engine, userSetValueOptions);
+            form.setValue(
+              "spec.engine.engine",
+              choice.engine.engine,
+              userSetValueOptions,
+            );
+            form.setValue(
+              "spec.engine.version",
+              choice.engine.version,
+              userSetValueOptions,
+            );
             form.setValue("spec.model.task", choice.task, userSetValueOptions);
-            form.trigger("spec.engine.engine");
+            void form.trigger("spec.engine");
           }}
         />
       </FormFieldGroup>
@@ -1529,6 +1591,7 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
           />
         </FormFieldGroup>
       )}
+      {engineAcceleratorAlert("endpoint-")}
     </FormCardGrid>
   );
 
@@ -2109,6 +2172,18 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
         title={t("endpoints.sections.schedulingTargetResources")}
         variant={sectionVariant}
       >
+        {engineAcceleratorAlert("endpoint-resources-") ??
+          (noCompatibleAcceleratorForEngine && (
+            <Alert
+              variant="warning"
+              className="col-span-full"
+              data-testid="endpoint-resources-no-compatible-accelerator"
+            >
+              <AlertDescription>
+                {t("endpoints.messages.noAcceleratorForEngine")}
+              </AlertDescription>
+            </Alert>
+          ))}
         <div data-testid="endpoint-resource-config-grid" className="col-span-4">
           <section
             data-testid="endpoint-scheduling-target-card"
@@ -2286,7 +2361,6 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
                           options={displayedAcceleratorOptions.map((opt) => ({
                             label: opt.label,
                             value: opt.value,
-                            disabled: !opt.engineCompatible,
                             description: [
                               opt.engineCompatible
                                 ? opt.verified

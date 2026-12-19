@@ -5,6 +5,7 @@ import {
 } from "@/domains/endpoint/lib/endpoint-form-resources";
 import type {
   Endpoint,
+  EndpointEngineVersionRef,
   EndpointModelCatalogRef,
   EndpointModelRegistryRef,
   ModelSpec,
@@ -15,6 +16,8 @@ type EndpointForm = Pick<
   UseFormReturn,
   "setValue" | "getValues" | "getFieldState"
 >;
+
+type AcceleratorChoice = { product?: string; type?: string } | null | undefined;
 
 /** The model fields a deployment names, each "" while unset. */
 export type ModelIdentity = Pick<
@@ -109,6 +112,69 @@ export function applyRegistryModelPreselection(
 const defaultEngineTask = (tasks: string[]) =>
   tasks.includes("text-generation") ? "text-generation" : (tasks[0] ?? "");
 
+export const engineAcceleratorTypesForVersion = (
+  version: Pick<EndpointEngineVersionRef, "images"> | undefined,
+) => Object.keys(version?.images ?? {});
+
+/**
+ * Whether an engine version's image types prove support for an accelerator
+ * type, prove incompatibility, or are unknown (no image metadata). With no
+ * accelerator chosen there is nothing to check.
+ */
+function engineAcceleratorStatus(
+  engineAcceleratorTypes: readonly string[],
+  acceleratorType: string | undefined,
+) {
+  if (!acceleratorType) return "compatible" as const;
+  if (engineAcceleratorTypes.length === 0) return "unknown" as const;
+  return engineAcceleratorTypes.includes(acceleratorType)
+    ? ("compatible" as const)
+    : ("incompatible" as const);
+}
+
+/** Whether an accelerator type is usable with the engine version; unknown
+ * compatibility stays usable. */
+export const engineSupportsAccelerator = (
+  engineAcceleratorTypes: readonly string[],
+  acceleratorType: string | undefined,
+) =>
+  engineAcceleratorStatus(engineAcceleratorTypes, acceleratorType) !==
+  "incompatible";
+
+/**
+ * The engine/accelerator notice for a chosen engine: a conflict when the
+ * version's images exclude the accelerator, unknown when the version reports
+ * no images; null without an engine or accelerator, or when compatible.
+ * `accelerator` is the name to show.
+ */
+export function engineAcceleratorNotice(
+  engine: string | undefined,
+  engineAcceleratorTypes: readonly string[],
+  accelerator: AcceleratorChoice,
+) {
+  if (!engine || !accelerator?.type) return null;
+  const status = engineAcceleratorStatus(
+    engineAcceleratorTypes,
+    accelerator.type,
+  );
+  if (status === "compatible") return null;
+  return { status, accelerator: accelerator.product || accelerator.type };
+}
+
+/** Whether the chosen engine version supports none of the cluster's
+ * accelerator types (only known image types count). */
+export const engineSupportsNoClusterAccelerator = (
+  engine: string | undefined,
+  engineAcceleratorTypes: readonly string[],
+  clusterAcceleratorTypes: readonly string[],
+) =>
+  Boolean(engine) &&
+  engineAcceleratorTypes.length > 0 &&
+  clusterAcceleratorTypes.length > 0 &&
+  !clusterAcceleratorTypes.some((type) =>
+    engineAcceleratorTypes.includes(type),
+  );
+
 /** The engine reference (at its newest version) and task for a picked engine. */
 export function engineChoice<E>(
   engine: E,
@@ -119,28 +185,6 @@ export function engineChoice<E>(
     engine: { engine, version: newestVersion(versions)?.version ?? "" },
     task: defaultEngineTask(tasks),
   };
-}
-
-/**
- * A new endpoint starts on vLLM at its newest version, unless an engine is
- * already set; the task is set only when none is.
- */
-export function applyDefaultEngine(
-  form: EndpointForm,
-  engineNames: string[],
-  engineVersions: Record<string, { version: string }[]>,
-  engineTasks: Record<string, string[]>,
-) {
-  if (form.getValues("spec.engine.engine") || !engineNames.includes("vllm")) {
-    return;
-  }
-  const version = newestVersion(engineVersions.vllm ?? []);
-  if (!version) return;
-  const task = defaultEngineTask(engineTasks.vllm ?? []);
-  form.setValue("spec.engine", { engine: "vllm", version: version.version });
-  if (!form.getValues("spec.model.task") && task) {
-    form.setValue("spec.model.task", task);
-  }
 }
 
 /** Moves the task to the engine version's default when that version does not serve it. */

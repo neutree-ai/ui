@@ -1657,7 +1657,10 @@
 			"cardsAvailableHint": "Capacity includes cards that are free now and cards already held by this endpoint that can be reused.",
 			"vgpuCapacityPending": "Set per-card VRAM to check capacity",
 			"selectedAcceleratorResources": "Showing resources available to the selected accelerator.",
-			"engineAcceleratorIncompatible": "The selected engine version does not provide an image for this accelerator type."
+			"engineAcceleratorIncompatible": "The selected engine version does not provide an image for this accelerator type.",
+			"engineAcceleratorConflict": "This engine version does not support {{accelerator}}. Choose another version or change the accelerator in Deployment resources.",
+			"engineAcceleratorCompatibilityUnknown": "{{accelerator}} compatibility is unknown because this engine version does not report image support. Verify it before continuing.",
+			"noAcceleratorForEngine": "The current engine does not support any accelerator in this cluster. Choose another engine or cluster, or continue with CPU."
 		},
 		"tabs": {
 			"playground": "Playground"

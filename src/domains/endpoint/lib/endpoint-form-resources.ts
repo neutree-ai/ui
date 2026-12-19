@@ -234,28 +234,18 @@ export function canonicalAcceleratorOption<T extends AcceleratorOption>(
 
 /**
  * Reconciles the accelerator with the cluster's inventory: an accelerator the
- * engine supports and the cluster offers is kept under the cluster's product
- * name; any other is cleared. Without an accelerator the GPU count is zero,
+ * cluster offers is kept under the cluster's product name; any other is
+ * cleared. Without an accelerator the GPU count is zero,
  * the CPU path; an unset accelerator is left for the user to choose.
  */
 export function reconcileAccelerator(
   form: EndpointForm,
   options: AcceleratorOption[],
-  engineAcceleratorTypes: string[],
   vgpuEnabled: boolean,
 ) {
   if (!form.getValues(RESOURCES)) return;
   const current = form.getValues(ACCELERATOR);
-  const option =
-    current &&
-    canonicalAcceleratorOption(
-      current,
-      options.filter(
-        (candidate) =>
-          engineAcceleratorTypes.length === 0 ||
-          engineAcceleratorTypes.includes(candidate.type),
-      ),
-    );
+  const option = current && canonicalAcceleratorOption(current, options);
 
   if (option) {
     if (option.product !== current.product) {

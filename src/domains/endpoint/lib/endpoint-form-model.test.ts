@@ -4,9 +4,11 @@ import { type FieldValues, useForm } from "react-hook-form";
 import { describe, expect, it } from "vitest";
 import {
   alignTaskWithEngine,
-  applyDefaultEngine,
   countModelChanges,
+  engineAcceleratorNotice,
   engineChoice,
+  engineSupportsAccelerator,
+  engineSupportsNoClusterAccelerator,
   modelIdentity,
 } from "./endpoint-form-model";
 
@@ -29,39 +31,99 @@ describe("engineChoice", () => {
   });
 });
 
-describe("applyDefaultEngine", () => {
-  const apply = (spec: Record<string, unknown>, names = ["vllm"]) => {
-    const form = engineForm(spec);
-    act(() =>
-      applyDefaultEngine(
-        form,
-        names,
-        { vllm: versions },
-        { vllm: ["text-generation"] },
-      ),
+describe("engineAcceleratorNotice", () => {
+  const ascend = { type: "ascend_npu", product: "Ascend-910B" };
+
+  it.each([
+    {
+      name: "images exclude the accelerator",
+      engine: "vllm",
+      types: ["nvidia_gpu"],
+      accelerator: ascend,
+      expected: { status: "incompatible", accelerator: "Ascend-910B" },
+    },
+    {
+      name: "no image metadata",
+      engine: "vllm",
+      types: [],
+      accelerator: ascend,
+      expected: { status: "unknown", accelerator: "Ascend-910B" },
+    },
+    {
+      name: "unnamed product shows the type",
+      engine: "vllm",
+      types: ["nvidia_gpu"],
+      accelerator: { type: "ascend_npu" },
+      expected: { status: "incompatible", accelerator: "ascend_npu" },
+    },
+    {
+      name: "images include the accelerator",
+      engine: "vllm",
+      types: ["ascend_npu"],
+      accelerator: ascend,
+      expected: null,
+    },
+    {
+      name: "no engine",
+      engine: "",
+      types: ["nvidia_gpu"],
+      accelerator: ascend,
+      expected: null,
+    },
+    {
+      name: "no accelerator",
+      engine: "vllm",
+      types: ["nvidia_gpu"],
+      accelerator: null,
+      expected: null,
+    },
+  ])("$name", ({ engine, types, accelerator, expected }) => {
+    expect(engineAcceleratorNotice(engine, types, accelerator)).toEqual(
+      expected,
     );
-    return form.getValues("spec");
-  };
-
-  it("starts on vLLM at its newest version with its default task", () => {
-    expect(apply({ engine: {}, model: { task: "" } })).toMatchObject({
-      engine: { engine: "vllm", version: "v0.10.1" },
-      model: { task: "text-generation" },
-    });
   });
+});
 
-  it("keeps a chosen engine and an existing task", () => {
-    expect(
-      apply({ engine: { engine: "llama-cpp" }, model: { task: "" } }).engine,
-    ).toEqual({ engine: "llama-cpp" });
-    expect(apply({ engine: {}, model: { task: "embedding" } }).model.task).toBe(
-      "embedding",
-    );
+describe("engineSupportsAccelerator", () => {
+  it.each([
+    { types: ["nvidia_gpu"], type: "nvidia_gpu", expected: true },
+    { types: ["nvidia_gpu"], type: "amd_gpu", expected: false },
+    { types: [], type: "amd_gpu", expected: true },
+  ])("$type with images $types -> $expected", ({ types, type, expected }) => {
+    expect(engineSupportsAccelerator(types, type)).toBe(expected);
   });
+});
 
-  it("sets nothing without vLLM", () => {
-    expect(apply({ engine: {} }, ["llama-cpp"]).engine).toEqual({});
-  });
+describe("engineSupportsNoClusterAccelerator", () => {
+  it.each([
+    {
+      engine: "vllm",
+      types: ["nvidia_gpu"],
+      cluster: ["amd_gpu"],
+      expected: true,
+    },
+    {
+      engine: "vllm",
+      types: ["nvidia_gpu"],
+      cluster: ["amd_gpu", "nvidia_gpu"],
+      expected: false,
+    },
+    { engine: "vllm", types: [], cluster: ["amd_gpu"], expected: false },
+    { engine: "vllm", types: ["nvidia_gpu"], cluster: [], expected: false },
+    {
+      engine: "",
+      types: ["nvidia_gpu"],
+      cluster: ["amd_gpu"],
+      expected: false,
+    },
+  ])(
+    "engine '$engine', images $types, cluster $cluster -> $expected",
+    ({ engine, types, cluster, expected }) => {
+      expect(engineSupportsNoClusterAccelerator(engine, types, cluster)).toBe(
+        expected,
+      );
+    },
+  );
 });
 
 describe("alignTaskWithEngine", () => {

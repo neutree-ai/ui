@@ -94,8 +94,15 @@ type and a positive count); the form and submit transform both normalize `gpu` t
   belong to the resources step, including review and server-error navigation; no catalog reapplication on edit.
 - Create: manual unless model_catalog hash query; registry-model links prefill identity. Ordinary catalogs merge
   defaults; recipes compose variant/features. Cluster stays independent. The catalog preselect, the registry-model
-  prefill and the default engine are seeded once from this visit's fetch (`src/foundation/contract.md`, "Form
-  seeding"), so a catalog saved minutes earlier is not prefilled from the cached list.
+  prefill are seeded once from this visit's fetch (`src/foundation/contract.md`, "Form seeding"), so a catalog saved
+  minutes earlier is not prefilled from the cached list. No engine is chosen automatically: Engine and Version stay
+  empty unless a Catalog supplies them.
+- Engine and accelerator (`engineAcceleratorNotice` in `lib/endpoint-form-model.ts`): neither filters nor sets the
+  other. Picking an engine sets Version to its newest listed version, which the user may override. A version without
+  image metadata shows an unknown-compatibility warning and stays usable. A version whose images exclude the
+  accelerator keeps both values and shows a full-width notice on Resources and Runtime; Next stays available, Review
+  counts the conflict once under Runtime, and submit blocks and returns there. When the engine supports none of the
+  cluster's accelerator types, Resources shows a non-blocking notice and the CPU path stays open.
 - Edit: `normalizeEndpointRecordForForm` prefills; name/workspace/cluster locked; other loaded fields retained.
   `endpointReviewChanges` blocks unchanged Save.
 - Pause/resume: `EndpointPauseAction` asks first in a confirmation held by `EndpointPauseProvider` (outside the
@@ -132,7 +139,7 @@ and cache, and a request within its current allocation skips the placement check
 Without snapshots, legacy aggregate checks apply. Empty cache pools fail positive requests. CPU/memory input ceilings
 retain values above the per-node maximum. Virtualization edits (unsupported keys dropped, memory aligned to the shown
 GiB, typed memory/core) and accelerator reconciliation with the cluster inventory: `lib/endpoint-form-resources.ts`.
-Reconciliation (`reconcileAccelerator`) renames a catalog product alias to the one engine-compatible cluster product it
+Reconciliation (`reconcileAccelerator`) renames a catalog product alias to the one cluster product it
 matches (`canonicalAcceleratorOption`: exact name first, then name tokens; a catalog accelerator with a type and no
 product matches every option of that type), so labels, capacity and the payload use the cluster's key; an unmatched or
 ambiguous alias is cleared with the GPU count for the user to choose.

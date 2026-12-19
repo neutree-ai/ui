@@ -19,6 +19,11 @@ type EndpointStepIndex = (typeof EndpointStep)[keyof typeof EndpointStep];
 
 export const LAST_ENDPOINT_STEP = EndpointStep.confirm;
 
+/** The engine/accelerator conflict, owned by Runtime but kept out of its
+ * Next validation, with no message on either underlying field. */
+export const runtimeEngineAcceleratorConflictPath =
+  "-engine-runtime-accelerator-conflict" as FieldPath<Endpoint>;
+
 export type EndpointWizardErrors = Record<number, string[]>;
 
 export type EndpointDeploymentIssue = {
@@ -71,6 +76,10 @@ const stepPrefixes = Object.entries(endpointStepValidationPaths)
   .flatMap(([step, paths]) =>
     paths.map((prefix: string) => ({ prefix, step: Number(step) })),
   )
+  .concat({
+    prefix: runtimeEngineAcceleratorConflictPath,
+    step: EndpointStep.runtime,
+  })
   .sort((left, right) => right.prefix.length - left.prefix.length);
 
 /** The step that owns a field: the one listing the longest prefix of it. */
