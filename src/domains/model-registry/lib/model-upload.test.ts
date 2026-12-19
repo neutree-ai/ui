@@ -130,16 +130,23 @@ describe("matchSessionFiles", () => {
         ["m/a", 1],
         ["m/b/c", 3],
       ],
-      result: { mismatched: ["b/c"] },
+      result: { missing: ["b/c"], extra: [] },
     },
-    { files: [["m/a", 1]], result: { mismatched: ["b/c"] } },
+    { files: [["m/a", 1]], result: { missing: ["b/c"], extra: [] } },
     {
       files: [
         ["m/a", 1],
         ["m/b/c", 2],
         ["m/d", 1],
       ],
-      result: { mismatched: ["d"] },
+      result: { missing: [], extra: ["d"] },
+    },
+    {
+      files: [
+        ["m/a", 1],
+        ["m/e", 2],
+      ],
+      result: { missing: ["b/c"], extra: ["e"] },
     },
   ] as const)("$files -> $result", ({ files, result }) => {
     const dir = readPickedDirectory(files.map(([p, s]) => pickedFile(p, s)));

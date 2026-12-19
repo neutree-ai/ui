@@ -1089,7 +1089,9 @@
 				"continue": "Continue",
 				"discard": "Discard",
 				"discardConfirm": "Discard the upload of {{tag}}?",
-				"mismatch": "The chosen directory does not match this upload. These files are missing or have a different size: {{paths}}",
+				"mismatch": "The chosen directory does not match this upload.",
+				"mismatchMissing": "Missing or a different size: {{paths}}.",
+				"mismatchExtra": "Not part of this upload: {{paths}}.",
 				"loading": "Checking unfinished uploads.",
 				"conflict": "{{tag}} has an unfinished upload in this browser. Continue or discard it in the list of unfinished uploads before you upload this version again."
 			},

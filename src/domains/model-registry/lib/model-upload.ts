@@ -143,30 +143,31 @@ export function manifestOf(dir: PickedDirectory): UploadManifestFile[] {
 /**
  * Matches a re-picked directory to an unfinished session's files, by path and
  * size: the server only knows sizes, so this is all that can be compared.
- * Returns the files in manifest order, or the paths that do not match.
+ * Returns the files in manifest order, or the session's paths that are missing
+ * or differ in size and the picked paths the session does not have.
  */
 export function matchSessionFiles(
   session: Pick<UploadSession, "files">,
   dir: PickedDirectory,
-): { files: File[] } | { mismatched: string[] } {
+): { files: File[] } | { missing: string[]; extra: string[] } {
   const byPath = new Map(dir.files.map((f) => [f.path, f.file]));
   const files: File[] = [];
-  const mismatched: string[] = [];
+  const missing: string[] = [];
 
   for (const entry of session.files) {
     const file = byPath.get(entry.path);
 
     if (!file || file.size !== entry.size) {
-      mismatched.push(entry.path);
+      missing.push(entry.path);
     } else {
       files.push(file);
     }
     byPath.delete(entry.path);
   }
 
-  mismatched.push(...byPath.keys());
+  const extra = [...byPath.keys()];
 
-  return mismatched.length ? { mismatched } : { files };
+  return missing.length || extra.length ? { missing, extra } : { files };
 }
 
 /** What a worker does with one file, from the session's status. */

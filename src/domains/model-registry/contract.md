@@ -165,7 +165,8 @@ Rules in `lib/model-upload.ts`, orchestration in `lib/model-upload-task.ts`, tas
     held sessions and `readUnfinishedUploads` skips them before reading the rest with `readSession`. Each place
     reads on its own; closing the dialog cancels its reads; both read again when the registry's tasks change.
   - Each row shows `name:version` and how much was uploaded (`sessionProgress`). Continue needs the same directory
-    picked again (`matchSessionFiles`: same paths and sizes); from the banner the page then opens the dialog at the
+    picked again (`matchSessionFiles`: same paths and sizes; a mismatch lists missing or resized files
+    and files the session does not have); from the banner the page then opens the dialog at the
     new task through `?upload=`. Discard deletes the server session and the record after a confirm
     (`discardUpload`; a 404 counts as deleted). The list says why the directory must be picked again: a page
     cannot read a folder again unless the user chooses it (the File System Access API is not used).

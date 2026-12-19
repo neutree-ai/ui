@@ -32,7 +32,10 @@ const UnfinishedRow = ({
   const { t } = useTranslation();
   const discard = useDiscardUpload();
   const start = useStartUpload();
-  const [mismatch, setMismatch] = useState<string[] | null>(null);
+  const [mismatch, setMismatch] = useState<{
+    missing: string[];
+    extra: string[];
+  } | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const { remembered, session } = upload;
   const tag = uploadTag(session);
@@ -75,8 +78,8 @@ const UnfinishedRow = ({
               testId={`model-upload-continue-${session.id}`}
               onPick={(dir) => {
                 const match = matchSessionFiles(session, dir);
-                if ("mismatched" in match) {
-                  setMismatch(match.mismatched);
+                if (!("files" in match)) {
+                  setMismatch(match);
                   return;
                 }
                 onStarted(start(target, session, match.files, dir.root));
@@ -103,9 +106,21 @@ const UnfinishedRow = ({
       ) : null}
       {mismatch ? (
         <p className="break-words text-xs text-destructive">
-          {t("model_registries.upload.unfinished.mismatch", {
-            paths: mismatch.slice(0, 5).join(", "),
-          })}
+          {[
+            t("model_registries.upload.unfinished.mismatch"),
+            mismatch.missing.length
+              ? t("model_registries.upload.unfinished.mismatchMissing", {
+                  paths: mismatch.missing.slice(0, 5).join(", "),
+                })
+              : null,
+            mismatch.extra.length
+              ? t("model_registries.upload.unfinished.mismatchExtra", {
+                  paths: mismatch.extra.slice(0, 5).join(", "),
+                })
+              : null,
+          ]
+            .filter(Boolean)
+            .join(" ")}
         </p>
       ) : null}
       {discard.error ? (
