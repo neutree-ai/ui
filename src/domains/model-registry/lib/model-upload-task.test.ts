@@ -9,131 +9,17 @@ import {
 import {
   STALLED_REASON,
   UploadAbortedError,
-  type UploadApi,
   UploadRequestError,
   type UploadSession,
 } from "@/domains/model-registry/lib/model-uploads";
+import {
+  type FakeUploadFile,
+  fakeUploadServer,
+  freshUploadFiles,
+  uploadBlobs,
+} from "@/domains/model-registry/testing/builders";
 
 const target = { workspace: "default", registry: "nfs" };
-
-type FakeFile = {
-  path: string;
-  size: number;
-  created: boolean;
-  offset: number;
-};
-
-/**
- * An in-memory upload server. `fail` queues errors per call kind; `completion`
- * lists the phases the session reports after complete, one per status read.
- */
-function fakeServer(
-  files: FakeFile[],
-  { completion = ["completing", "completed"] as UploadSession["phase"][] } = {},
-) {
-  const calls: string[] = [];
-  const fail: Record<string, Error[]> = {};
-  let inFlight = 0;
-  let maxInFlight = 0;
-  let phase: UploadSession["phase"] = "uploading";
-  let reads = 0;
-  let error: UploadSession["error"];
-  let completes = 0;
-
-  const session = (): UploadSession => ({
-    id: "s1",
-    name: "qwen",
-    version: "v1",
-    force: false,
-    created_at: "",
-    phase,
-    complete: files.every((f) => f.offset === f.size && f.created),
-    files: files.map((f, index) => ({
-      index,
-      ...f,
-      complete: f.created && f.offset === f.size,
-    })),
-    completion: {
-      step: "hashing",
-      hash_bytes: 10,
-      hashed_bytes: 5,
-      started_at: `2026-01-01T00:00:0${completes}Z`,
-      updated_at: "",
-    },
-    error,
-    result:
-      phase === "completed"
-        ? { name: "qwen", version: "v1", warnings: null }
-        : undefined,
-  });
-
-  const maybeFail = (kind: string) => {
-    const e = fail[kind]?.shift();
-    if (e) throw e;
-  };
-
-  const api: UploadApi = {
-    create: async () => session(),
-    async get() {
-      calls.push("get");
-      maybeFail("get");
-      if (phase === "completing") {
-        const next = completion[Math.min(reads++, completion.length - 1)];
-        if (next === "failed") {
-          error = { reason: "complete_interrupted", message: "went away" };
-        }
-        phase = next;
-      }
-      return session();
-    },
-    async remove() {
-      calls.push("remove");
-      maybeFail("remove");
-    },
-    async complete(_t, _id, force) {
-      calls.push(force ? "complete:force" : "complete");
-      maybeFail("complete");
-      phase = "completing";
-      completes += 1;
-      reads = 0;
-      error = undefined;
-      return session();
-    },
-    async createFile(_t, _id, file) {
-      calls.push(`create:${file.path}`);
-      maybeFail("createFile");
-      const f = files.find((x) => x.path === file.path);
-      if (f?.created) {
-        throw new UploadRequestError(409, "exists", {
-          reason: "ERR_UPLOAD_EXISTS",
-        });
-      }
-      if (f) f.created = true;
-    },
-    async fileOffset(_t, _id, index) {
-      calls.push(`head:${index}`);
-      maybeFail("fileOffset");
-      return files[index].offset;
-    },
-    async patchFile(_t, _id, index, offset, blob, signal, onProgress) {
-      calls.push(`patch:${index}@${offset}`);
-      inFlight += 1;
-      maxInFlight = Math.max(maxInFlight, inFlight);
-      try {
-        await Promise.resolve();
-        if (signal.aborted) throw new UploadAbortedError();
-        maybeFail("patchFile");
-        onProgress(blob.size);
-        files[index].offset = offset + blob.size;
-        return files[index].offset;
-      } finally {
-        inFlight -= 1;
-      }
-    },
-  };
-
-  return { api, calls, fail, maxInFlight: () => maxInFlight, session };
-}
 
 const delays: number[] = [];
 const sleep = async (ms: number, signal?: AbortSignal) => {
@@ -141,29 +27,28 @@ const sleep = async (ms: number, signal?: AbortSignal) => {
   if (signal?.aborted) throw new UploadAbortedError();
 };
 
-const blobs = (files: FakeFile[]) =>
-  files.map((f) => new File([new Uint8Array(f.size)], f.path));
-
-const fresh = (sizes: number[]): FakeFile[] =>
-  sizes.map((size, i) => ({ path: `f${i}`, size, created: false, offset: 0 }));
-
 function run(
-  files: FakeFile[],
-  opts: Parameters<typeof fakeServer>[1] = {},
+  files: FakeUploadFile[],
+  opts: Parameters<typeof fakeUploadServer>[1] = {},
   limiter = new UploadLimiter(3),
 ) {
   delays.length = 0;
-  const server = fakeServer(files, opts);
-  const task = new ModelUploadTask(target, server.session(), blobs(files), {
-    api: server.api,
-    limiter,
-    sleep,
-    chunkBytes: 4,
-    concurrency: 3,
-    retryDelaysS: [1, 3],
-    pollMs: 10,
-    progressThrottleMs: 0,
-  });
+  const server = fakeUploadServer(files, opts);
+  const task = new ModelUploadTask(
+    target,
+    server.session(),
+    uploadBlobs(files),
+    {
+      api: server.api,
+      limiter,
+      sleep,
+      chunkBytes: 4,
+      concurrency: 3,
+      retryDelaysS: [1, 3],
+      pollMs: 10,
+      progressThrottleMs: 0,
+    },
+  );
   return { server, task, state: (): UploadTaskState => task.getState() };
 }
 
@@ -171,7 +56,7 @@ const netErr = () => new UploadRequestError(0, "network error");
 
 describe("ModelUploadTask", () => {
   it("uploads every file in chunks, three at a time, then publishes", async () => {
-    const { server, task, state } = run(fresh([10, 3, 0, 5, 4]));
+    const { server, task, state } = run(freshUploadFiles([10, 3, 0, 5, 4]));
 
     await task.start();
 
@@ -210,7 +95,7 @@ describe("ModelUploadTask", () => {
   });
 
   it("retries a failed request after a delay and resumes from the server's offset", async () => {
-    const { server, task, state } = run(fresh([8]));
+    const { server, task, state } = run(freshUploadFiles([8]));
     server.fail.patchFile = [
       netErr(),
       new UploadRequestError(500, "lock", { reason: "ERR_LOCK_TIMEOUT" }),
@@ -224,7 +109,7 @@ describe("ModelUploadTask", () => {
   });
 
   it("resumes on another replica when the server shuts down mid-upload", async () => {
-    const { server, task, state } = run(fresh([8]));
+    const { server, task, state } = run(freshUploadFiles([8]));
     server.fail.patchFile = [
       new UploadRequestError(503, "shutting down", {
         reason: "ERR_SERVER_SHUTDOWN",
@@ -249,7 +134,7 @@ describe("ModelUploadTask", () => {
   });
 
   it("stops after the retries run out without progress, and continues on resume", async () => {
-    const { server, task, state } = run(fresh([8]));
+    const { server, task, state } = run(freshUploadFiles([8]));
     server.fail.patchFile = [netErr(), netErr(), netErr()];
 
     await task.start();
@@ -266,7 +151,7 @@ describe("ModelUploadTask", () => {
   });
 
   it("resumes a file whose create answers that it exists", async () => {
-    const files = fresh([4]);
+    const files = freshUploadFiles([4]);
     const { server, task, state } = run(files);
     // The first create reached the server but its answer was lost.
     const create = server.api.createFile;
@@ -289,7 +174,7 @@ describe("ModelUploadTask", () => {
 
   it("reports a failed complete and publishes when completed again", async () => {
     const completion: UploadSession["phase"][] = ["completing", "failed"];
-    const { server, task, state } = run(fresh([4]), { completion });
+    const { server, task, state } = run(freshUploadFiles([4]), { completion });
 
     await task.start();
 
@@ -307,7 +192,7 @@ describe("ModelUploadTask", () => {
   });
 
   it("follows a complete another tab started", async () => {
-    const { server, task, state } = run(fresh([8]));
+    const { server, task, state } = run(freshUploadFiles([8]));
     server.fail.patchFile = [
       new UploadRequestError(409, "busy", { reason: "upload_busy" }),
     ];
@@ -328,7 +213,7 @@ describe("ModelUploadTask", () => {
   });
 
   it("retries a busy session that is not completing, as after a replica crash", async () => {
-    const { server, task, state } = run(fresh([8]));
+    const { server, task, state } = run(freshUploadFiles([8]));
     server.fail.patchFile = [
       new UploadRequestError(409, "busy", { reason: "upload_busy" }),
     ];
@@ -341,7 +226,7 @@ describe("ModelUploadTask", () => {
 
   it("ignores status reads that predate its complete", async () => {
     const completion: UploadSession["phase"][] = ["completing", "failed"];
-    const { server, task, state } = run(fresh([4]), { completion });
+    const { server, task, state } = run(freshUploadFiles([4]), { completion });
     await task.start();
     const earlier = await server.api.get(target, "s1");
     expect(earlier.phase).toBe("failed");
@@ -361,7 +246,7 @@ describe("ModelUploadTask", () => {
   });
 
   it("keeps polling while the server's storage is slow to answer", async () => {
-    const { server, task, state } = run(fresh([4]));
+    const { server, task, state } = run(freshUploadFiles([4]));
     // More slow answers than the retry budget, as while NFS holds the session.
     const complete = server.api.complete;
     server.api.complete = async (...args) => {
@@ -379,7 +264,7 @@ describe("ModelUploadTask", () => {
   });
 
   it("waits on a server busy with other uploads without using the retries", async () => {
-    const { server, task, state } = run(fresh([8]));
+    const { server, task, state } = run(freshUploadFiles([8]));
     // More busy answers than the retry budget of two.
     server.fail.patchFile = Array.from(
       { length: 5 },
@@ -408,7 +293,7 @@ describe("ModelUploadTask", () => {
   });
 
   it("is not waiting while another of its files still sends", async () => {
-    const { server, task, state } = run(fresh([8, 8]));
+    const { server, task, state } = run(freshUploadFiles([8, 8]));
     server.fail.patchFile = [
       new UploadRequestError(503, "busy", { reason: "too_many_uploads" }),
     ];
@@ -424,7 +309,7 @@ describe("ModelUploadTask", () => {
   });
 
   it("waits a default time when a busy server names none", async () => {
-    const { server, task, state } = run(fresh([4]));
+    const { server, task, state } = run(freshUploadFiles([4]));
     server.fail.patchFile = [
       new UploadRequestError(503, "busy", { reason: "too_many_uploads" }),
     ];
@@ -436,7 +321,7 @@ describe("ModelUploadTask", () => {
   });
 
   it("fails a file that waits too long without progress", async () => {
-    const { server, task, state } = run(fresh([4]));
+    const { server, task, state } = run(freshUploadFiles([4]));
     // Two 5-hour waits pass the 6-hour cap; then the two retries run out.
     server.fail.patchFile = Array.from(
       { length: 5 },
@@ -459,7 +344,7 @@ describe("ModelUploadTask", () => {
   });
 
   it("retries a file another replica does not see yet", async () => {
-    const { server, task, state } = run(fresh([8]));
+    const { server, task, state } = run(freshUploadFiles([8]));
     server.fail.patchFile = [
       new UploadRequestError(404, "upload not found", {
         reason: "ERR_UPLOAD_NOT_FOUND",
@@ -472,7 +357,7 @@ describe("ModelUploadTask", () => {
   });
 
   it("stops when the session is gone", async () => {
-    const { server, task, state } = run(fresh([8]));
+    const { server, task, state } = run(freshUploadFiles([8]));
     server.fail.patchFile = [
       new UploadRequestError(404, "gone", { reason: "not_found" }),
     ];
@@ -483,7 +368,7 @@ describe("ModelUploadTask", () => {
   });
 
   it("deletes the session on cancel", async () => {
-    const { server, task, state } = run(fresh([8]));
+    const { server, task, state } = run(freshUploadFiles([8]));
     const started = task.start();
     task.pause();
     await started;
@@ -497,7 +382,7 @@ describe("ModelUploadTask", () => {
   });
 
   it("keeps the upload when the server refuses the cancel", async () => {
-    const { server, task, state } = run(fresh([8]));
+    const { server, task, state } = run(freshUploadFiles([8]));
     server.fail.remove = [new UploadRequestError(500, "boom")];
     const started = task.start();
     task.pause();
@@ -511,8 +396,8 @@ describe("ModelUploadTask", () => {
 
   it("shares the upload slots between tasks running together", async () => {
     const limiter = new UploadLimiter(3);
-    const filesA = fresh([10, 10, 10, 10]);
-    const filesB = fresh([10, 10, 10, 10]);
+    const filesA = freshUploadFiles([10, 10, 10, 10]);
+    const filesB = freshUploadFiles([10, 10, 10, 10]);
     // One server per task; track the combined in-flight count via a wrapper.
     const a = run(filesA, {}, limiter);
     const b = run(filesB, {}, limiter);
@@ -541,8 +426,8 @@ describe("ModelUploadTask", () => {
 
   it("frees slots when a task is paused so another task proceeds", async () => {
     const limiter = new UploadLimiter(1);
-    const a = run(fresh([8, 8]), {}, limiter);
-    const b = run(fresh([8]), {}, limiter);
+    const a = run(freshUploadFiles([8, 8]), {}, limiter);
+    const b = run(freshUploadFiles([8]), {}, limiter);
     const startedA = a.task.start();
     a.task.pause();
     await startedA;
@@ -556,13 +441,13 @@ describe("ModelUploadTask", () => {
 
   it("releases a slot while a file waits to retry", async () => {
     const limiter = new UploadLimiter(1);
-    const a = run(fresh([8]), {}, limiter);
+    const a = run(freshUploadFiles([8]), {}, limiter);
     a.server.fail.patchFile = [netErr()];
     let slotFreeDuringBackoff = false;
     const task = new ModelUploadTask(
       target,
       a.server.session(),
-      blobs([{ path: "f0", size: 8, created: false, offset: 0 }]),
+      uploadBlobs([{ path: "f0", size: 8, created: false, offset: 0 }]),
       {
         api: a.server.api,
         limiter,
@@ -586,7 +471,7 @@ describe("ModelUploadTask", () => {
 
   it("retries a stalled PATCH as Retrying, with its slot free meanwhile", async () => {
     const limiter = new UploadLimiter(1);
-    const a = run(fresh([8]), {}, limiter);
+    const a = run(freshUploadFiles([8]), {}, limiter);
     a.server.fail.patchFile = [
       new UploadRequestError(0, "no answer", { reason: STALLED_REASON }),
     ];
@@ -594,7 +479,7 @@ describe("ModelUploadTask", () => {
     const task = new ModelUploadTask(
       target,
       a.server.session(),
-      blobs([{ path: "f0", size: 8, created: false, offset: 0 }]),
+      uploadBlobs([{ path: "f0", size: 8, created: false, offset: 0 }]),
       {
         api: a.server.api,
         limiter,
@@ -625,7 +510,7 @@ describe("ModelUploadTask", () => {
 
   it("releases a slot while a file waits on a busy server", async () => {
     const limiter = new UploadLimiter(1);
-    const a = run(fresh([8]), {}, limiter);
+    const a = run(freshUploadFiles([8]), {}, limiter);
     a.server.fail.patchFile = [
       new UploadRequestError(503, "busy", {
         reason: "too_many_uploads",
@@ -636,7 +521,7 @@ describe("ModelUploadTask", () => {
     const task = new ModelUploadTask(
       target,
       a.server.session(),
-      blobs([{ path: "f0", size: 8, created: false, offset: 0 }]),
+      uploadBlobs([{ path: "f0", size: 8, created: false, offset: 0 }]),
       {
         api: a.server.api,
         limiter,
@@ -675,7 +560,7 @@ const sleepUntilAbort = (_ms: number, signal?: AbortSignal) =>
 
 describe("reading the session on resume", () => {
   it("waits out slow status reads without using the retries", async () => {
-    const { server, task, state } = run(fresh([8]));
+    const { server, task, state } = run(freshUploadFiles([8]));
     server.fail.patchFile = [netErr(), netErr(), netErr()];
     await task.start();
     expect(state().phase).toBe("failed");
@@ -690,14 +575,14 @@ describe("reading the session on resume", () => {
   });
 
   it("retries network errors on the retry delays, then stops", async () => {
-    const ok = run(fresh([8]));
+    const ok = run(freshUploadFiles([8]));
     ok.server.fail.get = [netErr(), netErr()];
     await ok.task.start();
 
     expect(ok.state().phase).toBe("completed");
     expect(delays.slice(0, 2)).toEqual([1000, 3000]);
 
-    const down = run(fresh([8]));
+    const down = run(freshUploadFiles([8]));
     down.server.fail.get = [netErr(), netErr(), netErr()];
     await down.task.start();
 
@@ -710,7 +595,7 @@ describe("reading the session on resume", () => {
 
   it("stops waiting when the user pauses or cancels", async () => {
     for (const action of ["pause", "cancel"] as const) {
-      const server = fakeServer(fresh([8]));
+      const server = fakeUploadServer(freshUploadFiles([8]));
       server.fail.get = [slowRead()];
       const task = new ModelUploadTask(target, server.session(), [], {
         api: server.api,
@@ -736,7 +621,7 @@ describe("reading the session on resume", () => {
 
 describe("readSession", () => {
   it("waits on a busy server per its Retry-After", async () => {
-    const server = fakeServer(fresh([4]));
+    const server = fakeUploadServer(freshUploadFiles([4]));
     server.fail.get = [
       new UploadRequestError(503, "busy", {
         reason: "too_many_uploads",
@@ -756,12 +641,65 @@ describe("readSession", () => {
   });
 
   it("does not retry a refusal", async () => {
-    const server = fakeServer(fresh([4]));
+    const server = fakeUploadServer(freshUploadFiles([4]));
     server.fail.get = [new UploadRequestError(403, "forbidden")];
 
     await expect(
       readSession(server.api, target, "s1", undefined, { sleep }),
     ).rejects.toThrow("forbidden");
     expect(server.calls).toEqual(["get"]);
+  });
+});
+
+describe("UploadLimiter", () => {
+  /** Lets queued acquires settle; the limiter resolves them as microtasks. */
+  const settle = () => Promise.resolve().then(() => Promise.resolve());
+
+  it("grants up to its cap and hands a released slot to the oldest waiter", async () => {
+    const limiter = new UploadLimiter(2);
+    const order: string[] = [];
+    const first = await limiter.acquire();
+    await limiter.acquire();
+    void limiter.acquire().then(() => order.push("a"));
+    void limiter.acquire().then(() => order.push("b"));
+    await settle();
+
+    expect(order).toEqual([]);
+
+    first();
+    await settle();
+    expect(order).toEqual(["a"]);
+  });
+
+  it("drops a waiter whose signal aborts", async () => {
+    const limiter = new UploadLimiter(1);
+    const release = await limiter.acquire();
+    const abort = new AbortController();
+    const queued = limiter.acquire(abort.signal);
+    let next = false;
+    void limiter.acquire().then(() => {
+      next = true;
+    });
+
+    abort.abort();
+    await expect(queued).rejects.toBeInstanceOf(UploadAbortedError);
+    release();
+    await settle();
+    expect(next).toBe(true);
+  });
+
+  it("frees a slot once however often it is released", async () => {
+    const limiter = new UploadLimiter(1);
+    const release = await limiter.acquire();
+    release();
+    release();
+    await limiter.acquire();
+    let third = false;
+    void limiter.acquire().then(() => {
+      third = true;
+    });
+    await settle();
+
+    expect(third).toBe(false);
   });
 });

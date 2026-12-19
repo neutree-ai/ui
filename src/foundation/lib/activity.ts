@@ -2,14 +2,8 @@ import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { i18n } from "@/foundation/lib/i18n";
 
-/**
- * Long-running work the user started and may leave the page for: uploads,
- * upgrades, imports. Producers report each task with `activity.upsert` and the
- * top bar's activity center shows them. Ended tasks are kept for this tab
- * only, newest first, up to `RECENT_LIMIT`; persisting a task across reloads
- * is the producer's job. Work that waits for the user, such as an upload to
- * continue, is upserted as `attention` and listed first.
- */
+/** Long-running work the user may leave the page for. Ended tasks live in
+ * this tab only; persisting one across reloads is the producer's job. */
 
 export type ActivityStatus =
   | "running"
@@ -33,8 +27,6 @@ export type ActivityAction = {
 export type ActivityInput = {
   /** Stable per task; upserting the same id updates it. */
   id: string;
-  /** The producer, such as `model-upload`. */
-  kind: string;
   title: string;
   status: ActivityStatus;
   /** 0 to 100; absent while the total is unknown. */
@@ -74,6 +66,11 @@ export const isActive = (status: ActivityStatus) =>
 
 const isEnded = (status: ActivityStatus) =>
   status === "succeeded" || status === "failed" || status === "canceled";
+
+const endedNewestFirst = (items: Iterable<Activity>) =>
+  [...items]
+    .filter((a) => isEnded(a.status))
+    .sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0));
 
 /** The mean progress of the given tasks that report one, or null. Weighted
  * when every such task gives a positive `weight`. */
@@ -119,9 +116,7 @@ export function createActivityStore({
     snapshot = {
       needsAction: all.filter((a) => a.status === "attention").sort(byStart),
       inProgress: all.filter((a) => isActive(a.status)).sort(byStart),
-      recent: all
-        .filter((a) => isEnded(a.status))
-        .sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0)),
+      recent: endedNewestFirst(all),
       unseen: {
         count: unseen.size,
         failed: [...unseen].some((id) => items.get(id)?.status === "failed"),
@@ -131,10 +126,7 @@ export function createActivityStore({
   };
 
   const trimRecent = () => {
-    const ended = [...items.values()]
-      .filter((a) => isEnded(a.status))
-      .sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0));
-    for (const old of ended.slice(RECENT_LIMIT)) {
+    for (const old of endedNewestFirst(items.values()).slice(RECENT_LIMIT)) {
       items.delete(old.id);
       unseen.delete(old.id);
     }

@@ -42,6 +42,8 @@ type ConfirmDialogProps = AlertDialogProps & {
    * The caller reports failures; a rejection only closes the dialog.
    */
   onConfirm: () => void | Promise<unknown>;
+  /** `data-testid` of the confirm button. */
+  okTestId?: string;
   children?: ReactElement<SVGSVGElement>;
   content?: ReactNode;
   okButtonVariant?: VariantProps<typeof buttonVariants>["variant"];
@@ -62,6 +64,7 @@ export const ConfirmDialog: FC<ConfirmDialogProps> = ({
   cancelButtonVariant = "outline",
   loading = false,
   okDisabled = false,
+  okTestId,
   okIconSide = "left",
   cancelIconSide = "left",
   onConfirm,
@@ -148,6 +151,7 @@ export const ConfirmDialog: FC<ConfirmDialogProps> = ({
             size={okButtonSize}
             disabled={busy || okDisabled}
             onClick={handleConfirm}
+            data-testid={okTestId}
           >
             {okIconSide === "left" && OkIcon}
             {okText}

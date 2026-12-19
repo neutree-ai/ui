@@ -961,10 +961,6 @@
 			},
 			"import": "Import",
 			"form": {
-				"name": "Model name",
-				"version": "Version",
-				"versionPlaceholder": "Leave empty to generate one",
-				"autoVersion": "<generated>",
 				"preview": "Will be published as {{tag}}.",
 				"deepCheck": "Shards are fully checked during the import, which can still refuse it."
 			},
@@ -989,9 +985,7 @@
 				"invalid_argument": "The name or version is not valid.",
 				"other": "The request failed"
 			},
-			"overwrite": "Overwrite",
 			"overwriteConfirm": {
-				"title": "Overwrite {{tag}}?",
 				"description": "The files of the existing version are replaced by this directory. The import is refused if an endpoint uses that version."
 			},
 			"success": "Imported as {{tag}}"
@@ -1016,10 +1010,6 @@
 			"keepTabOpen": "Keep this browser tab open until the upload is complete. Closing the dialog does not stop the upload.",
 			"submit": "Upload",
 			"form": {
-				"name": "Model name",
-				"version": "Version",
-				"versionPlaceholder": "Leave empty to generate one",
-				"autoVersion": "<generated>",
 				"preview": "The model will be published as {{tag}}."
 			},
 			"validation": {
@@ -1077,7 +1067,6 @@
 			"resume": "Resume",
 			"retry": "Retry",
 			"completeAgain": "Publish again",
-			"overwrite": "Overwrite",
 			"cancel": "Cancel upload",
 			"close": "Close",
 			"cancelConfirm": {
@@ -1086,7 +1075,6 @@
 				"keep": "Keep uploading"
 			},
 			"overwriteConfirm": {
-				"title": "Overwrite {{tag}}?",
 				"description": "The files of the existing version are replaced by the uploaded directory. The server refuses this if an endpoint uses that version."
 			},
 			"unfinished": {
@@ -1139,6 +1127,18 @@
 			"config_missing": "config.json is missing",
 			"tokenizer_missing": "No tokenizer file found",
 			"warnings": "Allowed with these warnings:"
+		},
+		"publish": {
+			"form": {
+				"name": "Model name",
+				"version": "Version",
+				"versionPlaceholder": "Leave empty to generate one",
+				"autoVersion": "<generated>"
+			},
+			"overwrite": "Overwrite",
+			"overwriteConfirm": {
+				"title": "Overwrite {{tag}}?"
+			}
 		}
 	},
 	"model_catalogs": {
@@ -1612,10 +1612,6 @@
 				"currentConfiguration": "Current configuration",
 				"modified": "Modified",
 				"completed": "Completed",
-				"needsAction": "Needs action",
-				"needsActionLabel": "Activity: {{count}} items need action",
-				"needsActionLabel_one": "Activity: {{count}} item needs action",
-				"needsActionLabel_other": "Activity: {{count}} items need action",
 				"inProgress": "In progress",
 				"pending": "Not configured yet",
 				"unchanged": "Unchanged",

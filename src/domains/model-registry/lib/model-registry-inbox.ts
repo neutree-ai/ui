@@ -226,7 +226,7 @@ export const FAILURE_KINDS: Record<RegistryModelErrorReason, InboxFailureKind> =
     rate_limited: "other",
   };
 
-export type InboxFailure = {
+type InboxFailure = {
   kind: InboxFailureKind;
   /** The server's own message, for the detail line. */
   detail: string;
@@ -271,5 +271,23 @@ export function inboxFailureView(kind: InboxFailureKind): InboxFailureView {
 }
 
 /** The translation key summarising a failure. */
-export const inboxFailureKey = (kind: InboxFailureKind) =>
+const inboxFailureKey = (kind: InboxFailureKind) =>
   `model_registries.inbox.failures.${kind}`;
+
+/** What `RegistryFailureAlert` shows for a failed inbox call. */
+export function inboxFailureAlert(
+  failure: InboxFailure,
+  t: (key: string) => string,
+) {
+  const view = inboxFailureView(failure.kind);
+  return {
+    title: t(inboxFailureKey(failure.kind)),
+    tone: view.tone,
+    problems: failure.problems,
+    references: failure.references,
+    hint: view.showsExportHint
+      ? t("model_registries.inbox.status.checkNfs")
+      : undefined,
+    detail: failure.detail,
+  };
+}

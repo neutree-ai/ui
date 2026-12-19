@@ -12,10 +12,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { LoadingIcon } from "@/components/ui/loading";
-import { InboxFailureAlert } from "@/domains/model-registry/components/InboxFailureAlert";
+import { ImportField } from "@/domains/model-registry/components/ImportField";
+import { RegistryFailureAlert } from "@/domains/model-registry/components/RegistryFailureAlert";
 import { RegistryProblemList } from "@/domains/model-registry/components/RegistryProblemList";
 import { useImportFromRegistryInbox } from "@/domains/model-registry/hooks/use-registry-inbox";
 import type { InboxEntry } from "@/domains/model-registry/lib/model-registries";
@@ -27,39 +26,10 @@ import {
   importTag,
   importVersionError,
   inboxFailure,
+  inboxFailureAlert,
   inboxFailureView,
 } from "@/domains/model-registry/lib/model-registry-inbox";
 import { useTranslation } from "@/foundation/lib/i18n";
-
-const ImportField = ({
-  id,
-  label,
-  value,
-  placeholder,
-  error,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  placeholder?: string;
-  /** The translated error, or null when the field is valid or not yet shown. */
-  error: string | null;
-  onChange: (value: string) => void;
-}) => (
-  <div className="space-y-1">
-    <Label htmlFor={id}>{label}</Label>
-    <Input
-      id={id}
-      value={value}
-      placeholder={placeholder}
-      onChange={(e) => onChange(e.target.value)}
-      aria-invalid={!!error}
-      data-testid={id}
-    />
-    {error ? <p className="text-xs text-destructive">{error}</p> : null}
-  </div>
-);
 
 type Field = "name" | "version";
 
@@ -96,7 +66,7 @@ export const InboxImportPanel = ({
   const tag = importTag(
     name,
     version,
-    t("model_registries.inbox.form.autoVersion"),
+    t("model_registries.publish.form.autoVersion"),
   );
 
   const submit = (force: boolean) => {
@@ -152,16 +122,16 @@ export const InboxImportPanel = ({
       <div className="grid gap-3 sm:grid-cols-2">
         <ImportField
           id="inbox-import-name"
-          label={t("model_registries.inbox.form.name")}
+          label={t("model_registries.publish.form.name")}
           value={name}
           error={showErrors.name && nameError ? t(nameError) : null}
           onChange={(value) => change("name", value)}
         />
         <ImportField
           id="inbox-import-version"
-          label={t("model_registries.inbox.form.version")}
+          label={t("model_registries.publish.form.version")}
           value={version}
-          placeholder={t("model_registries.inbox.form.versionPlaceholder")}
+          placeholder={t("model_registries.publish.form.versionPlaceholder")}
           error={showErrors.version && versionError ? t(versionError) : null}
           onChange={(value) => change("version", value)}
         />
@@ -175,8 +145,8 @@ export const InboxImportPanel = ({
       </p>
 
       {failure ? (
-        <InboxFailureAlert
-          failure={failure}
+        <RegistryFailureAlert
+          {...inboxFailureAlert(failure, t)}
           testId={`inbox-import-failure-${failure.kind}`}
         >
           {inboxFailureView(failure.kind).offersOverwrite ? (
@@ -186,10 +156,10 @@ export const InboxImportPanel = ({
               onClick={() => setConfirmOverwrite(true)}
               data-testid="inbox-overwrite"
             >
-              {t("model_registries.inbox.overwrite")}
+              {t("model_registries.publish.overwrite")}
             </Button>
           ) : null}
-        </InboxFailureAlert>
+        </RegistryFailureAlert>
       ) : null}
 
       <div className="flex justify-end gap-2">
@@ -211,7 +181,7 @@ export const InboxImportPanel = ({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {t("model_registries.inbox.overwriteConfirm.title", { tag })}
+              {t("model_registries.publish.overwriteConfirm.title", { tag })}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {t("model_registries.inbox.overwriteConfirm.description")}
@@ -223,7 +193,7 @@ export const InboxImportPanel = ({
               onClick={() => submit(true)}
               data-testid="inbox-overwrite-confirm"
             >
-              {t("model_registries.inbox.overwrite")}
+              {t("model_registries.publish.overwrite")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

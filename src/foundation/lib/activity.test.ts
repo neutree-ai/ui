@@ -11,7 +11,7 @@ function setup() {
   const onEnded = vi.fn();
   const store = createActivityStore({ now: () => ++t, onEnded });
   const upsert = (id: string, patch: Partial<ActivityInput> = {}) =>
-    store.upsert({ id, kind: "test", title: id, status: "running", ...patch });
+    store.upsert({ id, title: id, status: "running", ...patch });
   const ids = () => {
     const { inProgress, recent } = store.getSnapshot();
     return {
@@ -127,7 +127,6 @@ describe("overallProgress", () => {
   const item = (progress?: number, weight?: number) =>
     ({
       id: "x",
-      kind: "k",
       title: "x",
       status: "running",
       progress,

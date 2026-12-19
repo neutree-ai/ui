@@ -1,7 +1,12 @@
 import type {
+  UploadTaskPhase,
+  UploadTaskState,
+} from "@/domains/model-registry/lib/model-upload-task";
+import type {
   UploadFileStatus,
   UploadManifestFile,
   UploadSession,
+  UploadTarget,
 } from "@/domains/model-registry/lib/model-uploads";
 import { UploadRequestError } from "@/domains/model-registry/lib/model-uploads";
 import type { ModelRegistry } from "@/domains/model-registry/types";
@@ -10,12 +15,30 @@ import {
   registryIsUnreachable,
 } from "@/foundation/model-reference/model-registry-availability";
 import type { RegistryProblem } from "@/foundation/model-reference/registry-models";
+import { formatBytes } from "@/foundation/role/unit";
+import { getErrorMessage } from "@/foundation/scene/error-message";
 import type { ModelReference } from "@/foundation/types/model-types";
 
-/**
- * Rules for uploading a model directory from the browser, shown by
- * `ModelUploadDialog` and run by `ModelUploadTask`.
- */
+/** The query that opens the upload dialog at a task on the registry page. */
+export const UPLOAD_PARAM = "upload";
+
+/** The registry page, with `query` when given. */
+export function registryHref(
+  target: UploadTarget,
+  query?: Record<string, string>,
+): string {
+  const path = `/${encodeURIComponent(target.workspace)}/model-registries/show/${encodeURIComponent(target.registry)}`;
+  return query ? `${path}?${new URLSearchParams(query)}` : path;
+}
+
+/** `name:version`, as a model version is named to the user. */
+export const uploadTag = ({
+  name,
+  version,
+}: {
+  name: string;
+  version: string;
+}) => `${name}:${version}`;
 
 /** Mirrors the server's own gate for the upload routes: a BentoML registry on
  * `file://` or `nfs://`. */
@@ -233,17 +256,22 @@ export function classifyFailure(err: unknown): RequestFailure {
   return "fatal";
 }
 
+/** Failure reasons the server names, each with its own message. */
+const SERVER_REASONS = [
+  "already_exists",
+  "in_use",
+  "invalid_argument",
+  "not_supported",
+  "check_failed",
+  "complete_interrupted",
+  "complete_failed",
+  "storage_permission_denied",
+  "unavailable",
+] as const;
+
 /** The reasons an upload stops, each with its own message. */
 export type UploadFailureKind =
-  | "already_exists"
-  | "in_use"
-  | "invalid_argument"
-  | "not_supported"
-  | "check_failed"
-  | "complete_interrupted"
-  | "complete_failed"
-  | "storage_permission_denied"
-  | "unavailable"
+  | (typeof SERVER_REASONS)[number]
   | "gone"
   | "too_large"
   | "forbidden"
@@ -258,22 +286,8 @@ export type UploadFailure = {
   references: ModelReference[];
 };
 
-const KNOWN_REASONS = new Set<UploadFailureKind>([
-  "already_exists",
-  "in_use",
-  "invalid_argument",
-  "not_supported",
-  "check_failed",
-  "complete_interrupted",
-  "complete_failed",
-  "storage_permission_denied",
-  "unavailable",
-]);
-
 function kindOfReason(reason: string | undefined): UploadFailureKind | null {
-  return reason && KNOWN_REASONS.has(reason as UploadFailureKind)
-    ? (reason as UploadFailureKind)
-    : null;
+  return SERVER_REASONS.find((r) => r === reason) ?? null;
 }
 
 /** Reads a failed upload request by the reason the server names. */
@@ -281,7 +295,7 @@ export function uploadFailure(err: unknown): UploadFailure {
   if (!(err instanceof UploadRequestError)) {
     return {
       kind: "other",
-      detail: err instanceof Error ? err.message : String(err),
+      detail: getErrorMessage(err, String(err)),
       problems: [],
       references: [],
     };
@@ -365,24 +379,13 @@ export function secondsLeft(
   return Math.ceil(remaining / speed);
 }
 
-/** Splits seconds into the largest two units, for "about 3 min 20 s left". */
-function durationParts(seconds: number): {
-  hours: number;
-  minutes: number;
-  seconds: number;
-} {
-  return {
-    hours: Math.floor(seconds / 3600),
-    minutes: Math.floor((seconds % 3600) / 60),
-    seconds: seconds % 60,
-  };
-}
-
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 /** "3 min 20 s": the largest two units of `seconds`. */
 export function formatDuration(seconds: number, t: Translate): string {
-  const { hours, minutes, seconds: s } = durationParts(seconds);
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const s = seconds % 60;
   const unit = (key: string, count: number) =>
     t(`model_registries.upload.progress.${key}`, { count });
   const parts = hours
@@ -409,20 +412,156 @@ export function completionStepKey(step: string | undefined): string {
     : "model_registries.upload.steps.starting";
 }
 
+/** The completion line: hashing progress once known, else the step. */
+export function completionLine(
+  completion: UploadTaskState["completion"],
+  t: Translate,
+): string {
+  return completion?.step === "hashing" && completion.hashBytes > 0
+    ? t("model_registries.upload.steps.hashingProgress", {
+        done: formatBytes(completion.hashedBytes),
+        total: formatBytes(completion.hashBytes),
+      })
+    : t(completionStepKey(completion?.step));
+}
+
+/** Speed and time left while transferring, "estimating" until known. */
+export function transferLine(
+  state: Pick<UploadTaskState, "speed" | "secondsLeft">,
+  t: Translate,
+): string {
+  const left =
+    state.secondsLeft !== null
+      ? t("model_registries.upload.progress.left", {
+          time: formatDuration(state.secondsLeft, t),
+        })
+      : t("model_registries.upload.progress.estimating");
+
+  return state.speed !== null
+    ? `${t("model_registries.upload.progress.speed", {
+        speed: formatBytes(state.speed),
+      })} · ${left}`
+    : left;
+}
+
+const NOT_CANCELLABLE: UploadTaskPhase[] = [
+  "completing",
+  "completed",
+  "cancelling",
+  "cancelled",
+];
+
+/** The server refuses to delete a completing session; an ended one is gone. */
+export const canCancel = (phase: UploadTaskPhase) =>
+  !NOT_CANCELLABLE.includes(phase);
+
+type Control = "offered" | "disabled" | "hidden";
+
+type UploadControls = {
+  pause: Control;
+  resume: Control;
+  retry: Control;
+  completeAgain: Control;
+  overwrite: Control;
+  cancel: Control;
+  /** The task ended or its session is gone: only dismissing it is left. */
+  dismiss: boolean;
+};
+
+/** What the user can do with a task in its state. */
+export function uploadControls({
+  phase,
+  failure,
+}: Pick<UploadTaskState, "phase" | "failure">): UploadControls {
+  const gone = failure?.failure.kind === "gone";
+  const view = failure
+    ? uploadFailureView(failure.failure.kind, failure.stage)
+    : null;
+  const ended = phase === "completed" || phase === "cancelled" || gone;
+  const offer = (on: boolean): Control => (on ? "offered" : "hidden");
+
+  return {
+    pause: offer(phase === "uploading"),
+    resume: offer(phase === "paused"),
+    retry: offer(!!failure && failure.stage !== "complete" && !gone),
+    completeAgain: offer(!!view?.offersCompleteAgain),
+    overwrite: offer(!!view?.offersOverwrite && failure?.stage === "complete"),
+    cancel: ended ? "hidden" : canCancel(phase) ? "offered" : "disabled",
+    dismiss: ended,
+  };
+}
+
 /** Files listed under the progress bar: the ones in flight first, then the
  * ones waiting, at most `limit`; finished files are only counted. */
 export function visibleFiles<T extends { state: string }>(
   files: T[],
   limit = 20,
 ): { shown: T[]; hidden: number } {
-  const active = files.filter(
-    (f) => f.state === "uploading" || f.state === "retrying",
-  );
-  const waiting = files.filter((f) => f.state === "waiting");
-  const pending = [...active, ...waiting];
+  const active: T[] = [];
+  const waiting: T[] = [];
+
+  for (const f of files) {
+    if (f.state === "uploading" || f.state === "retrying") active.push(f);
+    else if (f.state === "waiting") waiting.push(f);
+  }
+  const pending = active.concat(waiting);
 
   return {
     shown: pending.slice(0, limit),
     hidden: Math.max(0, pending.length - limit),
+  };
+}
+
+/** Bytes a session holds and its total, as the server reports them. */
+export function sessionProgress(session: Pick<UploadSession, "files">): {
+  sent: number;
+  total: number;
+} {
+  let sent = 0;
+  let total = 0;
+  for (const f of session.files) {
+    sent += f.complete ? f.size : f.offset;
+    total += f.size;
+  }
+  return { sent, total };
+}
+
+/** How many tasks transfer and their overall percent, for the header button. */
+export function uploadingSummary(
+  states: Pick<UploadTaskState, "phase" | "sentBytes" | "totalBytes">[],
+): { count: number; percent: number } {
+  const uploading = states.filter((s) => s.phase === "uploading");
+  return {
+    count: uploading.length,
+    percent: percent(
+      uploading.reduce((n, s) => n + s.sentBytes, 0),
+      uploading.reduce((n, s) => n + s.totalBytes, 0),
+    ),
+  };
+}
+
+/** The task the dialog shows: the picked one while it is still listed, the
+ * newest when none is picked, or none for the form (`"new"`). */
+export function shownTask<T>(
+  tasks: T[],
+  selected: T | "new" | null,
+): T | undefined {
+  if (selected === "new") return undefined;
+  if (selected === null) return tasks.at(-1);
+  return tasks.includes(selected) ? selected : undefined;
+}
+
+/** What `RegistryFailureAlert` shows for a stopped upload. */
+export function uploadFailureAlert(
+  failure: UploadFailure,
+  stage: Parameters<typeof uploadFailureView>[1],
+  t: (key: string) => string,
+) {
+  return {
+    title: t(uploadFailureKey(failure.kind)),
+    tone: uploadFailureView(failure.kind, stage).tone,
+    problems: failure.problems,
+    references: failure.references,
+    detail: failure.detail,
   };
 }

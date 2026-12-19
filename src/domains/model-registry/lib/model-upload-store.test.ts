@@ -1,38 +1,34 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
+  anyTaskActive,
+  discardUpload,
   dismissTask,
   readUnfinishedUploads,
   rememberedUploads,
+  rememberedUploadsIn,
   startTask,
   tasksFor,
   UploadBusyError,
   unfinishedConflict,
   uploadBusy,
 } from "@/domains/model-registry/lib/model-upload-store";
-import {
-  type ModelUploadTask,
-  UploadLimiter,
-} from "@/domains/model-registry/lib/model-upload-task";
+import type { ModelUploadTask } from "@/domains/model-registry/lib/model-upload-task";
 import {
   UploadAbortedError,
   type UploadApi,
   UploadRequestError,
-  type UploadSession,
 } from "@/domains/model-registry/lib/model-uploads";
+import {
+  fakeUploadServer,
+  freshUploadFiles,
+  makeUnfinishedUpload,
+  makeUploadSession,
+  remember,
+  uploadBlobs,
+} from "@/domains/model-registry/testing/builders";
 
 const target = { workspace: "default", registry: "nfs" };
-
-const session = (id: string): UploadSession => ({
-  id,
-  name: "qwen",
-  version: "v1",
-  force: false,
-  created_at: "",
-  phase: "uploading",
-  complete: false,
-  files: [],
-});
 
 /** Answers each session's status reads from its own queue of errors, then
  * with the session. */
@@ -43,68 +39,37 @@ function fakeApi(errors: Record<string, Error[]>) {
       reads.push(id);
       const err = errors[id]?.shift();
       if (err) throw err;
-      return session(id);
+      return makeUploadSession({ id });
     },
   } as UploadApi;
   return { api, reads };
 }
 
-const remember = (...ids: string[]) => {
-  for (const id of ids) {
-    localStorage.setItem(
-      `neutree:model-uploads:default/nfs/qwen/${id}`,
-      JSON.stringify({ id, name: "qwen", version: id, root: "qwen" }),
-    );
-  }
-};
+const ids = () => rememberedUploads(target).map((u) => u.id);
 
-// Storage of its own: newer Node versions shadow jsdom's localStorage.
-function stubStorage() {
-  const items = new Map<string, string>();
-  vi.stubGlobal("localStorage", {
-    getItem: (k: string) => items.get(k) ?? null,
-    setItem: (k: string, v: string) => items.set(k, v),
-    removeItem: (k: string) => items.delete(k),
-    key: (i: number) => [...items.keys()][i] ?? null,
-    get length() {
-      return items.size;
-    },
-  });
-  return items;
-}
+describe("remembered uploads", () => {
+  it("reads one record per model version, by registry or by workspace", () => {
+    remember(target, { id: "v1" });
+    remember(target, { id: "v2" });
+    remember({ workspace: "default", registry: "s3" }, { id: "v3" });
+    remember({ workspace: "other", registry: "nfs" }, { id: "v4" });
+    localStorage.setItem("neutree:model-uploads:default/nfs/x/y", "not json");
 
-describe("rememberedUploads", () => {
-  afterEach(() => vi.unstubAllGlobals());
-
-  it("reads one record per model version of the registry and drops the old per-registry list", () => {
-    const items = stubStorage();
-    items.set(
-      "neutree:model-uploads:default/nfs",
-      JSON.stringify([{ id: "old", name: "a", version: "v1", root: "a" }]),
-    );
-    remember("v1", "v2");
-    items.set(
-      "neutree:model-uploads:default/other/qwen/v1",
-      JSON.stringify({ id: "x", name: "qwen", version: "v1", root: "q" }),
-    );
-
-    expect(rememberedUploads(target).map((u) => u.id)).toEqual(["v1", "v2"]);
-    expect(items.has("neutree:model-uploads:default/nfs")).toBe(false);
+    expect(ids()).toEqual(["v1", "v2"]);
+    expect(rememberedUploadsIn("default").map((r) => r.upload.id)).toEqual([
+      "v1",
+      "v2",
+      "v3",
+    ]);
+    expect(rememberedUploadsIn(null)).toHaveLength(4);
   });
 });
 
 describe("unfinishedConflict", () => {
-  afterEach(() => vi.unstubAllGlobals());
-
   it("finds a remembered session of the same version until the server's list says otherwise", () => {
-    stubStorage();
-    remember("v1", "v2");
-    const confirmed = [
-      {
-        remembered: { id: "v2", name: "qwen", version: "v2", root: "qwen" },
-        session: session("v2"),
-      },
-    ];
+    remember(target, { id: "v1" });
+    remember(target, { id: "v2" });
+    const confirmed = [makeUnfinishedUpload({ id: "v2", version: "v2" })];
 
     expect(unfinishedConflict(target, "Qwen", "V1", undefined)?.id).toBe("v1");
     expect(unfinishedConflict(target, "qwen", "v3", undefined)).toBeNull();
@@ -116,13 +81,9 @@ describe("unfinishedConflict", () => {
 });
 
 describe("readUnfinishedUploads", () => {
-  afterEach(() => vi.unstubAllGlobals());
-  beforeEach(() => {
-    stubStorage();
-  });
-
   it("waits out a slow or busy server and forgets sessions it no longer has", async () => {
-    remember("a", "b");
+    remember(target, { id: "a" });
+    remember(target, { id: "b" });
     const { api, reads } = fakeApi({
       a: [
         new UploadRequestError(503, "slow", {
@@ -139,7 +100,7 @@ describe("readUnfinishedUploads", () => {
     });
     const waits: number[] = [];
 
-    const found = await readUnfinishedUploads(api, target, undefined, {
+    const found = await readUnfinishedUploads(api, target, {
       sleep: async (ms) => {
         waits.push(ms);
       },
@@ -149,122 +110,80 @@ describe("readUnfinishedUploads", () => {
     expect(found.map((u) => u.session.id)).toEqual(["a"]);
     expect(waits).toEqual([5000, 2000, 1000]);
     expect(reads.filter((id) => id === "a")).toHaveLength(4);
-    expect(rememberedUploads(target).map((u) => u.id)).toEqual(["a"]);
+    expect(ids()).toEqual(["a"]);
+  });
+
+  it("does not read sessions a task holds", async () => {
+    remember(target, { id: "a" });
+    remember(target, { id: "b" });
+    const { api, reads } = fakeApi({});
+
+    const found = await readUnfinishedUploads(api, target, {
+      held: new Set(["a"]),
+    });
+
+    expect(found.map((u) => u.session.id)).toEqual(["b"]);
+    expect(reads).toEqual(["b"]);
   });
 
   it("stops waiting when aborted", async () => {
-    remember("a");
+    remember(target, { id: "a" });
     const { api } = fakeApi({
       a: [new UploadRequestError(503, "slow", { reason: "storage_slow" })],
     });
     const abort = new AbortController();
+    let waiting: () => void = () => {};
+    const waited = new Promise<void>((resolve) => {
+      waiting = resolve;
+    });
 
-    let waiting = false;
-
-    const read = readUnfinishedUploads(api, target, abort.signal, {
+    const read = readUnfinishedUploads(api, target, {
+      signal: abort.signal,
       sleep: (_ms, signal) =>
         new Promise((_, reject) => {
-          waiting = true;
+          waiting();
           signal?.addEventListener("abort", () =>
             reject(new UploadAbortedError()),
           );
         }),
     });
-    await new Promise((r) => setTimeout(r, 0));
-    expect(waiting).toBe(true);
+    await waited;
     abort.abort();
 
     await expect(read).rejects.toBeInstanceOf(UploadAbortedError);
-    expect(rememberedUploads(target).map((u) => u.id)).toEqual(["a"]);
+    expect(ids()).toEqual(["a"]);
   });
 });
 
-/** An in-memory server holding several sessions; each file is fresh. */
-function fakeServer() {
-  type Held = { session: UploadSession; offsets: number[] };
-  const held = new Map<string, Held>();
-  let inFlight = 0;
-  let peak = 0;
-
-  const view = ({ session, offsets }: Held): UploadSession => ({
-    ...session,
-    files: session.files.map((f, i) => ({
-      ...f,
-      offset: offsets[i],
-      complete: offsets[i] === f.size && f.created,
-    })),
-  });
-
-  const api = {
-    async get(_t, id) {
-      return view(held.get(id) as Held);
-    },
-    async complete(_t, id) {
-      const h = held.get(id) as Held;
-      h.session = {
-        ...h.session,
-        phase: "completed",
-        result: {
-          name: h.session.name,
-          version: h.session.version,
-          warnings: null,
+describe("discardUpload", () => {
+  it.each([
+    { answer: null, forgotten: true },
+    { answer: new UploadRequestError(404, "gone"), forgotten: true },
+    { answer: new UploadRequestError(409, "busy"), forgotten: false },
+  ])(
+    "server answers $answer.status -> forgotten: $forgotten",
+    async ({ answer, forgotten }) => {
+      remember(target, { id: "a" });
+      const api = {
+        remove: async () => {
+          if (answer) throw answer;
         },
-      };
-      return view(h);
-    },
-    async createFile(_t, id, file) {
-      const h = held.get(id) as Held;
-      const f = h.session.files.find((x) => x.path === file.path);
-      if (f) f.created = true;
-    },
-    async fileOffset(_t, id, index) {
-      return (held.get(id) as Held).offsets[index];
-    },
-    async patchFile(_t, id, index, offset, blob, _signal, onProgress) {
-      inFlight += 1;
-      peak = Math.max(peak, inFlight);
-      try {
-        await new Promise((r) => setTimeout(r, 1));
-        onProgress(blob.size);
-        const h = held.get(id) as Held;
-        h.offsets[index] = offset + blob.size;
-        return h.offsets[index];
-      } finally {
-        inFlight -= 1;
-      }
-    },
-    async remove() {},
-    async create() {
-      throw new Error("not used");
-    },
-  } as UploadApi;
+      } as unknown as UploadApi;
 
-  const open = (id: string, version: string, sizes: number[]) => {
-    const session: UploadSession = {
-      id,
-      name: "qwen",
-      version,
-      force: false,
-      created_at: "",
-      phase: "uploading",
-      complete: false,
-      files: sizes.map((size, index) => ({
-        index,
-        path: `f${index}`,
-        size,
-        created: false,
-        offset: 0,
-        complete: false,
-      })),
-    };
-    held.set(id, { session, offsets: sizes.map(() => 0) });
-    return session;
-  };
+      const discard = discardUpload(api, target, {
+        id: "a",
+        name: "qwen",
+        version: "a",
+      });
 
-  return { api, open, peak: () => peak };
-}
+      if (forgotten) await discard;
+      else await expect(discard).rejects.toBe(answer);
+      expect(ids()).toEqual(forgotten ? [] : ["a"]);
+    },
+  );
+});
 
-const settled = (task: ModelUploadTask) =>
+const completed = (task: ModelUploadTask) =>
   new Promise<void>((resolve) => {
     const check = () => {
       if (task.getState().phase === "completed") resolve();
@@ -273,71 +192,51 @@ const settled = (task: ModelUploadTask) =>
     check();
   });
 
-const blobs = (sizes: number[]) =>
-  sizes.map((size, i) => new File([new Uint8Array(size)], `f${i}`));
+/** Starts a task on its own server; its files are `sizes`. */
+function start(id: string, version: string, sizes: number[]) {
+  const files = freshUploadFiles(sizes);
+  const server = fakeUploadServer(files, {
+    id,
+    version,
+    completion: ["completed"],
+  });
+  return startTask(target, server.session(), uploadBlobs(files), "qwen", {
+    api: server.api,
+    sleep: async () => {},
+  });
+}
 
 describe("startTask", () => {
   afterEach(() => {
     for (const task of tasksFor(target)) dismissTask(task);
-    vi.unstubAllGlobals();
-  });
-  beforeEach(() => {
-    stubStorage();
   });
 
-  it("runs two model versions at once within the tab's three upload slots", async () => {
-    const server = fakeServer();
-    const deps = {
-      api: server.api,
-      limiter: new UploadLimiter(3),
-      chunkBytes: 4,
-      concurrency: 3,
-      pollMs: 1,
-      progressThrottleMs: 0,
-    };
-    const sizes = [12, 12, 12, 12];
+  it("remembers the session while it runs and forgets it once published", async () => {
+    const task = start("a", "v1", [4]);
 
-    const a = startTask(
-      target,
-      server.open("a", "v1", sizes),
-      blobs(sizes),
-      "qwen",
-      deps,
-    );
-    const b = startTask(
-      target,
-      server.open("b", "v2", sizes),
-      blobs(sizes),
-      "qwen",
-      deps,
-    );
+    expect(tasksFor(target)).toEqual([task]);
+    expect(ids()).toEqual(["a"]);
 
-    expect(tasksFor(target)).toEqual([a, b]);
-    expect(rememberedUploads(target).map((u) => u.id)).toEqual(["a", "b"]);
+    await completed(task);
 
-    await Promise.all([settled(a), settled(b)]);
-
-    expect(server.peak()).toBe(3);
-    expect(rememberedUploads(target)).toEqual([]);
+    expect(ids()).toEqual([]);
   });
 
   it("refuses a second task for a model version that is still held", () => {
-    const server = fakeServer();
-    const deps = { api: server.api, limiter: new UploadLimiter(3) };
-    const first = startTask(
-      target,
-      server.open("a", "v1", [4]),
-      blobs([4]),
-      "qwen",
-      deps,
-    );
+    const first = start("a", "v1", [4]);
     first.pause();
 
     expect(uploadBusy(target, "qwen", "v1")).toBe(true);
     expect(uploadBusy(target, "qwen", "v2")).toBe(false);
-    expect(() =>
-      startTask(target, server.open("b", "v1", [4]), blobs([4]), "qwen", deps),
-    ).toThrow(UploadBusyError);
+    expect(() => start("b", "v1", [4])).toThrow(UploadBusyError);
     expect(tasksFor(target)).toEqual([first]);
+  });
+
+  it("counts paused tasks as not active", () => {
+    const task = start("a", "v1", [4]);
+
+    expect(anyTaskActive()).toBe(true);
+    task.pause();
+    expect(anyTaskActive()).toBe(false);
   });
 });

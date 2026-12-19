@@ -16,6 +16,10 @@ import {
   useUploadTaskStates,
   useUploadTasks,
 } from "@/domains/model-registry/hooks/use-model-upload";
+import {
+  shownTask,
+  uploadTag,
+} from "@/domains/model-registry/lib/model-upload";
 import { dismissTask } from "@/domains/model-registry/lib/model-upload-store";
 import type {
   ModelUploadTask,
@@ -24,13 +28,26 @@ import type {
 import type { UploadTarget } from "@/domains/model-registry/lib/model-uploads";
 import { useTranslation } from "@/foundation/lib/i18n";
 
+type TaskRowState = Pick<
+  UploadTaskState,
+  "id" | "name" | "version" | "phase" | "percent"
+>;
+
+const rowState = ({
+  id,
+  name,
+  version,
+  phase,
+  percent,
+}: UploadTaskState): TaskRowState => ({ id, name, version, phase, percent });
+
 /** One task in the dialog's list; picking it shows its progress. */
 const TaskRow = ({
   state,
   selected,
   onSelect,
 }: {
-  state: UploadTaskState;
+  state: TaskRowState;
   selected: boolean;
   onSelect: () => void;
 }) => {
@@ -46,9 +63,7 @@ const TaskRow = ({
         data-testid={`model-upload-task-${state.id}`}
       >
         <span className="flex items-center justify-between gap-2 text-xs">
-          <span className="break-all font-medium">
-            {state.name}:{state.version}
-          </span>
+          <span className="break-all font-medium">{uploadTag(state)}</span>
           <span className="whitespace-nowrap text-muted-foreground">
             {t(`model_registries.upload.phase.${state.phase}`)}
             {state.phase === "uploading" ? ` · ${state.percent}%` : null}
@@ -81,7 +96,7 @@ export const ModelUploadDialog = ({
 }: Props) => {
   const { t } = useTranslation();
   const tasks = useUploadTasks(target);
-  const states = useUploadTaskStates(tasks);
+  const states = useUploadTaskStates(tasks, rowState);
   // null: the newest task, or the form when there is none.
   const [selected, setSelected] = useState<ModelUploadTask | "new" | null>(
     null,
@@ -91,19 +106,9 @@ export const ModelUploadDialog = ({
     if (open) setSelected(focus ?? null);
   }, [open, focus]);
 
-  const task =
-    selected === "new"
-      ? undefined
-      : selected === null
-        ? tasks.at(-1)
-        : tasks.includes(selected)
-          ? selected
-          : undefined;
+  const task = shownTask(tasks, selected);
   const unfinished = useUnfinishedUploads(target, open && !task, "dialog");
-  const running = new Set(states.map((s) => s.id));
-  const others = (unfinished.data ?? []).filter(
-    (u) => !running.has(u.session.id),
-  );
+  const others = unfinished.data ?? [];
   const showList = tasks.length > 1 || (!task && tasks.length > 0);
 
   return (

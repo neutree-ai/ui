@@ -1,5 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 import {
   registryAcceptsUploads,
   type UploadEntryPoint,
@@ -7,7 +13,8 @@ import {
 } from "@/domains/model-registry/lib/model-upload";
 import {
   anyTaskActive,
-  forgetUpload,
+  discardUpload,
+  type RememberedUpload,
   readUnfinishedUploads,
   startTask,
   subscribeTasks,
@@ -22,7 +29,7 @@ import type {
 } from "@/domains/model-registry/lib/model-upload-task";
 import {
   type CreateUploadBody,
-  UploadRequestError,
+  type UploadRequestError,
   type UploadSession,
   type UploadTarget,
   uploadApi,
@@ -59,11 +66,30 @@ export const useUploadTaskState = (
     task ? task.getState : noState,
   );
 
-/** The states of several tasks, in their order. */
-export const useUploadTaskStates = (
+function shallowEqual(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== "object" || typeof b !== "object" || !a || !b) return false;
+  const keys = Object.keys(a);
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((k) =>
+      Object.is(
+        (a as Record<string, unknown>)[k],
+        (b as Record<string, unknown>)[k],
+      ),
+    )
+  );
+}
+
+/** What `select` picks from each task's state, in task order. The caller
+ * re-renders only when a picked value changes (compared shallowly). */
+export function useUploadTaskStates<T>(
   tasks: ModelUploadTask[],
-): UploadTaskState[] => {
-  const cache = useRef<UploadTaskState[]>([]);
+  select: (state: UploadTaskState) => T,
+): T[] {
+  const cache = useRef<T[]>([]);
+  const selectRef = useRef(select);
+  selectRef.current = select;
   const subscribe = useCallback(
     (listener: () => void) => {
       const offs = tasks.map((t) => t.subscribe(listener));
@@ -74,9 +100,12 @@ export const useUploadTaskStates = (
     [tasks],
   );
   const snapshot = useCallback(() => {
-    const next = tasks.map((t) => t.getState());
+    const next = tasks.map((t) => selectRef.current(t.getState()));
     const prev = cache.current;
-    if (prev.length === next.length && next.every((s, i) => s === prev[i])) {
+    if (
+      prev.length === next.length &&
+      next.every((s, i) => shallowEqual(s, prev[i]))
+    ) {
       return prev;
     }
     cache.current = next;
@@ -84,7 +113,12 @@ export const useUploadTaskStates = (
   }, [tasks]);
 
   return useSyncExternalStore(subscribe, snapshot);
-};
+}
+
+const heldBy = (s: UploadTaskState) => ({
+  phase: s.phase,
+  gone: s.failure?.failure.kind === "gone",
+});
 
 /** Whether a running task already holds this model version on the registry. */
 export const useUploadBusy = (
@@ -93,9 +127,16 @@ export const useUploadBusy = (
   version: string,
 ): boolean => {
   // Subscribed so the answer follows the tasks' phases.
-  useUploadTaskStates(useUploadTasks(target));
+  useUploadTaskStates(useUploadTasks(target), heldBy);
   return !!name && !!version && uploadBusy(target, name, version);
 };
+
+/** Starts a task for a session. Throws `UploadBusyError` when another task
+ * holds the same model version. */
+export const useStartUpload =
+  () =>
+  (target: UploadTarget, session: UploadSession, files: File[], root: string) =>
+    startTask(target, session, files, root, { api: uploadApi });
 
 type CreateVariables = {
   target: UploadTarget;
@@ -105,8 +146,10 @@ type CreateVariables = {
 };
 
 /** Creates a session for a picked directory and starts uploading it. */
-export const useCreateUpload = () =>
-  useMutation<
+export const useCreateUpload = () => {
+  const start = useStartUpload();
+
+  return useMutation<
     ModelUploadTask,
     UploadRequestError | UploadBusyError,
     CreateVariables
@@ -116,19 +159,10 @@ export const useCreateUpload = () =>
         throw new UploadBusyError(body.name, body.version);
       }
       const session = await uploadApi.create(target, body);
-      return startTask(target, session, files, root, { api: uploadApi });
+      return start(target, session, files, root);
     },
   });
-
-/** Continues a remembered session with the files picked again (none when the
- * session already holds every file). Throws `UploadBusyError` when another
- * task holds the same model version. */
-export const continueUpload = (
-  target: UploadTarget,
-  session: UploadSession,
-  files: File[],
-  root: string,
-) => startTask(target, session, files, root, { api: uploadApi });
+};
 
 const unfinishedKey = (target: UploadTarget, scope?: string) => [
   "model-uploads-unfinished",
@@ -138,11 +172,9 @@ const unfinishedKey = (target: UploadTarget, scope?: string) => [
 ];
 
 /**
- * The sessions this browser started on the registry and did not finish, as the
- * server sees them now, read again when the registry's tasks change. Reads
- * wait out a slow or busy server; disabling the query (closing the dialog)
- * stops them. Each `scope` (the dialog, the page's banner) reads on its own,
- * so disabling one does not stop the other.
+ * The sessions this browser left unfinished on the registry and no task of
+ * this tab holds, as the server sees them now. Each `scope` reads on its own,
+ * so disabling one (closing the dialog) does not stop the other.
  */
 export const useUnfinishedUploads = (
   target: UploadTarget,
@@ -151,37 +183,41 @@ export const useUnfinishedUploads = (
 ) => {
   const queryClient = useQueryClient();
   const { workspace, registry } = target;
+  const queryKey = useMemo(
+    () => unfinishedKey({ workspace, registry }, scope),
+    [workspace, registry, scope],
+  );
   const tasks = useUploadTasks(target);
   const seenTasks = useRef(tasks);
+  const held = useMemo(
+    () => new Set(tasks.map((t) => t.getState().id)),
+    [tasks],
+  );
+  const select = useCallback(
+    (list: UnfinishedUpload[]) => list.filter((u) => !held.has(u.session.id)),
+    [held],
+  );
 
   useEffect(() => {
-    if (!enabled) {
-      void queryClient.cancelQueries({
-        queryKey: unfinishedKey({ workspace, registry }, scope),
-        exact: true,
-      });
-    }
-  }, [enabled, queryClient, workspace, registry, scope]);
+    if (!enabled) void queryClient.cancelQueries({ queryKey, exact: true });
+  }, [enabled, queryClient, queryKey]);
 
   useEffect(() => {
     if (seenTasks.current === tasks) return;
     seenTasks.current = tasks;
-    if (enabled) {
-      void queryClient.invalidateQueries({
-        queryKey: unfinishedKey({ workspace, registry }, scope),
-        exact: true,
-      });
-    }
-  }, [tasks, enabled, queryClient, workspace, registry, scope]);
+    if (enabled) void queryClient.invalidateQueries({ queryKey, exact: true });
+  }, [tasks, enabled, queryClient, queryKey]);
 
   return useQuery<UnfinishedUpload[]>({
-    queryKey: unfinishedKey(target, scope),
+    queryKey,
     enabled,
     staleTime: 0,
     cacheTime: 0,
     retry: false,
     refetchOnWindowFocus: false,
-    queryFn: ({ signal }) => readUnfinishedUploads(uploadApi, target, signal),
+    select,
+    queryFn: ({ signal }) =>
+      readUnfinishedUploads(uploadApi, target, { signal, held }),
   });
 };
 
@@ -192,18 +228,10 @@ export const useDiscardUpload = () => {
   return useMutation<
     void,
     UploadRequestError,
-    { target: UploadTarget; id: string }
+    { target: UploadTarget; upload: RememberedUpload }
   >({
-    mutationFn: async ({ target, id }) => {
-      try {
-        await uploadApi.remove(target, id);
-      } catch (err) {
-        if (!(err instanceof UploadRequestError && err.status === 404)) {
-          throw err;
-        }
-      }
-      forgetUpload(target, id);
-    },
+    mutationFn: ({ target, upload }) =>
+      discardUpload(uploadApi, target, upload),
     onSuccess: (_, { target }) => {
       queryClient.invalidateQueries({ queryKey: unfinishedKey(target) });
     },

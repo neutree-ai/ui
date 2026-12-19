@@ -1,23 +1,12 @@
 import { TriangleAlert } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { LoadingIcon } from "@/components/ui/loading";
 import { DirectoryPicker } from "@/domains/model-registry/components/DirectoryPicker";
+import { ImportField } from "@/domains/model-registry/components/ImportField";
+import { RegistryFailureAlert } from "@/domains/model-registry/components/RegistryFailureAlert";
 import { RegistryProblemList } from "@/domains/model-registry/components/RegistryProblemList";
-import { UploadFailureAlert } from "@/domains/model-registry/components/UploadFailureAlert";
 import {
   useCreateUpload,
   useUploadBusy,
@@ -33,6 +22,7 @@ import {
   type PickedDirectory,
   pickedDirectoryError,
   uploadFailure,
+  uploadFailureAlert,
   uploadFailureView,
 } from "@/domains/model-registry/lib/model-upload";
 import {
@@ -44,35 +34,7 @@ import type { UploadTarget } from "@/domains/model-registry/lib/model-uploads";
 import { pathStructureWarnings } from "@/domains/model-registry/lib/registry-problems";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { formatBytes } from "@/foundation/role/unit";
-
-const Field = ({
-  id,
-  label,
-  value,
-  placeholder,
-  error,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  placeholder?: string;
-  error: string | null;
-  onChange: (value: string) => void;
-}) => (
-  <div className="space-y-1">
-    <Label htmlFor={id}>{label}</Label>
-    <Input
-      id={id}
-      value={value}
-      placeholder={placeholder}
-      onChange={(e) => onChange(e.target.value)}
-      aria-invalid={!!error}
-      data-testid={id}
-    />
-    {error ? <p className="text-xs text-destructive">{error}</p> : null}
-  </div>
-);
+import { ConfirmDialog } from "@/foundation/scene/ConfirmDialog";
 
 /** Picks a directory, names the model and creates the upload session. Name
  * and version follow the same rules as an inbox import. A version that is
@@ -106,12 +68,15 @@ export const ModelUploadForm = ({
   const tag = importTag(
     name,
     version,
-    t("model_registries.upload.form.autoVersion"),
+    t("model_registries.publish.form.autoVersion"),
   );
   const busy = useUploadBusy(target, name, version);
   const conflict = unfinishedConflict(target, name, version, unfinished);
   const blocked = busy || !!conflict;
   const failure = create.error ? uploadFailure(create.error) : null;
+  const failureView = failure
+    ? uploadFailureView(failure.kind, "create")
+    : null;
 
   const pick = (picked: PickedDirectory) => {
     setDir(picked);
@@ -183,18 +148,18 @@ export const ModelUploadForm = ({
       ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field
+        <ImportField
           id="model-upload-name"
-          label={t("model_registries.upload.form.name")}
+          label={t("model_registries.publish.form.name")}
           value={name}
           error={showErrors && nameError ? t(nameError) : null}
           onChange={change(setName)}
         />
-        <Field
+        <ImportField
           id="model-upload-version"
-          label={t("model_registries.upload.form.version")}
+          label={t("model_registries.publish.form.version")}
           value={version}
-          placeholder={t("model_registries.upload.form.versionPlaceholder")}
+          placeholder={t("model_registries.publish.form.versionPlaceholder")}
           error={showErrors && versionError ? t(versionError) : null}
           onChange={change(setVersion)}
         />
@@ -218,21 +183,21 @@ export const ModelUploadForm = ({
       ) : null}
 
       {failure ? (
-        <UploadFailureAlert
-          failure={failure}
-          tone={uploadFailureView(failure.kind, "create").tone}
+        <RegistryFailureAlert
+          {...uploadFailureAlert(failure, "create", t)}
+          testId={`upload-failure-${failure.kind}`}
         >
-          {uploadFailureView(failure.kind, "create").offersOverwrite ? (
+          {failureView?.offersOverwrite ? (
             <Button
               size="sm"
               variant="destructive"
               onClick={() => setConfirmOverwrite(true)}
               data-testid="model-upload-overwrite"
             >
-              {t("model_registries.upload.overwrite")}
+              {t("model_registries.publish.overwrite")}
             </Button>
           ) : null}
-        </UploadFailureAlert>
+        </RegistryFailureAlert>
       ) : null}
 
       <div className="flex justify-end">
@@ -246,27 +211,16 @@ export const ModelUploadForm = ({
         </Button>
       </div>
 
-      <AlertDialog open={confirmOverwrite} onOpenChange={setConfirmOverwrite}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("model_registries.upload.overwriteConfirm.title", { tag })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("model_registries.upload.overwriteConfirm.description")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("buttons.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => submit(true)}
-              data-testid="model-upload-overwrite-confirm"
-            >
-              {t("model_registries.upload.overwrite")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={confirmOverwrite}
+        onOpenChange={setConfirmOverwrite}
+        title={t("model_registries.publish.overwriteConfirm.title", { tag })}
+        description={t("model_registries.upload.overwriteConfirm.description")}
+        okText={t("model_registries.publish.overwrite")}
+        cancelText={t("buttons.cancel")}
+        okTestId="model-upload-overwrite-confirm"
+        onConfirm={() => submit(true)}
+      />
     </div>
   );
 };

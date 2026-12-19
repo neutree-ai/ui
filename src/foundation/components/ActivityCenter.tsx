@@ -4,20 +4,11 @@ import {
   CheckCircle2,
   CircleAlert,
   Clock,
+  type LucideIcon,
   Pause,
   XCircle,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -38,6 +29,7 @@ import {
 } from "@/foundation/lib/activity";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { cn } from "@/foundation/lib/utils";
+import { ConfirmDialog } from "@/foundation/scene/ConfirmDialog";
 
 /** A progress ring; `value` null draws the track only. */
 const Ring = ({
@@ -86,50 +78,34 @@ const Ring = ({
   );
 };
 
-const StatusIcon = ({ item }: { item: Activity }) => {
-  switch (item.status) {
-    case "running":
-      return (
-        <Ring
-          value={item.progress ?? null}
-          className="text-[var(--nt-text-colorful-outstanding)]"
-        />
-      );
-    case "waiting":
-      return (
-        <Clock className="h-4 w-4 shrink-0 text-[var(--nt-text-colorful-notice)]" />
-      );
-    case "paused":
-      return (
-        <Pause className="h-4 w-4 shrink-0 text-[var(--nt-text-neutral-tertiary)]" />
-      );
-    case "succeeded":
-      return (
-        <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--nt-text-colorful-positive)]" />
-      );
-    case "attention":
-      return (
-        <CircleAlert className="h-4 w-4 shrink-0 text-[var(--nt-text-colorful-notice)]" />
-      );
-    case "failed":
-      return (
-        <XCircle className="h-4 w-4 shrink-0 text-[var(--nt-text-colorful-serious)]" />
-      );
-    default:
-      return (
-        <Ban className="h-4 w-4 shrink-0 text-[var(--nt-text-neutral-tertiary)]" />
-      );
-  }
+const STATUS_LOOK: Record<
+  Activity["status"],
+  { Icon: LucideIcon | null; tone: string }
+> = {
+  // Running draws a progress ring instead of an icon.
+  running: { Icon: null, tone: "text-[var(--nt-text-colorful-outstanding)]" },
+  waiting: { Icon: Clock, tone: "text-[var(--nt-text-colorful-notice)]" },
+  paused: { Icon: Pause, tone: "text-[var(--nt-text-neutral-tertiary)]" },
+  succeeded: {
+    Icon: CheckCircle2,
+    tone: "text-[var(--nt-text-colorful-positive)]",
+  },
+  failed: { Icon: XCircle, tone: "text-[var(--nt-text-colorful-serious)]" },
+  canceled: { Icon: Ban, tone: "text-[var(--nt-text-neutral-tertiary)]" },
+  attention: {
+    Icon: CircleAlert,
+    tone: "text-[var(--nt-text-colorful-notice)]",
+  },
 };
 
-const STATUS_TEXT: Record<Activity["status"], string> = {
-  running: "text-[var(--nt-text-colorful-outstanding)]",
-  waiting: "text-[var(--nt-text-colorful-notice)]",
-  paused: "text-[var(--nt-text-neutral-tertiary)]",
-  succeeded: "text-[var(--nt-text-colorful-positive)]",
-  failed: "text-[var(--nt-text-colorful-serious)]",
-  canceled: "text-[var(--nt-text-neutral-tertiary)]",
-  attention: "text-[var(--nt-text-colorful-notice)]",
+const StatusIcon = ({ item }: { item: Activity }) => {
+  const { Icon, tone } = STATUS_LOOK[item.status];
+
+  return Icon ? (
+    <Icon className={cn("h-4 w-4 shrink-0", tone)} />
+  ) : (
+    <Ring value={item.progress ?? null} className={tone} />
+  );
 };
 
 const DOT_FILL = {
@@ -182,7 +158,7 @@ const Item = ({
             <span
               className={cn(
                 "shrink-0 text-xs tabular-nums",
-                STATUS_TEXT[item.status],
+                STATUS_LOOK[item.status].tone,
               )}
             >
               {item.status === "running" && item.progress !== undefined
@@ -275,12 +251,8 @@ const Group = ({
     </section>
   ) : null;
 
-/**
- * The top bar's activity center: a quiet icon when nothing is in progress, a
- * pill with overall progress and the running (or paused) count otherwise, and
- * a popover with the items that need action, the tasks in progress and the
- * recent ones.
- */
+/** The top bar's activity center: a quiet icon when idle, a progress pill
+ * while tasks run, and a popover listing them. */
 export const ActivityCenter = ({
   store = activity,
 }: {
@@ -391,27 +363,22 @@ export const ActivityCenter = ({
           </div>
           {needsAction.length || busy || recent.length ? (
             <div className="max-h-[min(32rem,70vh)] overflow-y-auto border-t border-[var(--nt-stroke-neutral-trans-2)]">
-              <Group
-                title={t("activity.needsAction")}
-                items={needsAction}
-                focusId={focusId}
-                onLeave={close}
-                onAction={runAction}
-              />
-              <Group
-                title={t("activity.inProgress")}
-                items={inProgress}
-                focusId={focusId}
-                onLeave={close}
-                onAction={runAction}
-              />
-              <Group
-                title={t("activity.recent")}
-                items={recent}
-                focusId={focusId}
-                onLeave={close}
-                onAction={runAction}
-              />
+              {(
+                [
+                  [t("activity.needsAction"), needsAction],
+                  [t("activity.inProgress"), inProgress],
+                  [t("activity.recent"), recent],
+                ] as const
+              ).map(([title, items]) => (
+                <Group
+                  key={title}
+                  title={title}
+                  items={items}
+                  focusId={focusId}
+                  onLeave={close}
+                  onAction={runAction}
+                />
+              ))}
             </div>
           ) : (
             <div className="flex flex-col items-center gap-2 border-t border-[var(--nt-stroke-neutral-trans-2)] px-6 py-8 text-center">
@@ -423,34 +390,18 @@ export const ActivityCenter = ({
           )}
         </PopoverContent>
       </Popover>
-      <AlertDialog
+      <ConfirmDialog
         open={confirming !== null}
         onOpenChange={(open) => {
           if (!open) setConfirming(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{confirming?.confirm?.title}</AlertDialogTitle>
-            {confirming?.confirm?.description ? (
-              <AlertDialogDescription>
-                {confirming.confirm.description}
-              </AlertDialogDescription>
-            ) : null}
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              {confirming?.confirm?.cancelLabel ?? t("buttons.cancel")}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => confirming?.onSelect()}
-              data-testid="activity-confirm"
-            >
-              {confirming?.label}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={confirming?.confirm?.title}
+        description={confirming?.confirm?.description ?? ""}
+        okText={confirming?.label}
+        cancelText={confirming?.confirm?.cancelLabel ?? t("buttons.cancel")}
+        okTestId="activity-confirm"
+        onConfirm={() => confirming?.onSelect()}
+      />
     </>
   );
 };

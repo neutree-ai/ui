@@ -9,11 +9,28 @@ import {
   useUploadUnloadWarning,
 } from "@/domains/model-registry/hooks/use-model-upload";
 import {
-  percent,
   type UploadEntryPoint,
+  uploadingSummary,
 } from "@/domains/model-registry/lib/model-upload";
-import type { ModelUploadTask } from "@/domains/model-registry/lib/model-upload-task";
+import type {
+  ModelUploadTask,
+  UploadTaskState,
+} from "@/domains/model-registry/lib/model-upload-task";
 import { useTranslation } from "@/foundation/lib/i18n";
+
+const transfer = ({
+  id,
+  phase,
+  sentBytes,
+  totalBytes,
+  result,
+}: UploadTaskState) => ({
+  id,
+  phase,
+  sentBytes,
+  totalBytes,
+  published: phase === "completed" && !!result,
+});
 
 /** The "Upload model" button on a registry page, and its dialog. While
  * uploads run, the button shows how many and their overall progress. */
@@ -37,25 +54,19 @@ export const ModelUploadAction = ({
   const [open, setOpen] = useState(false);
   const target = { workspace, registry };
   const tasks = useUploadTasks(target);
-  const states = useUploadTaskStates(tasks);
+  const states = useUploadTaskStates(tasks, transfer);
+  const uploading = uploadingSummary(states);
   const [focus, setFocus] = useState<ModelUploadTask | undefined>();
   const invalidateModels = useInvalidateRegistryModels();
   const announced = useRef(new Set<string>());
 
-  const uploading = states.filter((s) => s.phase === "uploading");
-  const running = states.some(
-    (s) => s.phase === "uploading" || s.phase === "completing",
+  useUploadUnloadWarning(
+    states.some((s) => s.phase === "uploading" || s.phase === "completing"),
   );
-  useUploadUnloadWarning(running);
 
   useEffect(() => {
     for (const state of states) {
-      if (
-        state.phase !== "completed" ||
-        !state.result ||
-        announced.current.has(state.id)
-      )
-        continue;
+      if (!state.published || announced.current.has(state.id)) continue;
       announced.current.add(state.id);
       // The activity center announces the outcome.
       invalidateModels(workspace, registry);
@@ -71,11 +82,6 @@ export const ModelUploadAction = ({
     }
     onFocusHandled?.();
   }, [focusUpload, entry.kind, tasks, onFocusHandled]);
-
-  const overall = percent(
-    uploading.reduce((n, s) => n + s.sentBytes, 0),
-    uploading.reduce((n, s) => n + s.totalBytes, 0),
-  );
 
   if (entry.kind === "hidden") return null;
 
@@ -93,13 +99,15 @@ export const ModelUploadAction = ({
         data-testid="model-upload-open"
       >
         <Upload className="mr-1.5 h-4 w-4" />
-        {uploading.length > 1
+        {uploading.count > 1
           ? t("model_registries.upload.actionProgressMany", {
-              count: uploading.length,
-              percent: overall,
+              count: uploading.count,
+              percent: uploading.percent,
             })
-          : uploading.length === 1
-            ? t("model_registries.upload.actionProgress", { percent: overall })
+          : uploading.count === 1
+            ? t("model_registries.upload.actionProgress", {
+                percent: uploading.percent,
+              })
             : t("model_registries.upload.action")}
       </Button>
       {entry.kind === "available" ? (

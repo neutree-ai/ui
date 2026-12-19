@@ -91,11 +91,13 @@ describe("InboxImportDialog", () => {
     rerender();
 
     fireEvent.click(
-      screen.getByRole("button", { name: "model_registries.inbox.overwrite" }),
+      screen.getByRole("button", {
+        name: "model_registries.publish.overwrite",
+      }),
     );
     fireEvent.click(
       within(screen.getByRole("alertdialog")).getByRole("button", {
-        name: "model_registries.inbox.overwrite",
+        name: "model_registries.publish.overwrite",
       }),
     );
 
@@ -109,7 +111,7 @@ describe("InboxImportDialog", () => {
     renderDialog([makeInboxEntry({ name: "qwen" })]);
     fireEvent.click(rowButton("qwen"));
     fireEvent.change(
-      screen.getByLabelText("model_registries.inbox.form.name"),
+      screen.getByLabelText("model_registries.publish.form.name"),
       { target: { value: "qwen 3" } },
     );
     fireEvent.click(screen.getByTestId("inbox-import-submit"));

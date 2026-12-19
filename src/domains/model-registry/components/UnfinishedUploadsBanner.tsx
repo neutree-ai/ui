@@ -1,11 +1,7 @@
 import { Upload } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { UnfinishedUploadList } from "@/domains/model-registry/components/UnfinishedUploadList";
-import {
-  useUnfinishedUploads,
-  useUploadTaskStates,
-  useUploadTasks,
-} from "@/domains/model-registry/hooks/use-model-upload";
+import { useUnfinishedUploads } from "@/domains/model-registry/hooks/use-model-upload";
 import type { UploadEntryPoint } from "@/domains/model-registry/lib/model-upload";
 import type { ModelUploadTask } from "@/domains/model-registry/lib/model-upload-task";
 import { useTranslation } from "@/foundation/lib/i18n";
@@ -26,16 +22,12 @@ export const UnfinishedUploadsBanner = ({
 }) => {
   const { t } = useTranslation();
   const target = { workspace, registry };
-  const states = useUploadTaskStates(useUploadTasks(target));
   const unfinished = useUnfinishedUploads(
     target,
     entry.kind === "available",
     "page",
   );
-  const held = new Set(states.map((s) => s.id));
-  const uploads = (unfinished.data ?? []).filter(
-    (u) => !held.has(u.session.id),
-  );
+  const uploads = unfinished.data ?? [];
 
   if (entry.kind !== "available" || !uploads.length) return null;
 

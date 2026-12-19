@@ -2,14 +2,24 @@
 import { describe, expect, it } from "vitest";
 import {
   classifyFailure,
+  completionStepKey,
+  formatDuration,
+  manifestOf,
   matchSessionFiles,
   percent,
   pickedDirectoryError,
+  planFile,
   readPickedDirectory,
+  registryHref,
   secondsLeft,
+  sessionFailure,
+  sessionProgress,
+  shownTask,
+  uploadControls,
   uploadEntryPoint,
   uploadFailure,
   uploadFailureView,
+  uploadingSummary,
   uploadSpeed,
   visibleFiles,
 } from "@/domains/model-registry/lib/model-upload";
@@ -18,17 +28,12 @@ import {
   tusMetadata,
   UploadRequestError,
 } from "@/domains/model-registry/lib/model-uploads";
-import { makeNfsRegistry } from "@/domains/model-registry/testing/builders";
-
-/** A file as a `webkitdirectory` picker hands it over. */
-const picked = (relative: string, size: number) => {
-  const file = new File(
-    [new Uint8Array(size)],
-    relative.split("/").pop() ?? "",
-  );
-  Object.defineProperty(file, "webkitRelativePath", { value: relative });
-  return file;
-};
+import {
+  makeNfsRegistry,
+  makeTaskState,
+  makeUploadSession,
+  pickedFile,
+} from "@/domains/model-registry/testing/builders";
 
 describe("uploadEntryPoint", () => {
   it.each([
@@ -63,11 +68,11 @@ describe("uploadEntryPoint", () => {
 describe("readPickedDirectory", () => {
   it("strips the picked directory, skips reserved directories and sorts", () => {
     const dir = readPickedDirectory([
-      picked("qwen/model.safetensors", 10),
-      picked("qwen/.cache/huggingface/x.lock", 1),
-      picked("qwen/config.json", 2),
-      picked("qwen/.neutree/checksums", 1),
-      picked("qwen/sub/.cache/kept", 3),
+      pickedFile("qwen/model.safetensors", 10),
+      pickedFile("qwen/.cache/huggingface/x.lock", 1),
+      pickedFile("qwen/config.json", 2),
+      pickedFile("qwen/.neutree/checksums", 1),
+      pickedFile("qwen/sub/.cache/kept", 3),
     ]);
 
     expect(dir?.root).toBe("qwen");
@@ -81,7 +86,7 @@ describe("readPickedDirectory", () => {
   });
 
   it("refuses a directory with nothing to upload", () => {
-    const dir = readPickedDirectory([picked("m/.cache/a", 1)]);
+    const dir = readPickedDirectory([pickedFile("m/.cache/a", 1)]);
 
     expect(dir && pickedDirectoryError(dir)).toBe(
       "model_registries.upload.validation.empty",
@@ -137,7 +142,7 @@ describe("matchSessionFiles", () => {
       result: { mismatched: ["d"] },
     },
   ] as const)("$files -> $result", ({ files, result }) => {
-    const dir = readPickedDirectory(files.map(([p, s]) => picked(p, s)));
+    const dir = readPickedDirectory(files.map(([p, s]) => pickedFile(p, s)));
     const match = matchSessionFiles(session, dir!);
 
     if ("order" in result) {
@@ -307,5 +312,218 @@ describe("progress figures", () => {
       ["uploading", "waiting"],
       1,
     ]);
+  });
+});
+
+describe("planFile", () => {
+  it.each([
+    { created: false, complete: false, plan: "create" },
+    { created: true, complete: false, plan: "resume" },
+    { created: true, complete: true, plan: "done" },
+  ])(
+    "created $created, complete $complete -> $plan",
+    ({ created, complete, plan }) => {
+      expect(
+        planFile({
+          index: 0,
+          path: "a",
+          size: 1,
+          offset: 0,
+          created,
+          complete,
+        }),
+      ).toBe(plan);
+    },
+  );
+});
+
+describe("sessionFailure", () => {
+  it.each([
+    { reason: "check_failed", kind: "check_failed" },
+    { reason: "something_new", kind: "complete_failed" },
+    { reason: undefined, kind: "complete_failed" },
+  ])("reason $reason -> $kind", ({ reason, kind }) => {
+    const error = reason
+      ? {
+          reason,
+          message: "m",
+          problems: [
+            { code: "x", severity: "error" as const, message: "" },
+            { code: "y", severity: "warning" as const, message: "" },
+          ],
+        }
+      : undefined;
+
+    const failure = sessionFailure(
+      makeUploadSession({ phase: "failed", error }),
+    );
+
+    expect(failure.kind).toBe(kind);
+    expect(failure.problems.map((p) => p.code)).toEqual(reason ? ["x"] : []);
+  });
+});
+
+describe("formatDuration", () => {
+  const t = (key: string, o?: Record<string, unknown>) =>
+    `${o?.count}${key.split(".").pop()}`;
+
+  it.each([
+    { seconds: 5, text: "5seconds" },
+    { seconds: 200, text: "3minutes 20seconds" },
+    { seconds: 3725, text: "1hours 2minutes" },
+  ])("$seconds s -> $text", ({ seconds, text }) => {
+    expect(formatDuration(seconds, t)).toBe(text);
+  });
+});
+
+describe("completionStepKey", () => {
+  it.each([
+    { step: "hashing", key: "model_registries.upload.steps.hashing" },
+    { step: undefined, key: "model_registries.upload.steps.starting" },
+    { step: "unknown", key: "model_registries.upload.steps.starting" },
+  ])("$step -> $key", ({ step, key }) => {
+    expect(completionStepKey(step)).toBe(key);
+  });
+});
+
+describe("manifestOf", () => {
+  it("lists each picked file's path and size", () => {
+    const dir = readPickedDirectory([
+      pickedFile("Qwen/b", 2),
+      pickedFile("Qwen/a", 1),
+    ]);
+
+    expect(dir && manifestOf(dir)).toEqual([
+      { path: "a", size: 1 },
+      { path: "b", size: 2 },
+    ]);
+  });
+});
+
+describe("uploadControls", () => {
+  const failed = (kind: string, stage: "upload" | "complete" | "cancel") => ({
+    stage,
+    failure: {
+      kind: kind as "network",
+      detail: "",
+      problems: [],
+      references: [],
+    },
+  });
+
+  it.each([
+    { name: "uploading", state: {}, offered: ["pause", "cancel"] },
+    {
+      name: "paused",
+      state: { phase: "paused" },
+      offered: ["resume", "cancel"],
+    },
+    {
+      name: "paused after a refused cancel",
+      state: { phase: "paused", failure: failed("network", "cancel") },
+      offered: ["resume", "retry", "cancel"],
+    },
+    { name: "completing", state: { phase: "completing" }, offered: [] },
+    {
+      name: "upload failed",
+      state: { phase: "failed", failure: failed("network", "upload") },
+      offered: ["retry", "cancel"],
+    },
+    {
+      name: "complete interrupted",
+      state: {
+        phase: "failed",
+        failure: failed("complete_interrupted", "complete"),
+      },
+      offered: ["completeAgain", "cancel"],
+    },
+    {
+      name: "version exists on complete",
+      state: { phase: "failed", failure: failed("already_exists", "complete") },
+      offered: ["overwrite", "cancel"],
+    },
+    {
+      name: "gone",
+      state: { phase: "failed", failure: failed("gone", "upload") },
+      offered: [],
+    },
+    { name: "completed", state: { phase: "completed" }, offered: [] },
+  ] as const)("$name offers $offered", ({ state, offered }) => {
+    const controls = uploadControls(makeTaskState(state));
+    const shown = Object.entries(controls)
+      .filter(([, v]) => v === "offered")
+      .map(([k]) => k);
+
+    expect(shown).toEqual(offered);
+  });
+
+  it.each([
+    { phase: "uploading", cancel: "offered", dismiss: false },
+    { phase: "completing", cancel: "disabled", dismiss: false },
+    { phase: "cancelling", cancel: "disabled", dismiss: false },
+    { phase: "cancelled", cancel: "hidden", dismiss: true },
+  ] as const)(
+    "$phase: cancel $cancel, dismiss $dismiss",
+    ({ phase, cancel, dismiss }) => {
+      expect(uploadControls(makeTaskState({ phase }))).toMatchObject({
+        cancel,
+        dismiss,
+      });
+    },
+  );
+});
+
+describe("task summaries", () => {
+  it("counts the bytes a session holds", () => {
+    const session = makeUploadSession({
+      files: [
+        {
+          index: 0,
+          path: "a",
+          size: 4,
+          created: true,
+          offset: 4,
+          complete: true,
+        },
+        {
+          index: 1,
+          path: "b",
+          size: 6,
+          created: true,
+          offset: 2,
+          complete: false,
+        },
+      ],
+    });
+
+    expect(sessionProgress(session)).toEqual({ sent: 6, total: 10 });
+  });
+
+  it("sums only the transferring tasks for the header button", () => {
+    expect(
+      uploadingSummary([
+        makeTaskState({ sentBytes: 10, totalBytes: 100 }),
+        makeTaskState({ sentBytes: 40, totalBytes: 100 }),
+        makeTaskState({ phase: "paused", sentBytes: 0, totalBytes: 800 }),
+      ]),
+    ).toEqual({ count: 2, percent: 25 });
+  });
+
+  it.each([
+    { selected: null, shown: "b" },
+    { selected: "a", shown: "a" },
+    { selected: "gone", shown: undefined },
+    { selected: "new", shown: undefined },
+  ])("dialog with $selected picked shows $shown", ({ selected, shown }) => {
+    expect(shownTask(["a", "b"], selected)).toBe(shown);
+  });
+
+  it("links to the registry page with an optional query", () => {
+    const target = { workspace: "a b", registry: "nfs" };
+
+    expect(registryHref(target)).toBe("/a%20b/model-registries/show/nfs");
+    expect(registryHref(target, { upload: "s1" })).toBe(
+      "/a%20b/model-registries/show/nfs?upload=s1",
+    );
   });
 });

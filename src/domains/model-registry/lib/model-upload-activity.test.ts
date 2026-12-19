@@ -4,35 +4,18 @@ import {
   reportUploadActivity,
   showTask,
   uploadActivity,
-  uploadActivityStatus,
+  uploadActivityDetail,
 } from "@/domains/model-registry/lib/model-upload-activity";
 import type {
   ModelUploadTask,
   UploadTaskState,
 } from "@/domains/model-registry/lib/model-upload-task";
+import { makeTaskState } from "@/domains/model-registry/testing/builders";
 import { createActivityStore } from "@/foundation/lib/activity";
-
-const base: UploadTaskState = {
-  phase: "uploading",
-  id: "s1",
-  name: "qwen",
-  version: "v1",
-  files: [],
-  totalBytes: 1000,
-  sentBytes: 100,
-  percent: 10,
-  speed: 50,
-  secondsLeft: 18,
-  completion: null,
-  result: null,
-  failure: null,
-  retrying: false,
-  waiting: false,
-};
 
 /** A task whose state the test sets. */
 function fakeTask(initial: Partial<UploadTaskState> = {}) {
-  let state = { ...base, ...initial };
+  let state = makeTaskState(initial);
   const listeners = new Set<() => void>();
   const task = {
     target: { workspace: "ws", registry: "nfs" },
@@ -71,7 +54,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("uploadActivityStatus", () => {
+describe("uploadActivity status", () => {
   it.each([
     [{ phase: "uploading" }, "running"],
     [{ phase: "uploading", waiting: true }, "waiting"],
@@ -82,7 +65,54 @@ describe("uploadActivityStatus", () => {
     [{ phase: "failed" }, "failed"],
     [{ phase: "cancelled" }, "canceled"],
   ] as const)("%o is %s", (patch, expected) => {
-    expect(uploadActivityStatus({ ...base, ...patch })).toBe(expected);
+    expect(uploadActivity(fakeTask(patch).task).status).toBe(expected);
+  });
+});
+
+describe("uploadActivityDetail", () => {
+  it.each<[string, Partial<UploadTaskState>, string | undefined]>([
+    ["transferring", {}, "50 B/s · About 18 s left."],
+    [
+      "waiting for a retry",
+      { waiting: true, retrying: true },
+      "The connection was interrupted. The upload retries automatically.",
+    ],
+    [
+      "waiting for the server",
+      { waiting: true },
+      "The server is busy. The upload continues when the server is ready.",
+    ],
+    ["paused", { phase: "paused" }, "100 B of 1000 B (10%)"],
+    [
+      "paused after a failed cancel",
+      { phase: "paused", failure: network },
+      "The server could not be reached. Check the connection and retry.",
+    ],
+    [
+      "hashing",
+      {
+        phase: "completing",
+        completion: { step: "hashing", hashBytes: 10, hashedBytes: 5 },
+      },
+      "The server is computing checksums: 5 B of 10 B.",
+    ],
+    [
+      "completed",
+      {
+        phase: "completed",
+        result: { name: "qwen", version: "v2", warnings: [] },
+      },
+      "The model is published as qwen:v2.",
+    ],
+    [
+      "failed",
+      { phase: "failed", failure: gone },
+      "The upload no longer exists on the server. It may have been cancelled or cleaned up after a day without activity. Start a new upload.",
+    ],
+    ["cancelling", { phase: "cancelling" }, "Cancelling"],
+    ["cancelled", { phase: "cancelled" }, undefined],
+  ])("%s", (_name, patch, expected) => {
+    expect(uploadActivityDetail(makeTaskState(patch))).toBe(expected);
   });
 });
 
@@ -93,7 +123,6 @@ describe("uploadActivity", () => {
 
     expect(item).toMatchObject({
       id: "model-upload:s1",
-      kind: "model-upload",
       progress: 10,
       weight: 1000,
       href: "/ws/model-registries/show/nfs?upload=s1",
@@ -160,6 +189,17 @@ describe("reportUploadActivity", () => {
     set({ phase: "uploading" });
     vi.advanceTimersByTime(1000);
     expect(upsert).toHaveBeenCalledTimes(3);
+  });
+
+  it("removes the item when stopped with drop", () => {
+    const store = createActivityStore({ onEnded: vi.fn() });
+    const { task } = fakeTask();
+
+    reportUploadActivity(task, { store })();
+    expect(store.getSnapshot().inProgress).toHaveLength(1);
+
+    reportUploadActivity(task, { store })({ drop: true });
+    expect(store.getSnapshot().inProgress).toEqual([]);
   });
 
   it("shows no toast for a task its open dialog shows", () => {

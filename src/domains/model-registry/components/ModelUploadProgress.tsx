@@ -1,38 +1,26 @@
 import { CheckCircle2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { LoadingIcon } from "@/components/ui/loading";
 import { Progress } from "@/components/ui/progress";
+import { RegistryFailureAlert } from "@/domains/model-registry/components/RegistryFailureAlert";
 import { RegistryProblemList } from "@/domains/model-registry/components/RegistryProblemList";
-import { UploadFailureAlert } from "@/domains/model-registry/components/UploadFailureAlert";
 import { useUploadTaskState } from "@/domains/model-registry/hooks/use-model-upload";
 import {
-  completionStepKey,
-  formatDuration,
+  completionLine,
   percent,
-  uploadFailureView,
+  transferLine,
+  uploadControls,
+  uploadFailureAlert,
+  uploadTag,
   visibleFiles,
 } from "@/domains/model-registry/lib/model-upload";
 import { showTask } from "@/domains/model-registry/lib/model-upload-activity";
 import type { ModelUploadTask } from "@/domains/model-registry/lib/model-upload-task";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { formatBytes } from "@/foundation/role/unit";
-
-const useDuration = () => {
-  const { t } = useTranslation();
-  return (seconds: number) => formatDuration(seconds, t);
-};
+import { ConfirmDialog } from "@/foundation/scene/ConfirmDialog";
 
 /** The transfer, completion and outcome of one upload task. */
 export const ModelUploadProgress = ({
@@ -51,7 +39,6 @@ export const ModelUploadProgress = ({
   onClose: () => void;
 }) => {
   const { t } = useTranslation();
-  const duration = useDuration();
   const state = useUploadTaskState(task);
   // Its outcome shows here, so the activity center shows no toast for it.
   useEffect(() => showTask(task), [task]);
@@ -59,20 +46,10 @@ export const ModelUploadProgress = ({
 
   if (!state) return null;
 
-  const tag = `${state.name}:${state.version}`;
+  const tag = uploadTag(state);
   const { phase, failure } = state;
-  const view = failure
-    ? uploadFailureView(failure.failure.kind, failure.stage)
-    : null;
-  const doneFiles = state.files.filter((f) => f.state === "done").length;
+  const controls = uploadControls(state);
   const { shown, hidden } = visibleFiles(state.files);
-  const canCancel = ![
-    "completing",
-    "completed",
-    "cancelling",
-    "cancelled",
-  ].includes(phase);
-  const ended = phase === "completed" || phase === "cancelled";
   const completion = state.completion;
 
   return (
@@ -102,30 +79,19 @@ export const ModelUploadProgress = ({
               })}
             </span>
             {phase === "uploading" ? (
-              <span>
-                {state.speed !== null
-                  ? `${t("model_registries.upload.progress.speed", {
-                      speed: formatBytes(state.speed),
-                    })} · `
-                  : null}
-                {state.secondsLeft !== null
-                  ? t("model_registries.upload.progress.left", {
-                      time: duration(state.secondsLeft),
-                    })
-                  : t("model_registries.upload.progress.estimating")}
-              </span>
+              <span>{transferLine(state, t)}</span>
             ) : null}
           </div>
           <p className="text-xs text-muted-foreground">
             {t("model_registries.upload.progress.files", {
               count: state.files.length,
-              done: doneFiles,
+              done: state.doneFiles,
               total: state.files.length,
             })}
           </p>
           {state.retrying && phase === "uploading" ? (
             <p
-              className="text-xs text-amber-600 dark:text-amber-500"
+              className="text-xs text-[var(--nt-text-colorful-notice)]"
               data-testid="model-upload-retrying"
             >
               {t("model_registries.upload.progress.retrying")}
@@ -164,12 +130,7 @@ export const ModelUploadProgress = ({
         <div className="space-y-1.5" data-testid="model-upload-completing">
           <p className="flex items-center gap-2">
             <LoadingIcon className="h-4 w-4" />
-            {completion.step === "hashing" && completion.hashBytes > 0
-              ? t("model_registries.upload.steps.hashingProgress", {
-                  done: formatBytes(completion.hashedBytes),
-                  total: formatBytes(completion.hashBytes),
-                })
-              : t(completionStepKey(completion.step))}
+            {completionLine(completion, t)}
           </p>
           {completion.step === "hashing" && completion.hashBytes > 0 ? (
             <Progress
@@ -187,7 +148,7 @@ export const ModelUploadProgress = ({
           <CheckCircle2 className="h-4 w-4" />
           <AlertTitle>
             {t("model_registries.upload.completed", {
-              tag: `${state.result.name}:${state.result.version}`,
+              tag: uploadTag(state.result),
             })}
           </AlertTitle>
           {state.result.warnings.length ? (
@@ -202,9 +163,12 @@ export const ModelUploadProgress = ({
         </Alert>
       ) : null}
 
-      {failure && view ? (
-        <UploadFailureAlert failure={failure.failure} tone={view.tone}>
-          {view.offersCompleteAgain ? (
+      {failure ? (
+        <RegistryFailureAlert
+          {...uploadFailureAlert(failure.failure, failure.stage, t)}
+          testId={`upload-failure-${failure.failure.kind}`}
+        >
+          {controls.completeAgain === "offered" ? (
             <Button
               size="sm"
               onClick={() => task.completeAgain()}
@@ -213,17 +177,17 @@ export const ModelUploadProgress = ({
               {t("model_registries.upload.completeAgain")}
             </Button>
           ) : null}
-          {view.offersOverwrite && failure.stage === "complete" ? (
+          {controls.overwrite === "offered" ? (
             <Button
               size="sm"
               variant="destructive"
               onClick={() => task.completeAgain(true)}
               data-testid="model-upload-overwrite"
             >
-              {t("model_registries.upload.overwrite")}
+              {t("model_registries.publish.overwrite")}
             </Button>
           ) : null}
-          {failure.stage !== "complete" && failure.failure.kind !== "gone" ? (
+          {controls.retry === "offered" ? (
             <Button
               size="sm"
               onClick={() => task.resume()}
@@ -232,7 +196,7 @@ export const ModelUploadProgress = ({
               {t("model_registries.upload.retry")}
             </Button>
           ) : null}
-        </UploadFailureAlert>
+        </RegistryFailureAlert>
       ) : null}
 
       {phase === "uploading" || phase === "paused" ? (
@@ -242,7 +206,7 @@ export const ModelUploadProgress = ({
       ) : null}
 
       <div className="flex flex-wrap justify-end gap-2">
-        {phase === "uploading" ? (
+        {controls.pause === "offered" ? (
           <Button
             variant="outline"
             size="sm"
@@ -252,7 +216,7 @@ export const ModelUploadProgress = ({
             {t("model_registries.upload.pause")}
           </Button>
         ) : null}
-        {phase === "paused" ? (
+        {controls.resume === "offered" ? (
           <Button
             size="sm"
             onClick={() => task.resume()}
@@ -261,13 +225,13 @@ export const ModelUploadProgress = ({
             {t("model_registries.upload.resume")}
           </Button>
         ) : null}
-        {!ended && failure?.failure.kind !== "gone" ? (
+        {controls.cancel !== "hidden" ? (
           <Button
             variant="outline"
             size="sm"
-            disabled={!canCancel}
+            disabled={controls.cancel === "disabled"}
             title={
-              canCancel
+              controls.cancel === "offered"
                 ? undefined
                 : t("model_registries.upload.noCancelWhileCompleting")
             }
@@ -293,7 +257,7 @@ export const ModelUploadProgress = ({
             {t("model_registries.upload.viewModel")}
           </Button>
         ) : null}
-        {ended || failure?.failure.kind === "gone" ? (
+        {controls.dismiss ? (
           <Button
             size="sm"
             onClick={onDismiss}
@@ -325,29 +289,16 @@ export const ModelUploadProgress = ({
         )}
       </div>
 
-      <AlertDialog open={confirmCancel} onOpenChange={setConfirmCancel}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("model_registries.upload.cancelConfirm.title", { tag })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("model_registries.upload.cancelConfirm.description")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              {t("model_registries.upload.cancelConfirm.keep")}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => task.cancel()}
-              data-testid="model-upload-cancel-confirm"
-            >
-              {t("model_registries.upload.cancel")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={confirmCancel}
+        onOpenChange={setConfirmCancel}
+        title={t("model_registries.upload.cancelConfirm.title", { tag })}
+        description={t("model_registries.upload.cancelConfirm.description")}
+        okText={t("model_registries.upload.cancel")}
+        cancelText={t("model_registries.upload.cancelConfirm.keep")}
+        okTestId="model-upload-cancel-confirm"
+        onConfirm={() => task.cancel()}
+      />
     </div>
   );
 };

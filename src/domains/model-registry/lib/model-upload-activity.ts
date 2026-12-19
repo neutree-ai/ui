@@ -1,14 +1,16 @@
 import {
-  completionStepKey,
-  formatDuration,
+  completionLine,
+  registryHref,
+  transferLine,
+  UPLOAD_PARAM,
+  uploadControls,
   uploadFailureKey,
-  uploadFailureView,
+  uploadTag,
 } from "@/domains/model-registry/lib/model-upload";
 import type {
   ModelUploadTask,
   UploadTaskState,
 } from "@/domains/model-registry/lib/model-upload-task";
-import type { UploadTarget } from "@/domains/model-registry/lib/model-uploads";
 import {
   type ActivityAction,
   type ActivityInput,
@@ -20,21 +22,15 @@ import { i18n } from "@/foundation/lib/i18n";
 import { registryModelQuery } from "@/foundation/model-reference/registry-model-link";
 import { formatBytes } from "@/foundation/role/unit";
 
-/**
- * Reports each upload task to the top bar's activity center, so an upload
- * stays visible after its dialog closes or the user leaves the registry page.
- */
-
-/** The query that opens the upload dialog at a task on the registry page. */
-export const UPLOAD_PARAM = "upload";
-
-export const uploadActivityId = (sessionId: string) =>
-  `model-upload:${sessionId}`;
-
-const t = (key: string, options?: Record<string, unknown>) =>
+/** Translates outside React, for the activity center's upload items. */
+export const translate = (key: string, options?: Record<string, unknown>) =>
   i18n.t(key, options) as string;
 
-export function uploadActivityStatus(state: UploadTaskState): ActivityStatus {
+const t = translate;
+
+const uploadActivityId = (sessionId: string) => `model-upload:${sessionId}`;
+
+function uploadActivityStatus(state: UploadTaskState): ActivityStatus {
   switch (state.phase) {
     case "uploading":
       return state.waiting ? "waiting" : "running";
@@ -51,13 +47,15 @@ export function uploadActivityStatus(state: UploadTaskState): ActivityStatus {
   }
 }
 
-function detail(state: UploadTaskState): string | undefined {
+export function uploadActivityDetail(
+  state: UploadTaskState,
+): string | undefined {
   const failure = state.failure
     ? t(uploadFailureKey(state.failure.failure.kind))
     : undefined;
 
   switch (state.phase) {
-    case "uploading": {
+    case "uploading":
       if (state.waiting) {
         return t(
           state.retrying
@@ -65,18 +63,7 @@ function detail(state: UploadTaskState): string | undefined {
             : "model_registries.upload.progress.waiting",
         );
       }
-      const left =
-        state.secondsLeft !== null
-          ? t("model_registries.upload.progress.left", {
-              time: formatDuration(state.secondsLeft, t),
-            })
-          : t("model_registries.upload.progress.estimating");
-      return state.speed !== null
-        ? `${t("model_registries.upload.progress.speed", {
-            speed: formatBytes(state.speed),
-          })} · ${left}`
-        : left;
-    }
+      return transferLine(state, t);
     case "paused":
       return (
         failure ??
@@ -86,19 +73,12 @@ function detail(state: UploadTaskState): string | undefined {
           percent: state.percent,
         })
       );
-    case "completing": {
-      const c = state.completion;
-      return c?.step === "hashing" && c.hashBytes > 0
-        ? t("model_registries.upload.steps.hashingProgress", {
-            done: formatBytes(c.hashedBytes),
-            total: formatBytes(c.hashBytes),
-          })
-        : t(completionStepKey(c?.step));
-    }
+    case "completing":
+      return completionLine(state.completion, t);
     case "completed":
       return state.result
         ? t("model_registries.upload.completed", {
-            tag: `${state.result.name}:${state.result.version}`,
+            tag: uploadTag(state.result),
           })
         : undefined;
     case "failed":
@@ -110,84 +90,70 @@ function detail(state: UploadTaskState): string | undefined {
   }
 }
 
+/** The dialog's controls that the activity row offers: no overwrite, and no
+ * control the dialog only shows disabled. */
 function actions(
   task: ModelUploadTask,
   state: UploadTaskState,
 ): ActivityAction[] {
-  const tag = `${state.name}:${state.version}`;
-  const cancel: ActivityAction = {
-    label: t("model_registries.upload.cancel"),
-    destructive: true,
-    onSelect: () => void task.cancel(),
-    confirm: {
-      title: t("model_registries.upload.cancelConfirm.title", { tag }),
-      description: t("model_registries.upload.cancelConfirm.description"),
-      cancelLabel: t("model_registries.upload.cancelConfirm.keep"),
-    },
-  };
+  const controls = uploadControls(state);
+  const offered = (c: keyof Omit<typeof controls, "dismiss">) =>
+    controls[c] === "offered";
+  const list: ActivityAction[] = [];
 
-  switch (state.phase) {
-    case "uploading":
-      return [
-        {
-          label: t("model_registries.upload.pause"),
-          onSelect: task.pause.bind(task),
-        },
-        cancel,
-      ];
-    case "paused":
-      return [
-        {
-          label: t("model_registries.upload.resume"),
-          onSelect: () => void task.resume(),
-        },
-        cancel,
-      ];
-    case "failed": {
-      const failure = state.failure;
-      if (!failure || failure.failure.kind === "gone") return [];
-      const list: ActivityAction[] = [];
-      if (failure.stage !== "complete") {
-        list.push({
-          label: t("model_registries.upload.retry"),
-          onSelect: () => void task.resume(),
-        });
-      }
-      if (
-        uploadFailureView(failure.failure.kind, failure.stage)
-          .offersCompleteAgain
-      ) {
-        list.push({
-          label: t("model_registries.upload.completeAgain"),
-          onSelect: () => void task.completeAgain(),
-        });
-      }
-      return [...list, cancel];
-    }
-    default:
-      return [];
+  if (offered("pause")) {
+    list.push({
+      label: t("model_registries.upload.pause"),
+      onSelect: () => task.pause(),
+    });
   }
-}
-
-function registryHref(target: UploadTarget, query: Record<string, string>) {
-  const path = `/${encodeURIComponent(target.workspace)}/model-registries/show/${encodeURIComponent(target.registry)}`;
-  return `${path}?${new URLSearchParams(query)}`;
+  // Retry and resume do the same; a paused task shows only Resume.
+  if (offered("resume") || offered("retry")) {
+    list.push({
+      label: t(
+        offered("resume")
+          ? "model_registries.upload.resume"
+          : "model_registries.upload.retry",
+      ),
+      onSelect: () => void task.resume(),
+    });
+  }
+  if (offered("completeAgain")) {
+    list.push({
+      label: t("model_registries.upload.completeAgain"),
+      onSelect: () => void task.completeAgain(),
+    });
+  }
+  if (offered("cancel")) {
+    list.push({
+      label: t("model_registries.upload.cancel"),
+      destructive: true,
+      onSelect: () => void task.cancel(),
+      confirm: {
+        title: t("model_registries.upload.cancelConfirm.title", {
+          tag: uploadTag(state),
+        }),
+        description: t("model_registries.upload.cancelConfirm.description"),
+        cancelLabel: t("model_registries.upload.cancelConfirm.keep"),
+      },
+    });
+  }
+  return list;
 }
 
 export function uploadActivity(
   task: ModelUploadTask,
   state: UploadTaskState = task.getState(),
 ): ActivityInput {
-  const tag = `${state.name}:${state.version}`;
-
   return {
     id: uploadActivityId(state.id),
-    kind: "model-upload",
-    title: t("model_registries.upload.activityTitle", { tag }),
+    title: t("model_registries.upload.activityTitle", {
+      tag: uploadTag(state),
+    }),
     status: uploadActivityStatus(state),
     progress: state.phase === "cancelled" ? undefined : state.percent,
     weight: state.totalBytes,
-    detail: detail(state),
+    detail: uploadActivityDetail(state),
     // A published model opens in the registry's drawer; any other state opens
     // the upload dialog at this task.
     href:
@@ -223,11 +189,11 @@ type ReportDeps = {
 };
 
 /** Keeps the task's activity item up to date until the returned function is
- * called. */
+ * called; `drop` also removes the item. */
 export function reportUploadActivity(
   task: ModelUploadTask,
   { store = activity, now = Date.now, throttleMs = 1000 }: ReportDeps = {},
-): () => void {
+): (options?: { drop?: boolean }) => void {
   let lastKey = "";
   let lastAt = 0;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -255,9 +221,10 @@ export function reportUploadActivity(
   report();
   const off = task.subscribe(onChange);
 
-  return () => {
+  return ({ drop = false } = {}) => {
     off();
     if (timer) clearTimeout(timer);
     timer = null;
+    if (drop) store.remove(uploadActivityId(task.getState().id));
   };
 }

@@ -24,14 +24,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { InboxFailureAlert } from "@/domains/model-registry/components/InboxFailureAlert";
 import { InboxImportPanel } from "@/domains/model-registry/components/InboxImportPanel";
+import { RegistryFailureAlert } from "@/domains/model-registry/components/RegistryFailureAlert";
 import { RegistryProblemList } from "@/domains/model-registry/components/RegistryProblemList";
 import { useRegistryInbox } from "@/domains/model-registry/hooks/use-registry-inbox";
 import type { InboxEntry } from "@/domains/model-registry/lib/model-registries";
 import {
   type InboxRowView,
   inboxFailure,
+  inboxFailureAlert,
   inboxFormatLabel,
   inboxPath,
   inboxRowView,
@@ -225,8 +226,8 @@ export const InboxImportDialog = ({
     if (inbox.error) {
       return (
         <FullWidthRow>
-          <InboxFailureAlert
-            failure={inboxFailure(inbox.error)}
+          <RegistryFailureAlert
+            {...inboxFailureAlert(inboxFailure(inbox.error), t)}
             testId="inbox-list-error"
           />
         </FullWidthRow>

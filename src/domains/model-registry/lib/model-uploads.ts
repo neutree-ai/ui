@@ -1,6 +1,10 @@
 import { REST_URL } from "@/foundation/lib/api";
 import type { RegistryProblem } from "@/foundation/model-reference/registry-models";
-import { authHeaders } from "@/foundation/model-reference/registry-models";
+import {
+  authHeaders,
+  describeErrorBody,
+} from "@/foundation/model-reference/registry-models";
+import { getErrorMessage } from "@/foundation/scene/error-message";
 import type { ModelReference } from "@/foundation/types/model-types";
 
 /**
@@ -167,20 +171,18 @@ export function parseUploadError(
   }
 
   if (body && typeof body === "object") {
-    const message =
-      body.message ||
-      (body.error
-        ? body.required
-          ? `${body.error} (${body.required})`
-          : body.error
-        : statusText);
+    const { message, error, required } = body;
 
-    return new UploadRequestError(status, message, {
-      reason: body.reason,
-      problems: body.problems,
-      references: body.references,
-      retryAfterS: seconds,
-    });
+    return new UploadRequestError(
+      status,
+      describeErrorBody({ message, error, required }, statusText),
+      {
+        reason: body.reason,
+        problems: body.problems,
+        references: body.references,
+        retryAfterS: seconds,
+      },
+    );
   }
 
   const tus = /^(ERR_[A-Z_]+):\s*(.*)$/s.exec(text.trim());
@@ -236,12 +238,14 @@ async function withTimeout<T>(
   }
 }
 
-async function request<T>(
+/** Sends `init` with the auth headers, bounded by `timeoutMs`; a refusal
+ * rejects with the parsed `UploadRequestError`. */
+function send(
   url: string,
-  init: RequestInit & { json?: unknown },
-  timeoutMs = UPLOAD_STALL_MS,
-): Promise<T | null> {
-  const { json, signal: callerSignal, ...rest } = init;
+  init: RequestInit,
+  timeoutMs: number,
+): Promise<Response> {
+  const { signal: callerSignal, headers, ...rest } = init;
 
   return withTimeout(callerSignal, timeoutMs, async (signal) => {
     let res: Response;
@@ -250,15 +254,11 @@ async function request<T>(
       res = await fetch(url, {
         ...rest,
         signal,
-        headers: {
-          ...authHeaders(),
-          ...(json === undefined ? {} : { "Content-Type": "application/json" }),
-        },
-        body: json === undefined ? undefined : JSON.stringify(json),
+        headers: { ...authHeaders(), ...headers },
       });
     } catch (err) {
       if (signal.aborted) throw new UploadAbortedError();
-      throw new UploadRequestError(0, String(err));
+      throw new UploadRequestError(0, getErrorMessage(err, String(err)));
     }
 
     if (!res.ok) {
@@ -270,10 +270,28 @@ async function request<T>(
       );
     }
 
-    if (res.status === 204) return null;
-
-    return (await res.json()) as T;
+    return res;
   });
+}
+
+async function request<T>(
+  url: string,
+  { json, ...init }: RequestInit & { json?: unknown },
+  timeoutMs = UPLOAD_STALL_MS,
+): Promise<T | null> {
+  const res = await send(
+    url,
+    json === undefined
+      ? init
+      : {
+          ...init,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(json),
+        },
+    timeoutMs,
+  );
+
+  return res.status === 204 ? null : ((await res.json()) as T);
 }
 
 /** Where one session lives; every session call takes it. */
@@ -421,36 +439,16 @@ function patchWithProgress(
   });
 }
 
-async function tusRequest(
+function tusRequest(
   url: string,
   init: RequestInit,
-  callerSignal: AbortSignal,
+  signal: AbortSignal,
 ): Promise<Response> {
-  return withTimeout(callerSignal, UPLOAD_STALL_MS, async (signal) => {
-    let res: Response;
-
-    try {
-      res = await fetch(url, {
-        ...init,
-        signal,
-        headers: { ...authHeaders(), ...TUS_HEADERS, ...init.headers },
-      });
-    } catch (err) {
-      if (signal.aborted) throw new UploadAbortedError();
-      throw new UploadRequestError(0, String(err));
-    }
-
-    if (!res.ok) {
-      throw parseUploadError(
-        res.status,
-        res.statusText,
-        await res.text(),
-        res.headers.get("Retry-After"),
-      );
-    }
-
-    return res;
-  });
+  return send(
+    url,
+    { ...init, signal, headers: { ...TUS_HEADERS, ...init.headers } },
+    UPLOAD_STALL_MS,
+  );
 }
 
 export const uploadApi: UploadApi = {

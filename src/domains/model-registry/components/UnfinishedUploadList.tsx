@@ -1,27 +1,22 @@
 import { useState } from "react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { DirectoryPicker } from "@/domains/model-registry/components/DirectoryPicker";
 import {
-  continueUpload,
   useDiscardUpload,
+  useStartUpload,
   useUploadBusy,
 } from "@/domains/model-registry/hooks/use-model-upload";
-import { matchSessionFiles } from "@/domains/model-registry/lib/model-upload";
+import {
+  matchSessionFiles,
+  sessionProgress,
+  uploadTag,
+} from "@/domains/model-registry/lib/model-upload";
 import type { UnfinishedUpload } from "@/domains/model-registry/lib/model-upload-store";
 import type { ModelUploadTask } from "@/domains/model-registry/lib/model-upload-task";
 import type { UploadTarget } from "@/domains/model-registry/lib/model-uploads";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { formatBytes } from "@/foundation/role/unit";
+import { ConfirmDialog } from "@/foundation/scene/ConfirmDialog";
 
 /** One session left unfinished in this browser, continued by picking its
  * directory again. A session that holds every file needs no files. */
@@ -36,16 +31,13 @@ const UnfinishedRow = ({
 }) => {
   const { t } = useTranslation();
   const discard = useDiscardUpload();
+  const start = useStartUpload();
   const [mismatch, setMismatch] = useState<string[] | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const { remembered, session } = upload;
-  const tag = `${session.name}:${session.version}`;
+  const tag = uploadTag(session);
   const busy = useUploadBusy(target, session.name, session.version);
-  const sent = session.files.reduce(
-    (n, f) => n + (f.complete ? f.size : f.offset),
-    0,
-  );
-  const total = session.files.reduce((n, f) => n + f.size, 0);
+  const { sent, total } = sessionProgress(session);
   const holdsAll = session.complete;
 
   return (
@@ -70,7 +62,7 @@ const UnfinishedRow = ({
               size="sm"
               disabled={busy}
               onClick={() =>
-                onStarted(continueUpload(target, session, [], remembered.root))
+                onStarted(start(target, session, [], remembered.root))
               }
             >
               {t("model_registries.upload.unfinished.continue")}
@@ -87,9 +79,7 @@ const UnfinishedRow = ({
                   setMismatch(match.mismatched);
                   return;
                 }
-                onStarted(
-                  continueUpload(target, session, match.files, dir.root),
-                );
+                onStarted(start(target, session, match.files, dir.root));
               }}
             >
               {t("model_registries.upload.unfinished.continue")}
@@ -123,27 +113,16 @@ const UnfinishedRow = ({
           {discard.error.message}
         </p>
       ) : null}
-      <AlertDialog open={confirmDiscard} onOpenChange={setConfirmDiscard}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("model_registries.upload.unfinished.discardConfirm", { tag })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("model_registries.upload.cancelConfirm.description")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("buttons.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => discard.mutate({ target, id: session.id })}
-              data-testid={`model-upload-discard-confirm-${session.id}`}
-            >
-              {t("model_registries.upload.unfinished.discard")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={confirmDiscard}
+        onOpenChange={setConfirmDiscard}
+        title={t("model_registries.upload.unfinished.discardConfirm", { tag })}
+        description={t("model_registries.upload.cancelConfirm.description")}
+        okText={t("model_registries.upload.unfinished.discard")}
+        cancelText={t("buttons.cancel")}
+        okTestId={`model-upload-discard-confirm-${session.id}`}
+        onConfirm={() => discard.mutate({ target, upload: remembered })}
+      />
     </li>
   );
 };

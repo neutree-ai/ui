@@ -3,11 +3,19 @@ import { describe, expect, it, vi } from "vitest";
 import { ActivityCenter } from "@/foundation/components/ActivityCenter";
 import { createActivityStore } from "@/foundation/lib/activity";
 
-vi.mock("@/foundation/components/Link", () => ({
-  Link: ({ href, children }: { href: string; children: React.ReactNode }) => (
-    <a href={href}>{children}</a>
-  ),
-}));
+vi.mock("@/foundation/components/Link", async () => {
+  const { forwardRef } = await import("react");
+  return {
+    Link: forwardRef<
+      HTMLAnchorElement,
+      { href: string; children: React.ReactNode }
+    >(({ href, children }, ref) => (
+      <a ref={ref} href={href}>
+        {children}
+      </a>
+    )),
+  };
+});
 
 describe("ActivityCenter", () => {
   it("shows the running count and lists tasks with their actions", () => {
@@ -20,7 +28,6 @@ describe("ActivityCenter", () => {
     act(() => {
       store.upsert({
         id: "a",
-        kind: "test",
         title: "Upload a",
         status: "running",
         progress: 30,
@@ -30,7 +37,6 @@ describe("ActivityCenter", () => {
       });
       store.upsert({
         id: "b",
-        kind: "test",
         title: "Upload b",
         status: "failed",
       });
@@ -63,14 +69,12 @@ describe("ActivityCenter", () => {
     act(() => {
       store.upsert({
         id: "a",
-        kind: "test",
         title: "Upload a",
         status: "running",
         progress: 30,
       });
       store.upsert({
         id: "b",
-        kind: "test",
         title: "Upload b",
         status: "paused",
         progress: 50,
@@ -114,7 +118,6 @@ describe("ActivityCenter", () => {
     act(() => {
       store.upsert({
         id: "a",
-        kind: "test",
         title: "a",
         status: "running",
         progress: 20,
@@ -134,7 +137,6 @@ describe("ActivityCenter", () => {
       for (const id of ["a", "b"]) {
         store.upsert({
           id,
-          kind: "test",
           title: id,
           status: "paused",
           progress: 50,
@@ -159,7 +161,6 @@ describe("ActivityCenter", () => {
     act(() => {
       store.upsert({
         id: "a",
-        kind: "test",
         title: "a",
         status: "running",
         progress: 20,
@@ -167,7 +168,6 @@ describe("ActivityCenter", () => {
       });
       store.upsert({
         id: "b",
-        kind: "test",
         title: "b",
         status: "paused",
         progress: 80,
@@ -187,13 +187,12 @@ describe("ActivityCenter", () => {
     act(() => {
       store.upsert({
         id: "n",
-        kind: "test",
         title: "qwen:v1",
         status: "attention",
         detail: "Registry: nfs",
         href: "/nfs",
       });
-      store.upsert({ id: "r", kind: "test", title: "r", status: "succeeded" });
+      store.upsert({ id: "r", title: "r", status: "succeeded" });
       store.setOpen(false);
     });
 
@@ -203,7 +202,7 @@ describe("ActivityCenter", () => {
     });
 
     act(() => {
-      store.upsert({ id: "p", kind: "test", title: "p", status: "paused" });
+      store.upsert({ id: "p", title: "p", status: "paused" });
     });
     // The pill takes over while anything is in progress.
     expect(screen.queryByTestId("activity-needs-action")).toBeNull();
@@ -227,8 +226,8 @@ describe("ActivityCenter", () => {
     const store = createActivityStore({ onEnded: vi.fn() });
     render(<ActivityCenter store={store} />);
     act(() => {
-      store.upsert({ id: "n", kind: "test", title: "n", status: "attention" });
-      store.upsert({ id: "f", kind: "test", title: "f", status: "failed" });
+      store.upsert({ id: "n", title: "n", status: "attention" });
+      store.upsert({ id: "f", title: "f", status: "failed" });
     });
 
     screen.getByTestId("activity-unseen");

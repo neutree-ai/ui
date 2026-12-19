@@ -13,7 +13,7 @@ import { UnfinishedUploadsBanner } from "@/domains/model-registry/components/Unf
 import { useUploadEntryPoint } from "@/domains/model-registry/hooks/use-model-upload";
 import { useInboxEntryPoint } from "@/domains/model-registry/hooks/use-registry-inbox";
 import { modelRegistryHeaderFields } from "@/domains/model-registry/lib/detail-fields";
-import { UPLOAD_PARAM } from "@/domains/model-registry/lib/model-upload-activity";
+import { UPLOAD_PARAM } from "@/domains/model-registry/lib/model-upload";
 import { modelRegistryPhases } from "@/domains/model-registry/lib/phases";
 import { registryIsProvisioned } from "@/domains/model-registry/lib/provisioning";
 import type { ModelRegistry } from "@/domains/model-registry/types";

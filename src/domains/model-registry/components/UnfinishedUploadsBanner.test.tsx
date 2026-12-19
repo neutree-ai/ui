@@ -1,38 +1,42 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { UnfinishedUploadsBanner } from "@/domains/model-registry/components/UnfinishedUploadsBanner";
 import {
   useDiscardUpload,
   useUnfinishedUploads,
-  useUploadTaskStates,
 } from "@/domains/model-registry/hooks/use-model-upload";
-import type { UploadSession } from "@/domains/model-registry/lib/model-uploads";
+import { makeUnfinishedUpload } from "@/domains/model-registry/testing/builders";
 
 vi.mock("@/domains/model-registry/hooks/use-model-upload", () => ({
-  continueUpload: vi.fn(),
+  useStartUpload: vi.fn(() => vi.fn()),
   useDiscardUpload: vi.fn(),
   useUnfinishedUploads: vi.fn(),
   useUploadBusy: vi.fn(() => false),
-  useUploadTasks: vi.fn(() => []),
-  useUploadTaskStates: vi.fn(() => []),
 }));
 
-const unfinished = (id: string, version: string) => ({
-  remembered: { id, name: "qwen", version, root: "Qwen" },
-  session: {
-    id,
-    name: "qwen",
-    version,
-    force: false,
-    created_at: "",
-    phase: "uploading",
-    complete: false,
-    files: [{ index: 0, path: "a", size: 10, offset: 4, complete: false }],
-  } as UploadSession,
-});
+const DISCARD = "model_registries.upload.unfinished.discard";
 
-const renderBanner = () =>
-  render(
+const unfinished = (id: string, version: string) =>
+  makeUnfinishedUpload({
+    id,
+    version,
+    files: [
+      {
+        index: 0,
+        path: "a",
+        size: 10,
+        created: true,
+        offset: 4,
+        complete: false,
+      },
+    ],
+  });
+
+const renderBanner = (uploads: ReturnType<typeof unfinished>[]) => {
+  vi.mocked(useUnfinishedUploads).mockReturnValue({
+    data: uploads,
+  } as unknown as ReturnType<typeof useUnfinishedUploads>);
+  return render(
     <UnfinishedUploadsBanner
       workspace="default"
       registry="nfs"
@@ -40,46 +44,38 @@ const renderBanner = () =>
       onStarted={vi.fn()}
     />,
   );
+};
 
 describe("UnfinishedUploadsBanner", () => {
-  it("lists unfinished sessions no task holds and asks before discarding one", () => {
+  it("lists unfinished sessions and asks before discarding one", () => {
     const mutate = vi.fn();
     vi.mocked(useDiscardUpload).mockReturnValue({
       mutate,
       isLoading: false,
       error: null,
     } as unknown as ReturnType<typeof useDiscardUpload>);
-    vi.mocked(useUnfinishedUploads).mockReturnValue({
-      data: [unfinished("s1", "v1"), unfinished("s2", "v2")],
-    } as unknown as ReturnType<typeof useUnfinishedUploads>);
-    vi.mocked(useUploadTaskStates).mockReturnValue([
-      { id: "s2" } as ReturnType<typeof useUploadTaskStates>[number],
-    ]);
 
-    renderBanner();
+    renderBanner([unfinished("s1", "v1"), unfinished("s2", "v2")]);
 
-    screen.getByTestId("model-upload-unfinished-s1");
-    expect(screen.queryByTestId("model-upload-unfinished-s2")).toBeNull();
-
-    fireEvent.click(screen.getByTestId("model-upload-discard-s1"));
+    screen.getByText("model_registries.upload.unfinished.bannerTitle:2");
+    fireEvent.click(screen.getAllByRole("button", { name: DISCARD })[0]);
     expect(mutate).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByTestId("model-upload-discard-confirm-s1"));
+    fireEvent.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: DISCARD,
+      }),
+    );
     expect(mutate).toHaveBeenCalledWith({
       target: { workspace: "default", registry: "nfs" },
-      id: "s1",
+      upload: unfinished("s1", "v1").remembered,
     });
   });
 
-  it("shows nothing when every unfinished session is held by a task", () => {
-    vi.mocked(useUnfinishedUploads).mockReturnValue({
-      data: [unfinished("s2", "v2")],
-    } as unknown as ReturnType<typeof useUnfinishedUploads>);
-    vi.mocked(useUploadTaskStates).mockReturnValue([
-      { id: "s2" } as ReturnType<typeof useUploadTaskStates>[number],
-    ]);
+  it("shows nothing when no session is left unfinished", () => {
+    renderBanner([]);
 
-    renderBanner();
-
-    expect(screen.queryByTestId("model-upload-unfinished-banner")).toBeNull();
+    expect(
+      screen.queryByText(/^model_registries\.upload\.unfinished\.bannerTitle/),
+    ).toBeNull();
   });
 });

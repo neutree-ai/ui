@@ -1,4 +1,5 @@
 import {
+  canCancel,
   classifyFailure,
   type FilePlan,
   percent,
@@ -22,13 +23,8 @@ import {
 } from "@/domains/model-registry/lib/model-uploads";
 import type { RegistryProblem } from "@/foundation/model-reference/registry-models";
 
-/**
- * Runs one upload session: uploads its files over tus, a few at a time, with
- * resume and retries; completes it; and follows the server's completion until
- * it publishes or fails. Plain TypeScript with an injected API and clock, so
- * the orchestration is tested without a browser or server; React reads it
- * through `useModelUploadTask`.
- */
+/** Runs one upload session to its end. Plain TypeScript with an injected API
+ * and clock, so the orchestration is tested without a browser or server. */
 
 export type UploadTaskPhase =
   | "uploading"
@@ -58,6 +54,7 @@ export type UploadTaskState = {
   files: FileProgress[];
   totalBytes: number;
   sentBytes: number;
+  doneFiles: number;
   percent: number;
   /** Bytes per second, null until it can be measured. */
   speed: number | null;
@@ -177,6 +174,14 @@ const MAX_WAIT_MS = 6 * 60 * 60 * 1000;
 /** The wait when a busy server names none. */
 const DEFAULT_WAIT_S = 5;
 
+const isStorageSlow = (err: unknown) =>
+  err instanceof UploadRequestError && err.reason === "storage_slow";
+
+/** The server's `Retry-After`, or a default when it names none. */
+const retryAfterMs = (err: unknown) =>
+  ((err instanceof UploadRequestError ? err.retryAfterS : undefined) ??
+    DEFAULT_WAIT_S) * 1000;
+
 export type SessionReadDeps = {
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
   retryDelaysS?: number[];
@@ -211,14 +216,9 @@ export async function readSession(
       }
 
       const kind = classifyFailure(err);
-      const waitMs =
-        ((err as UploadRequestError).retryAfterS ?? DEFAULT_WAIT_S) * 1000;
+      const waitMs = retryAfterMs(err);
 
-      if (
-        err instanceof UploadRequestError &&
-        err.reason === "storage_slow" &&
-        slow < MAX_SLOW_READS
-      ) {
+      if (isStorageSlow(err) && slow < MAX_SLOW_READS) {
         slow += 1;
         await sleep(waitMs, signal);
         continue;
@@ -247,7 +247,8 @@ class SessionEvent extends Error {
 
 export class ModelUploadTask {
   readonly target: UploadTarget;
-  private readonly files: File[];
+  /** Released once the task ends; nothing is sent after that. */
+  private files: File[];
   private readonly api: UploadApi;
   private readonly now: () => number;
   private readonly sleep: (ms: number, signal?: AbortSignal) => Promise<void>;
@@ -258,7 +259,12 @@ export class ModelUploadTask {
   private readonly pollMs: number;
   private readonly throttleMs: number;
 
+  /** The last emitted snapshot. */
   private state: UploadTaskState;
+  /** The live file table, copied into a snapshot on emit. */
+  private table: FileProgress[] = [];
+  private sentBytes = 0;
+  private doneFiles = 0;
   private listeners = new Set<() => void>();
   private abort = new AbortController();
   private samples: [number, number][] = [];
@@ -304,6 +310,7 @@ export class ModelUploadTask {
       files: [],
       totalBytes,
       sentBytes: 0,
+      doneFiles: 0,
       percent: 0,
       speed: null,
       secondsLeft: null,
@@ -328,11 +335,6 @@ export class ModelUploadTask {
     return ["uploading", "completing", "cancelling"].includes(this.state.phase);
   }
 
-  /** Starts, or resumes from where the server stands. */
-  start(session?: UploadSession): Promise<void> {
-    return this.run(session);
-  }
-
   pause(): void {
     if (this.state.phase !== "uploading") return;
     this.abort.abort();
@@ -343,7 +345,7 @@ export class ModelUploadTask {
     if (this.state.phase !== "paused" && this.state.phase !== "failed") {
       return Promise.resolve();
     }
-    return this.run();
+    return this.start();
   }
 
   /** Completes again after a failed or interrupted complete. */
@@ -356,24 +358,14 @@ export class ModelUploadTask {
   /** Stops the transfer and deletes the session with what it holds. Refused
    * by the server while the session is completing. */
   async cancel(): Promise<void> {
-    if (
-      ["completing", "completed", "cancelling", "cancelled"].includes(
-        this.state.phase,
-      )
-    ) {
-      return;
-    }
+    if (!canCancel(this.state.phase)) return;
     const previous = this.state.phase;
 
     this.abort.abort();
     this.update({ phase: "cancelling", speed: null, secondsLeft: null });
 
     try {
-      await this.api.remove(
-        this.target,
-        this.state.id,
-        this.state.files.length,
-      );
+      await this.api.remove(this.target, this.state.id, this.table.length);
       this.update({ phase: "cancelled", failure: null });
     } catch (err) {
       const kind = classifyFailure(err);
@@ -396,13 +388,14 @@ export class ModelUploadTask {
     }
   }
 
-  private async run(session?: UploadSession): Promise<void> {
+  /** Starts, or resumes from where the server stands. */
+  async start(session?: UploadSession): Promise<void> {
     this.abort.abort();
     this.abort = new AbortController();
     const signal = this.abort.signal;
 
     this.samples = [];
-    this.update({ phase: "uploading", failure: null, retrying: false });
+    this.update({ phase: "uploading", failure: null });
 
     try {
       const current =
@@ -414,7 +407,7 @@ export class ModelUploadTask {
 
       if (signal.aborted) return;
       if (current.phase !== "uploading" && current.phase !== "failed") {
-        this.applySession(current, "complete");
+        this.applySession(current);
         if (current.phase === "completing") await this.poll(signal);
         return;
       }
@@ -506,7 +499,6 @@ export class ModelUploadTask {
       failure: { stage, failure },
       speed: null,
       secondsLeft: null,
-      retrying: false,
     });
   }
 
@@ -560,7 +552,7 @@ export class ModelUploadTask {
     initial: FilePlan,
     signal: AbortSignal,
   ): Promise<void> {
-    const entry = this.state.files[index];
+    const entry = this.table[index];
     const file = this.files[index];
     let plan = initial;
     let attempt = 0;
@@ -610,7 +602,7 @@ export class ModelUploadTask {
             start,
             file.slice(start, end),
             signal,
-            (sent) => this.setFile(index, { sent: start + sent }, false),
+            (sent) => this.setFile(index, { sent: start + sent }),
           );
           confirmed = offset;
           this.setFile(index, { sent: offset });
@@ -645,8 +637,7 @@ export class ModelUploadTask {
         if (kind === "wait" && waitedMs < MAX_WAIT_MS) {
           // Still uploading as far as the user is concerned; the slot goes to
           // another file meanwhile, as in a retry backoff.
-          const ms =
-            ((err as UploadRequestError).retryAfterS ?? DEFAULT_WAIT_S) * 1000;
+          const ms = retryAfterMs(err);
           release();
           await this.waitForServer(ms, signal);
           waitedMs += ms;
@@ -654,7 +645,7 @@ export class ModelUploadTask {
         }
 
         // Progress since the last failure earns a fresh set of retries.
-        const sent = this.state.files[index].sent;
+        const sent = this.table[index].sent;
         if (sent > lastFailedAt) attempt = 0;
         lastFailedAt = sent;
 
@@ -669,12 +660,12 @@ export class ModelUploadTask {
         release();
         this.setFile(index, { state: "retrying" });
         this.retryingFiles += 1;
-        this.update({ retrying: true });
+        this.update({});
         try {
           await this.sleep(this.retryDelays[attempt] * 1000, signal);
         } finally {
           this.retryingFiles -= 1;
-          this.update({ retrying: this.retryingFiles > 0 });
+          this.update({});
         }
         attempt += 1;
         // A file whose create failed may or may not exist now; the server's
@@ -702,13 +693,10 @@ export class ModelUploadTask {
           this.target,
           this.state.id,
           force,
-          this.state.files.length,
+          this.table.length,
         );
         if (signal.aborted) return;
-        // The answer to complete is authoritative; status reads through other
-        // replicas can lag behind it on NFS.
-        this.completeStartedAt = session.completion?.started_at ?? null;
-        this.applySession(session, "complete");
+        this.followComplete(session);
         break;
       } catch (err) {
         if (err instanceof UploadAbortedError || signal.aborted) return;
@@ -720,7 +708,7 @@ export class ModelUploadTask {
         ) {
           // A file lost bytes the client counted as sent; upload what is missing.
           this.incompleteRounds += 1;
-          await this.run();
+          await this.start();
           return;
         }
 
@@ -774,23 +762,18 @@ export class ModelUploadTask {
               this.target,
               this.state.id,
               false,
-              this.state.files.length,
+              this.table.length,
             );
             if (signal.aborted) return;
-            this.completeStartedAt = answer.completion?.started_at ?? null;
-            this.applySession(answer, "complete");
+            this.followComplete(answer);
           }
           continue;
         }
         stale = 0;
-        this.applySession(session, "complete");
+        this.applySession(session);
       } catch (err) {
         if (err instanceof UploadAbortedError || signal.aborted) return;
-        if (
-          err instanceof UploadRequestError &&
-          err.reason === "storage_slow" &&
-          slow < MAX_SLOW_READS
-        ) {
+        if (isStorageSlow(err) && slow < MAX_SLOW_READS) {
           slow += 1;
           continue;
         }
@@ -824,10 +807,14 @@ export class ModelUploadTask {
     );
   }
 
-  private applySession(
-    session: UploadSession,
-    stage: UploadFailureStage,
-  ): void {
+  /** The answer to complete is authoritative; status reads through other
+   * replicas can lag behind it on NFS. */
+  private followComplete(answer: UploadSession): void {
+    this.completeStartedAt = answer.completion?.started_at ?? null;
+    this.applySession(answer);
+  }
+
+  private applySession(session: UploadSession): void {
     switch (session.phase) {
       case "completing":
         this.update({
@@ -857,7 +844,7 @@ export class ModelUploadTask {
         this.update({
           phase: "failed",
           completion: null,
-          failure: { stage, failure: sessionFailure(session) },
+          failure: { stage: "complete", failure: sessionFailure(session) },
         });
         break;
       default:
@@ -866,34 +853,45 @@ export class ModelUploadTask {
   }
 
   private applyFiles(session: UploadSession): void {
-    const files = session.files.map((f) => ({
+    this.table = session.files.map((f) => ({
       path: f.path,
       size: f.size,
       sent: f.complete ? f.size : f.offset,
-      state: (f.complete ? "done" : "waiting") as FileState,
+      state: f.complete ? "done" : "waiting",
     }));
-
-    this.state = { ...this.state, files };
-    this.recount(true);
+    this.sentBytes = this.table.reduce((n, f) => n + f.sent, 0);
+    this.doneFiles = this.table.filter((f) => f.state === "done").length;
+    this.update({});
   }
 
-  private setFile(
-    index: number,
-    patch: Partial<FileProgress>,
-    immediate = true,
-  ): void {
-    const files = this.state.files.slice();
-    files[index] = { ...files[index], ...patch };
-    this.state = { ...this.state, files };
-    this.recount(immediate);
+  /** File progress reaches listeners at most once per throttle window. */
+  private setFile(index: number, patch: Partial<FileProgress>): void {
+    const before = this.table[index];
+    const after = { ...before, ...patch };
+
+    this.table[index] = after;
+    this.sentBytes += after.sent - before.sent;
+    this.doneFiles +=
+      Number(after.state === "done") - Number(before.state === "done");
+    this.emitTimer ??= setTimeout(() => {
+      this.emitTimer = null;
+      this.update({});
+    }, this.throttleMs);
   }
 
-  private recount(immediate: boolean): void {
-    const sentBytes = this.state.files.reduce((n, f) => n + f.sent, 0);
+  /** Emits a snapshot with `patch` applied, at once. */
+  private update(patch: Partial<UploadTaskState>): void {
+    if (this.emitTimer) {
+      clearTimeout(this.emitTimer);
+      this.emitTimer = null;
+    }
+
+    const next = { ...this.state, ...patch };
+    const uploading = next.phase === "uploading";
     const now = this.now();
 
-    if (this.state.phase === "uploading") {
-      this.samples.push([now, sentBytes]);
+    if (uploading) {
+      this.samples.push([now, this.sentBytes]);
       while (
         this.samples.length > 2 &&
         now - this.samples[0][0] > SPEED_WINDOW_MS
@@ -901,52 +899,31 @@ export class ModelUploadTask {
         this.samples.shift();
       }
     }
+    const speed = uploading ? uploadSpeed(this.samples) : null;
 
-    const speed =
-      this.state.phase === "uploading" ? uploadSpeed(this.samples) : null;
-
-    this.state = this.withWaiting({
-      ...this.state,
-      sentBytes,
-      percent: percent(sentBytes, this.state.totalBytes),
+    this.state = {
+      ...next,
+      files: this.table.slice(),
+      sentBytes: this.sentBytes,
+      doneFiles: this.doneFiles,
+      percent: percent(this.sentBytes, next.totalBytes),
       speed,
-      secondsLeft:
-        this.state.phase === "uploading"
-          ? secondsLeft(this.state.totalBytes - sentBytes, speed)
-          : this.state.secondsLeft,
-    });
-    this.emit(immediate);
-  }
-
-  private update(patch: Partial<UploadTaskState>): void {
-    this.state = this.withWaiting({ ...this.state, ...patch });
-    this.emit(true);
-  }
-
-  private withWaiting(state: UploadTaskState): UploadTaskState {
-    const waiting =
-      state.phase === "uploading" &&
-      this.heldSlots === 0 &&
-      this.serverWaits + this.retryingFiles > 0;
-    return waiting === state.waiting ? state : { ...state, waiting };
-  }
-
-  private emit(immediate: boolean): void {
-    if (!immediate) {
-      this.emitTimer ??= setTimeout(() => {
-        this.emitTimer = null;
-        this.notify();
-      }, this.throttleMs);
-      return;
+      secondsLeft: uploading
+        ? secondsLeft(next.totalBytes - this.sentBytes, speed)
+        : next.secondsLeft,
+      retrying: uploading && this.retryingFiles > 0,
+      waiting:
+        uploading &&
+        this.heldSlots === 0 &&
+        this.serverWaits + this.retryingFiles > 0,
+    };
+    if (
+      next.phase === "completed" ||
+      next.phase === "cancelled" ||
+      next.failure?.failure.kind === "gone"
+    ) {
+      this.files = [];
     }
-    if (this.emitTimer) {
-      clearTimeout(this.emitTimer);
-      this.emitTimer = null;
-    }
-    this.notify();
-  }
-
-  private notify(): void {
     for (const listener of this.listeners) listener();
   }
 }

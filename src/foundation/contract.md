@@ -158,14 +158,14 @@ reports to one place: `foundation/lib/activity.ts` (store) shown by `foundation/
 top bar, left of the theme toggle. Use it for a task that outlives the dialog or page that started it; a request that
 finishes while its form is open keeps its own spinner and toast.
 
-- `activity.upsert({ id, kind, title, status, progress?, weight?, detail?, href?, actions?, notify? })` adds or
+- `activity.upsert({ id, title, status, progress?, weight?, detail?, href?, actions?, notify? })` adds or
   replaces the task `id`. `status` is `running | waiting | paused | succeeded | failed | canceled | attention`;
   `paused` is listed in progress but does not run. `attention` is work that waits for the user (an upload to continue):
   it is neither in progress nor ended, so it is not counted, shows no toast and does not mark unseen; the producer
   removes it once handled. `progress` is 0–100 (clamped; absent while unknown); `weight` is how much the task
   counts in the overall progress (bytes for an upload); `detail` is one caller-written line (speed, time left, error);
   `href` adds "Open"; `actions` are `{ label, onSelect, destructive?, confirm? }` buttons (retry, pause, cancel), and
-  `confirm: { title, description?, cancelLabel? }` asks in an alert dialog before `onSelect` runs.
+  `confirm: { title, description?, cancelLabel? }` asks in a `scene/ConfirmDialog` before `onSelect` runs.
   `activity.remove(id)` drops a task.
   `activity.show(id?)` opens the center, scrolled to and highlighting `id`.
 - `useActivities()` gives `{ needsAction, inProgress, recent, unseen }`: `attention` items, then running, waiting and

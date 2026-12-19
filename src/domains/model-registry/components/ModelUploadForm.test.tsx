@@ -5,20 +5,29 @@ import {
   useCreateUpload,
   useUploadBusy,
 } from "@/domains/model-registry/hooks/use-model-upload";
+import {
+  makeUnfinishedUpload,
+  pickedFile,
+} from "@/domains/model-registry/testing/builders";
 
 vi.mock("@/domains/model-registry/hooks/use-model-upload", () => ({
   useCreateUpload: vi.fn(),
   useUploadBusy: vi.fn(() => false),
 }));
 
-const picked = (relative: string, size: number) => {
-  const file = new File(
-    [new Uint8Array(size)],
-    relative.split("/").pop() ?? "",
+const target = { workspace: "default", registry: "nfs" };
+const chooseDirectory = (...files: File[]) =>
+  // The picker's input is hidden; nothing user-visible names it.
+  fireEvent.change(screen.getByTestId("model-upload-choose-input"), {
+    target: { files },
+  });
+const typeVersion = (value: string) =>
+  fireEvent.change(
+    screen.getByLabelText("model_registries.publish.form.version"),
+    { target: { value } },
   );
-  Object.defineProperty(file, "webkitRelativePath", { value: relative });
-  return file;
-};
+const submitButton = () =>
+  screen.getByRole("button", { name: "model_registries.upload.submit" });
 
 const mockCreate = () => {
   const mutate = vi.fn();
@@ -37,29 +46,20 @@ describe("ModelUploadForm", () => {
     vi.mocked(useUploadBusy).mockImplementation(
       (_t, name, version) => name === "qwen3" && version === "v1",
     );
-    render(
-      <ModelUploadForm target={{ workspace: "default", registry: "nfs" }} />,
-    );
+    render(<ModelUploadForm target={target} />);
 
-    fireEvent.change(screen.getByTestId("model-upload-choose-input"), {
-      target: { files: [picked("Qwen3/config.json", 2)] },
-    });
-    fireEvent.change(screen.getByTestId("model-upload-version"), {
-      target: { value: "v1" },
-    });
+    chooseDirectory(pickedFile("Qwen3/config.json", 2));
+    typeVersion("v1");
 
-    screen.getByTestId("model-upload-busy");
-    expect(screen.getByTestId("model-upload-submit")).toHaveProperty(
-      "disabled",
-      true,
-    );
+    screen.getByText("model_registries.upload.busy:qwen3:v1");
+    expect(submitButton()).toHaveProperty("disabled", true);
 
-    fireEvent.change(screen.getByTestId("model-upload-version"), {
-      target: { value: "v2" },
-    });
-    fireEvent.click(screen.getByTestId("model-upload-submit"));
+    typeVersion("v2");
+    fireEvent.click(submitButton());
 
-    expect(screen.queryByTestId("model-upload-busy")).toBeNull();
+    expect(
+      screen.queryByText("model_registries.upload.busy:qwen3:v2"),
+    ).toBeNull();
     expect(mutate).toHaveBeenCalledOnce();
     vi.mocked(useUploadBusy).mockReturnValue(false);
   });
@@ -67,67 +67,38 @@ describe("ModelUploadForm", () => {
   it("refuses a version with an unfinished session until it is continued or discarded", () => {
     const mutate = mockCreate();
     const unfinished = [
-      {
-        remembered: { id: "s1", name: "qwen3", version: "v1", root: "Qwen3" },
-        session: {
-          id: "s1",
-          name: "qwen3",
-          version: "v1",
-          force: false,
-          created_at: "",
-          phase: "uploading" as const,
-          complete: false,
-          files: [],
-        },
-      },
+      makeUnfinishedUpload({ id: "s1", name: "qwen3", version: "v1" }),
     ];
     const { rerender } = render(
-      <ModelUploadForm
-        target={{ workspace: "default", registry: "nfs" }}
-        unfinished={unfinished}
-      />,
+      <ModelUploadForm target={target} unfinished={unfinished} />,
     );
 
-    fireEvent.change(screen.getByTestId("model-upload-choose-input"), {
-      target: { files: [picked("Qwen3/config.json", 2)] },
-    });
-    fireEvent.change(screen.getByTestId("model-upload-version"), {
-      target: { value: "v1" },
-    });
+    chooseDirectory(pickedFile("Qwen3/config.json", 2));
+    typeVersion("v1");
 
-    screen.getByTestId("model-upload-unfinished-conflict");
-    expect(screen.getByTestId("model-upload-submit")).toHaveProperty(
-      "disabled",
-      true,
-    );
+    screen.getByText("model_registries.upload.unfinished.conflict:qwen3:v1");
+    expect(submitButton()).toHaveProperty("disabled", true);
 
     // Discarded: the server's list no longer has it.
-    rerender(
-      <ModelUploadForm
-        target={{ workspace: "default", registry: "nfs" }}
-        unfinished={[]}
-      />,
-    );
-    expect(screen.queryByTestId("model-upload-unfinished-conflict")).toBeNull();
-    fireEvent.click(screen.getByTestId("model-upload-submit"));
+    rerender(<ModelUploadForm target={target} unfinished={[]} />);
+    expect(
+      screen.queryByText(
+        "model_registries.upload.unfinished.conflict:qwen3:v1",
+      ),
+    ).toBeNull();
+    fireEvent.click(submitButton());
     expect(mutate).toHaveBeenCalledOnce();
   });
 
   it("sends the picked directory's manifest under the directory's name", () => {
     const mutate = mockCreate();
-    render(
-      <ModelUploadForm target={{ workspace: "default", registry: "nfs" }} />,
-    );
+    render(<ModelUploadForm target={target} />);
 
-    fireEvent.change(screen.getByTestId("model-upload-choose-input"), {
-      target: {
-        files: [
-          picked("Qwen3/config.json", 2),
-          picked("Qwen3/w.safetensors", 5),
-        ],
-      },
-    });
-    fireEvent.click(screen.getByTestId("model-upload-submit"));
+    chooseDirectory(
+      pickedFile("Qwen3/config.json", 2),
+      pickedFile("Qwen3/w.safetensors", 5),
+    );
+    fireEvent.click(submitButton());
 
     expect(mutate).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -146,22 +117,16 @@ describe("ModelUploadForm", () => {
 
   it("lists structure warnings before upload without blocking it", () => {
     const mutate = mockCreate();
-    render(
-      <ModelUploadForm target={{ workspace: "default", registry: "nfs" }} />,
-    );
+    render(<ModelUploadForm target={target} />);
 
-    fireEvent.change(screen.getByTestId("model-upload-choose-input"), {
-      target: {
-        files: [
-          picked("models/Qwen3/config.json", 2),
-          picked("models/Qwen3/model.safetensors", 5),
-        ],
-      },
-    });
+    chooseDirectory(
+      pickedFile("models/Qwen3/config.json", 2),
+      pickedFile("models/Qwen3/model.safetensors", 5),
+    );
 
     screen.getByText("model_registries.problems.config_missing");
     screen.getByText("model_registries.problems.tokenizer_missing");
-    fireEvent.click(screen.getByTestId("model-upload-submit"));
+    fireEvent.click(submitButton());
     expect(mutate).toHaveBeenCalledOnce();
   });
 });
