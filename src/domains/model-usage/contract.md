@@ -113,6 +113,7 @@ the unassigned key filter leaves application usage out, as the group RPC's User 
 ## Scenes
 
 - List (`list.tsx:ModelUsageList`): summary, trend, model distribution and overview/breakdown/Team/key/detail tabs.
+  The Platform also has an applications tab that lists each application, which opens that application's usage.
   Platform defaults to overview; others use their first allowed tab. Headings distinguish Teams/scenarios. Detail shows
   date, identity, endpoint/model, requests and tokens; scopes with a key tab can switch to key detail. Detail grouping
   stays local; switching resets its page. No writes or export. A link opens the Cost page on the same scope,
@@ -126,7 +127,11 @@ the unassigned key filter leaves application usage out, as the group RPC's User 
   rows. Team shares are hidden for overlap. Key shares use the key total; a lower key total gets a coverage warning.
 
 `UsageScopeOverview` ranks departments, Teams and scenarios separately against the Platform total, eight rows per block
-plus remainder. Team/scenario shares may overlap; empty blocks distinguish no groups from no usage.
+plus remainder. Applications belong to Teams and scenarios, not to departments. The Platform's departments card and
+its by-department tab therefore list the departments and the users under no department, but not the applications
+(`lib/usage-scope.ts:departmentEntries`). Their shares stay of the Platform total, so they can add up to less than 100%.
+The trend chart still splits the Platform total and keeps an applications series. The Applications scope
+(`scope=applications`) remains open from the URL. Team/scenario shares may overlap; empty blocks distinguish no groups from no usage.
 
 ## Descriptions
 

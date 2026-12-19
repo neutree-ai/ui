@@ -6,6 +6,7 @@ import {
   APPLICATIONS_KEY,
   appFact,
   buildBreakdown,
+  departmentEntries,
   groupFact,
   keyFact,
   scopeQueries,
@@ -559,5 +560,19 @@ describe("summarizeBreakdown", () => {
     );
 
     expect(series).toHaveLength(2);
+  });
+});
+
+describe("departmentEntries", () => {
+  it("leaves the applications out and keeps the rest in order", () => {
+    const rows = [
+      { key: APPLICATIONS_KEY, total: 997 },
+      { key: "rnd", total: 2 },
+      { key: UNASSIGNED_KEY, total: 1 },
+    ];
+    expect(departmentEntries(rows)).toEqual([
+      { key: "rnd", total: 2 },
+      { key: UNASSIGNED_KEY, total: 1 },
+    ]);
   });
 });
