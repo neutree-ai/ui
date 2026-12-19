@@ -141,6 +141,12 @@ piece (`Timestamp`, the kind's status component). Show pages use it for their fi
 that needs another domain's component takes it as a renderer from the page. Tests: `type/FieldValue.test.tsx` (per-type rules), `scene/DetailFields.test.tsx`
 (wiring); a kind's fields are tested in its `lib/` with `testing/detail-fields.ts` (`fieldKeys`, `fieldValue`).
 
+`EmptyValue` owns the missing-value character and colour. A formatter returns a real display value or `null`; the
+component that finally renders the value chooses `EmptyValue`, so a string cannot bypass its tone. `EMPTY_VALUE` is
+limited to non-render contexts such as a native input placeholder or a stable data key. `tools/check-empty-values.cjs`
+(pre-commit and CI) rejects literal `-` / `—` values and uses of the string constant unless the line above carries
+`// empty-value-ok: <reason>` (punctuation, parser delimiters, non-render slots).
+
 `foundation/role/ConnectionTestResult` shows a last connection test (`{ok, time}`): `common.connectionTest.ok`
 (positive text) or `.failed` (serious text) with the relative time, `.never` when there is no test or no time.
 Used by Log Sink and Identity Source. Tests: `role/ConnectionTestResult.test.tsx`.

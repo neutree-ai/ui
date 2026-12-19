@@ -349,23 +349,32 @@ function ReviewStep<T extends FieldValues>({
     {
       step: EndpointStep.model,
       label: t("endpoints.wizard.steps.model"),
-      value: t("endpoints.wizard.review.model", { model: summary.model }),
+      value: summary.model ?? <EmptyValue />,
     },
     {
       step: EndpointStep.resources,
       label: t("endpoints.wizard.steps.resources"),
-      value: t("endpoints.wizard.review.resources", summary.resources),
+      value: (
+        <>
+          {summary.resources.cluster ?? <EmptyValue />} ·{" "}
+          {t("endpoints.wizard.review.resources", summary.resources)}
+        </>
+      ),
     },
     {
       step: EndpointStep.runtime,
       label: t("endpoints.wizard.steps.runtime"),
-      value:
-        summary.cacheTimeout === null
-          ? t("endpoints.wizard.review.runtimeNoCache", summary.engine)
-          : t("endpoints.wizard.review.runtimeCache", {
-              ...summary.engine,
-              timeout: summary.cacheTimeout,
-            }),
+      value: (
+        <>
+          {summary.engine.engine ?? <EmptyValue />}{" "}
+          {summary.engine.version ?? <EmptyValue />} ·{" "}
+          {summary.cacheTimeout === null
+            ? t("endpoints.wizard.review.runtimeNoCache")
+            : t("endpoints.wizard.review.runtimeCache", {
+                timeout: summary.cacheTimeout,
+              })}
+        </>
+      ),
     },
     {
       step: EndpointStep.advanced,

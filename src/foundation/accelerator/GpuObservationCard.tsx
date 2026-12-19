@@ -69,7 +69,7 @@ import {
   formatMiBAsGiBValue,
   formatToDecimal,
 } from "@/foundation/role/unit";
-import { EMPTY_VALUE, EmptyValue } from "@/foundation/type/EmptyValue";
+import { EmptyValue } from "@/foundation/type/EmptyValue";
 
 type GpuObservationVariant = "inventory" | "allocation";
 export type GpuObservationDisplay = "table" | "cards";
@@ -96,10 +96,16 @@ const ALLOCATION_GRID =
 const GPU_BAR_TRACK_CLASS =
   "relative rounded-full border border-[var(--nt-stroke-neutral-trans-3)] bg-[var(--nt-fill-neutral-opaque-2)]";
 
-const gib = (mib: number | null | undefined) =>
-  formatMiBAsGiB(mib) ?? EMPTY_VALUE;
-const gibValue = (mib: number | null | undefined) =>
-  formatMiBAsGiBValue(mib) ?? EMPTY_VALUE;
+function MemoryValue({
+  mib,
+  showUnit = true,
+}: {
+  mib: number | null | undefined;
+  showUnit?: boolean;
+}) {
+  const value = showUnit ? formatMiBAsGiB(mib) : formatMiBAsGiBValue(mib);
+  return value == null ? <EmptyValue /> : value;
+}
 
 export function GpuObservationTableHeader({
   variant = "allocation",
@@ -260,6 +266,9 @@ function EndpointAllocationTooltip({
     actualUsedMiB != null && allocation.memoryMiB > 0
       ? (actualUsedMiB / allocation.memoryMiB) * 100
       : null;
+  const overageMemory = formatMiBAsGiB(
+    (actualUsedMiB ?? 0) - allocation.memoryMiB,
+  );
   const hasComposition = allocation.modelWeightsMiB != null;
   const metric = (
     label: string,
@@ -290,7 +299,7 @@ function EndpointAllocationTooltip({
         <span className="truncate">{label}</span>
       </div>
       <div className="mt-0.5 whitespace-nowrap text-xs font-semibold tabular-nums text-foreground">
-        {gib(value)}
+        <MemoryValue mib={value} />
       </div>
     </div>
   );
@@ -323,7 +332,7 @@ function EndpointAllocationTooltip({
             {t("observations.reservedVram")}
           </span>
           <strong className="text-sm tabular-nums">
-            {gib(allocation.memoryMiB)}
+            <MemoryValue mib={allocation.memoryMiB} />
           </strong>
         </div>
         {hasComposition && (
@@ -364,16 +373,16 @@ function EndpointAllocationTooltip({
             </span>
           </div>
           <strong className="shrink-0 whitespace-nowrap text-sm leading-5 tabular-nums">
-            {gib(actualUsedMiB)}
+            <MemoryValue mib={actualUsedMiB} />
           </strong>
         </div>
         <p className="mt-1 text-right text-[10px] leading-4 text-muted-foreground">
           {actualPercent == null
             ? t("observations.noMeasurement")
-            : actualPercent > 100
+            : actualPercent > 100 && overageMemory != null
               ? t("observations.usedAndExceedsReserved", {
                   percent: Math.round(actualPercent),
-                  memory: gib((actualUsedMiB ?? 0) - allocation.memoryMiB),
+                  memory: overageMemory,
                 })
               : t("observations.actualOfReserved", {
                   percent: Math.round(actualPercent),
@@ -559,7 +568,7 @@ function ActualVramUsageLegend({
         <span className="truncate">{t("observations.actualVramUsage")}</span>
       )}
       <span className="shrink-0 font-semibold tabular-nums text-foreground">
-        {gib(usedMiB)}
+        <MemoryValue mib={usedMiB} />
       </span>
     </span>
   );
@@ -710,7 +719,10 @@ function InventoryAllocationBar({
                 // the first segment's left edge is the track itself.
                 ...(segmentIndex > 0 ? chartOutlineStyle() : {}),
               }}
-              aria-label={`${allocation.endpoint}, ${gib(allocation.memoryMiB)} ${t("observations.reservedLower")}`}
+              aria-label={`${allocation.endpoint}, ${
+                formatMiBAsGiB(allocation.memoryMiB) ??
+                t("observations.allocationUnknown")
+              } ${t("observations.reservedLower")}`}
               onMouseEnter={() => setActiveAllocation(segmentKey)}
               onMouseLeave={() => setActiveAllocation(null)}
               onFocus={() => setActiveAllocation(segmentKey)}
@@ -779,7 +791,9 @@ function InventoryAllocationBar({
                 }}
                 aria-label={t("observations.moreAllocationsLabel", {
                   count: hidden.length,
-                  memory: gib(hiddenMemoryMiB),
+                  memory:
+                    formatMiBAsGiB(hiddenMemoryMiB) ??
+                    t("observations.allocationUnknown"),
                 })}
                 onMouseEnter={() => setActiveAllocation(null)}
                 onFocus={() => setActiveAllocation(null)}
@@ -801,7 +815,8 @@ function InventoryAllocationBar({
                 {t("observations.moreAllocations", { count: hidden.length })}
               </p>
               <p className="mb-2 text-muted-foreground">
-                {gib(hiddenMemoryMiB)} {t("observations.reservedLower")}
+                <MemoryValue mib={hiddenMemoryMiB} />{" "}
+                {t("observations.reservedLower")}
               </p>
               <div className="space-y-1.5">
                 {hidden.map((allocation) => (
@@ -816,7 +831,8 @@ function InventoryAllocationBar({
                       {allocation.endpoint}
                     </Link>
                     <span className="break-all text-[11px] text-muted-foreground">
-                      {allocation.model} · {gib(allocation.memoryMiB)}
+                      {allocation.model} ·{" "}
+                      <MemoryValue mib={allocation.memoryMiB} />
                     </span>
                   </div>
                 ))}
@@ -953,6 +969,7 @@ function AllocationVram({
     actualExceedsReserved && actual != null && reserved != null
       ? actual - reserved
       : null;
+  const overageMemory = formatMiBAsGiB(overageMiB);
   const unused =
     actual != null && reserved != null ? Math.max(0, reserved - actual) : null;
 
@@ -962,18 +979,18 @@ function AllocationVram({
           measured bar it belongs to, instead of a second chart beside it. */}
       <div className="flex items-baseline justify-between gap-2 text-xs">
         <span className="whitespace-nowrap font-semibold tabular-nums text-foreground">
-          {gibValue(actual)}
+          <MemoryValue mib={actual} showUnit={false} />
           <span className="font-normal text-muted-foreground">
             {" "}
-            / {gibValue(reserved)} GiB
+            / <MemoryValue mib={reserved} showUnit={false} /> GiB
           </span>
         </span>
         <span className="shrink-0 truncate text-[11px] text-muted-foreground">
           {share != null
-            ? actualExceedsReserved
+            ? overageMemory != null
               ? t("observations.usedAndExceedsReserved", {
                   percent: Math.round(share),
-                  memory: gib(overageMiB),
+                  memory: overageMemory,
                 })
               : t("observations.actualOfReserved", {
                   percent: Math.round(share),
@@ -1005,17 +1022,19 @@ function AllocationVram({
       </div>
       {hasComposition && (
         <p className="break-words text-[11px] leading-4 text-muted-foreground">
-          {t("observations.modelWeights")} {gib(replica.modelWeightsMiB)}
+          {t("observations.modelWeights")}{" "}
+          <MemoryValue mib={replica.modelWeightsMiB} />
           {replica.kvCacheCapacityMiB != null && (
             <>
               {" · "}
-              {t("observations.l0KvCache")} {gib(replica.kvCacheCapacityMiB)}
+              {t("observations.l0KvCache")}{" "}
+              <MemoryValue mib={replica.kvCacheCapacityMiB} />
             </>
           )}
           {unused != null && (
             <>
               {" · "}
-              {t("observations.allocatedUnused")} {gib(unused)}
+              {t("observations.allocatedUnused")} <MemoryValue mib={unused} />
             </>
           )}
         </p>
@@ -1093,9 +1112,9 @@ function VramAllocationReading({
         )}
       >
         {!actual && `${t("observations.allocated")} `}
-        {gibValue(allocated)}
+        <MemoryValue mib={allocated} showUnit={false} />
         {" / "}
-        {gibValue(total)}
+        <MemoryValue mib={total} showUnit={false} />
         <span className="font-normal text-muted-foreground"> GiB</span>
       </span>
     </div>
@@ -1244,7 +1263,7 @@ export function GpuDetailsSheet({
     const value = hardwareValue(hardware, key);
     if (value === true) return t("observations.present");
     if (value === false) return t("observations.absent");
-    return value ?? EMPTY_VALUE;
+    return value ?? null;
   };
   const baseHardwareFields = [
     "architecture",
@@ -1272,6 +1291,10 @@ export function GpuDetailsSheet({
   const physical = readings.total;
   const reserved = device.allocatedMiB;
   const actual = readings.actual;
+  const physicalOverage =
+    reserved != null && physical != null && reserved > physical
+      ? formatMiBAsGiB(reserved - physical)
+      : null;
   const actualExceedsPhysical =
     actual != null && physical != null && actual > physical;
   const hasComputeAllocation =
@@ -1423,10 +1446,17 @@ export function GpuDetailsSheet({
                       {t("observations.fp16Estimate")}
                     </p>
                     <p className="text-sm tabular-nums">
-                      {estimatedTflops != null
-                        ? estimatedTflops.toFixed(1)
-                        : "—"}{" "}
-                      / {nominalTflops != null ? nominalTflops.toFixed(1) : "—"}{" "}
+                      {estimatedTflops != null ? (
+                        estimatedTflops.toFixed(1)
+                      ) : (
+                        <EmptyValue />
+                      )}{" "}
+                      /{" "}
+                      {nominalTflops != null ? (
+                        nominalTflops.toFixed(1)
+                      ) : (
+                        <EmptyValue />
+                      )}{" "}
                       {t("observations.tflopsPeak")}
                     </p>
                   </div>
@@ -1466,8 +1496,9 @@ export function GpuDetailsSheet({
                 data-testid="vram-allocation-reading"
                 className="text-[11px] tabular-nums text-muted-foreground"
               >
-                {t("observations.allocated")} {gibValue(reserved)} /{" "}
-                {gibValue(physical)} GiB
+                {t("observations.allocated")}{" "}
+                <MemoryValue mib={reserved} showUnit={false} /> /{" "}
+                <MemoryValue mib={physical} showUnit={false} /> GiB
               </span>
             </header>
             <div className="space-y-3 px-3 py-3">
@@ -1482,13 +1513,13 @@ export function GpuDetailsSheet({
                 onSelect={(key) => toggle(key)}
                 showLegend
               />
-              {reserved != null && physical != null && reserved > physical && (
+              {physicalOverage != null && (
                 <p
                   role="status"
                   className="text-[11px] text-[var(--nt-text-colorful-serious)]"
                 >
                   {t("observations.allocationExceedsPhysicalBy", {
-                    memory: gib(reserved - physical),
+                    memory: physicalOverage,
                   })}
                 </p>
               )}
@@ -1507,7 +1538,9 @@ export function GpuDetailsSheet({
                   </span>
                   <span>
                     {t("observations.reservedTotal", {
-                      memory: gib(reserved),
+                      memory:
+                        formatMiBAsGiB(reserved) ??
+                        t("observations.allocationUnknown"),
                     })}
                   </span>
                 </p>
@@ -1611,7 +1644,9 @@ export function GpuDetailsSheet({
                             {!isOpen && (
                               <span className="shrink-0 text-[11px] whitespace-nowrap tabular-nums text-muted-foreground">
                                 {t("observations.reservedAmount", {
-                                  memory: gib(allocation.memoryMiB),
+                                  memory:
+                                    formatMiBAsGiB(allocation.memoryMiB) ??
+                                    t("observations.allocationUnknown"),
                                 })}
                               </span>
                             )}
@@ -1686,6 +1721,9 @@ export function GpuDetailsSheet({
                                       actualTotal - allocation.memoryMiB,
                                     )
                                   : null;
+                              const overageMemory = exceedsReserved
+                                ? formatMiBAsGiB(overageMiB)
+                                : null;
                               const weights = allocation.modelWeightsMiB;
                               const kv = allocation.kvCacheCapacityMiB;
                               const hasComposition = weights != null;
@@ -1714,11 +1752,14 @@ export function GpuDetailsSheet({
                                   <div className="flex items-baseline justify-between gap-3 text-[13px]">
                                     <span className="tabular-nums">
                                       <strong className="font-semibold">
-                                        {gib(actualTotal)}
+                                        <MemoryValue mib={actualTotal} />
                                       </strong>
                                       <span className="text-muted-foreground">
                                         {" "}
-                                        / {gib(allocation.memoryMiB)}
+                                        /{" "}
+                                        <MemoryValue
+                                          mib={allocation.memoryMiB}
+                                        />
                                       </span>
                                     </span>
                                     <span
@@ -1730,11 +1771,11 @@ export function GpuDetailsSheet({
                                       )}
                                     >
                                       {actualPercent != null
-                                        ? exceedsReserved
+                                        ? overageMemory != null
                                           ? t(
                                               "observations.exceedsReservedBy",
                                               {
-                                                memory: gib(overageMiB),
+                                                memory: overageMemory,
                                               },
                                             )
                                           : t("observations.usedShare", {
@@ -1829,7 +1870,7 @@ export function GpuDetailsSheet({
                                         />
                                         {t("observations.modelWeights")}
                                         <strong className="text-xs text-foreground tabular-nums">
-                                          {gib(weights)}
+                                          <MemoryValue mib={weights} />
                                         </strong>
                                       </span>
                                       {kv != null && (
@@ -1847,7 +1888,7 @@ export function GpuDetailsSheet({
                                           />
                                           {t("observations.l0KvCache")}
                                           <strong className="text-xs text-foreground tabular-nums">
-                                            {gib(kv)}
+                                            <MemoryValue mib={kv} />
                                           </strong>
                                         </span>
                                       )}
@@ -1864,7 +1905,7 @@ export function GpuDetailsSheet({
                                         />
                                         {t("observations.otherReservation")}
                                         <strong className="text-xs text-foreground tabular-nums">
-                                          {gib(other)}
+                                          <MemoryValue mib={other} />
                                         </strong>
                                       </span>
                                     </div>
@@ -1899,10 +1940,12 @@ export function GpuDetailsSheet({
                                                   : ""}
                                               </td>
                                               <td className="py-0.5 text-right tabular-nums">
-                                                {gib(usedMiB)}
+                                                <MemoryValue mib={usedMiB} />
                                               </td>
                                               <td className="py-0.5 text-right tabular-nums">
-                                                {gib(item.memoryMiB)}
+                                                <MemoryValue
+                                                  mib={item.memoryMiB}
+                                                />
                                               </td>
                                             </tr>
                                           ),
@@ -1940,7 +1983,9 @@ export function GpuDetailsSheet({
                   <dt className="text-[11px] text-muted-foreground">
                     {hardwareLabel(key)}
                   </dt>
-                  <dd className="break-all">{hardwareLabelValue(key)}</dd>
+                  <dd className="break-all">
+                    {hardwareLabelValue(key) ?? <EmptyValue />}
+                  </dd>
                 </div>
               ))}
             </dl>

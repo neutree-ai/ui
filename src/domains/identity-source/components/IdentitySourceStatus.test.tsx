@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
@@ -20,7 +20,9 @@ const renderStatus = (
 describe("IdentitySourceStatus", () => {
   it("renders a dash before the controller has written a phase", () => {
     renderStatus(null);
-    expect(screen.getByTestId("identity-source-status").textContent).toBe("-");
+    within(screen.getByTestId("identity-source-status")).getByTestId(
+      "empty-value",
+    );
   });
 
   it("shows the phase and, on hover, the failed test and its message", async () => {

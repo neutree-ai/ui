@@ -12,6 +12,7 @@ import {
 import { cn } from "@/foundation/lib/utils";
 import { ObservationStatus } from "@/foundation/role/ObservationStatus";
 import { Section } from "@/foundation/scene/Section";
+import { EmptyValue } from "@/foundation/type/EmptyValue";
 import {
   formatLatency,
   formatLatencyAxis,
@@ -126,7 +127,9 @@ export function EndpointPerformanceCard({
                 data-testid="perf-tps-value"
                 className="text-xl font-semibold tabular-nums text-foreground"
               >
-                {formatTokenRate(throughputCurrent?.total_tokens_per_second)}
+                {formatTokenRate(
+                  throughputCurrent?.total_tokens_per_second,
+                ) ?? <EmptyValue />}
               </span>
             </div>
             <div className="grid grid-cols-2 gap-3 border-t pt-2.5 text-xs">
@@ -265,12 +268,12 @@ function LatencyStat({
         data-testid={testId}
         className="mt-1 text-xl font-semibold tabular-nums text-foreground"
       >
-        {formatLatency(p95 ?? avg)}
+        {formatLatency(p95 ?? avg) ?? <EmptyValue />}
       </div>
       {primaryStatistic === "p95" && (
         <div className="mt-1 flex items-center gap-1 text-xs tabular-nums text-muted-foreground">
           <StatisticBadge>{t("endpoints.performance.avg")}</StatisticBadge>
-          <span>{formatLatency(avg)}</span>
+          <span>{formatLatency(avg) ?? <EmptyValue />}</span>
         </div>
       )}
     </div>
@@ -283,7 +286,7 @@ function MetricStat({
   testId,
 }: {
   label: ReactNode;
-  value: string;
+  value: string | null;
   testId: string;
 }) {
   return (
@@ -293,7 +296,7 @@ function MetricStat({
         data-testid={testId}
         className="mt-1 text-xl font-semibold tabular-nums text-foreground"
       >
-        {value}
+        {value ?? <EmptyValue />}
       </div>
     </div>
   );
@@ -305,7 +308,7 @@ function SmallStat({
   testId,
 }: {
   label: ReactNode;
-  value: string;
+  value: string | null;
   testId: string;
 }) {
   return (
@@ -315,7 +318,7 @@ function SmallStat({
         data-testid={testId}
         className="mt-0.5 font-semibold tabular-nums text-foreground"
       >
-        {value}
+        {value ?? <EmptyValue />}
       </div>
     </div>
   );

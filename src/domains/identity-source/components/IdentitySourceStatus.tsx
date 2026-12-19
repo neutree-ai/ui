@@ -10,6 +10,7 @@ import { useTranslation } from "@/foundation/lib/i18n";
 import { cn } from "@/foundation/lib/utils";
 import { phaseTone } from "@/foundation/role/phases";
 import Timestamp from "@/foundation/role/Timestamp";
+import { EmptyValue } from "@/foundation/type/EmptyValue";
 
 /**
  * The phase the controller last wrote, with the last connection test (when,
@@ -25,7 +26,11 @@ export function IdentitySourceStatus({
   const view = identitySourceStatusView(status);
 
   if (!view) {
-    return <span data-testid="identity-source-status">-</span>;
+    return (
+      <span data-testid="identity-source-status">
+        <EmptyValue />
+      </span>
+    );
   }
 
   const { phase, errorMessage, test, testMessage } = view;

@@ -13,8 +13,8 @@ describe.each([
   { name: "formatTokenRate", format: formatTokenRate },
   { name: "formatPercent", format: formatPercent },
 ])("$name", ({ format }) => {
-  it.each(notMeasured)("renders %s as a dash", (value) => {
-    expect(format(value)).toBe("—");
+  it.each(notMeasured)("returns null for %s", (value) => {
+    expect(format(value)).toBeNull();
   });
 });
 

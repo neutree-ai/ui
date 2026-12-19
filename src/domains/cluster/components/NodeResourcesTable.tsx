@@ -245,6 +245,7 @@ export const NodeResourcesTable = ({
                       {l1CacheByNode?.[nodeName] &&
                         (() => {
                           const l1 = l1CacheByNode[nodeName];
+                          const usage = formatL1CacheUsage(l1);
                           const l1Ratio =
                             l1.usedGiB != null && l1.capacityGiB > 0
                               ? Math.min(
@@ -263,12 +264,15 @@ export const NodeResourcesTable = ({
                               <div className="flex items-center justify-between gap-2 tabular-nums">
                                 <span>
                                   {t("observations.l1KvCache")}{" "}
-                                  {formatL1CacheUsage(l1)}
+                                  {usage.used ?? <EmptyValue />} /{" "}
+                                  {usage.capacity ?? <EmptyValue />} GiB
                                 </span>
                                 <span>
-                                  {l1Ratio != null
-                                    ? `${Math.round(l1Ratio)}%`
-                                    : "—"}
+                                  {l1Ratio != null ? (
+                                    `${Math.round(l1Ratio)}%`
+                                  ) : (
+                                    <EmptyValue />
+                                  )}
                                 </span>
                               </div>
                               <MetricBar

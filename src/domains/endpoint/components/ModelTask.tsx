@@ -8,10 +8,13 @@ interface ModelTaskProps {
 }
 
 export const formatTaskName = (taskName: string) => {
-  return taskName
-    .split("-")
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(" ");
+  return (
+    taskName
+      // empty-value-ok: hyphen is the task identifier delimiter
+      .split("-")
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(" ")
+  );
 };
 
 const ModelTask = ({ task, variant = "outline" }: ModelTaskProps) => {

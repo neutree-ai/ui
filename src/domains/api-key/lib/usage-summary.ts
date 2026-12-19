@@ -3,7 +3,7 @@ import { displayName } from "@/foundation/role/display-name";
 
 export type UsageTotal = {
   key: string;
-  label: string;
+  label: string | null;
   endpoint?: string;
   workspace?: string;
   requests: number;
@@ -21,8 +21,8 @@ export function summarizeUsage(rows: GroupUsageRecord[], name?: string) {
     const rowTokens = Number(row.usage) || 0;
     requests += rowRequests;
     tokens += rowTokens;
-    const model = row.model_name ?? "-";
-    const key = [row.workspace, row.endpoint_name, model].join("\0");
+    const model = row.model_name;
+    const key = [row.workspace, row.endpoint_name, model ?? ""].join("\0");
     const total = byModel.get(key) ?? {
       key,
       label: model,

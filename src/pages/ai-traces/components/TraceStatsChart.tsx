@@ -149,6 +149,7 @@ const StatsTooltip = ({
 
 // Converts a YYYY-MM-DD date into a compact M/D axis tick.
 function formatTick(date: string): string {
+  // empty-value-ok: hyphen is the ISO date delimiter
   const parts = date.split("-");
   if (parts.length !== 3) return date;
   return `${Number(parts[1])}/${Number(parts[2])}`;

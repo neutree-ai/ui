@@ -632,6 +632,51 @@ describe("GPU observation row", () => {
     );
   });
 
+  it("uses shared empty values across a non-finite allocation breakdown", () => {
+    const invalidAllocations = Array.from({ length: 9 }, (_, index) => ({
+      ...allocation,
+      endpoint: `endpoint-${index}`,
+      instance: `pod-${index}`,
+      replica: `pod-${index}`,
+      memoryMiB: Number.NaN,
+      modelWeightsMiB: null,
+      kvCacheCapacityMiB: null,
+    }));
+    render(
+      card({
+        variant: "inventory",
+        device: { ...device, allocatedMiB: Number.NaN },
+        allocations: invalidAllocations,
+      }),
+    );
+
+    const allocationBar = screen.getByRole("group", {
+      name: "observations.allocationByEndpoint",
+    });
+    expect(
+      within(allocationBar).getAllByRole("button", {
+        name: /observations\.allocationUnknown/,
+      }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      within(allocationBar)
+        .getByRole("button", {
+          name: /observations\.moreAllocationsLabel/,
+        })
+        .getAttribute("aria-label"),
+    ).toContain("observations.allocationUnknown");
+
+    openDetails();
+
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.textContent).toContain(
+      "observations.reservedTotal:observations.allocationUnknown",
+    );
+    expect(dialog.textContent).toContain(
+      "observations.reservedAmount:observations.allocationUnknown",
+    );
+  });
+
   it("marks stale observations without discarding allocation", () => {
     const staleSample = sample("neutree_accelerator_utilization_ratio", 0.5);
     staleSample.observed_at = Math.floor(Date.now() / 1000) - 3 * 60 * 60;

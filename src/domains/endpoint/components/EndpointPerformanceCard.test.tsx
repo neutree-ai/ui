@@ -149,8 +149,8 @@ describe("EndpointPerformanceCard", () => {
       />,
     );
 
-    expect(screen.getByTestId("perf-ttft-value").textContent).toBe("—");
-    expect(screen.getByTestId("perf-l1-hit-rate").textContent).toBe("—");
+    within(screen.getByTestId("perf-ttft-value")).getByTestId("empty-value");
+    within(screen.getByTestId("perf-l1-hit-rate")).getByTestId("empty-value");
   });
 
   it("passes the API window to the trend axis", () => {

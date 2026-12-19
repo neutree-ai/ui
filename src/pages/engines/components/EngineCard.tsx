@@ -14,6 +14,7 @@ import { Link } from "@/foundation/components/Link";
 import { useIsTruncated } from "@/foundation/hooks/use-is-truncated";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { PhaseStatus } from "@/foundation/role/PhaseStatus";
+import { EmptyValue } from "@/foundation/type/EmptyValue";
 
 type EngineCardProps = {
   engine: Engine;
@@ -87,12 +88,12 @@ export function EngineCard({ engine, onSelectVersion }: EngineCardProps) {
                     className="max-w-full overflow-hidden font-mono"
                   >
                     <span ref={versionRef} className="truncate">
-                      {newestLabel}
+                      {newestLabel ?? <EmptyValue />}
                     </span>
                   </Badge>
                 </Link>
               </TooltipTrigger>
-              {versionIsTruncated && (
+              {versionIsTruncated && newestLabel && (
                 <TooltipContent className="max-w-[420px] break-all font-mono">
                   {newestLabel}
                 </TooltipContent>

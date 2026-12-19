@@ -123,7 +123,8 @@ type and a positive count); the form and submit transform both normalize `gpu` t
 
 `useEndpointPerformanceTrends`: GET `/endpoints/<workspace>/<name>/performance-trends`, preset window or Unix-second
 start/end; 15s preset polling unless paused. `observations.RegisterRoutes` requires endpoint:read.
-`EndpointPerformanceCard` reads window latency and hit-rate statistics from `summary`, displaying a dash when absent.
+`EndpointPerformanceCard` reads window latency and hit-rate statistics from `summary`. Its formatters return `null`
+when a measurement is absent, and the final text renders `EmptyValue`.
 The Basic tab always shows the local L0 cache hit rate and trend. It also shows L1 when the cluster enables ZCache
 and the endpoint uses it. The runtime replica index appears only for multiple replicas when at least one spans
 multiple devices or nodes.
@@ -175,7 +176,8 @@ one. Engine selection chooses newest version and text-generation or first task; 
 `lib/endpoint-form-model.ts`. ZCache timeout: 0.1..60,
 switch default 5 seconds, a typed timeout kept when re-enabled (`lib/endpoint-deploy-kv-cache.ts`);
 `kvCacheUnavailableReason` / `checksZCacheRuntime` tests own availability. The review step summarises each step through
-`endpointReviewSummary` (`lib/endpoint-deploy-review.ts`): dashes for empty identities, zero resources, one replica.
+`endpointReviewSummary` (`lib/endpoint-deploy-review.ts`): null identities, zero resources, one replica; the review
+renderer supplies `EmptyValue` for the identities.
 Capacity pools: `lib/endpoint-deploy-resources.ts`; resolved-model summary, variant registry and KV estimate inputs:
 `lib/endpoint-deploy-model.ts`. Labels use `endpoints.*` / `common.*`.
 

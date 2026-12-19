@@ -58,6 +58,7 @@ export const ModelCacheFields = ({
             <div className="flex items-center justify-between gap-3 border-b border-[var(--nt-stroke-neutral-trans-2)] px-4 py-3">
               <div>
                 <h3 className="text-sm font-medium leading-5 text-[var(--nt-text-neutral-super)]">
+                  {/* empty-value-ok: text separator between an index and a type */}
                   #{index + 1} -{" "}
                   {t(`clusters.fields.modelCache.type.${cacheType}`)}
                 </h3>

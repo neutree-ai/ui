@@ -619,8 +619,11 @@ export function observationStatus(
   return hasData ? "ok" : "no_data";
 }
 
-export function formatL1CacheUsage(usage: NodeL1CacheUsage): string {
-  return `${formatToDecimal(usage.usedGiB, 1) ?? "—"} / ${formatToDecimal(usage.capacityGiB, 1)} GiB`;
+export function formatL1CacheUsage(usage: NodeL1CacheUsage) {
+  return {
+    used: formatToDecimal(usage.usedGiB, 1),
+    capacity: formatToDecimal(usage.capacityGiB, 1),
+  };
 }
 
 const sumKnown = (

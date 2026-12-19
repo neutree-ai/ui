@@ -16,6 +16,7 @@ import { cn } from "@/foundation/lib/utils";
 import { FormCombobox } from "@/foundation/role/FormCombobox";
 import { FORM_GRID_GAP_CLASS } from "@/foundation/scene/FormCardGrid";
 import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
+import { EmptyValue } from "@/foundation/type/EmptyValue";
 import { ModelOptionalFields } from "./ModelOptionalFields";
 
 type ModelValue = Pick<ModelSpec, "registry" | "name" | "version" | "file">;
@@ -68,7 +69,7 @@ type Props = {
 function StaticValue({ children }: { children: ReactNode }) {
   return (
     <div className="min-w-0 break-all font-mono text-xs font-medium text-[var(--nt-text-neutral-super)]">
-      {children || "—"}
+      {children == null || children === "" ? <EmptyValue /> : children}
     </div>
   );
 }

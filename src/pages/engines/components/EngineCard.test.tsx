@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -124,7 +124,9 @@ describe("EngineCard", () => {
       status: null,
     });
 
-    expect(screen.getByTestId("engine-latest-version").textContent).toBe("-");
+    within(screen.getByTestId("engine-latest-version")).getByTestId(
+      "empty-value",
+    );
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByText("text-generation")).toBeNull();
   });

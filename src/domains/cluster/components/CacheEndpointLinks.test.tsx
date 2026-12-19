@@ -31,9 +31,9 @@ const endpoint = (
 });
 
 describe("CacheEndpointLinks", () => {
-  it("uses an em dash when the dependency list is empty", () => {
+  it("uses the shared empty value when the dependency list is empty", () => {
     render(<CacheEndpointLinks endpoints={[]} error={false} />);
-    screen.getByText("—");
+    screen.getByTestId("empty-value");
   });
 
   it("reports a failed dependency check without showing an empty result", () => {

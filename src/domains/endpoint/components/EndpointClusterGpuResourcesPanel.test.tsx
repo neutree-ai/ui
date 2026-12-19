@@ -209,6 +209,23 @@ describe("EndpointClusterGpuResourcesPanel", () => {
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
 
+  it("uses the shared empty value when a device pool cannot be formatted", () => {
+    const unmeasured = makeGpuDevice(
+      "GPU-unmeasured",
+      { memory_mib: Number.NaN, core_units: Number.NaN },
+      { allocatable: { memory_mib: Number.NaN, core_units: Number.NaN } },
+    );
+    renderPanel({
+      resourceInfo: cluster({ "node-a": node([unmeasured]) }),
+    });
+
+    expect(
+      within(screen.getByTestId("endpoint-gpu-device-card")).getAllByTestId(
+        "empty-value",
+      ).length,
+    ).toBeGreaterThan(0);
+  });
+
   it("keeps the Allocated label on a partly used card that fits the request", () => {
     renderPanel({
       resourceInfo: cluster({

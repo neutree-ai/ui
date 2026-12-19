@@ -100,7 +100,7 @@ describe("engineCardView", () => {
 
     expect(engineCardView(bare)).toMatchObject({
       versions: [],
-      newestLabel: "-",
+      newestLabel: null,
       tasks: [],
       showsStatus: false,
     });

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { Endpoint } from "@/domains/endpoint/types";
 import { isHidden } from "@/foundation/testing/interactions";
@@ -105,6 +105,9 @@ describe("EndpointDeploymentSummary", () => {
     screen.getByText("endpoints.wizard.summary.perReplica");
     screen.getByText("16 GB");
     screen.getByText("endpoints.wizard.summary.weightsOnly");
+    within(screen.getByTestId("endpoint-deployment-summary")).getByTestId(
+      "empty-value",
+    );
   });
 
   it("distinguishes checkpoint-estimated weights from catalog declarations", () => {

@@ -4,30 +4,29 @@ import {
   replicaCount,
 } from "./endpoint-display-summary";
 
-const MISSING = "—";
-
 /** Whether the form has a model to estimate weights for. */
 export const endpointHasModel = (values: Endpoint) =>
   Boolean(values.spec.model?.name);
 
 /**
- * The review step's one-line summary values. Empty identities show a dash;
- * empty resources show zero; the cache timeout is null while the cache is off.
+ * The review step's semantic summary values. Empty identities stay null so
+ * their renderer can use the shared empty-value treatment; empty resources
+ * show zero; the cache timeout is null while the cache is off.
  */
 export function endpointReviewSummary(values: Endpoint) {
   const { model, cluster, resources, engine, kv_cache } = values.spec;
   return {
-    model: model?.name || MISSING,
+    model: model?.name || null,
     resources: {
-      cluster: cluster || MISSING,
+      cluster: cluster || null,
       count: replicaCount(values.spec.replicas),
       cpu: resources?.cpu ?? 0,
       memory: resources?.memory ?? 0,
       gpu: resources?.gpu ?? 0,
     },
     engine: {
-      engine: engine?.engine || MISSING,
-      version: engine?.version || MISSING,
+      engine: engine?.engine || null,
+      version: engine?.version || null,
     },
     cacheTimeout: kv_cache ? kvCacheTimeoutSeconds(kv_cache) : null,
   };

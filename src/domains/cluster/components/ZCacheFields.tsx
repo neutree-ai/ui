@@ -22,6 +22,7 @@ import {
 import { cn } from "@/foundation/lib/utils";
 import FormCardGrid from "@/foundation/scene/FormCardGrid";
 import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
+import { EmptyValue } from "@/foundation/type/EmptyValue";
 import type { NodeResourceStatus } from "@/foundation/types/resource-types";
 import {
   type CacheEndpointCandidate,
@@ -307,13 +308,14 @@ export function ZCacheFields({
                 </p>
                 <div className="flex h-9 items-center justify-between gap-3 rounded-[var(--nt-radius-input)] border border-[var(--nt-stroke-neutral-trans-2)] bg-[var(--nt-fill-neutral-opaque-1)] px-3">
                   <span className="font-mono text-sm font-semibold text-[var(--nt-text-neutral-super)]">
-                    {totalGiB == null ? "—" : `${totalGiB} GiB`}
+                    {totalGiB == null ? <EmptyValue /> : `${totalGiB} GiB`}
                   </span>
                   <span className="text-xs text-muted-foreground">
                     {t("clusters.zcache.selectedCapacity", {
                       count: selected.length,
-                      size: capacity ?? "—",
-                    })}
+                    })}{" "}
+                    {capacity ?? <EmptyValue />}{" "}
+                    {t("clusters.zcache.capacityUnit")}
                   </span>
                 </div>
                 <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
@@ -407,8 +409,15 @@ export function ZCacheFields({
                           <TableCell className="py-2">
                             <CacheRuntimeStatus row={row} />
                           </TableCell>
-                          <TableCell className="py-2 font-mono text-xs">
-                            {row.capacityGiB ? `${row.capacityGiB} GiB` : "—"}
+                          <TableCell
+                            data-testid="zcache-candidate-capacity"
+                            className="py-2 font-mono text-xs"
+                          >
+                            {row.capacityGiB != null ? (
+                              `${row.capacityGiB} GiB`
+                            ) : (
+                              <EmptyValue />
+                            )}
                           </TableCell>
                           <TableCell className="py-2">
                             {row.applied && (inUse || dependencies.isError) ? (
@@ -417,7 +426,7 @@ export function ZCacheFields({
                                 error={dependencies.isError}
                               />
                             ) : (
-                              <span className="text-muted-foreground">—</span>
+                              <EmptyValue />
                             )}
                           </TableCell>
                         </TableRow>

@@ -289,7 +289,7 @@ describe("EndpointRuntimeResourcesCard", () => {
 
     const card = screen.getByTestId("runtime-gpu-card");
     within(card).getByText("clusters.options.unhealthy");
-    within(card).getByText("observations.reservedOfPhysical:8.0,80.0");
+    within(card).getByText("observations.reservedOfPhysical 8.0 / 80.0 GiB");
   });
 
   it("does not invent a physical scale when physical VRAM is unknown", () => {
@@ -310,7 +310,9 @@ describe("EndpointRuntimeResourcesCard", () => {
 
     const card = screen.getByTestId("runtime-gpu-card");
     within(card).getByText("observations.physicalVramUnavailable");
-    within(card).getByText("observations.reservedOfPhysical:8.0,—");
+    within(within(card).getByTestId("runtime-reserved-vram")).getByTestId(
+      "empty-value",
+    );
   });
 
   it("shows every Endpoint sharing the opened physical GPU", () => {
@@ -592,7 +594,7 @@ describe("EndpointRuntimeResourcesCard", () => {
     );
     expect(screen.queryByText("observations.modelWeights")).toBeNull();
     expect(screen.queryByText("observations.l0KvCacheCapacity")).toBeNull();
-    screen.getByText(/observations\.reservedOfPhysical:8\.0,80\.0/);
+    screen.getByText("observations.reservedOfPhysical 8.0 / 80.0 GiB");
   });
 
   it("omits the Endpoint qualifier when no other Endpoint shares the GPU", () => {
@@ -699,7 +701,7 @@ describe("EndpointRuntimeResourcesCard", () => {
     const card = screen.getByTestId("runtime-gpu-card");
     expect(card.textContent).toContain("6.0");
     expect(card.textContent).toContain(
-      "observations.reservedOfPhysical:8.0,80.0",
+      "observations.reservedOfPhysical 8.0 / 80.0 GiB",
     );
     within(card).getByText("observations.computeAllocation");
     within(card).getByText("observations.coreAllocation:35");
@@ -749,7 +751,7 @@ describe("EndpointRuntimeResourcesCard", () => {
 
     const card = screen.getByTestId("runtime-gpu-card");
     expect(card.textContent).toContain(
-      "observations.reservedOfPhysical:56.0,80.0",
+      "observations.reservedOfPhysical 56.0 / 80.0 GiB",
     );
     expect(card.textContent).toContain("41%");
     expect(card.textContent).not.toContain("66.0");
@@ -854,7 +856,7 @@ describe("EndpointRuntimeResourcesCard", () => {
 
     const card = screen.getByTestId("runtime-gpu-card");
     expect(card.textContent).toContain(
-      "observations.reservedOfPhysical:64.0,80.0",
+      "observations.reservedOfPhysical 64.0 / 80.0 GiB",
     );
     expect(card.textContent).toContain("observations.replicaUtilization");
     expect(card.textContent).not.toContain(
@@ -983,7 +985,7 @@ describe("EndpointRuntimeResourcesCard", () => {
 
     const gpuCard = screen.getByTestId("runtime-gpu-card");
     expect(gpuCard.textContent).toContain(
-      "observations.reservedOfPhysical:16.0,80.0",
+      "observations.reservedOfPhysical 16.0 / 80.0 GiB",
     );
     expect(gpuCard.textContent).not.toContain("12.0");
     expect(gpuCard.textContent).toContain("75%");

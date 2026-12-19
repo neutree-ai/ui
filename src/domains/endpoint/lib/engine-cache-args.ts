@@ -75,6 +75,7 @@ function readArg(
   engineArgs: Record<string, unknown>,
   name: string,
 ): number | null {
+  // empty-value-ok: hyphen is part of a derived cache argument name
   const dashed = name.replaceAll("_", "-");
 
   return (
@@ -161,6 +162,7 @@ export function findEngineCacheArgControls(
 }
 
 function writesArg(feature: FeatureLike, name: string): boolean {
+  // empty-value-ok: hyphen is part of a derived cache argument name
   const dashed = name.replaceAll("_", "-");
   const states = (args: Record<string, unknown> | null | undefined) =>
     Boolean(args && (name in args || dashed in args));

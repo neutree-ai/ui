@@ -3,7 +3,7 @@ import { makeEndpoint } from "@/domains/endpoint/testing/builders";
 import { endpointReviewSummary } from "./endpoint-deploy-review";
 
 describe("endpointReviewSummary", () => {
-  it("shows dashes, zero resources, one replica and no cache for an empty form", () => {
+  it("keeps identities empty, with zero resources, one replica and no cache", () => {
     const values = makeEndpoint({
       spec: {
         cluster: "",
@@ -14,9 +14,9 @@ describe("endpointReviewSummary", () => {
       },
     });
     expect(endpointReviewSummary(values)).toEqual({
-      model: "—",
-      resources: { cluster: "—", count: 1, cpu: 0, memory: 0, gpu: 0 },
-      engine: { engine: "—", version: "—" },
+      model: null,
+      resources: { cluster: null, count: 1, cpu: 0, memory: 0, gpu: 0 },
+      engine: { engine: null, version: null },
       cacheTimeout: null,
     });
   });

@@ -35,7 +35,6 @@ import { Loader } from "@/foundation/components/Loader";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { InactiveBadge } from "@/foundation/role/InactiveBadge";
 import { LabelWithHint } from "@/foundation/scene/InfoHint";
-import { EMPTY_VALUE } from "@/foundation/type/EmptyValue";
 import type { LabeledScope } from "@/foundation/types/group-scope";
 
 /**
@@ -216,10 +215,7 @@ function EffectiveLimits({
                 )}
               </span>
               <div className="space-y-1">
-                <ModelEntryList
-                  entries={rule.allowed}
-                  emptyText={rule.denied.length ? undefined : EMPTY_VALUE}
-                />
+                <ModelEntryList entries={rule.allowed} />
                 {rule.denied.length > 0 && (
                   <div className="text-xs text-muted-foreground">
                     {t("group_policies.fields.denied")}

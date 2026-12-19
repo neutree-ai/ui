@@ -36,7 +36,7 @@ import { cn } from "@/foundation/lib/utils";
 import { MetricBar, type MetricBarSeries } from "@/foundation/role/MetricBar";
 import { Disclosure } from "@/foundation/scene/Disclosure";
 import { EmptyState } from "@/foundation/scene/EmptyState";
-import { EMPTY_VALUE, EmptyValue } from "@/foundation/type/EmptyValue";
+import { EmptyValue } from "@/foundation/type/EmptyValue";
 import type {
   ClusterResourceInfo,
   NodeResourceStatus,
@@ -71,21 +71,6 @@ type EndpointClusterGpuResourcesPanelProps = {
 const VRAM_VALUE_SCALE = 1 / 1024;
 const ACCELERATOR_USAGE_WARNING_PERCENT = 75;
 
-const formatCount = (value: number | null | undefined): string => {
-  if (value == null) return EMPTY_VALUE;
-  const numericValue = Number(value);
-  return Number.isFinite(numericValue) ? numericValue.toFixed(1) : EMPTY_VALUE;
-};
-
-const scaleMetricValue = (
-  value: number | null | undefined,
-  valueScale: number,
-) => {
-  if (value == null) return null;
-  const numericValue = Number(value);
-  return Number.isFinite(numericValue) ? numericValue * valueScale : null;
-};
-
 const formatUsage = (
   used: number | null | undefined,
   total: number | null | undefined,
@@ -96,19 +81,20 @@ const formatUsage = (
     return <EmptyValue />;
   }
 
-  return `${formatCount(scaleMetricValue(used, valueScale))} / ${formatCount(scaleMetricValue(total, valueScale))}${unit}`;
+  return `${(used * valueScale).toFixed(1)} / ${(total * valueScale).toFixed(1)}${unit}`;
 };
 
 const formatPoolValue = (
   value: number | null | undefined,
   unit = "",
   valueScale = 1,
-): ReactNode =>
-  value == null ? (
+): ReactNode => {
+  return value == null ? (
     <EmptyValue />
   ) : (
-    `${formatCount(scaleMetricValue(value, valueScale))}${unit}`
+    `${(value * valueScale).toFixed(1)}${unit}`
   );
+};
 
 /**
  * Tooltip text for a reading built by the formatters above: the value itself,
@@ -119,7 +105,7 @@ const readingTitle = (value: ReactNode) =>
 
 const formatUnitLabel = (unit: string | undefined) => unit?.trim() ?? "";
 
-const formatPercent = (value: number) => `${formatCount(value)}%`;
+const formatPercent = (value: number) => `${value.toFixed(1)}%`;
 
 const sumOptionalNumbers = (values: Array<number | null | undefined>) => {
   let hasValue = false;

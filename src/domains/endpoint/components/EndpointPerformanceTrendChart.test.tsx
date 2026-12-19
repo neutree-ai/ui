@@ -1,9 +1,11 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { PerformanceTrendSeries } from "@/domains/endpoint/hooks/use-endpoint-performance-trends";
 import {
   EndpointPerformanceTrendChart,
   type PerformanceTrendLine,
+  PerformanceTrendValue,
+  performanceTrendAxisFormatter,
 } from "./EndpointPerformanceTrendChart";
 
 const series: PerformanceTrendSeries[] = [
@@ -104,5 +106,25 @@ describe("EndpointPerformanceTrendChart", () => {
     const chart = screen.getByRole("img", { name: "performance trend" });
     within(chart).getByText("01/01");
     within(chart).getAllByText("01/02");
+  });
+
+  it("keeps a measurement without a display value out of the axis", () => {
+    const unformatted = {
+      ...line("prompt_tokens_per_second"),
+      formatValue: () => null,
+    };
+
+    expect(performanceTrendAxisFormatter(unformatted)(12)).toBe("");
+  });
+
+  it("shows the shared empty value when a tooltip measurement cannot be formatted", () => {
+    const unformatted = {
+      ...line("prompt_tokens_per_second"),
+      formatValue: () => null,
+    };
+
+    render(<PerformanceTrendValue line={unformatted} value={12} />);
+
+    screen.getByTestId("empty-value");
   });
 });

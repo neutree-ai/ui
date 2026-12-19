@@ -23,11 +23,12 @@ import {
 } from "@/domains/endpoint/lib/performance-trends";
 import { Loader } from "@/foundation/components/Loader";
 import { chartCategoryColor } from "@/foundation/role/chart-palette";
+import { EmptyValue } from "@/foundation/type/EmptyValue";
 
 export type PerformanceTrendLine = {
   metric: PerformanceTrendMetric;
   label: string;
-  formatValue: (value: number) => string;
+  formatValue: (value: number) => string | null;
   formatAxisValue?: (value: number) => string;
   colorIndex?: number;
   /** Lines on both sides render as two stacked rows, each with its own axis. */
@@ -35,6 +36,22 @@ export type PerformanceTrendLine = {
   dashed?: boolean;
   groupLabel?: string;
 };
+
+export function performanceTrendAxisFormatter(
+  line: Pick<PerformanceTrendLine, "formatAxisValue" | "formatValue">,
+): (value: number) => string {
+  return (value) => (line.formatAxisValue ?? line.formatValue)(value) ?? "";
+}
+
+export function PerformanceTrendValue({
+  line,
+  value,
+}: {
+  line: PerformanceTrendLine;
+  value: number;
+}) {
+  return line.formatValue(value) ?? <EmptyValue />;
+}
 
 type PerformanceTrendChartProps = {
   ariaLabel: string;
@@ -262,9 +279,7 @@ function TrendPlot({
               fill: chartCategoryColor(first.colorIndex ?? 0),
               fontSize: 10,
             }}
-            tickFormatter={(value) =>
-              (first.formatAxisValue ?? first.formatValue)(Number(value))
-            }
+            tickFormatter={performanceTrendAxisFormatter(first)}
             tickLine={false}
             width={30}
           />
@@ -388,7 +403,7 @@ function PerformanceTrendTooltip({
           />
           <span>{line.label}</span>
           <span className="ml-auto font-mono text-foreground">
-            {line.formatValue(value)}
+            <PerformanceTrendValue line={line} value={value} />
           </span>
         </div>
       ))}

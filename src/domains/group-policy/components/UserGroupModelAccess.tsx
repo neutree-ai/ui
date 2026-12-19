@@ -1,5 +1,5 @@
 import { useGetIdentity } from "@refinedev/core";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import {
   Select,
@@ -38,7 +38,7 @@ import { InactiveBadge } from "@/foundation/role/InactiveBadge";
 import { getErrorMessage } from "@/foundation/scene/error-message";
 import { InfoHint } from "@/foundation/scene/InfoHint";
 import { ShowPage } from "@/foundation/scene/ShowPage";
-import { EMPTY_VALUE } from "@/foundation/type/EmptyValue";
+import { EmptyValue } from "@/foundation/type/EmptyValue";
 
 /** Anchor of the section; the API key page links to it. */
 const USER_MODEL_ACCESS_ANCHOR = "user-model-access";
@@ -55,7 +55,7 @@ const Names = ({
   testId,
 }: {
   names: string[];
-  emptyText: string;
+  emptyText: ReactNode;
   testId: string;
 }) =>
   names.length === 0 ? (
@@ -232,13 +232,13 @@ export function UserGroupModelAccess({
                       <TableCell>
                         <ModelEntryList
                           entries={row.allowed}
-                          emptyText={EMPTY_VALUE}
+                          emptyText={<EmptyValue />}
                         />
                       </TableCell>
                       <TableCell>
                         <ModelEntryList
                           entries={row.denied}
-                          emptyText={EMPTY_VALUE}
+                          emptyText={<EmptyValue />}
                         />
                       </TableCell>
                     </TableRow>

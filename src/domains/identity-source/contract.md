@@ -47,7 +47,7 @@ GET/POST/PATCH. RPCs: `request_identity_source_sync`, `list_login_identity_sourc
 ## Roles
 
 - `IdentitySourceStatus` (own chip, tone from `lib/phases.ts` `identitySourcePhases`): Connected positive, Failed serious, Pending notice, Deleted neutral;
-  `identity_sources.phases.<phase>`, missing `-`, unknown no tone. Hover from `identitySourceStatusView`
+  `identity_sources.phases.<phase>`, missing `EmptyValue`, unknown no tone. Hover from `identitySourceStatusView`
   (`lib/identity-source-display-show.ts`): trimmed error, last timed test, test message unless it repeats the error.
 - `IdentitySourceSyncResult` → `STATUS_TONE`: ok positive, failed serious, pending notice; `syncResultOf`
   (`lib/identity-source-display-sync.ts`) prefers pending request, else finished outcome. `IdentitySourceLastSync`
@@ -58,7 +58,7 @@ GET/POST/PATCH. RPCs: `request_identity_source_sync`, `list_login_identity_sourc
 ## Scenes
 
 - List (`IdentitySourcesList`): name/display name/type/enabled/status/last sync/created/actions
-  (`identitySourceRowView`: `displayName`, type or `-`); name search,
+  (`identitySourceRowView`: `displayName`, type or `null`; the table cell renders `EmptyValue`); name search,
   created descending (`defaultSorters`), filters/sorting, edit/delete, no batch actions; poll 10s.
 - Show (`IdentitySourcesShow`): `DetailFields` over `lib/detail-fields.tsx` (header name/type; state: enable
   switch, connection result via `role/ConnectionTestResult`, message = `status.error_message` or else the test message; LDAP or OIDC settings),
