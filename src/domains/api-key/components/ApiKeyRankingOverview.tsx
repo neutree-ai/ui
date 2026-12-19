@@ -60,7 +60,8 @@ const RankingRow = ({
       {rank}. {entry.name}
       {entry.description ? (
         <span className="ml-1 text-[10px] font-normal text-muted-foreground/70">
-          - {entry.description}
+          {/* empty-value-ok: text separator before a description */}-{" "}
+          {entry.description}
         </span>
       ) : null}
     </span>

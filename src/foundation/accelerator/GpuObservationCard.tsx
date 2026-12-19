@@ -96,8 +96,6 @@ const ALLOCATION_GRID =
 const GPU_BAR_TRACK_CLASS =
   "relative rounded-full border border-[var(--nt-stroke-neutral-trans-3)] bg-[var(--nt-fill-neutral-opaque-2)]";
 
-const memoryText = (mib: number | null | undefined) => formatMiBAsGiB(mib);
-
 function MemoryValue({
   mib,
   showUnit = true,
@@ -268,7 +266,9 @@ function EndpointAllocationTooltip({
     actualUsedMiB != null && allocation.memoryMiB > 0
       ? (actualUsedMiB / allocation.memoryMiB) * 100
       : null;
-  const overageMemory = memoryText((actualUsedMiB ?? 0) - allocation.memoryMiB);
+  const overageMemory = formatMiBAsGiB(
+    (actualUsedMiB ?? 0) - allocation.memoryMiB,
+  );
   const hasComposition = allocation.modelWeightsMiB != null;
   const metric = (
     label: string,
@@ -720,7 +720,7 @@ function InventoryAllocationBar({
                 ...(segmentIndex > 0 ? chartOutlineStyle() : {}),
               }}
               aria-label={`${allocation.endpoint}, ${
-                memoryText(allocation.memoryMiB) ??
+                formatMiBAsGiB(allocation.memoryMiB) ??
                 t("observations.allocationUnknown")
               } ${t("observations.reservedLower")}`}
               onMouseEnter={() => setActiveAllocation(segmentKey)}
@@ -792,7 +792,7 @@ function InventoryAllocationBar({
                 aria-label={t("observations.moreAllocationsLabel", {
                   count: hidden.length,
                   memory:
-                    memoryText(hiddenMemoryMiB) ??
+                    formatMiBAsGiB(hiddenMemoryMiB) ??
                     t("observations.allocationUnknown"),
                 })}
                 onMouseEnter={() => setActiveAllocation(null)}
@@ -969,7 +969,7 @@ function AllocationVram({
     actualExceedsReserved && actual != null && reserved != null
       ? actual - reserved
       : null;
-  const overageMemory = memoryText(overageMiB);
+  const overageMemory = formatMiBAsGiB(overageMiB);
   const unused =
     actual != null && reserved != null ? Math.max(0, reserved - actual) : null;
 
@@ -1293,7 +1293,7 @@ export function GpuDetailsSheet({
   const actual = readings.actual;
   const physicalOverage =
     reserved != null && physical != null && reserved > physical
-      ? memoryText(reserved - physical)
+      ? formatMiBAsGiB(reserved - physical)
       : null;
   const actualExceedsPhysical =
     actual != null && physical != null && actual > physical;
@@ -1539,7 +1539,7 @@ export function GpuDetailsSheet({
                   <span>
                     {t("observations.reservedTotal", {
                       memory:
-                        memoryText(reserved) ??
+                        formatMiBAsGiB(reserved) ??
                         t("observations.allocationUnknown"),
                     })}
                   </span>
@@ -1645,7 +1645,7 @@ export function GpuDetailsSheet({
                               <span className="shrink-0 text-[11px] whitespace-nowrap tabular-nums text-muted-foreground">
                                 {t("observations.reservedAmount", {
                                   memory:
-                                    memoryText(allocation.memoryMiB) ??
+                                    formatMiBAsGiB(allocation.memoryMiB) ??
                                     t("observations.allocationUnknown"),
                                 })}
                               </span>
@@ -1722,7 +1722,7 @@ export function GpuDetailsSheet({
                                     )
                                   : null;
                               const overageMemory = exceedsReserved
-                                ? memoryText(overageMiB)
+                                ? formatMiBAsGiB(overageMiB)
                                 : null;
                               const weights = allocation.modelWeightsMiB;
                               const kv = allocation.kvCacheCapacityMiB;

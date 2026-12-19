@@ -452,7 +452,8 @@ export const UsageChart = ({
             {name}
             {description ? (
               <span className="ml-1 text-[10px] font-normal">
-                - {description}
+                {/* empty-value-ok: text separator before a description */}-{" "}
+                {description}
               </span>
             ) : null}
           </span>

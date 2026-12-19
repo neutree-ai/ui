@@ -69,6 +69,7 @@ export const changeOf = (current: number, previous: number): number | null =>
 
 /** The model a usage row names; rows without one share the empty value. */
 export const modelOf = (r: { model_name: string | null }) =>
+  // empty-value-ok: stable aggregation key for rows without a model
   r.model_name ?? EMPTY_VALUE;
 
 // Sums usage into one series per key, biggest total first. Each series takes

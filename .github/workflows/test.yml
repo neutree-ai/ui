@@ -53,6 +53,9 @@ jobs:
       - name: Check chart colours
         run: node tools/check-chart-colors.cjs
 
+      - name: Check empty-value placeholders
+        run: node tools/check-empty-values.cjs
+
       - name: Check data contracts were updated
         if: github.event_name == 'pull_request'
         continue-on-error: true

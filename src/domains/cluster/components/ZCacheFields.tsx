@@ -314,7 +314,7 @@ export function ZCacheFields({
                     {t("clusters.zcache.selectedCapacity", {
                       count: selected.length,
                     })}{" "}
-                    {capacity != null ? capacity : <EmptyValue />}{" "}
+                    {capacity ?? <EmptyValue />}{" "}
                     {t("clusters.zcache.capacityUnit")}
                   </span>
                 </div>

@@ -144,8 +144,8 @@ that needs another domain's component takes it as a renderer from the page. Test
 `EmptyValue` owns the missing-value character and colour. A formatter returns a real display value or `null`; the
 component that finally renders the value chooses `EmptyValue`, so a string cannot bypass its tone. `EMPTY_VALUE` is
 limited to non-render contexts such as a native input placeholder or a stable data key. `tools/check-empty-values.cjs`
-rejects unclassified literal `-` / `—` values and direct uses of the string constant, with complete-line exceptions
-for punctuation and parser delimiters.
+(pre-commit and CI) rejects literal `-` / `—` values and uses of the string constant unless the line above carries
+`// empty-value-ok: <reason>` (punctuation, parser delimiters, non-render slots).
 
 `foundation/role/ConnectionTestResult` shows a last connection test (`{ok, time}`): `common.connectionTest.ok`
 (positive text) or `.failed` (serious text) with the relative time, `.never` when there is no test or no time.

@@ -364,22 +364,17 @@ function ReviewStep<T extends FieldValues>({
     {
       step: EndpointStep.runtime,
       label: t("endpoints.wizard.steps.runtime"),
-      value:
-        summary.cacheTimeout === null ? (
-          <>
-            {summary.engine.engine ?? <EmptyValue />}{" "}
-            {summary.engine.version ?? <EmptyValue />} ·{" "}
-            {t("endpoints.wizard.review.runtimeNoCache")}
-          </>
-        ) : (
-          <>
-            {summary.engine.engine ?? <EmptyValue />}{" "}
-            {summary.engine.version ?? <EmptyValue />} ·{" "}
-            {t("endpoints.wizard.review.runtimeCache", {
-              timeout: summary.cacheTimeout,
-            })}
-          </>
-        ),
+      value: (
+        <>
+          {summary.engine.engine ?? <EmptyValue />}{" "}
+          {summary.engine.version ?? <EmptyValue />} ·{" "}
+          {summary.cacheTimeout === null
+            ? t("endpoints.wizard.review.runtimeNoCache")
+            : t("endpoints.wizard.review.runtimeCache", {
+                timeout: summary.cacheTimeout,
+              })}
+        </>
+      ),
     },
     {
       step: EndpointStep.advanced,

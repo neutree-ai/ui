@@ -197,6 +197,7 @@ export const useUserForm = ({
           <Input
             type="email"
             disabled={isExternal}
+            // empty-value-ok: a native input placeholder paints with the shared placeholder colour
             {...(hidesEmail ? { value: "", placeholder: EMPTY_VALUE } : {})}
           />
         </FormFieldGroup>
