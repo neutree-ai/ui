@@ -4,7 +4,7 @@ Backend: `v1.OrgUnit`, `OrgUnitSpec`, `OrgStatus` (`api/v1/org_unit_types.go`), 
 (`api/v1/team_types.go`); `api.org_units`, `api.teams`, `api.org_unit_members`, `api.team_members`
 (`120_org_units_and_teams`, `129_manual_teams`). Routes in `internal/routes/proxies/org_proxy.go`:
 `RegisterOrgUnitRoutes` GET only; `RegisterTeamRoutes` GET/POST/PATCH/DELETE; membership routes below.
-RPCs: `org_unit_subtree_members`, `get_readable_usage_teams`. Backend: `origin/main@062192f6`.
+RPCs: `org_unit_subtree_members`, `get_readable_usage_teams`, `get_readable_usage_org_units`. Backend: `origin/main@062192f6`.
 Permissions: `org_unit:read|assign-member`, `team:read|create|update|delete|assign-member` (`119`, `128`, `131`).
 OrgUnit reads accept global/subtree grants (`125`); Team reads accept global/Team grants (`131`).
 Membership reads follow their group scope. Team create/update/delete stay global (`129`).
@@ -74,6 +74,9 @@ mark missing directory objects Inactive rather than deleting them.
   follows the filtered selection. Synced Team mutations are hidden; scenario actions use scenario wording.
 - Usage picker (`useReadableUsageTeams`): POST `{}` to `get_readable_usage_teams` (`136`); returns identity/status
   without spec, under global workspace-usage or readable-Team usage rights.
+- Usage department tree (`useReadableUsageOrgTree`): POST `{}` to `get_readable_usage_org_units` (`155`); returns
+  OrgUnit rows under global workspace-usage or readable-department usage rights. Only the usage pages use it; the
+  Organization page and the pickers keep reading `org_units` under `org_unit:read`.
 - URL selections: `useOrganizationView`; groups are named by `groupViewName` / `findViewGroup`; tests in
   `lib/organization-view.test.ts`. Filters stay local. `teamViewPath` links to one Team (role-assignment Create from a Team returns there).
 - Create (`TeamFormDialog`, `useTeamWrites.create`): name/display name trimmed, project false unless scenario preset;

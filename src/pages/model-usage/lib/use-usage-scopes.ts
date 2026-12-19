@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import {
-  useOrgTree,
+  useReadableUsageOrgTree,
   useReadableUsageTeams,
 } from "@/domains/organization/hooks/use-organization";
 import { isProjectTeam } from "@/domains/organization/lib/team";
@@ -36,7 +36,7 @@ export function useUsageScopes(pickedScope: UsageScope | null | undefined) {
     byId: nodesById,
     byName: nodesByName,
     isLoading: orgLoading,
-  } = useOrgTree(canReadGroups);
+  } = useReadableUsageOrgTree(canReadGroups);
   // The Teams the caller may open as a scope: the RPC refuses usage by Team
   // to everyone else.
   const {

@@ -133,7 +133,8 @@ vi.mock("@/domains/organization/hooks/use-organization", async () => {
     "@/domains/organization/lib/org-tree"
   );
   return {
-    useOrgTree: (enabled: boolean) =>
+    // As get_readable_usage_org_units: the departments of a usage reader.
+    useReadableUsageOrgTree: (enabled: boolean) =>
       orgTreeIndex(enabled && hasOrg ? (orgUnits as OrgUnit[]) : []),
     // As get_readable_usage_teams: every Team for a global reader.
     useReadableUsageTeams: () =>
