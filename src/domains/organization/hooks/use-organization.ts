@@ -69,6 +69,27 @@ export const useReadableUsageTeams = () => {
   return { ...teamIndex(data?.data ?? NO_TEAMS), isLoading };
 };
 
+/**
+ * The departments the caller may open as a usage scope, as
+ * get_readable_usage_org_units decides it, indexed as useOrgTree. A usage
+ * reader may lack org_unit:read, so the org_units table can hide them.
+ */
+export const useReadableUsageOrgTree = (enabled = true) => {
+  const { data, isLoading, error } = useCustom<OrgUnit[]>({
+    url: "/rpc/get_readable_usage_org_units",
+    method: "post",
+    config: { payload: {} },
+    queryOptions: { enabled, staleTime: STALE_TIME },
+    successNotification: false,
+    errorNotification: false,
+  });
+  return {
+    ...orgTreeIndex(data?.data ?? NO_UNITS),
+    isLoading: enabled && isLoading,
+    error,
+  };
+};
+
 const NO_MEMBERS: OrgUnitMember[] = [];
 
 // The member fields the tables show.

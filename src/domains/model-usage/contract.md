@@ -1,7 +1,8 @@
 # Model Usage contract
 
 Backend: SQL rows; no Go resource. `api.get_usage_by_dimension` (`152_billing_cost`),
-`api.get_usage_by_group`, `api.get_readable_usage_teams` (`136_usage_center`). Tables: `api.api_daily_usage`,
+`api.get_usage_by_group`, `api.get_readable_usage_teams` (`136_usage_center`), `api.get_readable_usage_org_units`
+(`155_readable_usage_org_units`). Tables: `api.api_daily_usage`,
 `api.group_daily_usage`; no analytics view. POST `/api/v1/rpc/` serves reads.
 Backend: `origin/main@062192f6`; migrations below are in `db/migrations/`.
 UI paths: `src/pages/model-usage/`, display rules in `src/domains/model-usage/lib/`; RPC hooks/types:
@@ -70,8 +71,9 @@ Null scope always reads keys. Comparison uses the preceding equal-length range; 
 ## Permission scope
 
 `ModelUsageList` gates Platform/Applications/Unassigned with `useHasGlobalPermission("workspace:usage-read")` and departments
-with `useHasPermission("org_unit:usage-read")`. `useOrgTree` supplies readable departments;
-`useReadableUsageTeams` posts `{}` to the picker RPC.
+with `useHasPermission("org_unit:usage-read")`. `useReadableUsageOrgTree` and `useReadableUsageTeams` post `{}` to the
+department and Team picker RPCs. The scope tree does not read the `org_units` table, because a usage reader may lack
+`org_unit:read`.
 
 | permission or ownership | server-visible usage | page entry |
 |---|---|---|
@@ -91,6 +93,9 @@ departments return no rows, unknown Teams can fail permission. `get_usage_by_dim
 `readable_usage_org_unit_ids`. Deleted keys use recorded owner/workspace or group rights. Filters only narrow access;
 the unassigned key filter leaves application usage out, as the group RPC's User rows do.
 `get_readable_usage_teams` (`136`) returns all Teams for global workspace usage rights, otherwise usage-readable Teams.
+`get_readable_usage_org_units` (`155`) returns all departments for global workspace usage rights, otherwise the
+departments in `readable_usage_org_unit_ids`. The Usage page lists only the departments in this tree: the OrgUnit rows of
+`get_usage_by_group` cover every level, so a department outside the tree has no known place in it.
 
 ## Roles
 

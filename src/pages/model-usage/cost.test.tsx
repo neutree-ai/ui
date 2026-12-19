@@ -147,7 +147,7 @@ vi.mock("@/domains/organization/hooks/use-organization", async () => {
   const teams = teamIndex([] as Team[]);
   const members = { members: [] };
   return {
-    useOrgTree: (enabled: boolean) => (enabled ? tree : none),
+    useReadableUsageOrgTree: (enabled: boolean) => (enabled ? tree : none),
     useReadableUsageTeams: () => teams,
     useOrgUnitMembers: () => members,
     useTeamMembers: () => members,
