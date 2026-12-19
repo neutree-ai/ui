@@ -14,7 +14,8 @@ export const targetParams = (key: BillingTargetKey) => ({
   p_model: key.model,
 });
 
-const billingQueryKey = (workspace: string) => ["billing", workspace];
+/** Prefix of every billing query of a workspace. */
+export const billingQueryKey = (workspace: string) => ["billing", workspace];
 
 export const targetsQueryKey = (workspace: string) => [
   ...billingQueryKey(workspace),

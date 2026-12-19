@@ -74,6 +74,19 @@ export const initialPriceForm = (
   cacheRead: text(target.cache_read),
 });
 
+/** A blank version for a batch edit that does not start from one target. */
+export const blankPriceForm = (
+  lastCurrency: string | null = null,
+): Omit<PriceFormValues, "effectiveFrom"> => ({
+  mode: "unified",
+  currency: lastCurrency ?? "",
+  unified: "",
+  input: "",
+  output: "",
+  cacheEnabled: false,
+  cacheRead: "",
+});
+
 const priceError = (value: string) => {
   const v = value.trim();
   if (!v) return "billing_prices.validation.required";
@@ -91,7 +104,7 @@ export const pricesPastUsage = (date: string, today: string) => {
 };
 
 /** The earliest date a new version may take, and the message for earlier. */
-type DateBound = { min: string; tooEarly: string };
+export type DateBound = { min: string; tooEarly: string };
 
 /** Disabled versions and later prices start today or later. */
 export const todayBound = (today: string): DateBound => ({
@@ -148,6 +161,171 @@ export const validatePriceForm = (
   if (date) errors.effectiveFrom = date;
   return errors;
 };
+
+const samePrice = (typed: string, saved: number | null) =>
+  typed.trim() === (formatPrice(saved) ?? "");
+
+/** Whether the current inputs describe the price already stored on the target. */
+const priceFormMatchesTarget = (
+  target: BillingTarget,
+  values: PriceFormValues,
+) => {
+  if (!target.mode || !target.currency) return false;
+  if (
+    values.mode !== target.mode ||
+    normalizeCurrency(values.currency) !== target.currency
+  ) {
+    return false;
+  }
+  if (values.mode === "unified") {
+    return samePrice(values.unified, target.unified);
+  }
+  return (
+    samePrice(values.input, target.input) &&
+    samePrice(values.output, target.output) &&
+    (values.cacheEnabled
+      ? samePrice(values.cacheRead, target.cache_read)
+      : target.cache_read == null)
+  );
+};
+
+const hasPriceInputs = (values: PriceFormValues) =>
+  values.mode === "unified"
+    ? values.unified.trim() !== ""
+    : values.input.trim() !== "" ||
+      values.output.trim() !== "" ||
+      (values.cacheEnabled && values.cacheRead.trim() !== "");
+
+/**
+ * The combined metering editor only creates a price version when the user
+ * entered a first price or changed the current one. Turning metering on with
+ * the price untouched is a metering-only edit.
+ */
+export const meteringPriceChanged = (
+  target: BillingTarget,
+  values: PriceFormValues,
+) =>
+  target.mode && target.currency
+    ? !priceFormMatchesTarget(target, values)
+    : hasPriceInputs(values);
+
+/**
+ * Errors that block saving a metering editor: none while metering is off,
+ * the whole price while pricing is on, and only the date of a disabled
+ * version while pricing is off.
+ */
+export const meteringEditorErrors = (
+  values: PriceFormValues,
+  bound: DateBound,
+  {
+    meteringEnabled,
+    pricingEnabled,
+    writesVersion,
+  }: {
+    meteringEnabled: boolean;
+    pricingEnabled: boolean;
+    writesVersion: boolean;
+  },
+): PriceFormErrors => {
+  if (!meteringEnabled) return {};
+  if (pricingEnabled) return validatePriceForm(values, bound);
+  if (!writesVersion) return {};
+  const date = dateError(values.effectiveFrom, bound);
+  return date ? { effectiveFrom: date } : {};
+};
+
+export const targetHasActivePrice = (target: BillingTarget) =>
+  target.price_version != null &&
+  target.mode != null &&
+  target.currency != null;
+
+type PriceVersionPlan =
+  | { kind: "activate"; values: PriceFormValues }
+  | { kind: "disable"; effectiveFrom: string };
+
+export type BatchBillingPlan = {
+  target: BillingTarget;
+  metering?: boolean;
+  priceVersion?: PriceVersionPlan;
+};
+
+/** A planned target whose writes stopped on an error. */
+export type BatchBillingFailure = {
+  target: BillingTarget;
+  error: unknown;
+  /** Metering was written before the price write failed. */
+  partial: boolean;
+};
+
+const plan = (
+  target: BillingTarget,
+  meteringEnabled: boolean,
+  priceVersion: PriceVersionPlan | undefined,
+): BatchBillingPlan | null => {
+  const metering =
+    target.enabled !== meteringEnabled ? meteringEnabled : undefined;
+  if (metering === undefined && priceVersion === undefined) return null;
+  return {
+    target,
+    ...(metering === undefined ? {} : { metering }),
+    ...(priceVersion ? { priceVersion } : {}),
+  };
+};
+
+/**
+ * What saving the single-target editor writes, or null when nothing changed.
+ * Price RPCs need metering on, so turning metering off writes no version; a
+ * version is added for a first price, a changed price, or pricing turned off.
+ */
+export const meteringEditorPlan = (
+  target: BillingTarget,
+  meteringEnabled: boolean,
+  pricingEnabled: boolean,
+  values: PriceFormValues,
+): BatchBillingPlan | null => {
+  const priceActive = targetHasActivePrice(target);
+  const priceVersion: PriceVersionPlan | undefined = !meteringEnabled
+    ? undefined
+    : pricingEnabled
+      ? !priceActive || meteringPriceChanged(target, values)
+        ? { kind: "activate", values }
+        : undefined
+      : priceActive
+        ? { kind: "disable", effectiveFrom: values.effectiveFrom }
+        : undefined;
+  return plan(target, meteringEnabled, priceVersion);
+};
+
+/** The most restrictive date bound that every selected target accepts. */
+export const combinedPriceDateBound = (
+  targets: readonly BillingTarget[],
+  today: string,
+): DateBound => {
+  return targets
+    .map((target) => priceDateBound(target, today))
+    .reduce((strictest, bound) =>
+      bound.min > strictest.min ? bound : strictest,
+    );
+};
+
+/** Per-target RPC intent for one bulk edit; unchanged targets are omitted. */
+export const batchEditorPlans = (
+  targets: readonly BillingTarget[],
+  meteringEnabled: boolean,
+  pricingEnabled: boolean | null,
+  price: PriceFormValues,
+): BatchBillingPlan[] =>
+  targets.flatMap((target) => {
+    const priceVersion: PriceVersionPlan | undefined =
+      pricingEnabled === null
+        ? undefined
+        : pricingEnabled
+          ? { kind: "activate", values: price }
+          : targetHasActivePrice(target)
+            ? { kind: "disable", effectiveFrom: price.effectiveFrom }
+            : undefined;
+    return plan(target, meteringEnabled, priceVersion) ?? [];
+  });
 
 const RPC_ARG: Record<string, string> = {
   unified: "p_unified",

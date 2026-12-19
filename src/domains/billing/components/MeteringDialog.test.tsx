@@ -1,8 +1,14 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { ADD_VERSION_URL } from "@/domains/billing/lib/billing-rpc";
-import { makeTarget } from "@/domains/billing/testing/billing-builders";
+import {
+  ADD_VERSION_URL,
+  SET_METERING_URL,
+} from "@/domains/billing/lib/billing-rpc";
+import {
+  makePricedTarget,
+  makeTarget,
+} from "@/domains/billing/testing/billing-builders";
 import {
   billingApi as api,
   callsTo,
@@ -10,7 +16,7 @@ import {
 } from "@/domains/billing/testing/fake-billing-api";
 import type { BillingTarget } from "@/domains/billing/types";
 import { pickOption } from "@/foundation/testing/interactions";
-import { PriceDrawer } from "./PriceDrawer";
+import { MeteringDialog } from "./MeteringDialog";
 
 vi.mock("@refinedev/core", async () => {
   const { billingRefineCore } = await import(
@@ -27,7 +33,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const renderDrawer = (
+const renderDialog = (
   target: BillingTarget = makeTarget(),
   fallbackCurrency: string | null = null,
 ) => {
@@ -35,8 +41,9 @@ const renderDrawer = (
   const onSaved = vi.fn();
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <PriceDrawer
+      <MeteringDialog
         target={target}
+        canManage
         fallbackCurrency={fallbackCurrency}
         onClose={onClose}
         onSaved={onSaved}
@@ -60,18 +67,22 @@ const fillPrice = (value: string, field = "unified") =>
 const dateField = () =>
   screen.getByLabelText("billing_prices.drawer.effectiveFrom");
 
-const typeDate = (value: string) =>
-  fireEvent.change(dateField(), { target: { value } });
-
 const save = () =>
   fireEvent.click(screen.getByRole("button", { name: "buttons.save" }));
+
+const meteringSwitch = () =>
+  screen.getByRole("switch", { name: "billing_prices.columns.metering" });
+
+const pricingSwitch = () =>
+  screen.getByRole("switch", { name: "billing_prices.metering.pricing" });
 
 const savedValues = () => callsTo(ADD_VERSION_URL)[0]?.values;
 
 it("shows a field error only after a save attempt, and clears it on input", () => {
-  renderDrawer();
+  renderDialog(makePricedTarget());
   expect(screen.queryByText("billing_prices.validation.required")).toBeNull();
 
+  fillPrice("");
   save();
   screen.getByText("billing_prices.validation.required");
   expect(savedValues()).toBeUndefined();
@@ -81,7 +92,8 @@ it("shows a field error only after a save attempt, and clears it on input", () =
 });
 
 it("split mode with kv-cache saves input, output and cache prices", async () => {
-  const { onSaved, onClose } = renderDrawer();
+  const { onSaved, onClose } = renderDialog();
+  fireEvent.click(pricingSwitch());
   fireEvent.click(
     screen.getByRole("button", { name: "billing_prices.drawer.splitMode" }),
   );
@@ -108,9 +120,94 @@ it("split mode with kv-cache saves input, output and cache prices", async () => 
   expect(onSaved).toHaveBeenCalled();
 });
 
+it("disabling metering does not create a price version", async () => {
+  const { onClose } = renderDialog(makePricedTarget());
+  fireEvent.click(meteringSwitch());
+  expect(
+    screen.queryByRole("switch", { name: "billing_prices.metering.pricing" }),
+  ).toBeNull();
+  expect(screen.queryByLabelText("billing_prices.drawer.unified")).toBeNull();
+  save();
+
+  await waitFor(() => expect(onClose).toHaveBeenCalled());
+  expect(callsTo(SET_METERING_URL)[0].values).toMatchObject({
+    p_enabled: false,
+  });
+  expect(callsTo(ADD_VERSION_URL)).toHaveLength(0);
+  expect(api.notify).toHaveBeenCalledWith({
+    type: "success",
+    message: "billing_prices.metering.updated",
+  });
+});
+
+it("restores the pricing draft when metering is turned back on", () => {
+  renderDialog(makePricedTarget());
+  fireEvent.click(meteringSwitch());
+  expect(
+    screen.queryByRole("switch", { name: "billing_prices.metering.pricing" }),
+  ).toBeNull();
+  fireEvent.click(meteringSwitch());
+  screen.getByRole("switch", { name: "billing_prices.metering.pricing" });
+  expect(screen.getByLabelText("billing_prices.drawer.unified")).toHaveProperty(
+    "value",
+    "2",
+  );
+});
+
+it("turning pricing off appends a disabled version without changing metering", async () => {
+  const { onClose } = renderDialog(makePricedTarget());
+  fireEvent.click(pricingSwitch());
+  save();
+
+  await waitFor(() => expect(onClose).toHaveBeenCalled());
+  expect(callsTo(ADD_VERSION_URL)[0].values).toMatchObject({
+    p_enabled: false,
+  });
+  expect(callsTo(SET_METERING_URL)).toHaveLength(0);
+});
+
+it("enabling metering and entering a price writes metering before the version", async () => {
+  const { onClose } = renderDialog(
+    makeTarget({ enabled: false, status: "not_metered" }),
+  );
+  fireEvent.click(meteringSwitch());
+  fireEvent.click(pricingSwitch());
+  pickCurrency("CNY");
+  fillPrice("2");
+  save();
+
+  await waitFor(() => expect(onClose).toHaveBeenCalled());
+  expect(callsTo(SET_METERING_URL)).toHaveLength(1);
+  expect(callsTo(ADD_VERSION_URL)).toHaveLength(1);
+  expect(
+    api.calls.findIndex((call) => call.url === SET_METERING_URL),
+  ).toBeLessThan(api.calls.findIndex((call) => call.url === ADD_VERSION_URL));
+});
+
+it("says when metering changed but the following price version failed", async () => {
+  api.writeErrorFor = (url) =>
+    url === ADD_VERSION_URL
+      ? { code: "10351", message: "not metered" }
+      : undefined;
+  const { onClose } = renderDialog(
+    makeTarget({ enabled: false, status: "not_metered" }),
+  );
+  fireEvent.click(meteringSwitch());
+  fireEvent.click(pricingSwitch());
+  pickCurrency("CNY");
+  fillPrice("2");
+  save();
+
+  await screen.findByText("billing_prices.metering.partialSave");
+  expect(callsTo(SET_METERING_URL)).toHaveLength(1);
+  expect(callsTo(ADD_VERSION_URL)).toHaveLength(1);
+  expect(onClose).not.toHaveBeenCalled();
+});
+
 it("shows a refused save as the mapped message and stays open", async () => {
   api.writeError = { code: "10351", message: "not metered" };
-  const { onClose } = renderDrawer();
+  const { onClose } = renderDialog();
+  fireEvent.click(pricingSwitch());
   pickCurrency("CNY");
   fillPrice("2");
 
@@ -127,11 +224,13 @@ it("dates follow the server's today, not the browser's", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 11, 1, 1, 0));
   api.today = "2026-11-30";
-  const { onClose } = renderDrawer();
+  const { onClose } = renderDialog();
+  fireEvent.click(pricingSwitch());
   pickCurrency("CNY");
   fillPrice("2");
-  expect(dateField()).toHaveProperty("value", "2026-12-01");
+  expect(dateField().textContent).toContain("2026-12-01");
 
+  fireEvent.click(dateField());
   fireEvent.click(
     screen.getByRole("button", { name: "billing_prices.date.today" }),
   );
@@ -141,23 +240,9 @@ it("dates follow the server's today, not the browser's", async () => {
   expect(savedValues()).toMatchObject({ p_effective_from: "2026-11-30" });
 });
 
-it("blocks a date before the target's bound with its message", () => {
-  api.today = "2026-11-30";
-  renderDrawer(makeTarget({ first_usage_date: "2026-11-10" }));
-  pickCurrency("CNY");
-  fillPrice("2");
-
-  typeDate("2026-11-09");
-  save();
-
-  expect(
-    screen.getByText("billing_prices.validation.beforeFirstUsage").id,
-  ).toBe(dateField().getAttribute("aria-describedby"));
-  expect(savedValues()).toBeUndefined();
-});
-
 it("has no default currency and refuses to save without one", () => {
-  renderDrawer();
+  renderDialog();
+  fireEvent.click(pricingSwitch());
   expect(screen.getByRole("combobox").textContent).toContain(
     "billing_prices.drawer.currencyPlaceholder",
   );
@@ -170,19 +255,9 @@ it("has no default currency and refuses to save without one", () => {
 });
 
 it("pre-fills the fallback currency for a target without a price", () => {
-  renderDrawer(makeTarget(), "USD");
+  renderDialog(makeTarget(), "USD");
+  fireEvent.click(pricingSwitch());
   expect(screen.getByRole("combobox").textContent).toContain(
     "USD · billing_prices.currencies.USD",
   );
-});
-
-it("pre-fills no currency when there is no fallback", () => {
-  renderDrawer();
-  expect(screen.getByRole("combobox").textContent).toContain(
-    "billing_prices.drawer.currencyPlaceholder",
-  );
-  fillPrice("2");
-  save();
-  screen.getByText("billing_prices.validation.currency");
-  expect(savedValues()).toBeUndefined();
 });

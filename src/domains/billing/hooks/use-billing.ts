@@ -4,6 +4,7 @@ import { useState } from "react";
 import { localToday, resolveToday } from "@/domains/billing/lib/billing-date";
 import {
   ADD_VERSION_URL,
+  billingQueryKey,
   LIST_TARGETS_URL,
   LIST_VERSIONS_URL,
   SET_METERING_URL,
@@ -13,8 +14,9 @@ import {
   versionsQueryKey,
 } from "@/domains/billing/lib/billing-rpc";
 import {
+  type BatchBillingFailure,
+  type BatchBillingPlan,
   disablePricePayload,
-  type PriceFormValues,
   priceVersionPayload,
 } from "@/domains/billing/lib/price-form";
 import type {
@@ -61,53 +63,72 @@ export const usePriceVersions = (key: BillingTargetKey, enabled = true) => {
   });
 };
 
+type BatchBillingSaved = {
+  target: BillingTarget;
+  version: PriceVersion | null;
+};
+
 /**
- * Writes reload the list, and a new version also reloads that target's
- * history; nothing else of the workspace is refetched.
+ * Runs each target's plan, all targets at once: metering first, since price
+ * RPCs need it on, then the price version. A failure stops only that target.
+ * Every billing query of the workspace reloads afterwards, failures too: a
+ * refused write may still mean the shown state is stale (10351 after someone
+ * else turned metering off).
  */
 export const useBillingWrites = () => {
   const rpc = useRpc();
   const queryClient = useQueryClient();
-  const write = async <T>(
-    url: string,
-    values: Record<string, unknown>,
-    reload: unknown[][],
-  ) => {
-    // Reload on failure too: a refused write may still mean the shown state
-    // is stale (10351 after someone else turned metering off).
+  const runPlan = async (
+    plan: BatchBillingPlan,
+  ): Promise<BatchBillingSaved | BatchBillingFailure> => {
+    let meteringUpdated = false;
     try {
-      return await rpc<T>(url, values);
-    } finally {
-      await Promise.all(
-        reload.map((queryKey) =>
-          queryClient.invalidateQueries({ queryKey }, { cancelRefetch: true }),
+      if (plan.metering !== undefined) {
+        await rpc(SET_METERING_URL, {
+          ...targetParams(plan.target),
+          p_enabled: plan.metering,
+        });
+        meteringUpdated = true;
+      }
+      const version = plan.priceVersion
+        ? await rpc<PriceVersion>(
+            ADD_VERSION_URL,
+            plan.priceVersion.kind === "activate"
+              ? priceVersionPayload(plan.target, plan.priceVersion.values)
+              : disablePricePayload(
+                  plan.target,
+                  plan.priceVersion.effectiveFrom,
+                ),
+          )
+        : null;
+      return { target: plan.target, version };
+    } catch (error) {
+      return { target: plan.target, error, partial: meteringUpdated };
+    }
+  };
+  const updateBillingBatch = async (
+    workspace: string,
+    plans: BatchBillingPlan[],
+  ) => {
+    try {
+      const results = await Promise.all(plans.map(runPlan));
+      return {
+        saved: results.filter(
+          (result): result is BatchBillingSaved => !("error" in result),
         ),
+        failed: results.filter(
+          (result): result is BatchBillingFailure => "error" in result,
+        ),
+      };
+    } finally {
+      await queryClient.invalidateQueries(
+        { queryKey: billingQueryKey(workspace) },
+        { cancelRefetch: true },
       );
     }
   };
-  const versionReloads = (key: BillingTargetKey) => [
-    targetsQueryKey(key.workspace),
-    versionsQueryKey(key),
-  ];
 
-  return {
-    setMetering: (key: BillingTargetKey, enabled: boolean) =>
-      write(SET_METERING_URL, { ...targetParams(key), p_enabled: enabled }, [
-        targetsQueryKey(key.workspace),
-      ]),
-    addPrice: (key: BillingTargetKey, values: PriceFormValues) =>
-      write<PriceVersion>(
-        ADD_VERSION_URL,
-        priceVersionPayload(key, values),
-        versionReloads(key),
-      ),
-    disablePrice: (key: BillingTargetKey, date: string) =>
-      write<PriceVersion>(
-        ADD_VERSION_URL,
-        disablePricePayload(key, date),
-        versionReloads(key),
-      ),
-  };
+  return { updateBillingBatch };
 };
 
 /**

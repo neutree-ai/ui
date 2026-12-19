@@ -25,6 +25,9 @@ export const billingApi = {
   today: undefined as string | undefined,
   listError: null as unknown,
   writeError: null as unknown,
+  writeErrorFor: null as
+    | ((url: string, values: Record<string, unknown>) => unknown)
+    | null,
   calls: [] as Call[],
   notify: vi.fn(),
 };
@@ -35,6 +38,7 @@ export const resetBillingApi = () => {
   billingApi.today = undefined;
   billingApi.listError = null;
   billingApi.writeError = null;
+  billingApi.writeErrorFor = null;
   billingApi.calls = [];
   billingApi.notify.mockReset();
 };
@@ -64,7 +68,9 @@ const mutateAsync = async ({ url, values }: Call) => {
     return { data: billingApi.targets };
   }
   if (url === LIST_VERSIONS_URL) return { data: billingApi.versions };
-  if (billingApi.writeError) throw billingApi.writeError;
+  const writeError =
+    billingApi.writeErrorFor?.(url, values) ?? billingApi.writeError;
+  if (writeError) throw writeError;
   if (url === SET_METERING_URL) setMetering(values);
   return { data: url === ADD_VERSION_URL ? { version: 7 } : {} };
 };

@@ -82,6 +82,7 @@ type TargetRowView = {
   status: BillingTargetStatus;
   price: PriceView | null;
   effectiveFrom: string | null;
+  version: number | null;
 };
 
 export const targetRowView = (target: BillingTarget): TargetRowView => ({
@@ -94,6 +95,7 @@ export const targetRowView = (target: BillingTarget): TargetRowView => ({
   status: target.status,
   price: target.status === "priced" ? priceView(target) : null,
   effectiveFrom: target.status === "priced" ? target.effective_from : null,
+  version: target.price_version,
 });
 
 export type StatusFilter = "all" | BillingTargetStatus;
@@ -263,17 +265,3 @@ export const TARGET_STATUS_TONE: Record<BillingTargetStatus, StatusTone> = {
   unpriced: "notice",
   priced: "positive",
 };
-
-/**
- * Why a new version (price or disable) cannot be added now, as an i18n key,
- * or null when it can: it needs billing:manage and metering on.
- */
-export const versionBlockedReason = (
-  target: BillingTarget,
-  canManage: boolean,
-): string | null =>
-  !canManage
-    ? "billing_prices.readOnly"
-    : !target.enabled
-      ? "billing_prices.configureDisabled"
-      : null;

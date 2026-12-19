@@ -2642,13 +2642,13 @@
 	},
 	"billing_prices": {
 		"title": "Model Prices",
-		"hint": "Turn on billing and set a price for each model behind each endpoint. Cost is counted only for targets with billing on and a price in force on that day. Turning billing off also counts the earlier usage in a queried range as not billed.",
+		"hint": "Turn on metering and set a price for each model behind each endpoint. Cost is counted only for targets with metering on and a price in force on that day. Turning metering off also excludes earlier usage in a queried range from cost.",
 		"search": "Search model or endpoint",
 		"filters": {
 			"allEndpointTypes": "All endpoint types",
 			"allStatuses": "All",
 			"showDeleted": "Show deleted endpoints",
-			"showDeletedHint": "Deleted endpoints with billing on are always shown, because their usage can still be counted."
+			"showDeletedHint": "Deleted endpoints with metering on are always shown, because their usage can still be counted."
 		},
 		"group": {
 			"models": "{{count}} models",
@@ -2658,23 +2658,56 @@
 			"expand": "Show the models of {{endpoint}}",
 			"collapse": "Hide the models of {{endpoint}}"
 		},
+		"selection": {
+			"all": "Select all filtered targets",
+			"group": "Select all models for {{endpoint}}",
+			"target": "Select {{target}}",
+			"count": "{{count}} selected"
+		},
+		"metering": {
+			"edit": "Edit metering",
+			"description": "When off, usage is excluded from cost, including earlier usage in a queried range.",
+			"on": "On",
+			"off": "Off",
+			"offWarning": "Existing price versions are kept, but this target is reported as not metered and its usage is excluded from cost, including historical dates in a queried range.",
+			"pricing": "Pricing",
+			"pricingOffWarning": "Saving appends a disabled version from the chosen effective date; earlier versions are kept.",
+			"disableDateHint": "Must be today or later.",
+			"appendOnly": "A price change creates a new version; earlier versions are kept.",
+			"updated": "Metering updated",
+			"updateFailed": "Failed to update metering",
+			"partialSave": "Metering was updated, but the new price was not saved. Review the target and try again."
+		},
+		"bulk": {
+			"title": "Edit selected targets · {{count}}",
+			"summary": "{{targets}} targets across {{endpoints}} endpoints",
+			"action": "Edit metering",
+			"editSelected": "Edit {{count}} selected targets",
+			"apply": "Apply",
+			"saved": "Metering updated for {{count}} targets",
+			"savedWithPrices": "Metering and prices updated for {{count}} targets",
+			"partial": "{{updated}} updated, {{failed}} failed",
+			"failed": "Failed to update the target",
+			"pricingHint": "A new price version is added to every selected target.",
+			"priceFailedAfterMetering": "Metering was updated, but the new price version failed."
+		},
 		"deleted": "Deleted",
 		"pickWorkspace": "Select a workspace to see its model prices.",
 		"empty": "No targets to price: this workspace has no endpoints and no recorded usage.",
 		"noMatch": "No rows match the filters.",
 		"loadFailed": "Failed to load billing configuration",
 		"retry": "Retry",
-		"readOnly": "Read only: turning billing on or off and changing prices requires billing:manage in this workspace.",
-		"configureDisabled": "Turn on billing to set a price",
-		"notMeteredHint": "Billing is off, no cost is counted",
-		"meteringFor": "Billing for {{target}}",
-		"meteringFailed": "Failed to change the billing setting",
+		"readOnly": "Read only: changing metering or prices requires billing:manage in this workspace.",
 		"columns": {
 			"endpointType": "Endpoint type",
-			"endpoint": "Endpoint",
-			"model": "Model",
-			"metering": "Billing",
-			"price": "Current price",
+			"target": "Target",
+			"metering": "Metering",
+			"mode": "Mode",
+			"unified": "Unified",
+			"input": "Input",
+			"output": "Output",
+			"cacheRead": "Cache read",
+			"effective": "Effective",
 			"status": "Status",
 			"actions": "Actions"
 		},
@@ -2683,7 +2716,7 @@
 			"external": "External endpoint"
 		},
 		"status": {
-			"not_metered": "Not billed",
+			"not_metered": "Not metered",
 			"unpriced": "No price",
 			"priced": "Priced"
 		},
@@ -2695,13 +2728,12 @@
 			"unified": "{{price}} {{currency}} / 1M tokens",
 			"split": "In {{input}} · Out {{output}} {{currency}} / 1M tokens",
 			"splitCache": "In {{input}} · Cached {{cacheRead}} · Out {{output}} {{currency}} / 1M tokens",
-			"from": "From {{date}}"
+			"perMillion": "per 1M",
+			"usesInput": "Uses input",
+			"version": "v{{version}}"
 		},
 		"actions": {
-			"configure": "Set price",
-			"adjust": "Change price",
-			"history": "Price history",
-			"hideHistory": "Hide history",
+			"history": "History",
 			"disable": "Disable price"
 		},
 		"drawer": {
@@ -2713,13 +2745,13 @@
 			"unified": "Unified price",
 			"input": "Input price",
 			"output": "Output price",
-			"cacheToggle": "Enable kv-cache price",
+			"cacheToggle": "KV-cache read price",
 			"cacheHint": "Replaces the input price only for input tokens served from cache. When the upstream reports no cache count, all input is charged at the input price and marked as cache-degraded.",
 			"cacheRead": "Cache hit price",
 			"perMillion": "per 1M tokens",
 			"effectiveFrom": "Effective from",
-			"effectiveHint": "Takes effect from 00:00 of that day, which must be today or later. Saving adds a new version and keeps the earlier ones.",
-			"firstPriceHint": "Takes effect from 00:00 of that day. This is the first price of this target, so the date can be as early as {{date}}, the first day with recorded usage. Saving adds a new version.",
+			"effectiveHint": "Must be today or later.",
+			"firstPriceHint": "Can be as early as {{date}}, the first recorded usage day.",
 			"todayNotice": "Usage already recorded today will also be recalculated at the new price.",
 			"pastNotice": "Usage recorded from {{date}} until now will also be billed at this price.",
 			"saved": "New version created (v{{version}})",
@@ -2740,8 +2772,7 @@
 		"date": {
 			"placeholder": "YYYY-MM-DD",
 			"today": "Today",
-			"tomorrow": "Tomorrow",
-			"calendar": "Open calendar"
+			"tomorrow": "Tomorrow"
 		},
 		"history": {
 			"title": "Price history",
@@ -2754,14 +2785,6 @@
 			"enabled": "Enabled",
 			"disabled": "Disabled",
 			"empty": "No price versions yet."
-		},
-		"disable": {
-			"title": "Disable price",
-			"description": "From this date the target has no price, and its usage counts as unpriced. Earlier versions are kept.",
-			"dateHint": "Disabling takes effect from 00:00 of that day, which must be today or later.",
-			"confirm": "Disable",
-			"saved": "Price disabled (v{{version}})",
-			"failed": "Failed to disable the price"
 		},
 		"validation": {
 			"required": "Required",
