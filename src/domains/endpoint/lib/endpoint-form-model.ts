@@ -17,13 +17,7 @@ type EndpointForm = Pick<
   "setValue" | "getValues" | "getFieldState"
 >;
 
-type AcceleratorChoice =
-  | {
-      product?: string;
-      type?: string;
-    }
-  | null
-  | undefined;
+type AcceleratorChoice = { product?: string; type?: string } | null | undefined;
 
 /** The model fields a deployment names, each "" while unset. */
 export type ModelIdentity = Pick<
@@ -122,70 +116,64 @@ export const engineAcceleratorTypesForVersion = (
   version: Pick<EndpointEngineVersionRef, "images"> | undefined,
 ) => Object.keys(version?.images ?? {});
 
-/** Whether images prove support, prove incompatibility, or are unavailable. */
-function engineAcceleratorCompatibility(
-  version: Pick<EndpointEngineVersionRef, "images"> | undefined,
-  acceleratorType?: string,
+/**
+ * Whether an engine version's image types prove support for an accelerator
+ * type, prove incompatibility, or are unknown (no image metadata). With no
+ * accelerator chosen there is nothing to check.
+ */
+function engineAcceleratorStatus(
+  engineAcceleratorTypes: readonly string[],
+  acceleratorType: string | undefined,
 ) {
   if (!acceleratorType) return "compatible" as const;
-  if (!version) return "unknown" as const;
-  const imageTypes = engineAcceleratorTypesForVersion(version);
-  if (imageTypes.length === 0) return "unknown" as const;
-  return imageTypes.includes(acceleratorType)
+  if (engineAcceleratorTypes.length === 0) return "unknown" as const;
+  return engineAcceleratorTypes.includes(acceleratorType)
     ? ("compatible" as const)
     : ("incompatible" as const);
 }
 
-/** Whether an engine version can be used for an accelerator choice. Unknown
- * compatibility remains selectable by the user. */
-export function engineSupportsAccelerator(
-  version: Pick<EndpointEngineVersionRef, "images"> | undefined,
-  acceleratorType?: string,
+/** Whether an accelerator type is usable with the engine version; unknown
+ * compatibility stays usable. */
+export const engineSupportsAccelerator = (
+  engineAcceleratorTypes: readonly string[],
+  acceleratorType: string | undefined,
+) =>
+  engineAcceleratorStatus(engineAcceleratorTypes, acceleratorType) !==
+  "incompatible";
+
+/**
+ * The engine/accelerator notice for a chosen engine: a conflict when the
+ * version's images exclude the accelerator, unknown when the version reports
+ * no images; null without an engine or accelerator, or when compatible.
+ * `accelerator` is the name to show.
+ */
+export function engineAcceleratorNotice(
+  engine: string | undefined,
+  engineAcceleratorTypes: readonly string[],
+  accelerator: AcceleratorChoice,
 ) {
-  return (
-    engineAcceleratorCompatibility(version, acceleratorType) !== "incompatible"
+  if (!engine || !accelerator?.type) return null;
+  const status = engineAcceleratorStatus(
+    engineAcceleratorTypes,
+    accelerator.type,
   );
+  if (status === "compatible") return null;
+  return { status, accelerator: accelerator.product || accelerator.type };
 }
 
-export const engineAcceleratorConflict = (
-  engine:
-    | {
-        engine?: string;
-        version?: string;
-      }
-    | null
-    | undefined,
+/** Whether the chosen engine version supports none of the cluster's
+ * accelerator types (only known image types count). */
+export const engineSupportsNoClusterAccelerator = (
+  engine: string | undefined,
   engineAcceleratorTypes: readonly string[],
-  accelerator: AcceleratorChoice,
-) => {
-  if (
-    !engine?.engine ||
-    !accelerator?.type ||
-    engineAcceleratorTypes.length === 0 ||
-    engineAcceleratorTypes.includes(accelerator.type)
-  ) {
-    return null;
-  }
-  return {
-    engine: engine.engine,
-    version: engine.version ?? "",
-    accelerator: accelerator.product || accelerator.type,
-  };
-};
-
-export const engineAcceleratorCompatibilityUnknown = (
-  engine:
-    | {
-        engine?: string;
-      }
-    | null
-    | undefined,
-  engineAcceleratorTypes: readonly string[],
-  accelerator: AcceleratorChoice,
+  clusterAcceleratorTypes: readonly string[],
 ) =>
-  engine?.engine && accelerator?.type && engineAcceleratorTypes.length === 0
-    ? { accelerator: accelerator.product || accelerator.type }
-    : null;
+  Boolean(engine) &&
+  engineAcceleratorTypes.length > 0 &&
+  clusterAcceleratorTypes.length > 0 &&
+  !clusterAcceleratorTypes.some((type) =>
+    engineAcceleratorTypes.includes(type),
+  );
 
 /** The engine reference (at its newest version) and task for a picked engine. */
 export function engineChoice<E>(

@@ -5,9 +5,10 @@ import { describe, expect, it } from "vitest";
 import {
   alignTaskWithEngine,
   countModelChanges,
-  engineAcceleratorCompatibilityUnknown,
-  engineAcceleratorConflict,
+  engineAcceleratorNotice,
   engineChoice,
+  engineSupportsAccelerator,
+  engineSupportsNoClusterAccelerator,
   modelIdentity,
 } from "./endpoint-form-model";
 
@@ -30,58 +31,99 @@ describe("engineChoice", () => {
   });
 });
 
-describe("engineAcceleratorConflict", () => {
-  const engine = { engine: "vllm", version: "v0.11.0" };
-  const accelerator = { type: "ascend_npu", product: "Ascend-910B" };
-
-  it("describes an explicit engine that does not serve the accelerator", () => {
-    expect(
-      engineAcceleratorConflict(engine, ["nvidia_gpu"], accelerator),
-    ).toEqual({
-      engine: "vllm",
-      version: "v0.11.0",
-      accelerator: "Ascend-910B",
-    });
-  });
+describe("engineAcceleratorNotice", () => {
+  const ascend = { type: "ascend_npu", product: "Ascend-910B" };
 
   it.each([
-    ["a supported accelerator", engine, ["ascend_npu"], accelerator, null],
-    ["unknown engine images", engine, [], accelerator, null],
-    ["no engine", undefined, ["nvidia_gpu"], accelerator, null],
-    ["no accelerator", engine, ["nvidia_gpu"], null, null],
-  ])("returns null for %s", (_name, selected, types, chosen, expected) => {
-    expect(
-      engineAcceleratorConflict(
-        selected as typeof engine | undefined,
-        types as string[],
-        chosen as typeof accelerator | null,
-      ),
-    ).toEqual(expected);
+    {
+      name: "images exclude the accelerator",
+      engine: "vllm",
+      types: ["nvidia_gpu"],
+      accelerator: ascend,
+      expected: { status: "incompatible", accelerator: "Ascend-910B" },
+    },
+    {
+      name: "no image metadata",
+      engine: "vllm",
+      types: [],
+      accelerator: ascend,
+      expected: { status: "unknown", accelerator: "Ascend-910B" },
+    },
+    {
+      name: "unnamed product shows the type",
+      engine: "vllm",
+      types: ["nvidia_gpu"],
+      accelerator: { type: "ascend_npu" },
+      expected: { status: "incompatible", accelerator: "ascend_npu" },
+    },
+    {
+      name: "images include the accelerator",
+      engine: "vllm",
+      types: ["ascend_npu"],
+      accelerator: ascend,
+      expected: null,
+    },
+    {
+      name: "no engine",
+      engine: "",
+      types: ["nvidia_gpu"],
+      accelerator: ascend,
+      expected: null,
+    },
+    {
+      name: "no accelerator",
+      engine: "vllm",
+      types: ["nvidia_gpu"],
+      accelerator: null,
+      expected: null,
+    },
+  ])("$name", ({ engine, types, accelerator, expected }) => {
+    expect(engineAcceleratorNotice(engine, types, accelerator)).toEqual(
+      expected,
+    );
   });
 });
 
-describe("engineAcceleratorCompatibilityUnknown", () => {
-  it("reports an unknown image matrix for a selected accelerator", () => {
-    expect(
-      engineAcceleratorCompatibilityUnknown({ engine: "vllm" }, [], {
-        type: "ascend_gpu",
-        product: "Ascend-910B",
-      }),
-    ).toEqual({ accelerator: "Ascend-910B" });
-  });
-
+describe("engineSupportsAccelerator", () => {
   it.each([
-    ["known image types", ["nvidia_gpu"], null],
-    ["no accelerator", [], null],
-  ])("stays quiet for %s", (_name, types, expected) => {
-    expect(
-      engineAcceleratorCompatibilityUnknown(
-        { engine: "vllm" },
-        types,
-        types.length === 0 ? { type: "" } : { type: "ascend_gpu" },
-      ),
-    ).toEqual(expected);
+    { types: ["nvidia_gpu"], type: "nvidia_gpu", expected: true },
+    { types: ["nvidia_gpu"], type: "amd_gpu", expected: false },
+    { types: [], type: "amd_gpu", expected: true },
+  ])("$type with images $types -> $expected", ({ types, type, expected }) => {
+    expect(engineSupportsAccelerator(types, type)).toBe(expected);
   });
+});
+
+describe("engineSupportsNoClusterAccelerator", () => {
+  it.each([
+    {
+      engine: "vllm",
+      types: ["nvidia_gpu"],
+      cluster: ["amd_gpu"],
+      expected: true,
+    },
+    {
+      engine: "vllm",
+      types: ["nvidia_gpu"],
+      cluster: ["amd_gpu", "nvidia_gpu"],
+      expected: false,
+    },
+    { engine: "vllm", types: [], cluster: ["amd_gpu"], expected: false },
+    { engine: "vllm", types: ["nvidia_gpu"], cluster: [], expected: false },
+    {
+      engine: "",
+      types: ["nvidia_gpu"],
+      cluster: ["amd_gpu"],
+      expected: false,
+    },
+  ])(
+    "engine '$engine', images $types, cluster $cluster -> $expected",
+    ({ engine, types, cluster, expected }) => {
+      expect(engineSupportsNoClusterAccelerator(engine, types, cluster)).toBe(
+        expected,
+      );
+    },
+  );
 });
 
 describe("alignTaskWithEngine", () => {

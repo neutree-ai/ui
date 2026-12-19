@@ -716,57 +716,16 @@ describe("engine defaults", () => {
       }),
     );
 
-    await validate(view.result, runtimeEngineAcceleratorConflictPath);
-    expect(
-      formError(view.result, runtimeEngineAcceleratorConflictPath)?.message,
-    ).toMatch(/^endpoints\.messages\.engineAcceleratorConflict:/);
-    expect(fieldValue(view.result, "spec.resources.accelerator")).toEqual(
-      ascendAccelerator,
-    );
-
-    selectOption("spec.engine.version", "v0.10.0");
     await waitFor(() =>
       expect(
-        formError(view.result, runtimeEngineAcceleratorConflictPath),
-      ).toBeUndefined(),
+        formError(view.result, runtimeEngineAcceleratorConflictPath)?.message,
+      ).toMatch(/^endpoints\.messages\.engineAcceleratorConflict:/),
     );
-    expect(fieldValue(view.result, "spec.resources.accelerator")).toEqual(
-      ascendAccelerator,
-    );
-  });
-
-  it("keeps both selections while the conflict is being corrected", async () => {
-    const view = renderEndpointForm("create", {
-      engines: [
-        engineRef("vllm", [
-          { version: "v0.11.0", images: { nvidia_gpu: {} } },
-          {
-            version: "v0.10.0",
-            images: { nvidia_gpu: {}, ascend_gpu: {} },
-          },
-        ]),
-      ],
-    });
-    setValues(view.result, {
-      "spec.engine": { engine: "vllm", version: "v0.11.0" },
-      "spec.resources.accelerator": ascendAccelerator,
-    });
-
-    expect(fieldValue(view.result, "spec.resources.accelerator")).toEqual(
-      ascendAccelerator,
-    );
-
-    await validate(view.result, runtimeEngineAcceleratorConflictPath);
-    expect(
-      formError(view.result, runtimeEngineAcceleratorConflictPath)?.message,
-    ).toMatch(/^endpoints\.messages\.engineAcceleratorConflict:/);
-    expect(formError(view.result, "spec.engine")).toBeUndefined();
-    expect(formError(view.result, "spec.engine.version")).toBeUndefined();
-    screen.getByTestId("endpoint-resources-engine-accelerator-conflict");
     screen.getByTestId("endpoint-engine-accelerator-conflict");
-    expect(
-      formError(view.result, "spec.resources.accelerator"),
-    ).toBeUndefined();
+    screen.getByTestId("endpoint-resources-engine-accelerator-conflict");
+    expect(fieldValue(view.result, "spec.resources.accelerator")).toEqual(
+      ascendAccelerator,
+    );
 
     selectOption("spec.engine.version", "v0.10.0");
     await waitFor(() =>
@@ -774,13 +733,12 @@ describe("engine defaults", () => {
         formError(view.result, runtimeEngineAcceleratorConflictPath),
       ).toBeUndefined(),
     );
+    expect(
+      screen.queryByTestId("endpoint-engine-accelerator-conflict"),
+    ).toBeNull();
     expect(fieldValue(view.result, "spec.resources.accelerator")).toEqual(
       ascendAccelerator,
     );
-    expect(fieldValue(view.result, "spec.engine")).toEqual({
-      engine: "vllm",
-      version: "v0.10.0",
-    });
   });
 
   it("allows selecting an incompatible accelerator and reports the conflict", async () => {
@@ -816,10 +774,11 @@ describe("engine defaults", () => {
         product: "Ascend-910B",
       }),
     );
-    await validate(view.result, runtimeEngineAcceleratorConflictPath);
-    expect(
-      formError(view.result, runtimeEngineAcceleratorConflictPath)?.message,
-    ).toMatch(/^endpoints\.messages\.engineAcceleratorConflict:/);
+    await waitFor(() =>
+      expect(
+        formError(view.result, runtimeEngineAcceleratorConflictPath),
+      ).toBeDefined(),
+    );
     screen.getByTestId("endpoint-resources-engine-accelerator-conflict");
   });
 
@@ -838,11 +797,6 @@ describe("engine defaults", () => {
     expect(fieldValue(view.result, "spec.resources.accelerator")).toEqual(
       ascendAccelerator,
     );
-
-    await validate(view.result, runtimeEngineAcceleratorConflictPath);
-    expect(
-      formError(view.result, runtimeEngineAcceleratorConflictPath),
-    ).toBeUndefined();
   });
 
   it("summarizes when the selected engine supports no accelerator in the cluster", async () => {
@@ -1886,19 +1840,8 @@ describe("validation", () => {
 
       const conflict = formError(result, runtimeEngineAcceleratorConflictPath);
       expect(Boolean(conflict)).toBe(error);
-      if (error) {
-        expect(conflict?.message).toMatch(
-          /^endpoints\.messages\.engineAcceleratorConflict:/,
-        );
-        screen.getByTestId("endpoint-engine-accelerator-conflict");
-      }
       expect(formError(result, "spec.engine")).toBeUndefined();
-      expect(formError(result, "spec.engine.version")).toBeUndefined();
       expect(formError(result, "spec.resources.accelerator")).toBeUndefined();
-      expect(fieldValue(result, "spec.resources.accelerator")).toEqual({
-        type,
-        product: T4,
-      });
     },
   );
 

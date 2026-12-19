@@ -147,11 +147,10 @@ describe("reconcileAccelerator", () => {
   const reconciled = (
     accelerator: unknown,
     options: (typeof T4)[],
-    engineTypes: string[] = [],
     vgpuEnabled = false,
   ) => {
     const form = resourcesForm(accelerator, "2");
-    act(() => reconcileAccelerator(form, options, engineTypes, vgpuEnabled));
+    act(() => reconcileAccelerator(form, options, vgpuEnabled));
     return form.getValues("spec.resources");
   };
 
@@ -161,34 +160,31 @@ describe("reconcileAccelerator", () => {
 
   it("renames an alias to the cluster's product, keeping vGPU virtualization", () => {
     const virtualization = { memory_mib: 1024 };
-    expect(
-      reconciled({ ...H100, virtualization }, [H100_HBM3], [], true),
-    ).toEqual({ accelerator: { ...H100_HBM3, virtualization }, gpu: "2" });
+    expect(reconciled({ ...H100, virtualization }, [H100_HBM3], true)).toEqual({
+      accelerator: { ...H100_HBM3, virtualization },
+      gpu: "2",
+    });
   });
 
   it.each([
     {
       name: "unoffered",
       current: { ...L4, virtualization: { memory_mib: 1024 } },
-      engineTypes: [],
     },
-    { name: "ambiguous", current: H100, engineTypes: [] },
-    { name: "engine-incompatible", current: T4, engineTypes: ["amd_gpu"] },
-    { name: "unset", current: null, engineTypes: [] },
-  ])(
-    "$name accelerator: none kept, GPU count zeroed",
-    ({ current, engineTypes }) => {
-      expect(
-        reconciled(current, [T4, H100_HBM3, H100_NVL], engineTypes),
-      ).toEqual({ accelerator: null, gpu: "0" });
-    },
-  );
+    { name: "ambiguous", current: H100 },
+    { name: "unset", current: null },
+  ])("$name accelerator: none kept, GPU count zeroed", ({ current }) => {
+    expect(reconciled(current, [T4, H100_HBM3, H100_NVL])).toEqual({
+      accelerator: null,
+      gpu: "0",
+    });
+  });
 
   it("leaves null resources alone", () => {
     const form = renderHook(() =>
       useForm<FieldValues>({ defaultValues: { spec: { resources: null } } }),
     ).result.current;
-    act(() => reconcileAccelerator(form, [T4], [], false));
+    act(() => reconcileAccelerator(form, [T4], false));
     expect(form.getValues("spec.resources")).toBeNull();
   });
 });
