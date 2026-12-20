@@ -1,24 +1,32 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { AlertSeverityBadge } from "@/domains/alert/components/AlertSeverityBadge";
 import { alertNameText } from "@/domains/alert/lib/alert-display";
+import { AlertRuleDetailDrawer } from "@/domains/alert-rule/components/AlertRuleDetailDrawer";
 import { useAlertRules } from "@/domains/alert-rule/hooks/use-alert-rules";
 import {
-  alertScopeText,
-  ruleAlertFields,
   ruleDescription,
   ruleIntervalText,
   ruleTitle,
 } from "@/domains/alert-rule/lib/alert-rule";
+import type { AlertRule } from "@/domains/alert-rule/types";
 import { useTranslation } from "@/foundation/lib/i18n";
-import { DetailFields } from "@/foundation/scene/DetailFields";
 import { EmptyState } from "@/foundation/scene/EmptyState";
 import { ListPage } from "@/foundation/scene/ListPage";
-import { Section } from "@/foundation/scene/Section";
-import { ShowPage } from "@/foundation/scene/ShowPage";
 
 export const AlertRulesList = () => {
   const { t } = useTranslation();
   const { rules, isLoading, isError } = useAlertRules();
+  const [selected, setSelected] = useState<AlertRule | null>(null);
 
   return (
     <ListPage canCreate={false} hint={t("alert_rules.hint")}>
@@ -29,44 +37,72 @@ export const AlertRulesList = () => {
       ) : rules.length === 0 ? (
         <EmptyState>{t("alert_rules.empty")}</EmptyState>
       ) : (
-        <div className="flex flex-col gap-4">
-          {rules.map((rule) => (
-            <Section
-              key={rule.name}
-              title={ruleTitle(rule, t)}
-              description={ruleDescription(rule, t) || undefined}
-              actions={
-                <ShowPage.Meta label={t("alert_rules.fields.interval")}>
-                  {ruleIntervalText(rule.interval_seconds, t)}
-                </ShowPage.Meta>
-              }
-              contentClassName="divide-y"
-            >
-              {rule.alerts.map((alert) => (
-                <div
-                  key={alert.alertname}
-                  className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0"
-                >
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span className="text-sm font-semibold">
-                      {alertNameText(alert.alertname, t)}
-                    </span>
-                    <AlertSeverityBadge severity={alert.severity} />
-                    <span className="text-sm text-muted-foreground">
-                      {alertScopeText(alert, t)}
-                    </span>
-                  </div>
-                  <DetailFields
-                    fields={ruleAlertFields}
-                    record={{ rule, alert }}
-                    className="lg:grid-cols-2"
-                  />
-                </div>
-              ))}
-            </Section>
-          ))}
+        // The rules come from a Go route, not a Refine resource list, so the
+        // shared resource table does not apply; this keeps its frame.
+        <div className="rounded-md border border-border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("alert_rules.fields.rule")}</TableHead>
+                <TableHead>{t("alert_rules.fields.alerts")}</TableHead>
+                <TableHead>{t("alert_rules.fields.interval")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rules.map((rule) => {
+                const description = ruleDescription(rule, t);
+                return (
+                  <TableRow
+                    key={rule.name}
+                    className="cursor-pointer"
+                    onClick={() => setSelected(rule)}
+                  >
+                    <TableCell>
+                      <div className="flex max-w-[520px] flex-col items-start">
+                        <Button
+                          variant="link"
+                          className="h-auto p-0"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setSelected(rule);
+                          }}
+                        >
+                          {ruleTitle(rule, t)}
+                        </Button>
+                        {description && (
+                          <span className="max-w-full truncate text-xs text-muted-foreground">
+                            {description}
+                          </span>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <ul className="flex flex-col gap-1.5">
+                        {rule.alerts.map((alert) => (
+                          <li
+                            key={alert.alertname}
+                            className="flex items-center gap-2 text-nowrap"
+                          >
+                            {alertNameText(alert.alertname, t)}
+                            <AlertSeverityBadge severity={alert.severity} />
+                          </li>
+                        ))}
+                      </ul>
+                    </TableCell>
+                    <TableCell className="text-nowrap">
+                      {ruleIntervalText(rule.interval_seconds, t)}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
         </div>
       )}
+      <AlertRuleDetailDrawer
+        rule={selected}
+        onClose={() => setSelected(null)}
+      />
     </ListPage>
   );
 };

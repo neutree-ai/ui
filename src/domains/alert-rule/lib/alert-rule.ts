@@ -59,6 +59,13 @@ const condition =
       defaultValue: "",
     });
 
+/** The rule's own facts in its drawer, above the alerts it emits. */
+export const ruleDetailFields = [
+  field("alert_rules.fields.interval", (rule: AlertRule, t) =>
+    ruleIntervalText(rule.interval_seconds, t),
+  ),
+];
+
 /** The conditions of one emitted alert, as detail fields. */
 export const ruleAlertFields = [
   field("alert_rules.fields.fireCondition", condition("fire")),

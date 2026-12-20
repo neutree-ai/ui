@@ -36,12 +36,15 @@ The API returns identifiers and numbers only, no display text; the UI builds eve
 
 ## Scenes
 
-- List (`pages/alert-rules/list.tsx`, data `useAlertRules`): `ListPage` without create, then one framed `Section`
-  per rule (the shared `scene/Table` is bound to a Refine resource list, which this route is not). The section
-  header carries the rule title, its description and the interval (`ShowPage.Meta` "Runs"). The body lists the
-  alerts the rule emits, divided by rules: alert name, a severity `AlertSeverityBadge` and the scope, then the fire
-  and resolve conditions side by side as `DetailFields`. Loading skeleton, error and empty states. Route gated by
-  `PermissionGate alert:read`. No link to the Alerts list: it has no alertname filter in the URL.
+- List (`pages/alert-rules/list.tsx`, data `useAlertRules`): `ListPage` without create, then a table framed like the
+  shared list table (`scene/Table` is bound to a Refine resource list, which this route is not; the rules are few, so
+  there is no search or paging). Columns: rule (title as a link, description on one truncated line), alerts (each
+  alert name with its `AlertSeverityBadge`), interval ("Runs"). Clicking a row or the title opens the drawer. Loading
+  skeleton, error and empty states. Route gated by `PermissionGate alert:read`. No link to the Alerts list: it has no
+  alertname filter in the URL.
+- Drawer (`components/AlertRuleDetailDrawer.tsx`, a `Sheet` like the alert drawer): title, description, the interval
+  (`ruleDetailFields`), then per emitted alert its name, severity badge and scope, and the fire and resolve
+  conditions (`ruleAlertFields`) as `DetailFields`.
 
 ## Known deviations
 

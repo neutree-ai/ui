@@ -4557,6 +4557,7 @@
 		"loadFailed": "The alert rules could not be loaded.",
 		"fields": {
 			"rule": "Rule",
+			"alerts": "Alerts",
 			"interval": "Runs",
 			"scope": "Scope",
 			"fireCondition": "Fires When",
