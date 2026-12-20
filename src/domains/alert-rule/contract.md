@@ -46,6 +46,11 @@ The API returns identifiers and numbers only, no display text; the UI builds eve
   a `Sheet` like the alert drawer): title, description, the interval (`ruleDetailFields`), then per emitted alert its
   name, severity badge and scope, and the fire and resolve conditions (`ruleAlertFields`) as `DetailFields`.
 
+## Test ids
+
+Rows `alert-rule-row` (`data-row-key` = rule `name`), drawer `alert-rule-detail-drawer`, severity `alert-severity`
+(see the Alert contract).
+
 ## Known deviations
 
 1. The page is listed for `alert:read` in any workspace, while the API needs a global grant, so a user with only a

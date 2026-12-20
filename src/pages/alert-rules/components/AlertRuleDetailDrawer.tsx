@@ -33,6 +33,7 @@ export const AlertRuleDetailDrawer = ({ rule, onClose }: Props) => {
       <SheetContent
         side="right"
         className="flex w-[640px] flex-col sm:max-w-[640px]"
+        data-testid="alert-rule-detail-drawer"
         {...(description ? {} : { "aria-describedby": undefined })}
       >
         {rule && (

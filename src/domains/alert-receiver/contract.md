@@ -92,6 +92,15 @@ notification provider also toasts the server message.
 
 Unmapped: 10339 (the form always sends `webhook`), 10360 (the form never sends a workspace), 10001 / 10003 / 10004.
 
+## Test ids
+
+- List: rows `alert-receiver-row` (`data-row-key` = `metadata.name`), create button `alert-receiver-create`.
+- Form: the shared `field-<name>` containers: `field-metadata.name`, `field-metadata.display_name`,
+  `field-spec.enabled`, `field-match_workspace`, `field-spec.webhook.url`, `field-spec.webhook.secret`,
+  `field-spec.webhook.timeout_seconds`, `field-spec.match_labels`; `alert-receiver-generate-secret`; the shared
+  `form-submit` / `form-cancel`.
+- Delivery hint trigger `alert-receiver-delivery-hint` (form and show page).
+
 ## Known deviations
 
 1. A stored secret cannot be cleared. Blank means keep; the proxy backfills an empty value too. Same as Log Sink.

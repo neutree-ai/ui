@@ -173,6 +173,10 @@ type TableProps<
   searchField?: string;
   /** Shown instead of "No results." while no filter or search is applied. */
   emptyText?: ReactNode;
+  /** `data-testid` of every data row, for E2E locators. */
+  rowTestId?: string;
+  /** The row's identity as `data-row-key`, beside `rowTestId`; a resource's name by default. */
+  rowKey?: (record: TData) => string;
   filters?:
     | ReactElement
     | ((props: {
@@ -502,6 +506,8 @@ export function Table<
   enableBatchDelete = false,
   searchField,
   emptyText,
+  rowTestId,
+  rowKey,
   columns = [],
   filters,
   ...props
@@ -725,6 +731,14 @@ export function Table<
                   <TableRow
                     key={row.id}
                     data-state={row.getIsSelected() && "selected"}
+                    data-testid={rowTestId}
+                    data-row-key={
+                      rowTestId &&
+                      (rowKey
+                        ? rowKey(row.original)
+                        : (row.original as { metadata?: { name?: string } })
+                            .metadata?.name)
+                    }
                   >
                     {row.getVisibleCells().map((cell: Cell<TData, unknown>) => (
                       <TableCell key={cell.id} className="text-nowrap">

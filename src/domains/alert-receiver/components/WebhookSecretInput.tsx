@@ -32,6 +32,7 @@ export const WebhookSecretInput = forwardRef<HTMLInputElement, Props>(
           variant="outline"
           disabled={props.disabled}
           onClick={() => onChange?.(generateWebhookSecret())}
+          data-testid="alert-receiver-generate-secret"
         >
           <KeyRound />
           {t("alert_receivers.buttons.generateSecret")}

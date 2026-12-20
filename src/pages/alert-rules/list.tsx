@@ -56,6 +56,8 @@ export const AlertRulesList = () => {
                     key={rule.name}
                     className="cursor-pointer"
                     onClick={() => setSelected(rule)}
+                    data-testid="alert-rule-row"
+                    data-row-key={rule.name}
                   >
                     <TableCell>
                       <div className="flex max-w-[520px] flex-col items-start">

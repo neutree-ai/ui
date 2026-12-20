@@ -32,6 +32,8 @@ export const AlertsList = () => {
       <Table
         enableSorting
         searchField="alertname"
+        rowTestId="alert-row"
+        rowKey={(alert) => String((alert as Alert).id)}
         emptyText={t(
           filters.state === DEFAULT_STATE_FILTER
             ? "alerts.emptyActive"
@@ -64,16 +66,24 @@ export const AlertsList = () => {
             const alert = row.original as Alert;
             const summary = alertText(alert, "summary", t);
             return (
-              <div className="flex max-w-[420px] flex-col items-start">
+              <div
+                className="flex max-w-[420px] flex-col items-start"
+                data-testid="alert-name-cell"
+                data-fingerprint={alert.fingerprint}
+              >
                 <Button
                   variant="link"
                   className="h-auto p-0"
                   onClick={() => setSelected(alert)}
+                  data-testid="alert-name-link"
                 >
                   {alertNameText(alert.alertname, t)}
                 </Button>
                 {summary && (
-                  <span className="max-w-full truncate text-xs text-muted-foreground">
+                  <span
+                    className="max-w-full truncate text-xs text-muted-foreground"
+                    data-testid="alert-summary"
+                  >
                     {summary}
                   </span>
                 )}

@@ -26,12 +26,17 @@ export const AlertReceiversList = () => {
     <ListPage
       canCreate={canCreate === true}
       hint={t("alert_receivers.hint")}
-      createButtonProps={{ children: t("alert_receivers.buttons.add") }}
+      createButtonProps={{
+        children: t("alert_receivers.buttons.add"),
+        // A data attribute is not part of ButtonProps' declared keys.
+        ...{ "data-testid": "alert-receiver-create" },
+      }}
     >
       <Table
         enableSorting
         enableFilters
         searchField="metadata->>name"
+        rowTestId="alert-receiver-row"
         emptyText={t("alert_receivers.empty")}
         refineCoreProps={{ sorters: defaultSorters }}
       >

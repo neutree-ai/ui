@@ -42,6 +42,8 @@ export function EndpointActiveAlerts({
   return (
     <Link
       href={to}
+      data-testid="endpoint-active-alerts"
+      data-count={count}
       className={cn(
         "inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 text-xs font-semibold",
         STATUS_TONE.serious,

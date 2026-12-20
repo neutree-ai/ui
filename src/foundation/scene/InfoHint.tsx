@@ -26,12 +26,14 @@ export const InfoHint = ({
   label,
   tabIndex,
   children,
+  testId,
 }: {
   label: string;
   /** -1 where the text is exposed elsewhere, e.g. as a dialog's description. */
   tabIndex?: number;
   /** An explanation longer than one sentence; `label` then only names the button. */
   children?: ReactNode;
+  testId?: string;
 }) => (
   <TooltipProvider delayDuration={0}>
     <Tooltip>
@@ -41,6 +43,7 @@ export const InfoHint = ({
           className="inline-flex size-5 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           aria-label={label}
           tabIndex={tabIndex}
+          data-testid={testId}
         >
           <CircleHelp className="size-3.5" aria-hidden="true" />
         </button>

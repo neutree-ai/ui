@@ -7,7 +7,11 @@ import { FieldValue } from "@/foundation/type/FieldValue";
 export const AlertSeverityBadge = ({ severity }: { severity: string }) => {
   const { t } = useTranslation();
   return severity ? (
-    <Badge variant={severity === "critical" ? "destructive" : "secondary"}>
+    <Badge
+      variant={severity === "critical" ? "destructive" : "secondary"}
+      data-testid="alert-severity"
+      data-severity={severity}
+    >
       {alertSeverityText(severity, t)}
     </Badge>
   ) : (

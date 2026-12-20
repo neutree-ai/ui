@@ -57,3 +57,12 @@ Resolved rows are kept 365 days. No acknowledge or silence. Built-in rules: `End
 - Endpoint show page: `EndpointActiveAlerts` counts the endpoint's active alerts (`endpointAlertFilters`, selects
   only `id`, polls with `SUMMARY_POLL_QUERY_OPTIONS`, 15 s) and links to the list
   with `?endpoint=`; renders nothing when there are none or the user cannot read alerts.
+
+## Test ids
+
+- List: `alert-state-filter` (the state choice; options `alert-state-filter-option` with `data-value` = the
+  `STATE_FILTERS` value and `aria-pressed`), rows `alert-row` (`data-row-key` = alert `id`), `alert-name-cell`
+  (`data-fingerprint`), `alert-name-link` (opens the drawer), `alert-summary`, `alert-severity` (`data-severity` = the
+  raw label; also on the Alert Rules page).
+- Drawer: `alert-detail-drawer`, `alert-stale-notice`.
+- Endpoint show page: `endpoint-active-alerts` (`data-count`), present only while the endpoint has active alerts.

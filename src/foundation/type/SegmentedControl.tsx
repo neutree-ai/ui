@@ -21,6 +21,8 @@ type SegmentedControlProps<TValue extends string> = {
   onValueChange: (value: TValue) => void;
   className?: string;
   size?: "sm" | "md";
+  /** `data-testid` of the group; each item gets `<testId>-option` and `data-value`. */
+  testId?: string;
 };
 
 export function SegmentedControl<TValue extends string>({
@@ -30,6 +32,7 @@ export function SegmentedControl<TValue extends string>({
   onValueChange,
   className,
   size = "md",
+  testId,
 }: SegmentedControlProps<TValue>) {
   return (
     <TooltipProvider delayDuration={0}>
@@ -41,6 +44,7 @@ export function SegmentedControl<TValue extends string>({
           className,
         )}
         role="group"
+        data-testid={testId}
       >
         {items.map((item) => {
           const selected = item.value === value;
@@ -53,6 +57,8 @@ export function SegmentedControl<TValue extends string>({
                   : undefined
               }
               aria-pressed={selected}
+              data-testid={testId && `${testId}-option`}
+              data-value={testId && item.value}
               className={cn(
                 "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--nt-radius-button)] font-medium [transition:background-color_var(--nt-motion-fast),color_var(--nt-motion-fast),box-shadow_var(--nt-motion-fast)] hover:bg-[var(--nt-fill-neutral-trans-3)] hover:text-[var(--nt-text-neutral-super)] focus-visible:[outline:2px_solid_var(--nt-stroke-outstanding-base)] focus-visible:[outline-offset:2px] disabled:pointer-events-none disabled:opacity-50",
                 size === "sm" ? "h-6 px-2 text-xs" : "h-7 px-2.5 text-sm",

@@ -5,7 +5,10 @@ import { InfoHint } from "@/foundation/scene/InfoHint";
 export function WebhookDeliveryHint() {
   const { t } = useTranslation();
   return (
-    <InfoHint label={t("alert_receivers.help.label")}>
+    <InfoHint
+      label={t("alert_receivers.help.label")}
+      testId="alert-receiver-delivery-hint"
+    >
       <p>{t("alert_receivers.help.payload")}</p>
       <p>{t("alert_receivers.help.headers")}</p>
       <p>{t("alert_receivers.help.signature")}</p>

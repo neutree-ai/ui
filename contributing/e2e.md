@@ -240,6 +240,8 @@ test("user without permission sees no create button", async ({ createTestUser, b
 | `table-body` | Table body |
 | `table-loading` | Loading row |
 | `table-empty` | Empty state row |
+| `<rowTestId>` | Data row of a `Table` given `rowTestId`, with its identity in `data-row-key` (`rowKey`) |
+| `<testId>`, `<testId>-option` | `SegmentedControl` given `testId`, and each option (`data-value`, `aria-pressed`) |
 | `row-actions-trigger` | Row action menu button |
 | `show-page` | Show page container |
 | `show-actions-trigger` | Show page action menu button |

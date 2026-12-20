@@ -19,6 +19,7 @@ export function AlertListFilters({
     <>
       <SegmentedControl<StateFilter>
         ariaLabel={t("alerts.fields.state")}
+        testId="alert-state-filter"
         size="sm"
         value={state}
         items={STATE_FILTERS.map((value) => ({

@@ -34,6 +34,7 @@ export const AlertDetailDrawer = ({ alert, onClose }: Props) => {
       <SheetContent
         side="right"
         className="flex w-[640px] flex-col sm:max-w-[640px]"
+        data-testid="alert-detail-drawer"
       >
         {alert && (
           <>
@@ -57,7 +58,7 @@ export const AlertDetailDrawer = ({ alert, onClose }: Props) => {
                   </p>
                 )}
                 {isStaleAlert(alert) && (
-                  <Callout variant="warning">
+                  <Callout variant="warning" data-testid="alert-stale-notice">
                     <AlertDescription>
                       {t("alerts.detail.staleNotice")}
                     </AlertDescription>
