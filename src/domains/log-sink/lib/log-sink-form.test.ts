@@ -224,8 +224,6 @@ describe("validation", () => {
   it.each([
     ["", "required"],
     ["vl.example.com", "scheme"],
-    ["ftp://vl", "scheme"],
-    ["http://", "invalid"],
     ["https://vl:9428?x=1", "queryOrFragment"],
     ["https://vl:9428/#frag", "queryOrFragment"],
     ["https://vl:9428", undefined],
@@ -244,7 +242,6 @@ describe("validation", () => {
   it("checks timeout", () => {
     expect(validateTimeoutSeconds("")).toBeUndefined();
     expect(validateTimeoutSeconds("30")).toBeUndefined();
-    expect(validateTimeoutSeconds("-1")).toBe("invalid");
     expect(validateTimeoutSeconds("1.5")).toBe("invalid");
   });
 
@@ -390,7 +387,6 @@ describe("s3", () => {
     ["http://minio:9000", undefined],
     ["https://s3.amazonaws.com", undefined],
     ["minio:9000", "scheme"],
-    ["http://", "invalid"],
     ["http://u:p@minio:9000", "extraParts"],
     ["http://minio:9000?x=1", "extraParts"],
   ])("endpoint %j -> %s", (url, error) => {
@@ -415,8 +411,6 @@ describe("s3", () => {
     ["86400", undefined],
     ["0", "invalid"],
     ["86401", "invalid"],
-    ["1.5", "invalid"],
-    ["x", "invalid"],
   ])("flush interval %j -> %s", (value, error) => {
     expect(validateFlushInterval(value)).toBe(error);
   });

@@ -10,6 +10,8 @@ import type {
 } from "@/domains/alert-receiver/types";
 import { ALL_WORKSPACES } from "@/foundation/hooks/use-workspace";
 import { isBlankOrWholeNumber, parseHttpUrl } from "@/foundation/role/validate";
+import { getApiErrorCode } from "@/foundation/scene/api-error-code";
+import { isDuplicateNameError } from "@/foundation/scene/error-message";
 import type { Metadata } from "@/foundation/types/basic-types";
 
 export const DEFAULT_TIMEOUT_SECONDS = 10;
@@ -178,8 +180,8 @@ export function validateTimeoutSeconds(value: string): string | undefined {
     : "alert_receivers.validation.timeoutRange";
 }
 
-/** Server error codes of `validate_alert_receiver_spec` and the name index → form field and message key. */
-export const ALERT_RECEIVER_ERRORS: Record<
+/** Server error codes of `validate_alert_receiver_spec` → form field and message key. */
+const ALERT_RECEIVER_ERRORS: Record<
   string,
   { field: string; message: string }
 > = {
@@ -203,8 +205,16 @@ export const ALERT_RECEIVER_ERRORS: Record<
     field: "spec.match_labels",
     message: "alert_receivers.validation.matchLabelsInvalid",
   },
-  "23505": {
-    field: "metadata.name",
-    message: "alert_receivers.validation.nameTaken",
-  },
 };
+
+/** The form field and message key of a failed save, when it is about one field. */
+export const alertReceiverSaveError = (
+  error: unknown,
+): { field: string; message: string } | undefined =>
+  ALERT_RECEIVER_ERRORS[getApiErrorCode(error) ?? ""] ??
+  (isDuplicateNameError(error)
+    ? {
+        field: "metadata.name",
+        message: "alert_receivers.validation.nameTaken",
+      }
+    : undefined);

@@ -78,6 +78,15 @@ describe("useAlertReceiverForm", () => {
     );
   });
 
+  it("tells an edit that a blank secret keeps the stored one", () => {
+    renderReceiverForm("edit");
+
+    screen.getByText("alert_receivers.descriptions.secretKeep");
+    expect(
+      screen.queryByText("alert_receivers.descriptions.secret"),
+    ).toBeNull();
+  });
+
   it("shows a server error code on the field it is about", async () => {
     const { result } = renderReceiverForm("edit");
     const { onMutationError } = (

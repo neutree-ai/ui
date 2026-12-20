@@ -4,8 +4,8 @@ import { Switch } from "@/components/ui/switch";
 import { WebhookDeliveryHint } from "@/domains/alert-receiver/components/WebhookDeliveryHint";
 import { WebhookSecretInput } from "@/domains/alert-receiver/components/WebhookSecretInput";
 import {
-  ALERT_RECEIVER_ERRORS,
   type AlertReceiverFormValues,
+  alertReceiverSaveError,
   DEFAULT_TIMEOUT_SECONDS,
   emptyAlertReceiverFormValues,
   isOneWorkspace,
@@ -20,7 +20,6 @@ import type { AlertReceiver } from "@/domains/alert-receiver/types";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { RESOURCE_NAME_PATTERN } from "@/foundation/role/validate";
 import WorkspaceField from "@/foundation/role/WorkspaceField";
-import { getApiErrorCode } from "@/foundation/scene/api-error-code";
 import FormCardGrid from "@/foundation/scene/FormCardGrid";
 import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
 import { VariablesInput } from "@/foundation/scene/VariablesInput";
@@ -52,7 +51,7 @@ export const useAlertReceiverForm = ({
         }),
       },
       onMutationError: (error) => {
-        const mapped = ALERT_RECEIVER_ERRORS[getApiErrorCode(error) ?? ""];
+        const mapped = alertReceiverSaveError(error);
         if (mapped) {
           form.setError(mapped.field as "spec", {
             type: "server",

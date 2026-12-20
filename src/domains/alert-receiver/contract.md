@@ -78,8 +78,9 @@ UI type `types.ts`; form type `AlertReceiverFormValues` (`lib/alert-receiver-for
 
 ## Error mapping
 
-`ALERT_RECEIVER_ERRORS` (`lib/alert-receiver-form.ts`), applied by `onMutationError` with a translated message; the
-notification provider also toasts the server message.
+`alertReceiverSaveError` (`lib/alert-receiver-form.ts`), applied by `onMutationError` with a translated message; the
+notification provider also toasts the server message. A taken name is recognised by `isDuplicateNameError`
+(`foundation/scene/error-message.ts`).
 
 | code | field | message key |
 |---|---|---|
@@ -88,7 +89,7 @@ notification provider also toasts the server message.
 | 10342 | `spec.webhook.timeout_seconds` | `alert_receivers.validation.timeoutRange` |
 | 10343 | `spec.webhook.secret` | `alert_receivers.validation.secretFormat` |
 | 10344 | `spec.match_labels` | `alert_receivers.validation.matchLabelsInvalid` |
-| 23505 | `metadata.name` | `alert_receivers.validation.nameTaken` |
+| duplicate name (23505, 409) | `metadata.name` | `alert_receivers.validation.nameTaken` |
 
 Unmapped: 10339 (the form always sends `webhook`), 10360 (the form never sends a workspace), 10001 / 10003 / 10004.
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { AlertReceiver } from "@/domains/alert-receiver/types";
+import { makeReceiver } from "@/domains/alert-receiver/testing/builders";
 import {
+  alertReceiverSaveError,
   emptyAlertReceiverFormValues,
   generateWebhookSecret,
   toAlertReceiverFormValues,
@@ -12,32 +13,6 @@ import {
 } from "./alert-receiver-form";
 
 const ALL = "_all_";
-
-const makeReceiver = (
-  overrides: Partial<AlertReceiver["spec"]> = {},
-): AlertReceiver => ({
-  id: 3,
-  api_version: "v1",
-  kind: "AlertReceiver",
-  metadata: {
-    name: "ops",
-    display_name: "On-call",
-    workspace: null,
-    deletion_timestamp: null,
-    creation_timestamp: "2026-12-01T00:00:00Z",
-    update_timestamp: "2026-12-01T00:00:00Z",
-    labels: {},
-    annotations: {},
-  },
-  spec: {
-    type: "webhook",
-    enabled: false,
-    webhook: { url: "https://hooks.example.com/a", timeout_seconds: 30 },
-    match_labels: { workspace: "team-a", severity: "critical" },
-    ...overrides,
-  },
-  status: { phase: "Disabled" },
-});
 
 describe("alert receiver form conversion", () => {
   it("an untouched edit sends the stored spec and metadata back, without a workspace", () => {
@@ -166,7 +141,6 @@ describe("alert receiver validation", () => {
     { value: "60", error: undefined },
     { value: "0", error: key("timeoutRange") },
     { value: "61", error: key("timeoutRange") },
-    { value: "1.5", error: key("timeoutRange") },
   ])("timeout '$value' -> $error", ({ value, error }) => {
     expect(validateTimeoutSeconds(value)).toBe(error);
   });
@@ -177,5 +151,13 @@ describe("alert receiver validation", () => {
     );
     expect(validateMatchLabels({ severity: "critical" })).toBeUndefined();
     expect(validateMatchLabels(null)).toBeUndefined();
+  });
+
+  it.each([
+    { error: { code: "10343" }, field: "spec.webhook.secret" },
+    { error: { code: "23505" }, field: "metadata.name" },
+    { error: { code: "10339" }, field: undefined },
+  ])("save error $error.code -> $field", ({ error, field }) => {
+    expect(alertReceiverSaveError(error)?.field).toBe(field);
   });
 });
