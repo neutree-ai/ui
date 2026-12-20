@@ -164,20 +164,21 @@ describe("discardUpload", () => {
     "server answers $answer.status -> forgotten: $forgotten",
     async ({ answer, forgotten }) => {
       remember(target, { id: "a" });
-      const api = {
-        remove: async () => {
-          if (answer) throw answer;
-        },
-      } as unknown as UploadApi;
-
-      const discard = discardUpload(api, target, {
-        id: "a",
-        name: "qwen",
-        version: "a",
+      const remove = vi.fn(async () => {
+        if (answer) throw answer;
       });
+      const api = { remove } as unknown as UploadApi;
+
+      const discard = discardUpload(
+        api,
+        target,
+        { id: "a", name: "qwen", version: "a" },
+        3,
+      );
 
       if (forgotten) await discard;
       else await expect(discard).rejects.toBe(answer);
+      expect(remove).toHaveBeenCalledWith(target, "a", 3);
       expect(ids()).toEqual(forgotten ? [] : ["a"]);
     },
   );
@@ -237,8 +238,11 @@ describe("startTask", () => {
     first.pause();
 
     expect(uploadBusy(target, "qwen", "v1")).toBe(true);
+    // The server stores name and version lowercased.
+    expect(uploadBusy(target, "Qwen", "V1")).toBe(true);
     expect(uploadBusy(target, "qwen", "v2")).toBe(false);
     expect(() => start("b", "v1", [4])).toThrow(UploadBusyError);
+    expect(() => start("b", "V1", [4])).toThrow(UploadBusyError);
     expect(tasksFor(target)).toEqual([first]);
   });
 

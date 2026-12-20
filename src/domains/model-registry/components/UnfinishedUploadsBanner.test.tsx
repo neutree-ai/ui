@@ -68,6 +68,7 @@ describe("UnfinishedUploadsBanner", () => {
     expect(mutate).toHaveBeenCalledWith({
       target: { workspace: "default", registry: "nfs" },
       upload: unfinished("s1", "v1").remembered,
+      files: unfinished("s1", "v1").session.files.length,
     });
   });
 

@@ -240,10 +240,10 @@ export const useDiscardUpload = () => {
   return useMutation<
     void,
     UploadRequestError,
-    { target: UploadTarget; upload: RememberedUpload }
+    { target: UploadTarget; upload: RememberedUpload; files: number }
   >({
-    mutationFn: ({ target, upload }) =>
-      discardUpload(uploadApi, target, upload),
+    mutationFn: ({ target, upload, files }) =>
+      discardUpload(uploadApi, target, upload, files),
     onSuccess: (_, { target }) => {
       queryClient.invalidateQueries({ queryKey: unfinishedKey(target) });
     },

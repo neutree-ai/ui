@@ -541,8 +541,9 @@ export class ModelUploadTask {
     try {
       await Promise.all(workers);
     } catch (err) {
-      // Stop the other workers; the first error decides what happens.
-      this.abort.abort();
+      // Stop the other workers; the first error decides what happens. After a
+      // pause and resume `this.abort` belongs to a newer run: leave it alone.
+      if (this.abort.signal === signal) this.abort.abort();
       throw err;
     }
   }
@@ -781,6 +782,11 @@ export class ModelUploadTask {
           classifyFailure(err) === "retry" &&
           misses < this.retryDelays.length
         ) {
+          try {
+            await this.sleep(this.retryDelays[misses] * 1000, signal);
+          } catch {
+            return;
+          }
           misses += 1;
           continue;
         }
@@ -792,13 +798,11 @@ export class ModelUploadTask {
 
   /**
    * A status read that predates the complete this task started or followed:
-   * still uploading, or the outcome of an earlier complete. Published is never
-   * stale.
+   * still uploading, or an earlier complete, running or finished. Published is
+   * never stale.
    */
   private isStale(session: UploadSession): boolean {
-    if (session.phase === "completed" || session.phase === "completing") {
-      return false;
-    }
+    if (session.phase === "completed") return false;
     if (session.phase === "uploading") return true;
 
     const started = session.completion?.started_at;

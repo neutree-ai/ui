@@ -34,8 +34,9 @@ type ModelVersion = Pick<RememberedUpload, "name" | "version">;
 const registryKey = (target: UploadTarget) =>
   `${target.workspace}/${target.registry}`;
 
+// The server stores name and version lowercased, so "Qwen:V1" is qwen:v1.
 const uploadKey = (target: UploadTarget, { name, version }: ModelVersion) =>
-  `${registryKey(target)}/${name}/${version}`;
+  `${registryKey(target)}/${name.toLowerCase()}/${version.toLowerCase()}`;
 
 /** The localStorage key of a session's record. */
 export const storageKey = (target: UploadTarget, upload: ModelVersion) =>
@@ -217,9 +218,10 @@ export async function discardUpload(
   api: UploadApi,
   target: UploadTarget,
   upload: ModelVersion & { id: string },
+  files?: number,
 ): Promise<void> {
   try {
-    await api.remove(target, upload.id);
+    await api.remove(target, upload.id, files);
   } catch (err) {
     if (!(err instanceof UploadRequestError && err.status === 404)) throw err;
   }

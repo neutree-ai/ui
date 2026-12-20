@@ -202,6 +202,46 @@ describe("request timeouts", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it("gives up a status read whose body stops arriving", async () => {
+    // Headers arrive; the body ends only with the request's signal.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: RequestInit) => ({
+        ok: true,
+        status: 200,
+        json: () =>
+          new Promise((_resolve, reject) => {
+            init.signal?.addEventListener("abort", () =>
+              reject(new DOMException("aborted", "AbortError")),
+            );
+          }),
+      })),
+    );
+    const err = stalled(uploadApi.get(target, "s1"));
+
+    await vi.advanceTimersByTimeAsync(UPLOAD_STALL_MS);
+    expect(classifyFailure(await err)).toBe("retry");
+  });
+
+  it("retries a status read whose body breaks off", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        status: 200,
+        json: async () => {
+          throw new TypeError("network error");
+        },
+      })),
+    );
+    const err = await uploadApi.get(target, "s1").catch((e: unknown) => e);
+
+    expect(err).toBeInstanceOf(UploadRequestError);
+    expect((err as UploadRequestError).status).toBe(0);
+    expect(classifyFailure(err)).toBe("retry");
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("gives complete the time the server may take for the session's locks", async () => {
     vi.stubGlobal("fetch", hangingFetch());
     const err = stalled(uploadApi.complete(target, "s1", false, 40));

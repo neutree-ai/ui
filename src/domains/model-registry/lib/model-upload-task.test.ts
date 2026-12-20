@@ -245,6 +245,48 @@ describe("ModelUploadTask", () => {
     expect(phases.slice(1)).not.toContain("failed");
   });
 
+  it("ignores a completing read from an earlier complete", async () => {
+    const completion: UploadSession["phase"][] = ["completing", "failed"];
+    const { server, task, state } = run(freshUploadFiles([4]), { completion });
+    await task.start();
+    const failed = await server.api.get(target, "s1");
+    const earlier: UploadSession = {
+      ...failed,
+      phase: "completing",
+      completion: { ...failed.completion!, hashed_bytes: 9 },
+    };
+
+    // The first read after completing again comes through a lagging replica.
+    completion[1] = "completed";
+    const get = server.api.get;
+    let lagging = 1;
+    server.api.get = async (t, id) => (lagging-- > 0 ? earlier : get(t, id));
+    const hashed: number[] = [];
+    task.subscribe(() =>
+      hashed.push(task.getState().completion?.hashedBytes ?? 0),
+    );
+
+    await task.completeAgain();
+
+    expect(state().phase).toBe("completed");
+    expect(hashed).not.toContain(9);
+  });
+
+  it("waits the retry delays between failed status reads while completing", async () => {
+    const { server, task, state } = run(freshUploadFiles([4]));
+    const complete = server.api.complete;
+    server.api.complete = async (...args) => {
+      server.fail.get = [netErr(), netErr()];
+      delays.length = 0;
+      return complete(...args);
+    };
+
+    await task.start();
+
+    expect(state().phase).toBe("completed");
+    expect(delays.slice(0, 5)).toEqual([10, 1000, 10, 3000, 10]);
+  });
+
   it("keeps polling while the server's storage is slow to answer", async () => {
     const { server, task, state } = run(freshUploadFiles([4]));
     // More slow answers than the retry budget, as while NFS holds the session.

@@ -136,7 +136,13 @@ const UnfinishedRow = ({
         okText={t("model_registries.upload.unfinished.discard")}
         cancelText={t("buttons.cancel")}
         okTestId={`model-upload-discard-confirm-${session.id}`}
-        onConfirm={() => discard.mutate({ target, upload: remembered })}
+        onConfirm={() =>
+          discard.mutate({
+            target,
+            upload: remembered,
+            files: session.files.length,
+          })
+        }
       />
     </li>
   );

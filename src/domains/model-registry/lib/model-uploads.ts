@@ -238,13 +238,15 @@ async function withTimeout<T>(
   }
 }
 
-/** Sends `init` with the auth headers, bounded by `timeoutMs`; a refusal
- * rejects with the parsed `UploadRequestError`. */
-function send(
+/** Sends `init` with the auth headers and reads the answer with `read`, both
+ * bounded by `timeoutMs`; a refusal rejects with the parsed
+ * `UploadRequestError`. */
+function send<T>(
   url: string,
   init: RequestInit,
   timeoutMs: number,
-): Promise<Response> {
+  read: (res: Response) => Promise<T>,
+): Promise<T> {
   const { signal: callerSignal, headers, ...rest } = init;
 
   return withTimeout(callerSignal, timeoutMs, async (signal) => {
@@ -270,16 +272,22 @@ function send(
       );
     }
 
-    return res;
+    try {
+      return await read(res);
+    } catch (err) {
+      if (signal.aborted) throw new UploadAbortedError();
+      // The connection dropped mid-body, like a failed fetch.
+      throw new UploadRequestError(0, getErrorMessage(err, String(err)));
+    }
   });
 }
 
-async function request<T>(
+function request<T>(
   url: string,
   { json, ...init }: RequestInit & { json?: unknown },
   timeoutMs = UPLOAD_STALL_MS,
 ): Promise<T | null> {
-  const res = await send(
+  return send(
     url,
     json === undefined
       ? init
@@ -289,9 +297,8 @@ async function request<T>(
           body: JSON.stringify(json),
         },
     timeoutMs,
+    async (res) => (res.status === 204 ? null : ((await res.json()) as T)),
   );
-
-  return res.status === 204 ? null : ((await res.json()) as T);
 }
 
 /** Where one session lives; every session call takes it. */
@@ -448,6 +455,7 @@ function tusRequest(
     url,
     { ...init, signal, headers: { ...TUS_HEADERS, ...init.headers } },
     UPLOAD_STALL_MS,
+    async (res) => res,
   );
 }
 
