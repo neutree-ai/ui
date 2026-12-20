@@ -4656,6 +4656,7 @@
 			"matchAny": "Any"
 		},
 		"help": {
+			"label": "What a webhook request contains",
 			"payload": "Each request is a POST with a JSON body in the Alertmanager webhook format (version 4), so existing Alertmanager receivers can handle it. The body field state names the event: firing, stale or resolved. The summary and description annotations are always in English; an adapter can build its own text from the reason, failures and last_error annotations.",
 			"headers": "The headers follow the Standard Webhooks specification. The webhook-id header identifies the notification and stays the same when a request is retried, so use it to drop duplicates. The webhook-timestamp header is the send time in Unix seconds.",
 			"signature": "When a signing secret is set, the webhook-signature header carries an HMAC-SHA256 of the id, the timestamp and the body, keyed with the base64-decoded part of the secret after whsec_. Standard Webhooks libraries verify it for you:"

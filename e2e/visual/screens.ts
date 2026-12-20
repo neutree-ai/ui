@@ -1,3 +1,4 @@
+import { onCallReceiver } from "../../src/domains/alert-receiver/testing/visual-fixtures";
 import {
   apiKeyListRpc,
   blankDescriptionApiKey,
@@ -912,6 +913,18 @@ export const screens: Screen[] = [
       },
     },
     ready: "Endpoint Unavailable",
+  },
+  {
+    id: "alert-receiver-show",
+    route: `/alert-receivers/show/${onCallReceiver.metadata.name}`,
+    data: record("alert_receivers", onCallReceiver),
+    ready: "On-call team",
+  },
+  {
+    id: "alert-receiver-create",
+    route: "/alert-receivers/create",
+    data: { tables: { alert_receivers: [] } },
+    ready: "Signing Secret",
   },
   {
     id: "alerts",

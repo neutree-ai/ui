@@ -51,16 +51,17 @@ UI type `types.ts`; form type `AlertReceiverFormValues` (`lib/alert-receiver-for
 - Secret input: `WebhookSecretInput` (`components/`): a text input and a Generate button that fills
   `generateWebhookSecret()` (32 random bytes as `whsec_<base64>`); `validateWebhookSecret` checks blank or the
   Standard Webhooks format. Blank keeps the stored secret on edit.
-- `WebhookDeliveryHelp`: payload format, the Standard Webhooks headers (`webhook-id`, `webhook-timestamp`,
-  `webhook-signature: v1,<base64 HMAC-SHA256 over id.timestamp.body>`) the event in body `state`, and that the payload's summary and description are English, in the shared
-  `Alert` notice, shown in the form and on the show page.
+- `WebhookDeliveryHint`: payload format, the Standard Webhooks headers (`webhook-id`, `webhook-timestamp`,
+  `webhook-signature: v1,<base64 HMAC-SHA256 over id.timestamp.body>`), the event in body `state`, and that the
+  payload's summary and description are English. It is the shared `InfoHint` with that text as its tooltip, beside
+  the Webhook section title in the form and on the show page (`hint` of `FormCardGrid` / `Section`).
 
 ## Scenes
 
 - List: default sorters, search `metadata->>name`, no batch delete. "Add Receiver" shows only with a global
   `alert_receiver:create` grant (`useHasGlobalPermission`). Route gated by `PermissionGate alert_receiver:read`; menu
   entry by `requiredPermission`.
-- Show: header with display name, status, name, enabled, timestamps; sections Webhook (URL, timeout, delivery help)
+- Show: header with display name, status, name, enabled, timestamps; sections Webhook (URL, timeout; delivery hint beside the title)
   and Alert Matching (workspace, what it receives, other matching labels). The secret is never shown.
 - Create: name, display name, enabled, workspace (default All), URL, secret, timeout, other matching labels. Payload
   `{api_version, kind, metadata: {name, display_name}, spec}`; `toAlertReceiverSpec` writes the chosen workspace into

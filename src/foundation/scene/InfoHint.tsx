@@ -1,5 +1,5 @@
 import { CircleHelp } from "lucide-react";
-import type { ComponentPropsWithoutRef, FocusEvent } from "react";
+import type { ComponentPropsWithoutRef, FocusEvent, ReactNode } from "react";
 import { Label } from "@/components/ui/label";
 import {
   Tooltip,
@@ -25,10 +25,13 @@ const ignoreProgrammaticFocus = (event: FocusEvent<HTMLButtonElement>) => {
 export const InfoHint = ({
   label,
   tabIndex,
+  children,
 }: {
   label: string;
   /** -1 where the text is exposed elsewhere, e.g. as a dialog's description. */
   tabIndex?: number;
+  /** An explanation longer than one sentence; `label` then only names the button. */
+  children?: ReactNode;
 }) => (
   <TooltipProvider delayDuration={0}>
     <Tooltip>
@@ -45,9 +48,14 @@ export const InfoHint = ({
       <TooltipContent
         side="top"
         align="start"
-        className="max-w-xs whitespace-pre-line leading-5"
+        className={cn(
+          "leading-5",
+          children
+              ? "max-w-md space-y-1.5"
+              : "max-w-xs whitespace-pre-line",
+        )}
       >
-        {label}
+        {children ?? label}
       </TooltipContent>
     </Tooltip>
   </TooltipProvider>

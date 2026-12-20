@@ -1,5 +1,5 @@
 import { useShow } from "@refinedev/core";
-import { WebhookDeliveryHelp } from "@/domains/alert-receiver/components/WebhookDeliveryHelp";
+import { WebhookDeliveryHint } from "@/domains/alert-receiver/components/WebhookDeliveryHint";
 import {
   alertReceiverHeaderFields,
   alertReceiverRoutingFields,
@@ -49,11 +49,11 @@ export const AlertReceiversShow = () => {
         }
       />
       <div className="mt-4 space-y-3">
-        <ShowPage.Section title={t("alert_receivers.sections.webhook")}>
+        <ShowPage.Section
+          title={t("alert_receivers.sections.webhook")}
+          hint={<WebhookDeliveryHint />}
+        >
           <DetailFields fields={alertReceiverWebhookFields} record={record} />
-          <div className="mt-5">
-            <WebhookDeliveryHelp />
-          </div>
         </ShowPage.Section>
         <ShowPage.Section title={t("alert_receivers.sections.routing")}>
           <DetailFields fields={alertReceiverRoutingFields} record={record} />

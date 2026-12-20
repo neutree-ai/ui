@@ -39,8 +39,11 @@ export const Section = ({
   title?: ReactNode;
   /** Visible text under the title: data such as a source or a path. */
   description?: ReactNode;
-  /** An explanation of the section, behind a `?` beside the title. */
-  hint?: string;
+  /**
+   * An explanation of the section, behind a `?` beside the title: its text,
+   * or an `InfoHint` whose tooltip needs more than text.
+   */
+  hint?: ReactNode;
   actions?: ReactNode;
   className?: string;
   contentClassName?: string;
@@ -66,7 +69,7 @@ export const Section = ({
             {title && (
               <div className="flex items-center gap-1">
                 <h2 className={sectionTitleClassName}>{title}</h2>
-                {hint && <InfoHint label={hint} />}
+                {typeof hint === "string" ? <InfoHint label={hint} /> : hint}
               </div>
             )}
             {description && (

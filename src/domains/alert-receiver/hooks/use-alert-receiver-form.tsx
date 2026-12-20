@@ -1,7 +1,7 @@
 import { useForm } from "@refinedev/react-hook-form";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { WebhookDeliveryHelp } from "@/domains/alert-receiver/components/WebhookDeliveryHelp";
+import { WebhookDeliveryHint } from "@/domains/alert-receiver/components/WebhookDeliveryHint";
 import { WebhookSecretInput } from "@/domains/alert-receiver/components/WebhookSecretInput";
 import {
   ALERT_RECEIVER_ERRORS,
@@ -130,7 +130,10 @@ export const useAlertReceiverForm = ({
     ),
     specFields: (
       <>
-        <FormCardGrid title={t("alert_receivers.sections.webhook")}>
+        <FormCardGrid
+          title={t("alert_receivers.sections.webhook")}
+          hint={<WebhookDeliveryHint />}
+        >
           <FormFieldGroup
             {...form}
             name="spec.webhook.url"
@@ -184,9 +187,6 @@ export const useAlertReceiverForm = ({
               placeholder={String(DEFAULT_TIMEOUT_SECONDS)}
             />
           </FormFieldGroup>
-          <div className="col-span-4">
-            <WebhookDeliveryHelp />
-          </div>
         </FormCardGrid>
         <FormCardGrid title={t("alert_receivers.sections.routing")}>
           <FormFieldGroup
