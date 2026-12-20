@@ -52,7 +52,7 @@ UI type `types.ts`; form type `AlertReceiverFormValues` (`lib/alert-receiver-for
   `generateWebhookSecret()` (32 random bytes as `whsec_<base64>`); `validateWebhookSecret` checks blank or the
   Standard Webhooks format. Blank keeps the stored secret on edit.
 - `WebhookDeliveryHelp`: payload format, the Standard Webhooks headers (`webhook-id`, `webhook-timestamp`,
-  `webhook-signature: v1,<base64 HMAC-SHA256 over id.timestamp.body>`) and the event in body `state`, in the shared
+  `webhook-signature: v1,<base64 HMAC-SHA256 over id.timestamp.body>`) the event in body `state`, and that the payload's summary and description are English, in the shared
   `Alert` notice, shown in the form and on the show page.
 
 ## Scenes
