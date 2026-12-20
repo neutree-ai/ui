@@ -51,6 +51,11 @@ Resolved rows are kept 365 days. No acknowledge or silence. Built-in rules: `End
   `alertname`; polls with the shared list interval. A new choice keeps the table and its search, and the current rows
   stay until the new ones arrive (see `foundation/contract.md` "Table filters"). Columns: state, alert name with summary (opens the drawer; search matches the raw alertname),
   severity, endpoint, workspace, started, duration. Route gated by `PermissionGate alert:read`.
+- Deep link (`useAlertDeepLink`): `?alert=<id>` (`api.alerts.id`) opens the drawer for that alert, fetched by
+  `id=eq.<id>` alone, so the state, workspace and endpoint filters never hide it (a resolved alert opens too).
+  Clicking an alert name sets the param and closing the drawer removes it (`replace`), so the URL can be shared.
+  neutree-core's webhook `generatorURL` is `<console>/<workspace>/alerts?alert=<id>`, with `_all_` as the workspace
+  of a global alert. An id that is not found or not readable opens nothing.
 - Drawer (`Sheet`, as other detail drawers): name, state, summary, stale notice (`Alert` warning), description,
   workspace, endpoint, severity, source, started, duration, last reported, the times of the state, fingerprint, source
   link, raw labels, raw annotations.

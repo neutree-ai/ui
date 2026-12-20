@@ -824,9 +824,9 @@
   "src/domains/alert-receiver/lib/detail-fields.ts": "c2dfe4045de6e7c91ad36da44ce4db91",
   "src/domains/alert-receiver/lib/phases.ts": "d4a732dfd5eb8eab7a95cd6dc8ccdcaa",
   "src/domains/alert-receiver/hooks/use-alert-receiver-form.tsx": "67752f9e1f68fa0ab904b4e1e0f172b8",
-  "src/pages/alerts/list.tsx": "3e0bf8d1f97ceac249744e209f4e8744",
+  "src/pages/alerts/list.tsx": "ae6777f09cc2a63905b1009b6fb347eb",
   "src/domains/alert/types.ts": "cf1b2c673d3bd58790616ab412d17c5b",
-  "src/domains/alert/lib/alert-display.ts": "a4a277b77188199f7a308259deb327c4",
+  "src/domains/alert/lib/alert-display.ts": "85a78a8dc7799437643aaeb928b48e2d",
   "src/domains/alert/lib/detail-fields.tsx": "390cb444d64ee0bf14d6159bd6bd67fc",
   "src/domains/alert/components/AlertDetailDrawer.tsx": "6bc62b94aca0fd0d9cfe929bf405fb8f",
   "src/domains/alert/components/AlertEndpointLink.tsx": "634fc8b281488be498e319d874da8278",
@@ -843,5 +843,6 @@
   "src/foundation/scene/permanent-filters.ts": "0ffa023635718c38ca02768ce4eab513",
   "src/pages/alert-rules/components/AlertRuleDetailDrawer.tsx": "eaa027d2d9ab62e0f2a51a8b5482c009",
   "src/domains/alert-receiver/components/WebhookDeliveryHint.tsx": "98f196424ecdc8adaaa2417e61b4bcd8",
-  "src/domains/alert-receiver/testing/visual-fixtures.ts": "bf74df197887eb7f1390ee3c0eef47cf"
+  "src/domains/alert-receiver/testing/visual-fixtures.ts": "bf74df197887eb7f1390ee3c0eef47cf",
+  "src/domains/alert/hooks/use-alert-deep-link.ts": "78be5cc384bc34f543eff7760dcaafcc"
 }

@@ -12,6 +12,9 @@ export const ALERTS_QUERY_META = { workspaced: false } as const;
 /** The list URL query that narrows the alerts to one endpoint. */
 export const ENDPOINT_QUERY_PARAM = "endpoint";
 
+/** The list URL query that opens one alert's drawer, by `api.alerts.id`. */
+export const ALERT_QUERY_PARAM = "alert";
+
 export const alertStatePhases = phases("alerts.states", {
   firing: "serious",
   stale: "notice",

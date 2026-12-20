@@ -1,9 +1,9 @@
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AlertDetailDrawer } from "@/domains/alert/components/AlertDetailDrawer";
 import { AlertEndpointLink } from "@/domains/alert/components/AlertEndpointLink";
 import { AlertListFilters } from "@/domains/alert/components/AlertListFilters";
 import { AlertSeverityBadge } from "@/domains/alert/components/AlertSeverityBadge";
+import { useAlertDeepLink } from "@/domains/alert/hooks/use-alert-deep-link";
 import { useAlertListFilters } from "@/domains/alert/hooks/use-alert-list-filters";
 import {
   ALERTS_QUERY_META,
@@ -25,7 +25,7 @@ import { Table } from "@/foundation/scene/Table";
 export const AlertsList = () => {
   const { t } = useTranslation();
   const filters = useAlertListFilters();
-  const [selected, setSelected] = useState<Alert | null>(null);
+  const detail = useAlertDeepLink();
 
   return (
     <ListPage canCreate={false} hint={t("alerts.hint")}>
@@ -74,7 +74,7 @@ export const AlertsList = () => {
                 <Button
                   variant="link"
                   className="h-auto p-0"
-                  onClick={() => setSelected(alert)}
+                  onClick={() => detail.open(alert)}
                   data-testid="alert-name-link"
                 >
                   {alertNameText(alert.alertname, t)}
@@ -138,7 +138,7 @@ export const AlertsList = () => {
           cell={({ row }) => formatAlertDuration(row.original as Alert, t)}
         />
       </Table>
-      <AlertDetailDrawer alert={selected} onClose={() => setSelected(null)} />
+      <AlertDetailDrawer alert={detail.alert} onClose={detail.close} />
     </ListPage>
   );
 };
