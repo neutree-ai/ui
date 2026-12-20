@@ -538,15 +538,13 @@ export const resources: ResourceProps[] = [
   },
   {
     name: "alert_receivers",
-    // A receiver without a workspace is global; its routes use the
-    // GLOBAL_WORKSPACE segment.
-    list: "/:workspace/alert-receivers",
-    create: "/:workspace/alert-receivers/create",
-    edit: "/:workspace/alert-receivers/edit/:id",
-    show: "/:workspace/alert-receivers/show/:id",
+    // Global, like log sinks: a receiver picks workspaces by its match labels.
+    list: "/alert-receivers",
+    create: "/alert-receivers/create",
+    edit: "/alert-receivers/edit/:id",
+    show: "/alert-receivers/show/:id",
     meta: {
       icon: <Webhook />,
-      workspaced: true,
       idColumnName: "metadata->name",
       parent: "alerting",
       requiredPermission: "alert_receiver:read",
@@ -876,7 +874,7 @@ function App({ i18nProvider }: { i18nProvider: I18nProvider }) {
                   <Route index element={<AlertRulesList />} />
                 </Route>
                 <Route
-                  path="/:workspace/alert-receivers"
+                  path="/alert-receivers"
                   element={
                     <PermissionGate permission="alert_receiver:read">
                       <Outlet />

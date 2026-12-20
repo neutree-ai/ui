@@ -1,9 +1,7 @@
 import { useResource, useTranslation } from "@refinedev/core";
 import { Edit, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
-import { recordRouteMeta } from "@/foundation/hooks/use-workspace";
 import Timestamp from "@/foundation/role/Timestamp";
-import { workspaceLabel } from "@/foundation/role/workspace-label";
 import { ShowButton } from "@/foundation/scene/ShowButton";
 import { Table } from "@/foundation/scene/Table";
 
@@ -27,15 +25,17 @@ export const useMetadataColumns = (options?: MetadataColumnOptions) => {
         id="metadata->name"
         enableSorting
         cell={({ row }) => {
-          const { metadata } = row.original;
+          const { name, workspace } = row.original.metadata;
           return (
             <ShowButton
-              recordItemId={metadata.name}
+              recordItemId={name}
               variant="link"
-              meta={recordRouteMeta(metadata)}
+              meta={{
+                workspace,
+              }}
               resource={resource}
             >
-              {metadata.name}
+              {name}
             </ShowButton>
           );
         }}
@@ -49,8 +49,6 @@ export const useMetadataColumns = (options?: MetadataColumnOptions) => {
         enableHiding
         cell={({ row }) => {
           const { workspace } = row.original.metadata;
-          // A record without a workspace is global: nothing to link to.
-          if (!workspace) return workspaceLabel(workspace, translate);
           return (
             <ShowButton
               recordItemId={workspace}

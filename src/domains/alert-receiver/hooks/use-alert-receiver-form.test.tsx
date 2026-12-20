@@ -1,23 +1,13 @@
-import { act, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fillField, selectOption } from "@/foundation/testing/interactions";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { fillField } from "@/foundation/testing/interactions";
 import { refineForm } from "@/foundation/testing/refine-form";
 import { renderForm } from "@/foundation/testing/render-form";
-
-vi.mock("@/foundation/hooks/use-has-permission", () => ({
-  useHasGlobalPermission: vi.fn(() => ({ allowed: true, isLoading: false })),
-}));
-
-vi.mock("@/foundation/hooks/use-workspace", async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  useWorkspace: () => ({ current: "team-a" }),
-}));
 
 vi.mock("@/foundation/role/WorkspaceField", () => ({
   default: () => <div>workspace</div>,
 }));
 
-import { useHasGlobalPermission } from "@/foundation/hooks/use-has-permission";
 import { useAlertReceiverForm } from "./use-alert-receiver-form";
 
 const renderReceiverForm = (action: "create" | "edit") => {
@@ -39,43 +29,53 @@ const renderReceiverForm = (action: "create" | "edit") => {
   return { ...rendered, submit };
 };
 
-beforeEach(() => {
-  vi.mocked(useHasGlobalPermission).mockReturnValue({
-    allowed: true,
-    isLoading: false,
-  });
-});
+const sent = () => refineForm.onFinish.mock.calls.at(-1)?.[0];
 
 describe("useAlertReceiverForm", () => {
-  it("creates a global receiver without a workspace", async () => {
+  it("creates a receiver for all workspaces: no workspace anywhere", async () => {
+    const { submit } = renderReceiverForm("create");
+    fillField("metadata.name", "ops");
+    fillField("spec.webhook.url", "https://hooks.example.com");
+    screen.getByText("alert_receivers.descriptions.workspaceAll");
+    await submit();
+
+    expect(sent().metadata).toEqual({ name: "ops", display_name: "" });
+    expect(sent().spec.match_labels).toBeNull();
+  });
+
+  it("writes a chosen workspace as a match label and warns about gateway alerts", async () => {
     const { result, submit } = renderReceiverForm("create");
     fillField("metadata.name", "ops");
     fillField("spec.webhook.url", "https://hooks.example.com");
-    selectOption("scope", "workspaces.options.global");
+    act(() =>
+      result.current.form.setValue(
+        "match_workspace" as never,
+        "team-a" as never,
+      ),
+    );
 
-    // No workspace field, and no workspace rule to block the save.
-    expect(screen.queryByTestId("field-metadata.workspace")).toBeNull();
-    const { form } = result.current;
-    act(() => form.setValue("metadata.workspace", ""));
-    await act(async () => expect(await form.trigger()).toBe(true));
+    await screen.findByText("alert_receivers.descriptions.workspaceOne");
     await submit();
-
-    const sent = refineForm.onFinish.mock.calls[0][0];
-    expect(sent.metadata).toEqual({ name: "ops", display_name: "" });
-    expect(sent.spec.webhook).toEqual({ url: "https://hooks.example.com" });
+    expect(sent().spec.match_labels).toEqual({ workspace: "team-a" });
   });
 
-  it("offers the global scope only with a global grant", () => {
-    vi.mocked(useHasGlobalPermission).mockReturnValue({
-      allowed: false,
-      isLoading: false,
-    });
-    renderReceiverForm("create");
+  it("generates a Standard Webhooks secret and refuses one in another format", async () => {
+    const { result } = renderReceiverForm("create");
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "alert_receivers.buttons.generateSecret",
+      }),
+    );
+    expect(result.current.form.getValues("spec.webhook.secret")).toMatch(
+      /^whsec_/,
+    );
 
-    const scope = screen
-      .getByTestId("field-scope")
-      .querySelector("button") as HTMLButtonElement;
-    expect(scope.disabled).toBe(true);
+    fillField("spec.webhook.secret", "plain-text");
+    await waitFor(() =>
+      expect(
+        result.current.form.getFieldState("spec.webhook.secret").error?.message,
+      ).toBe("alert_receivers.validation.secretFormat"),
+    );
   });
 
   it("shows a server error code on the field it is about", async () => {
@@ -86,13 +86,12 @@ describe("useAlertReceiverForm", () => {
       }
     ).refineCoreProps;
 
-    act(() => onMutationError({ code: "10342", message: "out of range" }));
+    act(() => onMutationError({ code: "10343", message: "bad secret" }));
 
     await waitFor(() =>
       expect(
-        result.current.form.getFieldState("spec.webhook.timeout_seconds").error
-          ?.message,
-      ).toBe("alert_receivers.validation.timeoutRange"),
+        result.current.form.getFieldState("spec.webhook.secret").error?.message,
+      ).toBe("alert_receivers.validation.secretFormat"),
     );
   });
 });

@@ -66,7 +66,6 @@ import {
 } from "@/components/ui/tooltip";
 import { Link } from "@/foundation/components/Link";
 import { Loader } from "@/foundation/components/Loader";
-import { recordRouteMeta } from "@/foundation/hooks/use-workspace";
 import { LIST_POLL_QUERY_OPTIONS } from "@/foundation/lib/constant";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { cn } from "@/foundation/lib/utils";
@@ -355,11 +354,7 @@ export function EditAction({
   ...props
 }: EditActionProps) {
   const navigation = useNavigation();
-  const editUrl = navigation.editUrl(
-    resource,
-    row.metadata.name,
-    recordRouteMeta(row.metadata),
-  );
+  const editUrl = navigation.editUrl(resource, row.metadata.name, row.metadata);
 
   return (
     <RowAction {...props} disabled={disabled} title={title} to={editUrl} />

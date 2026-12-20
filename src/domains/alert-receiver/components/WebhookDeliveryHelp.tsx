@@ -11,8 +11,8 @@ export function WebhookDeliveryHelp() {
         <p>{t("alert_receivers.help.headers")}</p>
         <p>{t("alert_receivers.help.signature")}</p>
         <code className="block rounded bg-muted px-2 py-1 font-mono text-xs [overflow-wrap:anywhere]">
-          X-Neutree-Signature: t=&lt;unix&gt;,v1=&lt;hex(HMAC-SHA256(secret, t +
-          "." + body))&gt;
+          webhook-signature: v1,&lt;base64(HMAC-SHA256(key, id + "." + timestamp
+          + "." + body))&gt;
         </code>
       </AlertDescription>
     </Alert>

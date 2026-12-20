@@ -2,25 +2,22 @@ import { useForm } from "@refinedev/react-hook-form";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { WebhookDeliveryHelp } from "@/domains/alert-receiver/components/WebhookDeliveryHelp";
+import { WebhookSecretInput } from "@/domains/alert-receiver/components/WebhookSecretInput";
 import {
   ALERT_RECEIVER_ERRORS,
   type AlertReceiverFormValues,
   DEFAULT_TIMEOUT_SECONDS,
   emptyAlertReceiverFormValues,
-  type ReceiverScope,
+  isOneWorkspace,
   toAlertReceiverFormValues,
   toAlertReceiverPayload,
+  validateMatchLabels,
   validateTimeoutSeconds,
+  validateWebhookSecret,
   validateWebhookUrl,
 } from "@/domains/alert-receiver/lib/alert-receiver-form";
 import type { AlertReceiver } from "@/domains/alert-receiver/types";
-import { useHasGlobalPermission } from "@/foundation/hooks/use-has-permission";
-import {
-  isValidWorkspace,
-  useWorkspace,
-} from "@/foundation/hooks/use-workspace";
 import { useTranslation } from "@/foundation/lib/i18n";
-import { FormSelect } from "@/foundation/role/FormSelect";
 import { RESOURCE_NAME_PATTERN } from "@/foundation/role/validate";
 import WorkspaceField from "@/foundation/role/WorkspaceField";
 import { getApiErrorCode } from "@/foundation/scene/api-error-code";
@@ -35,22 +32,17 @@ export const useAlertReceiverForm = ({
 }) => {
   const { t } = useTranslation();
   const isEdit = action === "edit";
-  const { current: currentWorkspace } = useWorkspace();
-  const { allowed: canCreateGlobal } = useHasGlobalPermission(
-    "alert_receiver:create",
-  );
 
   // Typed as the stored record: FormFieldGroup takes untyped form props.
   const form = useForm<AlertReceiver>({
     mode: "all",
-    defaultValues: emptyAlertReceiverFormValues(
-      isValidWorkspace(currentWorkspace) ? currentWorkspace : "",
-    ) as unknown as AlertReceiver,
+    defaultValues: emptyAlertReceiverFormValues() as unknown as AlertReceiver,
     refineCoreProps: {
       queryOptions: {
         // Fresh data on every open, so the form starts from the stored value.
         cacheTime: 0,
-        // The form edits a converted shape (blank secret, timeout as text, scope);
+        // The form edits a converted shape (blank secret, timeout as text,
+        // workspace label in its own field);
         // toAlertReceiverFormValues is the inverse of toAlertReceiverSpec.
         select: (response) => ({
           ...response,
@@ -81,13 +73,10 @@ export const useAlertReceiverForm = ({
       ),
     );
 
-  const scope = form.watch("scope" as never) as unknown as ReceiverScope;
+  const matchWorkspace = form.watch(
+    "match_workspace" as never,
+  ) as unknown as string;
   const enabled = form.watch("spec.enabled");
-
-  const scopeOptions = [
-    { label: t("common.fields.workspace"), value: "workspace" },
-    { label: t("workspaces.options.global"), value: "global" },
-  ];
 
   return {
     form,
@@ -122,34 +111,6 @@ export const useAlertReceiverForm = ({
         >
           <Input placeholder={t("alert_receivers.placeholders.displayName")} />
         </FormFieldGroup>
-        <FormFieldGroup
-          {...form}
-          name={"scope" as never}
-          label={t("alert_receivers.fields.scope")}
-          description={t(`alert_receivers.descriptions.scope_${scope}`)}
-        >
-          <FormSelect
-            // A global receiver needs a global grant; the server refuses it otherwise.
-            disabled={isEdit || !canCreateGlobal}
-            options={scopeOptions}
-          />
-        </FormFieldGroup>
-        {/* Unmounted for a global receiver, so its rule does not apply. */}
-        {scope === "workspace" && (
-          <FormFieldGroup
-            {...form}
-            name="metadata.workspace"
-            label={t("common.fields.workspace")}
-            required
-            rules={{
-              validate: (value: string) =>
-                isValidWorkspace(value) ||
-                t("common.validation.workspaceRequired"),
-            }}
-          >
-            <WorkspaceField disabled={isEdit} />
-          </FormFieldGroup>
-        )}
         <FormFieldGroup
           {...form}
           name="spec.enabled"
@@ -195,8 +156,14 @@ export const useAlertReceiverForm = ({
                 : t("alert_receivers.descriptions.secret")
             }
             className="col-span-2"
+            rules={{
+              validate: (value: string) => {
+                const error = validateWebhookSecret(value);
+                return error ? t(error) : true;
+              },
+            }}
           >
-            <Input type="password" autoComplete="new-password" />
+            <WebhookSecretInput />
           </FormFieldGroup>
           <FormFieldGroup
             {...form}
@@ -224,10 +191,29 @@ export const useAlertReceiverForm = ({
         <FormCardGrid title={t("alert_receivers.sections.routing")}>
           <FormFieldGroup
             {...form}
+            name={"match_workspace" as never}
+            label={t("common.fields.workspace")}
+            description={
+              isOneWorkspace(matchWorkspace)
+                ? t("alert_receivers.descriptions.workspaceOne")
+                : t("alert_receivers.descriptions.workspaceAll")
+            }
+            className="col-span-2"
+          >
+            <WorkspaceField allOption />
+          </FormFieldGroup>
+          <FormFieldGroup
+            {...form}
             name="spec.match_labels"
             label={t("alert_receivers.fields.matchLabels")}
             description={t("alert_receivers.descriptions.matchLabels")}
             className="col-span-4"
+            rules={{
+              validate: (value: Record<string, string>) => {
+                const error = validateMatchLabels(value);
+                return error ? t(error) : true;
+              },
+            }}
           >
             <VariablesInput schema={{}} />
           </FormFieldGroup>

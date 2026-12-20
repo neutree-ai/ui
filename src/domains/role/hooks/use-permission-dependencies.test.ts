@@ -378,8 +378,8 @@ describe("usePermissionDependencies", () => {
       // observability pages) are not RBAC resources — exclude from comparison.
       // The billing pages are guarded by billing:manage and usage reads, not
       // billing_price or billing_cost resources.
-      // Alerts are read-only in the UI; alert:create is for senders, which
-      // pick no workspace.
+      // Alerts are workspaced for their route but have only alert:read, so no
+      // write action depends on workspace:read.
       const permissionless = new Set([
         "alert",
         "api_key",

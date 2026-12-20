@@ -1,32 +1,30 @@
 import {
+  alertReceiverWorkspace,
+  alertReceiverWorkspaceText,
   isAlertReceiverEnabled,
-  isGlobalReceiver,
+  otherMatchLabels,
 } from "@/domains/alert-receiver/lib/alert-receiver";
 import { DEFAULT_TIMEOUT_SECONDS } from "@/domains/alert-receiver/lib/alert-receiver-form";
 import type { AlertReceiver } from "@/domains/alert-receiver/types";
-import { workspaceLabel } from "@/foundation/role/workspace-label";
 import { type DetailField, field } from "@/foundation/scene/detail-field";
 
 type Field = DetailField<AlertReceiver>;
 
-/** The labels an alert must carry, or "all alerts in the scope" when none. */
+/** The labels other than the workspace an alert must carry, or "any" when none. */
 export const alertReceiverMatchLabels = (
   receiver: AlertReceiver,
   t: (key: string) => string,
 ): Record<string, string> | string => {
-  const labels = receiver.spec?.match_labels;
-  return labels && Object.keys(labels).length
+  const labels = otherMatchLabels(receiver.spec?.match_labels);
+  return Object.keys(labels).length
     ? labels
-    : t("alert_receivers.values.matchAll");
+    : t("alert_receivers.values.matchAny");
 };
 
 export const alertReceiverHeaderFields: Field[] = [
   field("common.fields.name", (receiver) => receiver.metadata.name),
   field("alert_receivers.fields.enabled", (receiver) =>
     isAlertReceiverEnabled(receiver.spec),
-  ),
-  field("common.fields.workspace", (receiver, t) =>
-    workspaceLabel(receiver.metadata.workspace, t),
   ),
 ];
 
@@ -47,13 +45,15 @@ export const alertReceiverWebhookFields: Field[] = [
 ];
 
 export const alertReceiverRoutingFields: Field[] = [
-  field("alert_receivers.fields.receives", (receiver, t) =>
-    isGlobalReceiver(receiver)
-      ? t("alert_receivers.values.receivesGlobal")
-      : t("alert_receivers.values.receivesWorkspace", {
-          workspace: receiver.metadata.workspace,
-        }),
+  field("common.fields.workspace", (receiver, t) =>
+    alertReceiverWorkspaceText(receiver.spec, t),
   ),
+  field("alert_receivers.fields.receives", (receiver, t) => {
+    const workspace = alertReceiverWorkspace(receiver.spec);
+    return workspace
+      ? t("alert_receivers.values.receivesWorkspace", { workspace })
+      : t("alert_receivers.values.receivesAll");
+  }),
   field("alert_receivers.fields.matchLabels", alertReceiverMatchLabels, {
     span: 2,
   }),

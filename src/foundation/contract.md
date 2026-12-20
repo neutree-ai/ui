@@ -63,17 +63,6 @@ default engine). Edit forms' scalar fields are not seeded once: Refine's `useFor
 each query data change, so a refetch replaces unsaved edits (Cluster edit turns off focus and reconnect refetch for
 this reason). Tests: `scene/use-seed-once.test.ts`, `scene/use-refine-field-array.test.ts`.
 
-## Global records of a workspaced resource
-
-A workspaced kind may keep records without a workspace (Alert Receiver). Their routes carry the `GLOBAL_WORKSPACE`
-segment (`_global_`, `foundation/hooks/use-workspace.ts`): `recordRouteMeta` builds it for the shared name link
-(`metadata-columns`) and edit action (`Table.EditAction`), and `isValidWorkspace` rejects it as a form default.
-`isGlobalWorkspace` reads the segment or no workspace (null, undefined, empty) as global. The data provider reads such a
-workspace as `metadata->>workspace=is.null` (`matchWorkspace`) in `getOne`, update and soft delete, and in a list under
-the segment (only the global records); a list for one workspace does not include global records. `role/workspace-label` reads a null
-workspace (or the segment) as `workspaces.options.global`; the shared workspace column (`metadata-columns`, no link for
-a global record) and `WorkspaceSelect` on such a show page use it.
-
 ## Backfill preconditions
 
 `handlePatchWithBackfill` fetches the stored row from the query-string filters and requires exactly one match; a PATCH
@@ -251,7 +240,7 @@ Resource list invalidation and extra invalidation are caller options. Tests: `sc
 `foundation/hooks/use-workspace.ts` serves workspaced resource lists and forms. `useWorkspaceOptions` reads
 `workspaces`, name ascending, 100 rows per request; search uses `metadata->>name` contains on the server.
 `useWorkspaceSearch` debounces searches and labels options with technical names. `WorkspaceField` retains a selected
-option absent from the search results. Tests: `use-workspace.test.ts`, `WorkspaceField.test.tsx`.
+option absent from the search results; `allOption` lists "all workspaces" (`ALL_WORKSPACES`) first. Tests: `use-workspace.test.ts`, `WorkspaceField.test.tsx`.
 
 `useWorkspace` prefers the URL workspace, including a name absent from the returned rows. Without a URL it accepts
 the `__workspace__` local-storage preference only if present in the first options page, otherwise `_all_`.

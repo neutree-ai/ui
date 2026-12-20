@@ -445,8 +445,7 @@
 			"selectWorkspace": "Select a workspace"
 		},
 		"options": {
-			"allWorkspaces": "All workspaces",
-			"global": "Global"
+			"allWorkspaces": "All workspaces"
 		}
 	},
 	"clusters": {
@@ -4529,6 +4528,9 @@
 		"detail": {
 			"noSummary": "The sender did not provide a summary.",
 			"staleNotice": "Source stopped reporting; state unknown. The problem may have ended or may still be going on. The alert becomes firing again when its sender reports it, and closes only when the sender resolves it."
+		},
+		"values": {
+			"global": "Global"
 		}
 	},
 	"alert_rules": {
@@ -4560,13 +4562,14 @@
 	},
 	"alert_receivers": {
 		"title": "Alert Receivers",
-		"hint": "A receiver gets a webhook call when an alert fires, becomes stale, or is resolved. A workspace receiver gets the alerts of its workspace. A global receiver gets every alert.",
+		"hint": "A receiver gets a webhook call when an alert fires, becomes stale, or is resolved. Receivers are global. Choose a workspace to send only the alerts of that workspace.",
 		"empty": "No receivers yet. Add one to send alerts to your own webhook.",
 		"create": {
 			"title": "Add Receiver"
 		},
 		"buttons": {
-			"add": "Add Receiver"
+			"add": "Add Receiver",
+			"generateSecret": "Generate"
 		},
 		"sections": {
 			"webhook": "Webhook",
@@ -4574,7 +4577,6 @@
 		},
 		"fields": {
 			"displayName": "Display Name",
-			"scope": "Scope",
 			"enabled": "Enabled",
 			"url": "URL",
 			"secret": "Signing Secret",
@@ -4586,13 +4588,13 @@
 		"descriptions": {
 			"name": "Used to identify the receiver. It cannot be changed later.",
 			"displayName": "The name shown in lists. Leave it empty to show the name.",
-			"scope_workspace": "The receiver gets the alerts of the selected workspace.",
-			"scope_global": "The receiver gets the alerts of every workspace and the alerts that belong to no workspace.",
 			"enabled": "When off, no alerts are sent to this receiver. Alerts that occur while it is off are not sent later.",
-			"secret": "Optional. When set, every request is signed with it.",
+			"secret": "Optional. When set, every request is signed with it. The format is whsec_ followed by a base64 key. Click Generate to create one, and copy it to your receiver before you save: it is not shown again.",
 			"secretKeep": "Leave it empty to keep the current secret.",
 			"timeoutSeconds": "A whole number from 1 to 60. Leave it empty to use the default ({{count}} seconds).",
-			"matchLabels": "Only alerts that carry all of these labels are sent. Leave the list empty to send every alert in the scope."
+			"matchLabels": "Only alerts that carry all of these labels are sent. Use the Workspace field to match a workspace. Leave the list empty to match any other labels.",
+			"workspaceAll": "The receiver gets the alerts of every workspace and the alerts that belong to no workspace, such as Gateway Unreachable.",
+			"workspaceOne": "The receiver gets only the alerts of this workspace. Alerts that belong to no workspace, such as Gateway Unreachable, have no workspace label, so this receiver does not get them."
 		},
 		"placeholders": {
 			"name": "Receiver name",
@@ -4602,25 +4604,27 @@
 		"validation": {
 			"nameRequired": "Name is required.",
 			"namePattern": "Use lowercase letters, digits, hyphens and dots, and start and end with a letter or digit.",
-			"nameTaken": "A receiver with this name already exists in this scope.",
+			"nameTaken": "A receiver with this name already exists.",
 			"urlRequired": "URL is required.",
 			"urlScheme": "The URL must start with http:// or https:// and include a host.",
 			"urlInvalid": "The URL is not valid.",
 			"timeoutRange": "Enter a whole number from 1 to 60.",
-			"secretInvalid": "The secret must be text.",
-			"matchLabelsInvalid": "Each matching label needs a name and a text value."
+			"matchLabelsInvalid": "Each matching label needs a name and a text value.",
+			"secretFormat": "Enter whsec_ followed by a base64 key, or click Generate.",
+			"matchLabelsWorkspace": "Use the Workspace field to match a workspace."
 		},
 		"values": {
 			"seconds": "{{count}}s",
 			"secondsDefault": "{{count}}s (default)",
-			"receivesGlobal": "Alerts of every workspace and alerts that belong to no workspace",
 			"receivesWorkspace": "Alerts of the {{workspace}} workspace",
-			"matchAll": "All alerts in the scope"
+			"allWorkspaces": "All workspaces",
+			"receivesAll": "Alerts of every workspace and alerts that belong to no workspace",
+			"matchAny": "Any"
 		},
 		"help": {
-			"payload": "Each request is a POST with a JSON body in the Alertmanager webhook format (version 4), so existing Alertmanager receivers can handle it.",
-			"headers": "The X-Neutree-Event header names the event, and the X-Neutree-Delivery header identifies the delivery so that a retried request can be recognized.",
-			"signature": "When a signing secret is set, the X-Neutree-Signature header carries a timestamp and an HMAC-SHA256 of the timestamp and the body. Verify it before you trust the request:"
+			"payload": "Each request is a POST with a JSON body in the Alertmanager webhook format (version 4), so existing Alertmanager receivers can handle it. The body field state names the event: firing, stale or resolved.",
+			"headers": "The headers follow the Standard Webhooks specification. The webhook-id header identifies the notification and stays the same when a request is retried, so use it to drop duplicates. The webhook-timestamp header is the send time in Unix seconds.",
+			"signature": "When a signing secret is set, the webhook-signature header carries an HMAC-SHA256 of the id, the timestamp and the body, keyed with the base64-decoded part of the secret after whsec_. Standard Webhooks libraries verify it for you:"
 		}
 	}
 }

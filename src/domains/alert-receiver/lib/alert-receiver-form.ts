@@ -1,11 +1,14 @@
 import {
+  alertReceiverWorkspace,
   isAlertReceiverEnabled,
-  isGlobalReceiver,
+  otherMatchLabels,
+  WORKSPACE_LABEL,
 } from "@/domains/alert-receiver/lib/alert-receiver";
 import type {
   AlertReceiver,
   AlertReceiverSpec,
 } from "@/domains/alert-receiver/types";
+import { ALL_WORKSPACES } from "@/foundation/hooks/use-workspace";
 import { isBlankOrWholeNumber, parseHttpUrl } from "@/foundation/role/validate";
 import type { Metadata } from "@/foundation/types/basic-types";
 
@@ -13,25 +16,32 @@ export const DEFAULT_TIMEOUT_SECONDS = 10;
 const MIN_TIMEOUT_SECONDS = 1;
 const MAX_TIMEOUT_SECONDS = 60;
 
-export type ReceiverScope = "workspace" | "global";
+/** Standard Webhooks secret: the prefix, then the base64 of the key. */
+const SECRET_PREFIX = "whsec_";
+const SECRET_BYTES = 32;
+const BASE64_PATTERN =
+  /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
 
 /** Form shape. Paths match the stored record wherever the meaning is the same. */
 export type AlertReceiverFormValues = {
   metadata: Metadata;
-  /** Not stored: a receiver without a workspace is global. */
-  scope: ReceiverScope;
+  /** Not stored: `spec.match_labels.workspace`, or `ALL_WORKSPACES` for none. */
+  match_workspace: string;
   spec: {
     enabled: boolean;
     webhook: { url: string; secret: string; timeout_seconds: string };
+    /** The labels other than the workspace. */
     match_labels: Record<string, string>;
   };
 };
 
-export const emptyAlertReceiverFormValues = (
-  workspace: string,
-): AlertReceiverFormValues => ({
-  metadata: { name: "", display_name: "", workspace } as Metadata,
-  scope: "workspace",
+/** Whether the Workspace select names one workspace rather than all of them. */
+export const isOneWorkspace = (value: string | undefined): value is string =>
+  !!value && value !== ALL_WORKSPACES;
+
+export const emptyAlertReceiverFormValues = (): AlertReceiverFormValues => ({
+  metadata: { name: "", display_name: "" } as Metadata,
+  match_workspace: ALL_WORKSPACES,
   spec: {
     enabled: true,
     webhook: { url: "", secret: "", timeout_seconds: "" },
@@ -48,7 +58,7 @@ export function toAlertReceiverFormValues(
       ...record.metadata,
       display_name: record.metadata?.display_name ?? "",
     },
-    scope: isGlobalReceiver(record) ? "global" : "workspace",
+    match_workspace: alertReceiverWorkspace(record.spec) ?? ALL_WORKSPACES,
     spec: {
       enabled: isAlertReceiverEnabled(record.spec),
       webhook: {
@@ -57,7 +67,7 @@ export function toAlertReceiverFormValues(
         secret: "",
         timeout_seconds: timeout ? String(timeout) : "",
       },
-      match_labels: record.spec?.match_labels ?? {},
+      match_labels: otherMatchLabels(record.spec?.match_labels),
     },
   };
 }
@@ -69,24 +79,31 @@ function toAlertReceiverSpec(
   const { webhook, enabled } = values.spec;
   const hook: AlertReceiverSpec["webhook"] = { url: webhook.url.trim() };
   // Blank = keep the stored secret (backfilled by the API on PATCH).
-  if (webhook.secret) hook.secret = webhook.secret;
+  const secret = webhook.secret.trim();
+  if (secret) hook.secret = secret;
   const timeout = webhook.timeout_seconds.trim();
   if (timeout) hook.timeout_seconds = Number(timeout);
 
-  const labels = values.spec.match_labels;
+  // "All" writes no workspace label, so global alerts match too.
+  const labels = {
+    ...otherMatchLabels(values.spec.match_labels),
+    ...(isOneWorkspace(values.match_workspace)
+      ? { [WORKSPACE_LABEL]: values.match_workspace }
+      : {}),
+  };
   return {
     type: "webhook",
     enabled,
     webhook: hook,
-    // No labels: every alert in scope.
-    match_labels: labels && Object.keys(labels).length ? labels : null,
+    // No labels: every alert.
+    match_labels: Object.keys(labels).length ? labels : null,
   };
 }
 
 /**
- * Create sends a new record; a global one carries no workspace. Edit sends
- * the loaded metadata back with the display name changed (PATCH replaces
- * metadata whole) and the new spec.
+ * Create sends a new record; a receiver is global, so metadata carries no
+ * workspace. Edit sends the loaded metadata back with the display name changed
+ * (PATCH replaces metadata whole) and the new spec.
  */
 export function toAlertReceiverPayload(
   values: AlertReceiverFormValues,
@@ -95,19 +112,44 @@ export function toAlertReceiverPayload(
   const spec = toAlertReceiverSpec(values);
   const displayName = values.metadata.display_name?.trim() ?? "";
   if (action === "edit") {
+    const { workspace: _workspace, ...metadata } = values.metadata;
     return {
-      metadata: { ...values.metadata, display_name: displayName },
+      metadata: { ...metadata, display_name: displayName } as Metadata,
       spec,
     };
   }
   const metadata = {
     name: values.metadata.name.trim(),
     display_name: displayName,
-    ...(values.scope === "workspace"
-      ? { workspace: values.metadata.workspace }
-      : {}),
   } as Metadata;
   return { api_version: "v1", kind: "AlertReceiver", metadata, spec };
+}
+
+/** A new random Standard Webhooks secret: `whsec_` and 32 random bytes in base64. */
+export function generateWebhookSecret(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(SECRET_BYTES));
+  return SECRET_PREFIX + btoa(String.fromCharCode(...bytes));
+}
+
+/** Blank (no signing, or keep on edit), or `whsec_` and a base64 key (code 10343). Returns the message key. */
+export function validateWebhookSecret(value: string): string | undefined {
+  const secret = value.trim();
+  if (!secret) return undefined;
+  const key = secret.startsWith(SECRET_PREFIX)
+    ? secret.slice(SECRET_PREFIX.length)
+    : "";
+  return key && BASE64_PATTERN.test(key)
+    ? undefined
+    : "alert_receivers.validation.secretFormat";
+}
+
+/** The workspace has its own field, so the free-form labels must not repeat it. Returns the message key. */
+export function validateMatchLabels(
+  labels: Record<string, string> | null | undefined,
+): string | undefined {
+  return labels && WORKSPACE_LABEL in labels
+    ? "alert_receivers.validation.matchLabelsWorkspace"
+    : undefined;
 }
 
 /**
@@ -155,13 +197,12 @@ export const ALERT_RECEIVER_ERRORS: Record<
   },
   "10343": {
     field: "spec.webhook.secret",
-    message: "alert_receivers.validation.secretInvalid",
+    message: "alert_receivers.validation.secretFormat",
   },
   "10344": {
     field: "spec.match_labels",
     message: "alert_receivers.validation.matchLabelsInvalid",
   },
-  // Unique (workspace, name), global receivers included.
   "23505": {
     field: "metadata.name",
     message: "alert_receivers.validation.nameTaken",

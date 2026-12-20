@@ -3,11 +3,11 @@ import { AlertSeverityBadge } from "@/domains/alert/components/AlertSeverityBadg
 import {
   alertSeverity,
   alertSource,
+  alertWorkspaceLabel,
   formatAlertDuration,
 } from "@/domains/alert/lib/alert-display";
 import type { Alert } from "@/domains/alert/types";
 import Timestamp from "@/foundation/role/Timestamp";
-import { workspaceLabel } from "@/foundation/role/workspace-label";
 import { type DetailField, field } from "@/foundation/scene/detail-field";
 
 type Field = DetailField<Alert>;
@@ -56,7 +56,7 @@ const generatorUrl: Field = field(
 /** Everything the API keeps about one alert, in the drawer's order. */
 export const alertDetailFields = (alert: Alert): Field[] => [
   field("common.fields.workspace", (alert, t) =>
-    workspaceLabel(alert.workspace, t),
+    alertWorkspaceLabel(alert.workspace, t),
   ),
   field("alerts.fields.endpoint", {
     render: (alert) => <AlertEndpointLink alert={alert} />,

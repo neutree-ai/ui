@@ -93,6 +93,12 @@ export const alertEndpoint = (
     : undefined;
 };
 
+/** The alert's workspace as people read it: a global alert has none. */
+export const alertWorkspaceLabel = (
+  workspace: string | null | undefined,
+  t: (key: string) => string,
+): string => workspace || t("alerts.values.global");
+
 /** The one-line explanation a sender attached, if any. */
 export const alertSummary = (alert: Pick<Alert, "annotations">) =>
   alert.annotations?.summary || alert.annotations?.description || "";

@@ -1,8 +1,11 @@
-import { isAlertReceiverEnabled } from "@/domains/alert-receiver/lib/alert-receiver";
+import {
+  alertReceiverWorkspaceText,
+  isAlertReceiverEnabled,
+} from "@/domains/alert-receiver/lib/alert-receiver";
 import { alertReceiverMatchLabels } from "@/domains/alert-receiver/lib/detail-fields";
 import { alertReceiverPhases } from "@/domains/alert-receiver/lib/phases";
 import type { AlertReceiver } from "@/domains/alert-receiver/types";
-import { useHasPermission } from "@/foundation/hooks/use-has-permission";
+import { useHasGlobalPermission } from "@/foundation/hooks/use-has-permission";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { PhaseStatus } from "@/foundation/role/PhaseStatus";
 import { ListPage } from "@/foundation/scene/ListPage";
@@ -14,7 +17,10 @@ import type { BaseStatus } from "@/foundation/types/basic-types";
 export const AlertReceiversList = () => {
   const { t } = useTranslation();
   const metadataColumns = useMetadataColumns();
-  const { allowed: canCreate } = useHasPermission("alert_receiver:create");
+  // Receivers are global, so only a global grant lets the user add one.
+  const { allowed: canCreate } = useHasGlobalPermission(
+    "alert_receiver:create",
+  );
 
   return (
     <ListPage
@@ -37,7 +43,15 @@ export const AlertReceiversList = () => {
           enableHiding
           cell={({ getValue }) => <FieldValue value={getValue()} />}
         />
-        {metadataColumns.workspace}
+        <Table.Column
+          header={t("common.fields.workspace")}
+          accessorKey="spec.match_labels"
+          id="workspace"
+          enableHiding
+          cell={({ row }) =>
+            alertReceiverWorkspaceText((row.original as AlertReceiver).spec, t)
+          }
+        />
         <Table.Column
           header={t("alert_receivers.fields.url")}
           accessorKey="spec.webhook.url"

@@ -10,6 +10,7 @@ import {
   alertSeverity,
   alertStatePhases,
   alertSummary,
+  alertWorkspaceLabel,
   DEFAULT_STATE_FILTER,
   formatAlertDuration,
 } from "@/domains/alert/lib/alert-display";
@@ -17,7 +18,6 @@ import type { Alert } from "@/domains/alert/types";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { PhaseStatus } from "@/foundation/role/PhaseStatus";
 import Timestamp from "@/foundation/role/Timestamp";
-import { workspaceLabel } from "@/foundation/role/workspace-label";
 import { ListPage } from "@/foundation/scene/ListPage";
 import { Table } from "@/foundation/scene/Table";
 import { FieldValue } from "@/foundation/type/FieldValue";
@@ -110,7 +110,7 @@ export const AlertsList = () => {
           id="workspace"
           enableHiding
           cell={({ row }) =>
-            workspaceLabel((row.original as Alert).workspace, t)
+            alertWorkspaceLabel((row.original as Alert).workspace, t)
           }
         />
         <Table.Column
