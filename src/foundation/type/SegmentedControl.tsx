@@ -63,9 +63,20 @@ export function SegmentedControl<TValue extends string>({
               onClick={() => onValueChange(item.value)}
               type="button"
             >
-              <span className="inline-flex items-center gap-1.5">
-                {item.label}
-              </span>
+              {typeof item.label === "string" ? (
+                // A hidden bold copy holds the selected width, so choosing
+                // an item does not move its neighbours.
+                <span
+                  className="inline-flex flex-col items-center after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-label)_/_'']"
+                  data-label={item.label}
+                >
+                  {item.label}
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5">
+                  {item.label}
+                </span>
+              )}
             </button>
           );
 

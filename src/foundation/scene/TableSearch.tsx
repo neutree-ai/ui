@@ -1,40 +1,26 @@
-import type { UseTableReturnType } from "@refinedev/react-table";
 import { Search } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { useTranslation } from "@/foundation/lib/i18n";
 
 interface TableSearchProps {
-  field: string;
-  table: UseTableReturnType<any, any>;
+  /** Called with the text, debounced; the table turns it into its filter. */
+  onSearch: (search: string) => void;
 }
 
-export function TableSearch({ field, table }: TableSearchProps) {
+export function TableSearch({ onSearch }: TableSearchProps) {
   const { t } = useTranslation();
   const [value, setValue] = useState("");
   const debounceRef = useRef<ReturnType<typeof setTimeout>>();
-
-  const applyFilter = useCallback(
-    (search: string) => {
-      table.refineCore.setFilters([
-        {
-          field,
-          operator: "contains",
-          value: search || undefined,
-        },
-      ]);
-    },
-    [table, field],
-  );
 
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const v = e.target.value;
       setValue(v);
       if (debounceRef.current) clearTimeout(debounceRef.current);
-      debounceRef.current = setTimeout(() => applyFilter(v), 300);
+      debounceRef.current = setTimeout(() => onSearch(v), 300);
     },
-    [applyFilter],
+    [onSearch],
   );
 
   useEffect(() => {

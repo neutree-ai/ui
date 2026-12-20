@@ -544,8 +544,8 @@
   "src/foundation/scene/Section.tsx": "023a233c3bd25776f4959ac771c339d7",
   "src/foundation/scene/ShowButton.tsx": "00c2d793fd667589aec7935aef0740d7",
   "src/foundation/scene/ShowPage.tsx": "48aa1d8ae7c45bdadcee5a8c16b652ed",
-  "src/foundation/scene/Table.tsx": "2a07f5505aac770417a4b3c313773531",
-  "src/foundation/scene/TableSearch.tsx": "0bc8bb5f8b5f0b42e554024ee8c8059f",
+  "src/foundation/scene/Table.tsx": "9c2249da717725872f5045efc3f57803",
+  "src/foundation/scene/TableSearch.tsx": "2386968467fa6aa2839759ff387c05b5",
   "src/foundation/scene/YamlExportButton.tsx": "4e4f779c728ce36646952f802b47f210",
   "src/foundation/scene/YamlExportDialog.tsx": "c84ba6e28a621a9defaaaf4fc4181639",
   "src/foundation/scene/YamlImportButton.tsx": "0ae1f931239601b0f37468e919927b39",
@@ -573,7 +573,7 @@
   "src/foundation/type/EmptyValue.tsx": "78c71606d20f576fe153010f7e1e0f47",
   "src/foundation/type/ExpandableCell.tsx": "2af68f5cdcd0ece064150e56b0360fe3",
   "src/foundation/type/NumberInput.tsx": "1288bd8a71abec9efe7ef9eaef0713aa",
-  "src/foundation/type/SegmentedControl.tsx": "e546400eadc29bb439f7d5f27b3e67c3",
+  "src/foundation/type/SegmentedControl.tsx": "2dc8882550011f079fea698e9c658f7b",
   "src/foundation/type/ThousandsInput.tsx": "a7d1cce0798f7a47f9f34e2b649d74d5",
   "src/foundation/type/middle-truncate.ts": "3c82129e02c91890e0f5e0a6a53fac4c",
   "src/foundation/type/plural.ts": "5d10922518b7de7bf6db90ce2e078f5f",
@@ -825,7 +825,7 @@
   "src/domains/alert-receiver/lib/phases.ts": "d4a732dfd5eb8eab7a95cd6dc8ccdcaa",
   "src/domains/alert-receiver/hooks/use-alert-receiver-form.tsx": "67814d83359418a2b73cd31139a83102",
   "src/domains/alert-receiver/components/WebhookDeliveryHelp.tsx": "e21d6d7194f52fad911c553015275693",
-  "src/pages/alerts/list.tsx": "049c8b79a93641047f91080bd846b137",
+  "src/pages/alerts/list.tsx": "0a39eb72c122eb80fd084a14448b08a3",
   "src/domains/alert/types.ts": "cf1b2c673d3bd58790616ab412d17c5b",
   "src/domains/alert/lib/alert-display.ts": "a4a277b77188199f7a308259deb327c4",
   "src/domains/alert/lib/detail-fields.tsx": "390cb444d64ee0bf14d6159bd6bd67fc",
@@ -840,5 +840,6 @@
   "src/domains/alert-rule/hooks/use-alert-rules.ts": "3906d1468fadff3e12fa6bdd160503a8",
   "src/pages/alert-rules/list.tsx": "0551cd7ef884772dc3903bb7be0c5971",
   "src/domains/alert/components/AlertSeverityBadge.tsx": "c7bac4a225e0e1322845c4fbf40a8b88",
-  "src/domains/alert-receiver/components/WebhookSecretInput.tsx": "4d65a1cdc27be4dff9a67643e326f261"
+  "src/domains/alert-receiver/components/WebhookSecretInput.tsx": "4d65a1cdc27be4dff9a67643e326f261",
+  "src/foundation/scene/permanent-filters.ts": "0ffa023635718c38ca02768ce4eab513"
 }

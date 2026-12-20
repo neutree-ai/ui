@@ -30,9 +30,6 @@ export const AlertsList = () => {
   return (
     <ListPage canCreate={false} hint={t("alerts.hint")}>
       <Table
-        // Refine keeps the first permanent filters in its state; a new choice
-        // starts a fresh table.
-        key={JSON.stringify(filters.permanent)}
         enableSorting
         searchField="alertname"
         emptyText={t(

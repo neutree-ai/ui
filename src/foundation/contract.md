@@ -100,6 +100,17 @@ serve them); log sinks are not in the exportable set. Tests: `use-yaml-import.te
 therefore disappear. Model Catalog also seeds its editor through this serializer (see its contract).
 Tests: `foundation/scene/yaml-transform.test.ts`.
 
+## Table filters
+
+`foundation/scene/Table.tsx` passes the page's `refineCoreProps.filters.permanent` and its own search box (`searchField`,
+`contains`) to Refine as permanent filters, so a page may change them while the table stays mounted: Refine drops its
+other filters whenever the columns change, and keeps a copy of the first permanent ones. Every filter identity used
+before stays in the list without a value (`permanentWithTombstones`, `foundation/scene/permanent-filters.ts`), which
+removes Refine's copy. A change returns to the first page; queries keep the previous rows until the new ones arrive
+(`keepPreviousData`), so switching a filter does not swap the rows for the loading row. The page's empty text shows
+only while neither the search box nor a filter outside the permanent ones narrows the list.
+Tests: `foundation/scene/permanent-filters.test.ts`.
+
 ## Table batch delete
 
 `foundation/scene/Table.tsx` sets `enableRowSelection: enableBatchDelete`, a table-wide flag.

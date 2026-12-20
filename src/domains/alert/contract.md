@@ -48,7 +48,8 @@ Resolved rows are kept 365 days. No acknowledge or silence. Built-in rules: `End
 - List (`pages/alerts/list.tsx`; filters `useAlertListFilters` + `AlertListFilters`): permanent filters from the state choice (`?state=`, default active =
   `state=in.(firing,stale)`), the workspace (its own and the global alerts: `or=(workspace.eq.<ws>,workspace.is.null)`;
   none for all workspaces) and `?endpoint=` (`labels->>endpoint=eq.<name>`). Sorted by `starts_at` desc; search on
-  `alertname`; polls with the shared list interval. Columns: state, alert name with summary (opens the drawer; search matches the raw alertname),
+  `alertname`; polls with the shared list interval. A new choice keeps the table and its search, and the current rows
+  stay until the new ones arrive (see `foundation/contract.md` "Table filters"). Columns: state, alert name with summary (opens the drawer; search matches the raw alertname),
   severity, endpoint, workspace, started, duration. Route gated by `PermissionGate alert:read`.
 - Drawer (`Sheet`, as other detail drawers): name, state, summary, stale notice (`Alert` warning), description,
   workspace, endpoint, severity, source, started, duration, last reported, the times of the state, fingerprint, source

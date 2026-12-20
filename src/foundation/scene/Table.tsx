@@ -38,7 +38,10 @@ import {
   type ReactElement,
   type ReactNode,
   useContext,
+  useEffect,
   useMemo,
+  useRef,
+  useState,
 } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -76,6 +79,11 @@ import {
 import { BatchDeleteBar } from "@/foundation/scene/BatchDeleteBar";
 import type { DeleteConfirmation } from "@/foundation/scene/DeleteConfirmDialog";
 import { PaginationControls } from "@/foundation/scene/PaginationControls";
+import {
+  filterIdentity,
+  hasUserFilters,
+  permanentWithTombstones,
+} from "@/foundation/scene/permanent-filters";
 import { TableSearch } from "@/foundation/scene/TableSearch";
 import { useColumnVisibility } from "@/foundation/scene/use-column-visibility";
 
@@ -448,29 +456,25 @@ DataTableViewOptions.displayName = "DataTableViewOptions";
 
 function DataTableToolbar<TData>({
   table,
-  refineTable,
   filters,
-  searchField,
+  onSearch,
   actions,
   showColumnVisibility,
 }: {
   table: TanStackTable<TData>;
-  refineTable?: UseTableReturnType<any, any>;
   filters?: ReactNode;
-  searchField?: string;
+  onSearch?: (search: string) => void;
   actions?: ReactNode;
   showColumnVisibility: boolean;
 }) {
-  if (!searchField && !filters && !actions && !showColumnVisibility) {
+  if (!onSearch && !filters && !actions && !showColumnVisibility) {
     return null;
   }
 
   return (
     <div className="flex min-h-8 items-center justify-between gap-2">
       <div className="flex flex-1 flex-wrap items-center gap-2">
-        {searchField && refineTable && (
-          <TableSearch field={searchField} table={refineTable} />
-        )}
+        {onSearch && <TableSearch onSearch={onSearch} />}
         {filters}
       </div>
       {(actions || showColumnVisibility) && (
@@ -482,23 +486,6 @@ function DataTableToolbar<TData>({
     </div>
   );
 }
-
-// Refine keeps one filter per field (or conditional key) and operator, and
-// the permanent one wins, so this identity tells a permanent filter apart.
-const filterIdentity = (filter: CrudFilter) =>
-  `${"field" in filter ? filter.field : filter.key}/${filter.operator}`;
-
-/**
- * Whether the user narrowed the list. A permanent filter is part of what the
- * page lists, so it alone keeps the page's empty text instead of "No results".
- */
-const hasUserFilters = (
-  filters: CrudFilter[],
-  permanent: CrudFilter[] = [],
-): boolean => {
-  const fixed = new Set(permanent.map(filterIdentity));
-  return filters.some((filter) => !fixed.has(filterIdentity(filter)));
-};
 
 // ============================================================================
 // Main Table Component
@@ -579,13 +566,49 @@ export function Table<
     [columns],
   );
 
+  // The page's permanent filters and the search box both go to Refine as
+  // permanent filters: Refine drops its other filters whenever the columns
+  // change, and a change here keeps the table, and its rows, in place.
+  const [search, setSearch] = useState("");
+  const pagePermanent = props.refineCoreProps?.filters?.permanent;
+  const seenIdentities = useRef<string[]>([]);
+  const permanentKey = JSON.stringify([pagePermanent ?? [], search]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed by content
+  const permanent = useMemo(() => {
+    const current: CrudFilter[] = [
+      ...(pagePermanent ?? []),
+      ...(searchField
+        ? [
+            {
+              field: searchField,
+              operator: "contains" as const,
+              value: search || undefined,
+            },
+          ]
+        : []),
+    ];
+    const next = permanentWithTombstones(current, seenIdentities.current);
+    seenIdentities.current = [
+      ...new Set([...seenIdentities.current, ...current.map(filterIdentity)]),
+    ];
+    return next;
+  }, [permanentKey]);
+
+  // A new permanent filter or search starts again from the first page.
+  const appliedKey = useRef(permanentKey);
+
   const table = useTable({
     columns,
     ...props,
     enableRowSelection: enableBatchDelete,
     refineCoreProps: {
-      queryOptions: { ...LIST_POLL_QUERY_OPTIONS },
       ...props.refineCoreProps,
+      queryOptions: {
+        // A new filter or page keeps the current rows until its own arrive.
+        keepPreviousData: true,
+        ...(props.refineCoreProps?.queryOptions ?? LIST_POLL_QUERY_OPTIONS),
+      },
+      filters: { ...props.refineCoreProps?.filters, permanent },
     },
     initialState: {
       columnVisibility: {},
@@ -601,6 +624,12 @@ export function Table<
       saveColumnVisibility(updater, validColumnIds);
     },
   });
+
+  useEffect(() => {
+    if (appliedKey.current === permanentKey) return;
+    appliedKey.current = permanentKey;
+    table.setPageIndex(0);
+  }, [permanentKey, table]);
 
   const tableOptions = useMemo<TableOptionsResolved<TData>>(
     () => table.options,
@@ -618,8 +647,7 @@ export function Table<
       <div className="space-y-4" data-testid="table">
         <DataTableToolbar
           table={table}
-          refineTable={table}
-          searchField={searchField}
+          onSearch={searchField ? setSearch : undefined}
           showColumnVisibility={showColumnVisibility}
           filters={
             typeof filters === "function"
@@ -715,10 +743,8 @@ export function Table<
                     className="h-24 text-center"
                   >
                     {emptyText &&
-                    !hasUserFilters(
-                      table.refineCore.filters,
-                      props.refineCoreProps?.filters?.permanent,
-                    )
+                    !search &&
+                    !hasUserFilters(table.refineCore.filters, permanent)
                       ? emptyText
                       : t("table.noResults")}
                   </TableCell>
