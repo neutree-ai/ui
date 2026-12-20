@@ -23,7 +23,11 @@ vi.mock("@/foundation/scene/ListPage", () => ({
 const RULE: AlertRule = {
   name: "endpoint-unavailable",
   interval_seconds: 60,
-  params: { failure_threshold: 3, timeout_seconds: 30 },
+  params: {
+    failure_threshold: 3,
+    timeout_seconds: 30,
+    recheck_interval_seconds: 15,
+  },
   alerts: [
     {
       alertname: "EndpointUnavailable",
@@ -50,7 +54,7 @@ describe("AlertRulesList", () => {
 
     const rule = "alert_rules.rules.endpoint-unavailable";
     screen.getByRole("button", { name: `${rule}.title` });
-    screen.getByText(`${rule}.description:3,30`);
+    screen.getByText(`${rule}.description:3,30,15`);
     screen.getByText("alerts.names.EndpointUnavailable");
     screen.getByText("alerts.severities.critical");
     screen.getByText(/^alert_rules\.interval\.minutes:/);
@@ -66,8 +70,8 @@ describe("AlertRulesList", () => {
 
     const drawer = within(screen.getByRole("dialog"));
     drawer.getByText(/^alert_rules\.scope\.perOne:/);
-    drawer.getByText(`${rule}.alerts.EndpointUnavailable.fire:3,30`);
-    drawer.getByText(`${rule}.alerts.EndpointUnavailable.resolve:3,30`);
+    drawer.getByText(`${rule}.alerts.EndpointUnavailable.fire:3,30,15`);
+    drawer.getByText(`${rule}.alerts.EndpointUnavailable.resolve:3,30,15`);
   });
 
   it("says when the rules cannot be loaded", () => {

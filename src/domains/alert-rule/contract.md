@@ -17,7 +17,7 @@ The API returns identifiers and numbers only, no display text; the UI builds eve
 |---|---|
 | `name` | rule identifier, e.g. `endpoint-unavailable` |
 | `interval_seconds` | how often the rule runs |
-| `params` | numbers the sentences use, e.g. `failure_threshold`, `timeout_seconds` |
+| `params` | numbers the sentences use, e.g. `failure_threshold`; the UI ignores the ones its sentences do not use |
 | `alerts[]` | each alertname the rule emits: `alertname`, `severity`, `labels` (the labels that tell one alert from another; empty = one global alert) |
 
 ## Roles

@@ -65,7 +65,7 @@ describe("rule text", () => {
   const known: Record<string, string> = {
     "alert_rules.rules.endpoint-unavailable.title": "Endpoint Unavailable",
     "alert_rules.rules.endpoint-unavailable.alerts.EndpointUnavailable.fire":
-      "{{failure_threshold}} probes fail or take over {{timeout_seconds}} s.",
+      "{{failure_threshold}} consecutive probes fail.",
   };
   const translate = ((key: string, options: Record<string, unknown>) =>
     key in known
@@ -75,7 +75,11 @@ describe("rule text", () => {
   const rule: AlertRule = {
     name: "endpoint-unavailable",
     interval_seconds: 60,
-    params: { failure_threshold: 3, timeout_seconds: 30 },
+    params: {
+      failure_threshold: 3,
+      timeout_seconds: 30,
+      recheck_interval_seconds: 15,
+    },
     alerts: [makeAlert()],
   };
 
@@ -86,7 +90,7 @@ describe("rule text", () => {
         translate,
       ),
     );
-    expect(fire).toBe("3 probes fail or take over 30 s.");
+    expect(fire).toBe("3 consecutive probes fail.");
     expect(resolve).toBe("");
   });
 

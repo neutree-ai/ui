@@ -4583,12 +4583,12 @@
 				"description": "Sends a minimal inference request to every running endpoint through the gateway, the path users take. Runs only when the control plane has a gateway to probe through.",
 				"alerts": {
 					"EndpointUnavailable": {
-						"fire": "{{failure_threshold}} consecutive probes fail or take longer than {{timeout_seconds}} seconds.",
-						"resolve": "One probe succeeds, or the endpoint is paused, scaled to zero or deleted."
+						"fire": "{{failure_threshold}} consecutive probes fail.",
+						"resolve": "A probe succeeds, or the endpoint is paused, scaled to zero or deleted."
 					},
 					"GatewayUnreachable": {
-						"fire": "{{failure_threshold}} consecutive gateway checks fail. Endpoint probes pause until the gateway answers again.",
-						"resolve": "One gateway check succeeds."
+						"fire": "{{failure_threshold}} consecutive gateway checks fail.",
+						"resolve": "A gateway check succeeds."
 					}
 				}
 			}
