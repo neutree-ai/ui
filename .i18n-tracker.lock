@@ -836,7 +836,7 @@
   "src/domains/alert/components/AlertListFilters.tsx": "5125f6b8db30c99167bb3c26e76df926",
   "src/domains/alert-receiver/lib/alert-receiver.ts": "7c050ea3aaf18613b157028a86247cb8",
   "src/domains/alert-rule/types.ts": "7b799b88047b10343b6b61219bedb5ad",
-  "src/domains/alert-rule/lib/alert-rule.ts": "825b783b2c0e0fa5b63ee4e48922499a",
+  "src/domains/alert-rule/lib/alert-rule.ts": "1c585ebc546d784f9125c1591e98b05f",
   "src/domains/alert-rule/hooks/use-alert-rules.ts": "3906d1468fadff3e12fa6bdd160503a8",
   "src/pages/alert-rules/list.tsx": "0551cd7ef884772dc3903bb7be0c5971",
   "src/domains/alert/components/AlertSeverityBadge.tsx": "c7bac4a225e0e1322845c4fbf40a8b88",

@@ -49,7 +49,7 @@ export const ruleDescription = (rule: AlertRule, t: TFunction) =>
   t(`${ruleKey(rule)}.description`, { ...rule.params, defaultValue: "" });
 
 /** One emitted alert, with the rule whose params fill its sentences. */
-export type RuleAlertRecord = { rule: AlertRule; alert: AlertRuleAlert };
+type RuleAlertRecord = { rule: AlertRule; alert: AlertRuleAlert };
 
 const condition =
   (which: "fire" | "resolve") =>
