@@ -64,6 +64,7 @@ export const AlertRuleDetailDrawer = ({ rule, onClose }: Props) => {
                     <DetailFields
                       fields={ruleAlertFields}
                       record={{ rule, alert }}
+                      className="lg:grid-cols-2"
                     />
                   </section>
                 ))}

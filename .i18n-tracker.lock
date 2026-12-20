@@ -841,7 +841,7 @@
   "src/domains/alert/components/AlertSeverityBadge.tsx": "8b2c17dd2ca88f4039487006ae68baeb",
   "src/domains/alert-receiver/components/WebhookSecretInput.tsx": "65d7547f7741d0cd5a2af3483fbe242d",
   "src/foundation/scene/permanent-filters.ts": "0ffa023635718c38ca02768ce4eab513",
-  "src/pages/alert-rules/components/AlertRuleDetailDrawer.tsx": "d0f588a8f261e37eecbde38d048f3bf2",
+  "src/pages/alert-rules/components/AlertRuleDetailDrawer.tsx": "eaa027d2d9ab62e0f2a51a8b5482c009",
   "src/domains/alert-receiver/components/WebhookDeliveryHint.tsx": "98f196424ecdc8adaaa2417e61b4bcd8",
   "src/domains/alert-receiver/testing/visual-fixtures.ts": "bf74df197887eb7f1390ee3c0eef47cf"
 }
