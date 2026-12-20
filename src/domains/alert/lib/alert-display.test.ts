@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   alertEndpoint,
+  alertNameText,
   alertSource,
+  alertText,
   formatAlertDuration,
   stateCrudFilters,
   toStateFilter,
@@ -109,5 +111,58 @@ describe("alert facts", () => {
     },
   ])("source $source", ({ source, key, values }) => {
     expect(alertSource(source, t)).toEqual({ key, values });
+  });
+});
+
+describe("alert text", () => {
+  const known: Record<string, string> = {
+    "alerts.reason.probe_failed.summary":
+      "Endpoint {{workspace}}/{{endpoint}} is unavailable",
+    "alerts.reason.probe_failed.description":
+      "{{failures}} failed: {{last_error}}",
+    "alerts.names.EndpointUnavailable": "Endpoint Unavailable",
+  };
+  const translate = (key: string, options: Record<string, unknown> = {}) =>
+    key in known
+      ? known[key].replace(/\{\{(\w+)\}\}/g, (_, name) => String(options[name]))
+      : String(options.defaultValue);
+
+  const probeFailed = {
+    workspace: "team-a",
+    labels: { endpoint: "chat" },
+    annotations: { reason: "probe_failed", failures: "3", last_error: "502" },
+  };
+
+  it("writes a built-in alert's text from its reason and facts", () => {
+    expect(alertText(probeFailed, "summary", translate)).toBe(
+      "Endpoint team-a/chat is unavailable",
+    );
+    expect(alertText(probeFailed, "description", translate)).toBe(
+      "3 failed: 502",
+    );
+  });
+
+  it("falls back to attached text, then to nothing", () => {
+    const attached = {
+      workspace: null,
+      labels: {},
+      annotations: { reason: "disk_full", summary: "Disk is full" },
+    };
+    expect(alertText(attached, "summary", translate)).toBe("Disk is full");
+    expect(alertText(attached, "description", translate)).toBe("");
+    expect(
+      alertText(
+        { workspace: null, labels: {}, annotations: { summary: "Plain" } },
+        "summary",
+        translate,
+      ),
+    ).toBe("Plain");
+  });
+
+  it("keeps an alertname it has no name for", () => {
+    expect(alertNameText("EndpointUnavailable", translate)).toBe(
+      "Endpoint Unavailable",
+    );
+    expect(alertNameText("HighLatency", translate)).toBe("HighLatency");
   });
 });

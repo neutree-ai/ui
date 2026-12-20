@@ -893,34 +893,25 @@ export const screens: Screen[] = [
         "alert-rules": [
           {
             name: "endpoint-unavailable",
-            source: "core:endpoint-unavailable",
-            description:
-              "Sends a minimal inference request to every running endpoint through the gateway, the path users take. Runs only when neutree-core has a gateway to probe through.",
             interval_seconds: 60,
+            params: { failure_threshold: 3, timeout_seconds: 30 },
             alerts: [
               {
                 alertname: "EndpointUnavailable",
                 severity: "critical",
                 labels: ["workspace", "endpoint"],
-                fire_condition:
-                  "3 consecutive probes fail or take longer than 30s.",
-                resolve_condition:
-                  "One probe succeeds, or the endpoint is paused, scaled to zero or deleted.",
               },
               {
                 alertname: "GatewayUnreachable",
                 severity: "critical",
                 labels: [],
-                fire_condition:
-                  "3 consecutive gateway checks fail. Endpoint probes pause meanwhile.",
-                resolve_condition: "One gateway check succeeds.",
               },
             ],
           },
         ],
       },
     },
-    ready: "endpoint-unavailable",
+    ready: "Endpoint Unavailable",
   },
   {
     id: "alerts",
@@ -938,7 +929,11 @@ export const screens: Screen[] = [
               endpoint: "glm-ep",
               severity: "critical",
             },
-            annotations: { summary: "Endpoint glm-ep is unavailable." },
+            annotations: {
+              reason: "probe_failed",
+              failures: "3",
+              last_error: "upstream returned 502",
+            },
             state: "firing",
             starts_at: "2026-01-01T00:00:00Z",
             ends_at: "2026-01-01T01:00:00Z",
@@ -952,9 +947,13 @@ export const screens: Screen[] = [
             id: 2,
             fingerprint: "b1b2c3d4e5f60718",
             workspace: null,
-            alertname: "DiskAlmostFull",
-            labels: { severity: "warning" },
-            annotations: { summary: "Disk usage is above 90%." },
+            alertname: "GatewayUnreachable",
+            labels: { severity: "critical" },
+            annotations: {
+              reason: "gateway_unreachable",
+              failures: "3",
+              last_error: "connection refused",
+            },
             state: "firing",
             starts_at: "2026-01-01T00:00:00Z",
             ends_at: "2026-01-01T01:00:00Z",
@@ -962,11 +961,11 @@ export const screens: Screen[] = [
             stale_at: null,
             resolved_at: null,
             generator_url: "",
-            source: "external",
+            source: "core:endpoint-unavailable",
           },
         ],
       },
     },
-    ready: "EndpointUnavailable",
+    ready: "Endpoint Unavailable",
   },
 ];

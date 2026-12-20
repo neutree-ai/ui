@@ -22,16 +22,13 @@ vi.mock("@/foundation/scene/ListPage", () => ({
 
 const RULE: AlertRule = {
   name: "endpoint-unavailable",
-  source: "core:endpoint-unavailable",
-  description: "Probes every running endpoint.",
   interval_seconds: 60,
+  params: { failure_threshold: 3, timeout_seconds: 30 },
   alerts: [
     {
       alertname: "EndpointUnavailable",
       severity: "critical",
       labels: ["workspace", "endpoint"],
-      fire_condition: "3 consecutive probes fail.",
-      resolve_condition: "One probe succeeds.",
     },
   ],
 };
@@ -47,17 +44,18 @@ const serve = (state: Partial<ReturnType<typeof useAlertRules>>) =>
 beforeEach(() => serve({}));
 
 describe("AlertRulesList", () => {
-  it("shows each rule with the alerts it emits and their conditions", () => {
+  it("writes each rule and the alerts it emits from i18n keys and params", () => {
     serve({ rules: [RULE] });
     render(<AlertRulesList />);
 
-    screen.getByText("endpoint-unavailable");
-    screen.getByText("Probes every running endpoint.");
-    screen.getByText("EndpointUnavailable");
-    screen.getByText("critical");
+    const rule = "alert_rules.rules.endpoint-unavailable";
+    screen.getByText(`${rule}.title`);
+    screen.getByText(`${rule}.description:3,30`);
+    screen.getByText("alerts.names.EndpointUnavailable");
+    screen.getByText("alerts.severities.critical");
     screen.getByText(/^alert_rules\.scope\.perOne:/);
-    screen.getByText("3 consecutive probes fail.");
-    screen.getByText("One probe succeeds.");
+    screen.getByText(`${rule}.alerts.EndpointUnavailable.fire:3,30`);
+    screen.getByText(`${rule}.alerts.EndpointUnavailable.resolve:3,30`);
     screen.getByText(/^alert_rules\.interval\.minutes:/);
   });
 

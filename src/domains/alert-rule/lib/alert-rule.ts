@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import type { AlertRuleAlert } from "@/domains/alert-rule/types";
+import type { AlertRule, AlertRuleAlert } from "@/domains/alert-rule/types";
 import { field } from "@/foundation/scene/detail-field";
 
 export const ALERT_RULES_PATH = "/alert-rules";
@@ -37,14 +37,30 @@ export const alertScopeText = (alert: AlertRuleAlert, t: TFunction): string => {
   }
 };
 
+const ruleKey = (rule: Pick<AlertRule, "name">) =>
+  `alert_rules.rules.${rule.name}`;
+
+/** The rule's display name; a rule this UI has no text for shows its name. */
+export const ruleTitle = (rule: Pick<AlertRule, "name">, t: TFunction) =>
+  t(`${ruleKey(rule)}.title`, { defaultValue: rule.name });
+
+/** What the rule does; nothing for a rule this UI has no text for. */
+export const ruleDescription = (rule: AlertRule, t: TFunction) =>
+  t(`${ruleKey(rule)}.description`, { ...rule.params, defaultValue: "" });
+
+/** One emitted alert, with the rule whose params fill its sentences. */
+export type RuleAlertRecord = { rule: AlertRule; alert: AlertRuleAlert };
+
+const condition =
+  (which: "fire" | "resolve") =>
+  ({ rule, alert }: RuleAlertRecord, t: TFunction) =>
+    t(`${ruleKey(rule)}.alerts.${alert.alertname}.${which}`, {
+      ...rule.params,
+      defaultValue: "",
+    });
+
 /** The conditions of one emitted alert, as detail fields. */
 export const ruleAlertFields = [
-  field(
-    "alert_rules.fields.fireCondition",
-    (a: AlertRuleAlert) => a.fire_condition,
-  ),
-  field(
-    "alert_rules.fields.resolveCondition",
-    (a: AlertRuleAlert) => a.resolve_condition,
-  ),
+  field("alert_rules.fields.fireCondition", condition("fire")),
+  field("alert_rules.fields.resolveCondition", condition("resolve")),
 ];

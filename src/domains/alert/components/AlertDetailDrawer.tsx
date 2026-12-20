@@ -8,8 +8,9 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import {
+  alertNameText,
   alertStatePhases,
-  alertSummary,
+  alertText,
   isStaleAlert,
 } from "@/domains/alert/lib/alert-display";
 import { alertDetailFields } from "@/domains/alert/lib/detail-fields";
@@ -17,7 +18,6 @@ import type { Alert } from "@/domains/alert/types";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { PhaseStatus } from "@/foundation/role/PhaseStatus";
 import { DetailFields } from "@/foundation/scene/DetailFields";
-import { FieldValue } from "@/foundation/type/FieldValue";
 
 type Props = {
   alert: Alert | null;
@@ -27,7 +27,8 @@ type Props = {
 /** Everything the API keeps about one alert: labels, annotations, times, source. */
 export const AlertDetailDrawer = ({ alert, onClose }: Props) => {
   const { t } = useTranslation();
-  const summary = alert && alertSummary(alert);
+  const summary = alert && alertText(alert, "summary", t);
+  const description = alert && alertText(alert, "description", t);
   return (
     <Sheet open={alert !== null} onOpenChange={(open) => open || onClose()}>
       <SheetContent
@@ -38,7 +39,7 @@ export const AlertDetailDrawer = ({ alert, onClose }: Props) => {
           <>
             <SheetHeader>
               <SheetTitle className="flex flex-wrap items-center gap-3">
-                <FieldValue value={alert.alertname} />
+                {alertNameText(alert.alertname, t)}
                 <PhaseStatus
                   status={{ phase: alert.state }}
                   phases={alertStatePhases}
@@ -50,6 +51,11 @@ export const AlertDetailDrawer = ({ alert, onClose }: Props) => {
             </SheetHeader>
             <ScrollArea className="-mx-6 flex-1 px-6">
               <div className="space-y-5 pb-6">
+                {description && (
+                  <p className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">
+                    {description}
+                  </p>
+                )}
                 {isStaleAlert(alert) && (
                   <Callout variant="warning">
                     <AlertDescription>

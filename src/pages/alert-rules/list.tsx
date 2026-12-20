@@ -1,10 +1,13 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertSeverityBadge } from "@/domains/alert/components/AlertSeverityBadge";
+import { alertNameText } from "@/domains/alert/lib/alert-display";
 import { useAlertRules } from "@/domains/alert-rule/hooks/use-alert-rules";
 import {
   alertScopeText,
   ruleAlertFields,
+  ruleDescription,
   ruleIntervalText,
+  ruleTitle,
 } from "@/domains/alert-rule/lib/alert-rule";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { DetailFields } from "@/foundation/scene/DetailFields";
@@ -12,7 +15,6 @@ import { EmptyState } from "@/foundation/scene/EmptyState";
 import { ListPage } from "@/foundation/scene/ListPage";
 import { Section } from "@/foundation/scene/Section";
 import { ShowPage } from "@/foundation/scene/ShowPage";
-import { FieldValue } from "@/foundation/type/FieldValue";
 
 export const AlertRulesList = () => {
   const { t } = useTranslation();
@@ -31,8 +33,8 @@ export const AlertRulesList = () => {
           {rules.map((rule) => (
             <Section
               key={rule.name}
-              title={rule.name}
-              description={rule.description}
+              title={ruleTitle(rule, t)}
+              description={ruleDescription(rule, t) || undefined}
               actions={
                 <ShowPage.Meta label={t("alert_rules.fields.interval")}>
                   {ruleIntervalText(rule.interval_seconds, t)}
@@ -47,7 +49,7 @@ export const AlertRulesList = () => {
                 >
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span className="text-sm font-semibold">
-                      <FieldValue value={alert.alertname} />
+                      {alertNameText(alert.alertname, t)}
                     </span>
                     <AlertSeverityBadge severity={alert.severity} />
                     <span className="text-sm text-muted-foreground">
@@ -56,7 +58,7 @@ export const AlertRulesList = () => {
                   </div>
                   <DetailFields
                     fields={ruleAlertFields}
-                    record={alert}
+                    record={{ rule, alert }}
                     className="lg:grid-cols-2"
                   />
                 </div>

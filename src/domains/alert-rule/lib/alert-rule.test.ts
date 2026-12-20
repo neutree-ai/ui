@@ -1,7 +1,13 @@
 import type { TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
-import type { AlertRuleAlert } from "@/domains/alert-rule/types";
-import { alertScopeText, ruleIntervalText } from "./alert-rule";
+import type { AlertRule, AlertRuleAlert } from "@/domains/alert-rule/types";
+import {
+  alertScopeText,
+  ruleAlertFields,
+  ruleDescription,
+  ruleIntervalText,
+  ruleTitle,
+} from "./alert-rule";
 
 const t = ((key: string, values?: object) =>
   values ? `${key}:${JSON.stringify(values)}` : key) as TFunction;
@@ -12,8 +18,6 @@ const makeAlert = (
   alertname: "EndpointUnavailable",
   severity: "critical",
   labels: ["workspace", "endpoint"],
-  fire_condition: "3 consecutive probes fail.",
-  resolve_condition: "One probe succeeds.",
   ...overrides,
 });
 
@@ -53,5 +57,42 @@ describe("alertScopeText", () => {
     },
   ])("$labels -> $text", ({ labels, text }) => {
     expect(alertScopeText(makeAlert({ labels }), t)).toBe(text);
+  });
+});
+
+describe("rule text", () => {
+  // A real-looking t: known keys interpolate, missing ones take defaultValue.
+  const known: Record<string, string> = {
+    "alert_rules.rules.endpoint-unavailable.title": "Endpoint Unavailable",
+    "alert_rules.rules.endpoint-unavailable.alerts.EndpointUnavailable.fire":
+      "{{failure_threshold}} probes fail or take over {{timeout_seconds}} s.",
+  };
+  const translate = ((key: string, options: Record<string, unknown>) =>
+    key in known
+      ? known[key].replace(/\{\{(\w+)\}\}/g, (_, name) => String(options[name]))
+      : options.defaultValue) as TFunction;
+
+  const rule: AlertRule = {
+    name: "endpoint-unavailable",
+    interval_seconds: 60,
+    params: { failure_threshold: 3, timeout_seconds: 30 },
+    alerts: [makeAlert()],
+  };
+
+  it("fills the conditions with the rule's params", () => {
+    const [fire, resolve] = ruleAlertFields.map((f) =>
+      (f.source as (r: unknown, t: TFunction) => unknown)(
+        { rule, alert: rule.alerts[0] },
+        translate,
+      ),
+    );
+    expect(fire).toBe("3 probes fail or take over 30 s.");
+    expect(resolve).toBe("");
+  });
+
+  it("shows the identifier of a rule it has no text for", () => {
+    expect(ruleTitle(rule, translate)).toBe("Endpoint Unavailable");
+    expect(ruleTitle({ name: "gpu-lost" }, translate)).toBe("gpu-lost");
+    expect(ruleDescription({ ...rule, name: "gpu-lost" }, translate)).toBe("");
   });
 });

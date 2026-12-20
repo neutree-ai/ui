@@ -7,9 +7,10 @@ import { AlertSeverityBadge } from "@/domains/alert/components/AlertSeverityBadg
 import { useAlertListFilters } from "@/domains/alert/hooks/use-alert-list-filters";
 import {
   ALERTS_QUERY_META,
+  alertNameText,
   alertSeverity,
   alertStatePhases,
-  alertSummary,
+  alertText,
   alertWorkspaceLabel,
   DEFAULT_STATE_FILTER,
   formatAlertDuration,
@@ -20,7 +21,6 @@ import { PhaseStatus } from "@/foundation/role/PhaseStatus";
 import Timestamp from "@/foundation/role/Timestamp";
 import { ListPage } from "@/foundation/scene/ListPage";
 import { Table } from "@/foundation/scene/Table";
-import { FieldValue } from "@/foundation/type/FieldValue";
 
 export const AlertsList = () => {
   const { t } = useTranslation();
@@ -65,7 +65,7 @@ export const AlertsList = () => {
           enableSorting
           cell={({ row }) => {
             const alert = row.original as Alert;
-            const summary = alertSummary(alert);
+            const summary = alertText(alert, "summary", t);
             return (
               <div className="flex max-w-[420px] flex-col items-start">
                 <Button
@@ -73,7 +73,7 @@ export const AlertsList = () => {
                   className="h-auto p-0"
                   onClick={() => setSelected(alert)}
                 >
-                  <FieldValue value={alert.alertname} />
+                  {alertNameText(alert.alertname, t)}
                 </Button>
                 {summary && (
                   <span className="max-w-full truncate text-xs text-muted-foreground">

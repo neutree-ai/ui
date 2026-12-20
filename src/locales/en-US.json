@@ -4524,11 +4524,30 @@
 			"other": "{{source}}"
 		},
 		"detail": {
-			"noSummary": "The sender did not provide a summary.",
+			"noSummary": "This alert has no summary.",
 			"staleNotice": "Source stopped reporting; state unknown. The problem may have ended or may still be going on. The alert becomes firing again when its sender reports it, and closes only when the sender resolves it."
 		},
 		"values": {
 			"global": "Global"
+		},
+		"names": {
+			"EndpointUnavailable": "Endpoint Unavailable",
+			"GatewayUnreachable": "Gateway Unreachable"
+		},
+		"severities": {
+			"critical": "Critical",
+			"warning": "Warning",
+			"info": "Info"
+		},
+		"reason": {
+			"probe_failed": {
+				"summary": "Endpoint {{workspace}}/{{endpoint}} is unavailable",
+				"description": "{{failures}} consecutive inference requests through the gateway failed. Last error: {{last_error}}"
+			},
+			"gateway_unreachable": {
+				"summary": "The inference gateway is unreachable",
+				"description": "Endpoint probes are paused until the gateway answers again. Last error: {{last_error}}"
+			}
 		}
 	},
 	"alert_rules": {
@@ -4556,6 +4575,22 @@
 			"perOne": "One alert per {{label}}",
 			"perTwo": "One alert per {{first}} and {{second}}",
 			"perMany": "One alert per {{head}}, and {{last}}"
+		},
+		"rules": {
+			"endpoint-unavailable": {
+				"title": "Endpoint Unavailable",
+				"description": "Sends a minimal inference request to every running endpoint through the gateway, the path users take. Runs only when the control plane has a gateway to probe through.",
+				"alerts": {
+					"EndpointUnavailable": {
+						"fire": "{{failure_threshold}} consecutive probes fail or take longer than {{timeout_seconds}} seconds.",
+						"resolve": "One probe succeeds, or the endpoint is paused, scaled to zero or deleted."
+					},
+					"GatewayUnreachable": {
+						"fire": "{{failure_threshold}} consecutive gateway checks fail. Endpoint probes pause until the gateway answers again.",
+						"resolve": "One gateway check succeeds."
+					}
+				}
+			}
 		}
 	},
 	"alert_receivers": {

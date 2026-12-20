@@ -30,7 +30,15 @@ Resolved rows are kept 365 days. No acknowledge or silence. Built-in rules: `End
   `alerts.states.<state>`, shown by `PhaseStatus` with the state as the phase.
 - Duration: `formatAlertDuration` (until now for active alerts, `ends_at` for resolved; two largest units).
 - Workspace: `alertWorkspaceLabel` (a null workspace reads as `alerts.values.global`).
-- Severity `alertSeverity` (`labels.severity`), shown by `AlertSeverityBadge` (`Badge`: `destructive` for critical, else `secondary`; a missing severity reads as the empty value; also used by the Alert Rules page), summary `alertSummary` (`annotations.summary`, else `description`).
+- Display names: the stored values stay raw (they are query and matching keys); the UI shows translated names and
+  keeps the raw ones in the drawer's labels. State `alerts.states.<state>`; alert name `alertNameText`
+  (`alerts.names.<alertname>`, else the raw name); severity `AlertSeverityBadge` (`alerts.severities.<severity>`,
+  else the raw value; `Badge`: `destructive` for critical, else `secondary`; a missing severity reads as the empty
+  value; also used by the Alert Rules page). Label names appear as translated column and field headers.
+- Summary and description: `alertText(alert, "summary" | "description", t)` translates `annotations.reason` as
+  `alerts.reason.<reason>.summary|description` with `endpoint`, `workspace` (labels), `failures` and `last_error`
+  (annotations); without such a key it falls back to `annotations.summary` / `description`, then to nothing.
+  Reasons: `probe_failed` (EndpointUnavailable), `gateway_unreachable` (GatewayUnreachable).
 - Endpoint: `alertEndpoint` links `labels.endpoint` in the alert's workspace (`AlertEndpointLink`).
 - Source: `alertSource` (`alerts.sources.core|other`).
 - Detail fields: `alertDetailFields` (`lib/detail-fields.tsx`), shown in `AlertDetailDrawer`.
@@ -40,10 +48,11 @@ Resolved rows are kept 365 days. No acknowledge or silence. Built-in rules: `End
 - List (`pages/alerts/list.tsx`; filters `useAlertListFilters` + `AlertListFilters`): permanent filters from the state choice (`?state=`, default active =
   `state=in.(firing,stale)`), the workspace (its own and the global alerts: `or=(workspace.eq.<ws>,workspace.is.null)`;
   none for all workspaces) and `?endpoint=` (`labels->>endpoint=eq.<name>`). Sorted by `starts_at` desc; search on
-  `alertname`; polls with the shared list interval. Columns: state, alert name with summary (opens the drawer),
+  `alertname`; polls with the shared list interval. Columns: state, alert name with summary (opens the drawer; search matches the raw alertname),
   severity, endpoint, workspace, started, duration. Route gated by `PermissionGate alert:read`.
-- Drawer (`Sheet`, as other detail drawers): name, state, summary, stale notice (`Alert` warning), workspace, endpoint, severity, source, started, duration, last reported, the times
-  of the state, fingerprint, source link, labels, annotations.
+- Drawer (`Sheet`, as other detail drawers): name, state, summary, stale notice (`Alert` warning), description,
+  workspace, endpoint, severity, source, started, duration, last reported, the times of the state, fingerprint, source
+  link, raw labels, raw annotations.
 - Endpoint show page: `EndpointActiveAlerts` counts the endpoint's active alerts (`endpointAlertFilters`, selects
   only `id`, polls with `SUMMARY_POLL_QUERY_OPTIONS`, 15 s) and links to the list
   with `?endpoint=`; renders nothing when there are none or the user cannot read alerts.

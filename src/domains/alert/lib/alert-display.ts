@@ -99,9 +99,37 @@ export const alertWorkspaceLabel = (
   t: (key: string) => string,
 ): string => workspace || t("alerts.values.global");
 
-/** The one-line explanation a sender attached, if any. */
-export const alertSummary = (alert: Pick<Alert, "annotations">) =>
-  alert.annotations?.summary || alert.annotations?.description || "";
+type Translate = (key: string, options?: Record<string, unknown>) => string;
+
+/**
+ * The alert's summary or description. Built-in rules store a `reason` and
+ * its facts, not text, so the UI writes it; other senders may attach the
+ * text itself. Empty when there is neither.
+ */
+export const alertText = (
+  alert: Pick<Alert, "annotations" | "labels" | "workspace">,
+  part: "summary" | "description",
+  t: Translate,
+): string => {
+  const annotations = alert.annotations ?? {};
+  const attached = annotations[part] ?? "";
+  if (!annotations.reason) return attached;
+  return t(`alerts.reason.${annotations.reason}.${part}`, {
+    endpoint: alert.labels?.endpoint ?? "",
+    workspace: alert.workspace ?? "",
+    failures: annotations.failures ?? "",
+    last_error: annotations.last_error ?? "",
+    defaultValue: attached,
+  });
+};
+
+/** The alertname as people read it; one this UI has no name for stays raw. */
+export const alertNameText = (alertname: string, t: Translate): string =>
+  t(`alerts.names.${alertname}`, { defaultValue: alertname });
+
+/** A severity as people read it; an unknown one stays raw. */
+export const alertSeverityText = (severity: string, t: Translate): string =>
+  t(`alerts.severities.${severity}`, { defaultValue: severity });
 
 export const alertSeverity = (alert: Pick<Alert, "labels">) =>
   alert.labels?.severity ?? "";
