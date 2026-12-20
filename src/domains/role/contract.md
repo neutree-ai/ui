@@ -79,7 +79,7 @@ All `api.permission_action` definitions were compared with `types.ts:ALL_PERMISS
 Full coverage: initial CRUD (`001_rbac`), catalog (`006`), system admin (`008`), profiles (`033`),
 model operations (`042`), external endpoints (`052`), traces (`060`), workspace usage (`064`), identity sources (`104`),
 organization reads/assignment (`119`), tenancy permissions (`130`) and billing (`144`, `billing:manage`, group
-label `permissions.resources.billing`; selecting it adds workspace read) and alerts (`154_alert_permission`: `alert:read`,
+label `permissions.resources.billing`; selecting it adds workspace read) and alerts (`156_alert_permission`: `alert:read`,
 `alert_receiver:read|create|update|delete`; receivers are global, so their writes add no workspace read). Partial coverage is listed below.
 
 | enum migration | backend values missing from picker |
