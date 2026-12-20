@@ -102,7 +102,6 @@ describe("alert facts", () => {
       key: "alerts.sources.core",
       values: { rule: "endpoint-unavailable" },
     },
-    { source: "external", key: "alerts.sources.external", values: undefined },
     {
       source: "vmalert",
       key: "alerts.sources.other",

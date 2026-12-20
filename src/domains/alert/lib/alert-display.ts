@@ -138,20 +138,16 @@ export const formatAlertDuration = (
 
 const CORE_SOURCE_PREFIX = "core:";
 
-/** Who reported the alert: a built-in rule (with its name) or the ingest API. */
+/** Who reported the alert: a built-in rule (with its name), else the raw source. */
 export const alertSource = (
   source: string,
   t: (key: string, values?: Record<string, string>) => string,
-): string => {
-  if (source.startsWith(CORE_SOURCE_PREFIX)) {
-    return t("alerts.sources.core", {
-      rule: source.slice(CORE_SOURCE_PREFIX.length),
-    });
-  }
-  return source === "external"
-    ? t("alerts.sources.external")
+): string =>
+  source.startsWith(CORE_SOURCE_PREFIX)
+    ? t("alerts.sources.core", {
+        rule: source.slice(CORE_SOURCE_PREFIX.length),
+      })
     : t("alerts.sources.other", { source });
-};
 
 /** The filters of an endpoint's active alerts; an endpoint always has a workspace. */
 export const endpointAlertFilters = (

@@ -4045,8 +4045,7 @@
 			"billing": "Billing"
 		},
 		"labels": {
-			"modelInvoke": "Models:Invoke (call models with an API key; does not show endpoints)",
-			"alertCreate": "Alerts:Send (report alerts through the ingest API)"
+			"modelInvoke": "Models:Invoke (call models with an API key; does not show endpoints)"
 		},
 		"manage": "Manage"
 	},
@@ -4476,7 +4475,7 @@
 	},
 	"alerts": {
 		"title": "Alerts",
-		"hint": "Alerts reported by the built-in rules and by external senders through the ingest API. An alert stays active while its sender keeps reporting it. Resolved alerts are kept for 30 days.",
+		"hint": "Alerts reported by the built-in rules. An alert stays active while its rule keeps reporting it. Resolved alerts are kept for 365 days.",
 		"emptyActive": "No active alerts. Nothing needs attention right now.",
 		"emptyFiltered": "No alerts match the selected state.",
 		"activeCount": "{{count}} active alerts",
@@ -4522,7 +4521,6 @@
 		},
 		"sources": {
 			"core": "Built-in rule ({{rule}})",
-			"external": "Ingest API",
 			"other": "{{source}}"
 		},
 		"detail": {

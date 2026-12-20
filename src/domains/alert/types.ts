@@ -20,6 +20,6 @@ export type Alert = {
   stale_at: string | null;
   resolved_at: string | null;
   generator_url: string;
-  /** "external" for the ingest API, "core:<rule>" for a built-in rule. */
+  /** "core:<rule>" for a built-in rule. */
   source: string;
 };
