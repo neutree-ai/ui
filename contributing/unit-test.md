@@ -108,6 +108,7 @@ reproduces the bug.
 | `@refinedev/react-hook-form` | `useForm` runs on plain react-hook-form. Control and inspect it through `refineForm` (below). |
 | jsdom layout APIs | `ResizeObserver`, `scrollIntoView`, pointer capture — what Radix and cmdk need to open. |
 | `@/foundation/hooks/use-is-truncated` | Returns `false` (jsdom has no layout). A test that needs a clipped element: `vi.mocked(useIsTruncated).mockReturnValue(true)`. Reset before each test. |
+| `localStorage` | jsdom tests get jsdom's own storage (newer Node versions shadow it with one that fails), emptied before each test. |
 | Time zone | `TZ=UTC` |
 | Environment | `*.test.tsx`, `hooks/**`, `providers/**` and the `use-*` tests in `foundation/{type,role,scene}/` run in jsdom; every other `*.test.ts` runs in node, which skips jsdom setup. A `.ts` test that needs the DOM or browser storage starts with `// @vitest-environment jsdom`. |
 

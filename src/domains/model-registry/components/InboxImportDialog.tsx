@@ -24,14 +24,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { InboxFailureAlert } from "@/domains/model-registry/components/InboxFailureAlert";
 import { InboxImportPanel } from "@/domains/model-registry/components/InboxImportPanel";
-import { InboxProblemList } from "@/domains/model-registry/components/InboxProblemList";
+import { RegistryFailureAlert } from "@/domains/model-registry/components/RegistryFailureAlert";
+import { RegistryProblemList } from "@/domains/model-registry/components/RegistryProblemList";
 import { useRegistryInbox } from "@/domains/model-registry/hooks/use-registry-inbox";
 import type { InboxEntry } from "@/domains/model-registry/lib/model-registries";
 import {
   type InboxRowView,
   inboxFailure,
+  inboxFailureAlert,
   inboxFormatLabel,
   inboxPath,
   inboxRowView,
@@ -117,8 +118,8 @@ const CheckResult = ({ view }: { view: InboxRowView }) => {
           </div>
         </div>
       ) : null}
-      <InboxProblemList problems={view.errors} tone="error" />
-      <InboxProblemList problems={view.warnings} tone="warning" />
+      <RegistryProblemList problems={view.errors} tone="error" />
+      <RegistryProblemList problems={view.warnings} tone="warning" />
     </div>
   );
 };
@@ -225,8 +226,8 @@ export const InboxImportDialog = ({
     if (inbox.error) {
       return (
         <FullWidthRow>
-          <InboxFailureAlert
-            failure={inboxFailure(inbox.error)}
+          <RegistryFailureAlert
+            {...inboxFailureAlert(inboxFailure(inbox.error), t)}
             testId="inbox-list-error"
           />
         </FullWidthRow>

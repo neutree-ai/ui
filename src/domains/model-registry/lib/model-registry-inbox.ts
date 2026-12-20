@@ -119,40 +119,6 @@ export function inboxRowView(entry: InboxEntry): InboxRowView {
   };
 }
 
-const KNOWN_PROBLEMS = new Set([
-  "empty",
-  "symlink",
-  "hf_cache_layout",
-  "config_invalid",
-  "index_invalid",
-  "shard_missing",
-  "shard_truncated",
-  "shard_invalid",
-  "gguf_split_missing",
-  "model_yaml_invalid",
-  "unreadable",
-  "temp_files",
-  "no_known_weights",
-  "config_missing",
-  "tokenizer_missing",
-]);
-
-/** A problem in the user's language where the code is known, else the
- * server's message. */
-export function inboxProblemText(
-  problem: RegistryProblem,
-  t: (key: string) => string,
-): string {
-  return KNOWN_PROBLEMS.has(problem.code)
-    ? t(`model_registries.inbox.problems.${problem.code}`)
-    : problem.message;
-}
-
-/** The file a problem points at, or null when the server named none. */
-export function inboxProblemPath(problem: RegistryProblem): string | null {
-  return problem.path?.trim() || null;
-}
-
 const KNOWN_FORMATS = new Set(["safetensors", "gguf", "bin", "unknown"]);
 
 /** A model format in the user's language where known, else the raw value. */
@@ -260,7 +226,7 @@ export const FAILURE_KINDS: Record<RegistryModelErrorReason, InboxFailureKind> =
     rate_limited: "other",
   };
 
-export type InboxFailure = {
+type InboxFailure = {
   kind: InboxFailureKind;
   /** The server's own message, for the detail line. */
   detail: string;
@@ -305,5 +271,23 @@ export function inboxFailureView(kind: InboxFailureKind): InboxFailureView {
 }
 
 /** The translation key summarising a failure. */
-export const inboxFailureKey = (kind: InboxFailureKind) =>
+const inboxFailureKey = (kind: InboxFailureKind) =>
   `model_registries.inbox.failures.${kind}`;
+
+/** What `RegistryFailureAlert` shows for a failed inbox call. */
+export function inboxFailureAlert(
+  failure: InboxFailure,
+  t: (key: string) => string,
+) {
+  const view = inboxFailureView(failure.kind);
+  return {
+    title: t(inboxFailureKey(failure.kind)),
+    tone: view.tone,
+    problems: failure.problems,
+    references: failure.references,
+    hint: view.showsExportHint
+      ? t("model_registries.inbox.status.checkNfs")
+      : undefined,
+    detail: failure.detail,
+  };
+}

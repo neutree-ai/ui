@@ -73,7 +73,7 @@ describe("InboxImportDialog", () => {
 
     expect(rowButton("broken")).toHaveProperty("disabled", true);
     expect(rowButton("fine")).toHaveProperty("disabled", false);
-    screen.getByText("model_registries.inbox.problems.empty");
+    screen.getByText("model_registries.problems.empty");
   });
 
   it("offers an overwrite on already_exists and resends with force", () => {
@@ -91,11 +91,13 @@ describe("InboxImportDialog", () => {
     rerender();
 
     fireEvent.click(
-      screen.getByRole("button", { name: "model_registries.inbox.overwrite" }),
+      screen.getByRole("button", {
+        name: "model_registries.publish.overwrite",
+      }),
     );
     fireEvent.click(
       within(screen.getByRole("alertdialog")).getByRole("button", {
-        name: "model_registries.inbox.overwrite",
+        name: "model_registries.publish.overwrite",
       }),
     );
 
@@ -109,7 +111,7 @@ describe("InboxImportDialog", () => {
     renderDialog([makeInboxEntry({ name: "qwen" })]);
     fireEvent.click(rowButton("qwen"));
     fireEvent.change(
-      screen.getByLabelText("model_registries.inbox.form.name"),
+      screen.getByLabelText("model_registries.publish.form.name"),
       { target: { value: "qwen 3" } },
     );
     fireEvent.click(screen.getByTestId("inbox-import-submit"));
