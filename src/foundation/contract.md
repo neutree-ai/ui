@@ -216,6 +216,8 @@ directory it does not name; a module only one kind uses belongs in that kind's d
 
 - `accelerator/` — accelerator observations, device allocation and placement capacity (see Accelerator resources).
 - `ai-traces/` — AI gateway trace rows and their queries (AI Traces, API Key).
+- `alert/` — how an alert's name and severity read: `alertNameText`, `alertSeverityPhases`, `AlertSeverityBadge`
+  (Alert, Alert Rule).
 - `cache-version/` — cache runtime versions and the engine versions each supports (Cluster, Endpoint).
 - `endpoint-phase/` — endpoint status phases and their tones (Endpoint, Cluster, External Endpoint, model pickers).
 - `grafana/` — Grafana dashboard configuration, URLs and embeds (Dashboard, Cluster, Endpoint, External Endpoint).

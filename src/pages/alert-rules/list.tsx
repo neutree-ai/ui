@@ -9,8 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { AlertSeverityBadge } from "@/domains/alert/components/AlertSeverityBadge";
-import { alertNameText } from "@/domains/alert/lib/alert-display";
+import { AlertRuleDetailDrawer } from "@/domains/alert-rule/components/AlertRuleDetailDrawer";
 import { useAlertRules } from "@/domains/alert-rule/hooks/use-alert-rules";
 import {
   ruleDescription,
@@ -18,10 +17,11 @@ import {
   ruleTitle,
 } from "@/domains/alert-rule/lib/alert-rule";
 import type { AlertRule } from "@/domains/alert-rule/types";
+import { AlertSeverityBadge } from "@/foundation/alert/AlertSeverityBadge";
+import { alertNameText } from "@/foundation/alert/alert-labels";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { EmptyState } from "@/foundation/scene/EmptyState";
 import { ListPage } from "@/foundation/scene/ListPage";
-import { AlertRuleDetailDrawer } from "@/pages/alert-rules/components/AlertRuleDetailDrawer";
 
 export const AlertRulesList = () => {
   const { t } = useTranslation();

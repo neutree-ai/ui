@@ -1,5 +1,4 @@
 import { AlertEndpointLink } from "@/domains/alert/components/AlertEndpointLink";
-import { AlertSeverityBadge } from "@/domains/alert/components/AlertSeverityBadge";
 import {
   alertSeverity,
   alertSource,
@@ -7,6 +6,7 @@ import {
   formatAlertDuration,
 } from "@/domains/alert/lib/alert-display";
 import type { Alert } from "@/domains/alert/types";
+import { AlertSeverityBadge } from "@/foundation/alert/AlertSeverityBadge";
 import Timestamp from "@/foundation/role/Timestamp";
 import { type DetailField, field } from "@/foundation/scene/detail-field";
 

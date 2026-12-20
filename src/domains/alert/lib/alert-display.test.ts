@@ -1,56 +1,28 @@
+import type { TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
 import {
   alertEndpoint,
-  alertNameText,
   alertSource,
   alertText,
   formatAlertDuration,
-  stateCrudFilters,
-  toStateFilter,
-  workspaceCrudFilters,
+  isStaleAlert,
 } from "./alert-display";
 
 const HOUR = 3_600_000;
-const t = (key: string, values?: object) => ({ key, values }) as never;
-
-describe("alert list filters", () => {
-  it.each([
-    {
-      filter: "active",
-      expected: [
-        { field: "state", operator: "in", value: ["firing", "stale"] },
-      ],
-    },
-    {
-      filter: "stale",
-      expected: [{ field: "state", operator: "eq", value: "stale" }],
-    },
-    { filter: "all", expected: [] },
-  ] as const)("state $filter", ({ filter, expected }) => {
-    expect(stateCrudFilters(filter)).toEqual(expected);
-  });
-
-  it("opens on active alerts when the URL names no known state", () => {
-    expect(toStateFilter(null)).toBe("active");
-    expect(toStateFilter("bogus")).toBe("active");
-    expect(toStateFilter("resolved")).toBe("resolved");
-  });
-
-  it("shows a workspace's own alerts and the global ones, and no filter for all workspaces", () => {
-    expect(workspaceCrudFilters("team-a")).toMatchObject([
-      {
-        operator: "or",
-        value: [
-          { field: "workspace", operator: "eq", value: "team-a" },
-          { field: "workspace", operator: "null" },
-        ],
-      },
-    ]);
-    expect(workspaceCrudFilters(undefined)).toEqual([]);
-  });
-});
+const t = ((key: string, values?: object) => ({
+  key,
+  values,
+})) as unknown as TFunction;
 
 describe("alert facts", () => {
+  it.each([
+    { state: "firing", stale: false },
+    { state: "stale", stale: true },
+    { state: "resolved", stale: false },
+  ] as const)("$state is stale: $stale", ({ state, stale }) => {
+    expect(isStaleAlert({ state })).toBe(stale);
+  });
+
   it("links an endpoint only when the alert has both its label and a workspace", () => {
     expect(
       alertEndpoint({ workspace: "ws", labels: { endpoint: "chat" } }),
@@ -120,12 +92,11 @@ describe("alert text", () => {
       "Endpoint {{workspace}}/{{endpoint}} is unavailable",
     "alerts.reason.probe_failed.description":
       "{{failures}} failed: {{last_error}}",
-    "alerts.names.EndpointUnavailable": "Endpoint Unavailable",
   };
-  const translate = (key: string, options: Record<string, unknown> = {}) =>
+  const translate = ((key: string, options: Record<string, unknown> = {}) =>
     key in known
       ? known[key].replace(/\{\{(\w+)\}\}/g, (_, name) => String(options[name]))
-      : String(options.defaultValue);
+      : String(options.defaultValue)) as TFunction;
 
   const probeFailed = {
     workspace: "team-a",
@@ -157,12 +128,5 @@ describe("alert text", () => {
         translate,
       ),
     ).toBe("Plain");
-  });
-
-  it("keeps an alertname it has no name for", () => {
-    expect(alertNameText("EndpointUnavailable", translate)).toBe(
-      "Endpoint Unavailable",
-    );
-    expect(alertNameText("HighLatency", translate)).toBe("HighLatency");
   });
 });

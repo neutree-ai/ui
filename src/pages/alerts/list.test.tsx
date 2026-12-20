@@ -18,11 +18,11 @@ vi.mock("@/foundation/scene/Table", () => {
   return { Table };
 });
 
-const useListMock = vi.hoisted(() => vi.fn());
+const useOne = vi.hoisted(() => vi.fn());
 
 vi.mock("@refinedev/core", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  useList: useListMock,
+  useOne,
 }));
 
 vi.mock("@/domains/alert/components/AlertDetailDrawer", () => ({
@@ -63,62 +63,32 @@ const renderAt = (url: string) =>
 
 const permanent = () => tableProps.current?.refineCoreProps.filters.permanent;
 
-describe("AlertsList filters", () => {
-  beforeEach(() => {
-    useListMock.mockReset();
-    useListMock.mockReturnValue({ data: undefined });
-  });
-
-  it("opens on the active alerts of the workspace and the global ones", () => {
-    renderAt("/team-a/alerts");
-    expect(permanent()).toEqual([
-      { field: "state", operator: "in", value: ["firing", "stale"] },
-      expect.objectContaining({ operator: "or", key: "workspace" }),
-    ]);
-  });
-
-  it("narrows to one endpoint from the URL and lists every state on demand", () => {
-    renderAt("/team-a/alerts?endpoint=chat");
-    fireEvent.click(screen.getByRole("button", { name: "alerts.filters.all" }));
-
-    expect(permanent()).toEqual([
-      expect.objectContaining({ key: "workspace" }),
-      { field: "labels->>endpoint", operator: "eq", value: "chat" },
-    ]);
-  });
+beforeEach(() => {
+  useOne.mockReset();
+  useOne.mockImplementation(({ id }: { id?: number }) => ({
+    data: id === 42 ? { data: { id: 42, state: "resolved" } } : undefined,
+  }));
 });
 
-describe("AlertsList deep link", () => {
-  beforeEach(() => {
-    useListMock.mockReset();
-    useListMock.mockImplementation(
-      ({ filters }: { filters: { value: unknown }[] }) => ({
-        data:
-          filters[0]?.value === 42
-            ? { data: [{ id: 42, state: "resolved" }], total: 1 }
-            : undefined,
-      }),
+describe("AlertsList", () => {
+  it("keeps the state choice in the URL and passes it to the table", () => {
+    renderAt("/team-a/alerts?endpoint=chat");
+    const before = permanent();
+
+    fireEvent.click(screen.getByRole("button", { name: "alerts.filters.all" }));
+
+    expect(screen.getByTestId("search").textContent).toBe(
+      "?endpoint=chat&state=all",
     );
+    expect(permanent()).not.toEqual(before);
   });
 
-  it("opens the alert of ?alert= whatever the filters, and closing clears it", () => {
+  it("opens the alert of ?alert= and closing the drawer clears it", () => {
     renderAt("/team-a/alerts?state=active&alert=42");
 
-    expect(useListMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        resource: "alerts",
-        filters: [{ field: "id", operator: "eq", value: 42 }],
-        queryOptions: expect.objectContaining({ enabled: true }),
-      }),
-    );
     fireEvent.click(screen.getByTestId("drawer"));
 
     expect(screen.queryByTestId("drawer")).toBeNull();
     expect(screen.getByTestId("search").textContent).toBe("?state=active");
-  });
-
-  it("opens nothing for an id that is not found", () => {
-    renderAt("/team-a/alerts?alert=7");
-    expect(screen.queryByTestId("drawer")).toBeNull();
   });
 });

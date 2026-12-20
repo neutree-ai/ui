@@ -27,7 +27,7 @@ The API returns identifiers and numbers only, no display text; the UI builds eve
   (`alert_rules.rules.<name>.description`, else nothing), and in `ruleAlertFields` the fire and resolve conditions
   (`alert_rules.rules.<name>.alerts.<alertname>.fire|resolve`, else the empty marker). A rule the UI has no keys for
   (a newer server) therefore shows its identifiers.
-- Alert name and severity: `alertNameText` and `AlertSeverityBadge` from `domains/alert` (shared with the Alerts
+- Alert name and severity: `alertNameText` and `AlertSeverityBadge` from `foundation/alert/` (shared with the Alerts
   pages).
 - Interval: `ruleIntervalText`: whole minutes as `alert_rules.interval.minutes`, else seconds.
 - Scope: `alertScopeText`: `alert_rules.scope.global` (no labels), else one of `perOne` / `perTwo` / `perMany` by
@@ -42,8 +42,7 @@ The API returns identifiers and numbers only, no display text; the UI builds eve
   alert name with its `AlertSeverityBadge`), interval ("Runs"). Clicking a row or the title opens the drawer. Loading
   skeleton, error and empty states. Route gated by `PermissionGate alert:read`. No link to the Alerts list: it has no
   alertname filter in the URL.
-- Drawer (`pages/alert-rules/components/AlertRuleDetailDrawer.tsx`, beside the page because it uses `domains/alert`;
-  a `Sheet` like the alert drawer): title, description, the interval (`ruleDetailFields`), then per emitted alert its
+- Drawer (`components/AlertRuleDetailDrawer.tsx`, `foundation/scene/DetailDrawer` like the alert drawer): title, description, the interval (`ruleDetailFields`), then per emitted alert its
   name, severity badge and scope, and the fire and resolve conditions (`ruleAlertFields`) as `DetailFields`.
 
 ## Test ids

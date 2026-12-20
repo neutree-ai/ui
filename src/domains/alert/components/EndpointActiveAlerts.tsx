@@ -2,9 +2,9 @@ import { useList, useNavigation } from "@refinedev/core";
 import { BellRing } from "lucide-react";
 import {
   ALERTS_QUERY_META,
-  ENDPOINT_QUERY_PARAM,
   endpointAlertFilters,
-} from "@/domains/alert/lib/alert-display";
+} from "@/domains/alert/lib/alert-filters";
+import { writeAlertView } from "@/domains/alert/lib/alert-view";
 import type { Alert } from "@/domains/alert/types";
 import { Link } from "@/foundation/components/Link";
 import { SUMMARY_POLL_QUERY_OPTIONS } from "@/foundation/lib/constant";
@@ -38,7 +38,8 @@ export function EndpointActiveAlerts({
   const count = data?.total ?? 0;
   if (!workspace || !count) return null;
 
-  const to = `${listUrl("alerts", { workspace })}?${ENDPOINT_QUERY_PARAM}=${encodeURIComponent(name)}`;
+  const query = writeAlertView(new URLSearchParams(), { endpoint: name });
+  const to = `${listUrl("alerts", { workspace })}?${query}`;
   return (
     <Link
       href={to}

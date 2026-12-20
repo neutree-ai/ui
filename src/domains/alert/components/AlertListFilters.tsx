@@ -4,7 +4,7 @@ import type { useAlertListFilters } from "@/domains/alert/hooks/use-alert-list-f
 import {
   STATE_FILTERS,
   type StateFilter,
-} from "@/domains/alert/lib/alert-display";
+} from "@/domains/alert/lib/alert-filters";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { SegmentedControl } from "@/foundation/type/SegmentedControl";
 

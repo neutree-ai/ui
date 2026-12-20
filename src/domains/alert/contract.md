@@ -26,15 +26,16 @@ Resolved rows are kept 365 days. No acknowledge or silence. Built-in rules: `End
 
 ## Roles
 
-- State: `alertStatePhases` (`lib/alert-display.ts`): firing serious, stale notice, resolved neutral; label
+- State: `alertStatePhases` (`lib/phases.ts`): firing serious, stale notice, resolved neutral; label
   `alerts.states.<state>`, shown by `PhaseStatus` with the state as the phase.
-- Duration: `formatAlertDuration` (until now for active alerts, `ends_at` for resolved; two largest units).
+- Duration: `formatAlertDuration` (`lib/alert-display.ts`; until now for active alerts, `ends_at` for resolved; two
+  largest units). Not shared with the upload duration of Model Registry, which counts seconds and has no days.
 - Workspace: `alertWorkspaceLabel` (a null workspace reads as `alerts.values.global`).
 - Display names: the stored values stay raw (they are query and matching keys); the UI shows translated names and
   keeps the raw ones in the drawer's labels. State `alerts.states.<state>`; alert name `alertNameText`
   (`alerts.names.<alertname>`, else the raw name); severity `AlertSeverityBadge` (`alerts.severities.<severity>`,
-  else the raw value; `Badge`: `destructive` for critical, else `secondary`; a missing severity reads as the empty
-  value; also used by the Alert Rules page). Label names appear as translated column and field headers.
+  else the raw value; toned by `alertSeverityPhases`: critical serious, any other neutral; a missing severity reads as
+  the empty value). Name and severity live in `foundation/alert/`, shared with the Alert Rules page. Label names appear as translated column and field headers.
 - Summary and description: `alertText(alert, "summary" | "description", t)` translates `annotations.reason` as
   `alerts.reason.<reason>.summary|description` with `endpoint`, `workspace` (labels), `failures` and `last_error`
   (annotations); without such a key it falls back to `annotations.summary` / `description`, then to nothing.
@@ -45,18 +46,21 @@ Resolved rows are kept 365 days. No acknowledge or silence. Built-in rules: `End
 
 ## Scenes
 
-- List (`pages/alerts/list.tsx`; filters `useAlertListFilters` + `AlertListFilters`): permanent filters from the state choice (`?state=`, default active =
+- URL: `lib/alert-view.ts` reads and writes `?state=` (left out for the default), `?endpoint=` and `?alert=`; the
+  hooks below and the endpoint page's link use it.
+- List (`pages/alerts/list.tsx`; filters `useAlertListFilters` + `AlertListFilters`, builders in `lib/alert-filters.ts`): permanent filters from the state choice (`?state=`, default active =
   `state=in.(firing,stale)`), the workspace (its own and the global alerts: `or=(workspace.eq.<ws>,workspace.is.null)`;
   none for all workspaces) and `?endpoint=` (`labels->>endpoint=eq.<name>`). Sorted by `starts_at` desc; search on
-  `alertname`; polls with the shared list interval. A new choice keeps the table and its search, and the current rows
+  `alertname`; polls with `SUMMARY_POLL_QUERY_OPTIONS` (15 s; the rules re-evaluate every 15 to 60 s). A new choice keeps the table and its search, and the current rows
   stay until the new ones arrive (see `foundation/contract.md` "Table filters"). Columns: state, alert name with summary (opens the drawer; search matches the raw alertname),
   severity, endpoint, workspace, started, duration. Route gated by `PermissionGate alert:read`.
-- Deep link (`useAlertDeepLink`): `?alert=<id>` (`api.alerts.id`) opens the drawer for that alert, fetched by
-  `id=eq.<id>` alone, so the state, workspace and endpoint filters never hide it (a resolved alert opens too).
-  Clicking an alert name sets the param and closing the drawer removes it (`replace`), so the URL can be shared.
+- Deep link (`useAlertDeepLink`): `?alert=<id>` (`api.alerts.id`) opens the drawer for that alert, fetched with
+  `useOne` (`id=eq.<id>`) alone, so the state, workspace and endpoint filters never hide it (a resolved alert opens
+  too). Clicking an alert name sets the param with the clicked row in the navigation state, which the drawer shows
+  without a fetch; closing the drawer removes the param (`replace`), so the URL can be shared.
   neutree-core's webhook `generatorURL` is `<console>/<workspace>/alerts?alert=<id>`, with `_all_` as the workspace
   of a global alert. An id that is not found or not readable opens nothing.
-- Drawer (`Sheet`, as other detail drawers): name, state, summary, stale notice (`Alert` warning), description,
+- Drawer (`foundation/scene/DetailDrawer`): name, state, summary, stale notice (`Alert` warning), description,
   workspace, endpoint, severity, source, started, duration, last reported, the times of the state, fingerprint, source
   link, raw labels, raw annotations.
 - Endpoint show page: `EndpointActiveAlerts` counts the endpoint's active alerts (`endpointAlertFilters`, selects

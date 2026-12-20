@@ -2,20 +2,23 @@ import { Button } from "@/components/ui/button";
 import { AlertDetailDrawer } from "@/domains/alert/components/AlertDetailDrawer";
 import { AlertEndpointLink } from "@/domains/alert/components/AlertEndpointLink";
 import { AlertListFilters } from "@/domains/alert/components/AlertListFilters";
-import { AlertSeverityBadge } from "@/domains/alert/components/AlertSeverityBadge";
 import { useAlertDeepLink } from "@/domains/alert/hooks/use-alert-deep-link";
 import { useAlertListFilters } from "@/domains/alert/hooks/use-alert-list-filters";
 import {
-  ALERTS_QUERY_META,
-  alertNameText,
   alertSeverity,
-  alertStatePhases,
   alertText,
   alertWorkspaceLabel,
-  DEFAULT_STATE_FILTER,
   formatAlertDuration,
 } from "@/domains/alert/lib/alert-display";
+import {
+  ALERTS_QUERY_META,
+  DEFAULT_STATE_FILTER,
+} from "@/domains/alert/lib/alert-filters";
+import { alertStatePhases } from "@/domains/alert/lib/phases";
 import type { Alert } from "@/domains/alert/types";
+import { AlertSeverityBadge } from "@/foundation/alert/AlertSeverityBadge";
+import { alertNameText } from "@/foundation/alert/alert-labels";
+import { SUMMARY_POLL_QUERY_OPTIONS } from "@/foundation/lib/constant";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { PhaseStatus } from "@/foundation/role/PhaseStatus";
 import Timestamp from "@/foundation/role/Timestamp";
@@ -42,6 +45,8 @@ export const AlertsList = () => {
         filters={<AlertListFilters filters={filters} />}
         refineCoreProps={{
           meta: ALERTS_QUERY_META,
+          // The rules re-evaluate every 15 to 60 seconds.
+          queryOptions: SUMMARY_POLL_QUERY_OPTIONS,
           filters: { permanent: filters.permanent },
           sorters: { initial: [{ field: "starts_at", order: "desc" }] },
         }}
