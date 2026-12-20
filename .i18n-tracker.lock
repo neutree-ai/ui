@@ -838,9 +838,9 @@
   "src/domains/alert-rule/types.ts": "7b799b88047b10343b6b61219bedb5ad",
   "src/domains/alert-rule/lib/alert-rule.ts": "daf5f6e56a4aa933702a456de4cc006f",
   "src/domains/alert-rule/hooks/use-alert-rules.ts": "3906d1468fadff3e12fa6bdd160503a8",
-  "src/pages/alert-rules/list.tsx": "b7f6c45ff55c6202cab578d83921cb3a",
+  "src/pages/alert-rules/list.tsx": "d1119ab0687713d1c4a771c7317f1d64",
   "src/domains/alert/components/AlertSeverityBadge.tsx": "c7bac4a225e0e1322845c4fbf40a8b88",
   "src/domains/alert-receiver/components/WebhookSecretInput.tsx": "4d65a1cdc27be4dff9a67643e326f261",
   "src/foundation/scene/permanent-filters.ts": "0ffa023635718c38ca02768ce4eab513",
-  "src/domains/alert-rule/components/AlertRuleDetailDrawer.tsx": "cddfdaf47d3dc6df83c9dc40ac9f5d98"
+  "src/pages/alert-rules/components/AlertRuleDetailDrawer.tsx": "cddfdaf47d3dc6df83c9dc40ac9f5d98"
 }

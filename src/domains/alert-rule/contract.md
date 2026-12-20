@@ -42,9 +42,9 @@ The API returns identifiers and numbers only, no display text; the UI builds eve
   alert name with its `AlertSeverityBadge`), interval ("Runs"). Clicking a row or the title opens the drawer. Loading
   skeleton, error and empty states. Route gated by `PermissionGate alert:read`. No link to the Alerts list: it has no
   alertname filter in the URL.
-- Drawer (`components/AlertRuleDetailDrawer.tsx`, a `Sheet` like the alert drawer): title, description, the interval
-  (`ruleDetailFields`), then per emitted alert its name, severity badge and scope, and the fire and resolve
-  conditions (`ruleAlertFields`) as `DetailFields`.
+- Drawer (`pages/alert-rules/components/AlertRuleDetailDrawer.tsx`, beside the page because it uses `domains/alert`;
+  a `Sheet` like the alert drawer): title, description, the interval (`ruleDetailFields`), then per emitted alert its
+  name, severity badge and scope, and the fire and resolve conditions (`ruleAlertFields`) as `DetailFields`.
 
 ## Known deviations
 
