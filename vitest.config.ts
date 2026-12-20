@@ -22,6 +22,7 @@ export default defineConfig({
   test: {
     globals: true,
     setupFiles: ["./src/foundation/testing/setup.ts"],
+    server: { deps: { inline: ["@refinedev/react-table"] } },
     projects: [
       {
         extends: true,

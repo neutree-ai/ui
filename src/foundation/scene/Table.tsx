@@ -41,7 +41,6 @@ import {
   useEffect,
   useMemo,
   useRef,
-  useState,
 } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -79,11 +78,7 @@ import {
 import { BatchDeleteBar } from "@/foundation/scene/BatchDeleteBar";
 import type { DeleteConfirmation } from "@/foundation/scene/DeleteConfirmDialog";
 import { PaginationControls } from "@/foundation/scene/PaginationControls";
-import {
-  filterIdentity,
-  hasUserFilters,
-  permanentWithTombstones,
-} from "@/foundation/scene/permanent-filters";
+import { userFilters } from "@/foundation/scene/permanent-filters";
 import { TableSearch } from "@/foundation/scene/TableSearch";
 import { useColumnVisibility } from "@/foundation/scene/use-column-visibility";
 
@@ -161,6 +156,55 @@ export const mapTableColumn = <
 
   return column;
 };
+
+const NO_FILTERS: CrudFilter[] = [];
+
+/** What a column's definition depends on, apart from how it renders. */
+const columnShapeOf = <TData extends BaseRecord, TError extends HttpError>({
+  id,
+  accessorKey,
+  enableSorting,
+  enableHiding,
+  viewOptionsLabel,
+  header,
+  cell,
+  filter,
+}: ColumnProps<TData, unknown, TError>) => [
+  id,
+  accessorKey,
+  enableSorting,
+  enableHiding,
+  viewOptionsLabel,
+  typeof header === "string" ? header : typeof header,
+  typeof cell,
+  typeof filter,
+];
+
+/**
+ * The column's props with its function header, cell and filter replaced by
+ * ones that render the column's latest props, so the definition can outlive
+ * the render that made it.
+ */
+const withLatestRenderers = <
+  TData extends BaseRecord,
+  TError extends HttpError,
+>(
+  props: ColumnProps<TData, unknown, TError>,
+  latest: () => ColumnProps<TData, unknown, TError> | undefined,
+): ColumnProps<TData, unknown, TError> => ({
+  ...props,
+  header:
+    typeof props.header === "function"
+      ? (context) => flexRender(latest()?.header, context)
+      : props.header,
+  cell:
+    typeof props.cell === "function"
+      ? (context) => flexRender(latest()?.cell, context)
+      : props.cell,
+  filter: props.filter
+    ? (filterProps) => flexRender(latest()?.filter, filterProps)
+    : undefined,
+});
 
 type TableProps<
   TData extends BaseRecord = BaseRecord,
@@ -522,6 +566,18 @@ export function Table<
     isLoaded,
   } = useColumnVisibility(resource?.name || "");
 
+  // Refine's useTable drops every filter that does not come from a column
+  // whenever `columns` changes identity, so the definitions only change with
+  // the columns' shape; headers, cells and filters render the latest props.
+  const columnProps = (Array.isArray(children) ? children : [])
+    // A column can be left out with `{condition && <Table.Column />}`.
+    .filter((value): value is ReactElement => isValidElement(value))
+    .map((value) => value.props as ColumnProps<TData, unknown, TError>);
+  const latestColumns = useRef(columnProps);
+  latestColumns.current = columnProps;
+  const columnShape = JSON.stringify(columnProps.map(columnShapeOf));
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed by the columns' shape
   columns = useMemo<ColumnDef<TData>[]>(() => {
     const cols: ColumnDef<TData>[] = [];
 
@@ -553,55 +609,24 @@ export function Table<
       } as ColumnDef<TData>);
     }
 
-    if (Array.isArray(children)) {
-      cols.push(
-        ...(children as ReactNode[])
-          // A column can be left out with `{condition && <Table.Column />}`.
-          .filter((value): value is ReactElement => isValidElement(value))
-          .map((value) => value.props)
-          .map((props) => mapTableColumn<TData, TError>(props)),
-      );
-    }
+    cols.push(
+      ...columnProps.map((props) =>
+        mapTableColumn<TData, TError>(
+          withLatestRenderers(props, () =>
+            latestColumns.current.find((latest) => latest.id === props.id),
+          ),
+        ),
+      ),
+    );
 
     return cols;
-  }, [children, enableBatchDelete, t]);
+  }, [columnShape, enableBatchDelete, t]);
 
   // Extract valid column IDs for cleanup
   const validColumnIds = useMemo(
     () => columns.map((col) => col.id as string).filter(Boolean),
     [columns],
   );
-
-  // The page's permanent filters and the search box both go to Refine as
-  // permanent filters: Refine drops its other filters whenever the columns
-  // change, and a change here keeps the table, and its rows, in place.
-  const [search, setSearch] = useState("");
-  const pagePermanent = props.refineCoreProps?.filters?.permanent;
-  const seenIdentities = useRef<string[]>([]);
-  const permanentKey = JSON.stringify([pagePermanent ?? [], search]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: keyed by content
-  const permanent = useMemo(() => {
-    const current: CrudFilter[] = [
-      ...(pagePermanent ?? []),
-      ...(searchField
-        ? [
-            {
-              field: searchField,
-              operator: "contains" as const,
-              value: search || undefined,
-            },
-          ]
-        : []),
-    ];
-    const next = permanentWithTombstones(current, seenIdentities.current);
-    seenIdentities.current = [
-      ...new Set([...seenIdentities.current, ...current.map(filterIdentity)]),
-    ];
-    return next;
-  }, [permanentKey]);
-
-  // A new permanent filter or search starts again from the first page.
-  const appliedKey = useRef(permanentKey);
 
   const table = useTable({
     columns,
@@ -614,7 +639,6 @@ export function Table<
         keepPreviousData: true,
         ...(props.refineCoreProps?.queryOptions ?? LIST_POLL_QUERY_OPTIONS),
       },
-      filters: { ...props.refineCoreProps?.filters, permanent },
     },
     initialState: {
       columnVisibility: {},
@@ -631,11 +655,26 @@ export function Table<
     },
   });
 
-  useEffect(() => {
-    if (appliedKey.current === permanentKey) return;
-    appliedKey.current = permanentKey;
+  // Every new filter starts again from the first page.
+  const applyFilters = (
+    filters: CrudFilter[],
+    behavior?: "merge" | "replace",
+  ) => {
+    table.refineCore.setFilters(filters, behavior);
     table.setPageIndex(0);
-  }, [permanentKey, table]);
+  };
+
+  // Refine keeps a copy of the first permanent filters in its own state, so
+  // a permanent filter the page later drops would keep narrowing the list.
+  const permanent = props.refineCoreProps?.filters?.permanent ?? NO_FILTERS;
+  const appliedPermanent = useRef(permanent);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs for a new permanent list only
+  useEffect(() => {
+    const previous = appliedPermanent.current;
+    if (JSON.stringify(previous) === JSON.stringify(permanent)) return;
+    appliedPermanent.current = permanent;
+    applyFilters(userFilters(table.refineCore.filters, previous), "replace");
+  }, [permanent]);
 
   const tableOptions = useMemo<TableOptionsResolved<TData>>(
     () => table.options,
@@ -653,13 +692,24 @@ export function Table<
       <div className="space-y-4" data-testid="table">
         <DataTableToolbar
           table={table}
-          onSearch={searchField ? setSearch : undefined}
+          onSearch={
+            searchField
+              ? (search) =>
+                  applyFilters([
+                    {
+                      field: searchField,
+                      operator: "contains",
+                      value: search || undefined,
+                    },
+                  ])
+              : undefined
+          }
           showColumnVisibility={showColumnVisibility}
           filters={
             typeof filters === "function"
               ? filters({
                   filters: table.refineCore.filters,
-                  setFilters: table.refineCore.setFilters,
+                  setFilters: applyFilters,
                 })
               : filters
           }
@@ -757,8 +807,8 @@ export function Table<
                     className="h-24 text-center"
                   >
                     {emptyText &&
-                    !search &&
-                    !hasUserFilters(table.refineCore.filters, permanent)
+                    userFilters(table.refineCore.filters, permanent).length ===
+                      0
                       ? emptyText
                       : t("table.noResults")}
                   </TableCell>

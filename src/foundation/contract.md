@@ -102,14 +102,16 @@ Tests: `foundation/scene/yaml-transform.test.ts`.
 
 ## Table filters
 
-`foundation/scene/Table.tsx` passes the page's `refineCoreProps.filters.permanent` and its own search box (`searchField`,
-`contains`) to Refine as permanent filters, so a page may change them while the table stays mounted: Refine drops its
-other filters whenever the columns change, and keeps a copy of the first permanent ones. Every filter identity used
-before stays in the list without a value (`permanentWithTombstones`, `foundation/scene/permanent-filters.ts`), which
-removes Refine's copy. A change returns to the first page; queries keep the previous rows until the new ones arrive
-(`keepPreviousData`), so switching a filter does not swap the rows for the loading row. The page's empty text shows
-only while neither the search box nor a filter outside the permanent ones narrows the list.
-Tests: `foundation/scene/permanent-filters.test.ts`.
+`foundation/scene/Table.tsx` keeps its column definitions while the columns keep their shape (ids, accessors, flags,
+string headers); function headers, cells and filters render the page's latest props. Refine's `useTable` drops every
+filter that does not come from a column whenever the definitions change, so this is what keeps the search box
+(`searchField`, `contains`) and a page's `filters` controls through a re-render. Refine also keeps a copy of the first
+`refineCoreProps.filters.permanent`; when the page passes a different permanent list, the table replaces its filters
+with the user's own (`userFilters`, `foundation/scene/permanent-filters.ts`), so a dropped permanent filter stops
+narrowing. A new search, filter or permanent list returns to the first page; queries keep the previous rows until the
+new ones arrive (`keepPreviousData`), so a filter change does not swap the rows for the loading row. The page's empty
+text shows only while no user filter narrows the list. Rows carry `rowTestId` and `data-row-key` (`rowKey`, else
+`metadata.name`). Tests: `foundation/scene/Table.test.tsx`, `foundation/scene/permanent-filters.test.ts`.
 
 ## Table batch delete
 
