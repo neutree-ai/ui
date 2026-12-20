@@ -64,6 +64,25 @@ export const InfoHint = ({
   </TooltipProvider>
 );
 
+/**
+ * A section heading with its explanation beside it: text goes behind an
+ * `InfoHint`, an element (an `InfoHint` with richer content) is shown as given.
+ */
+export const HeadingWithHint = ({
+  title,
+  hint,
+  className,
+}: {
+  title: ReactNode;
+  hint?: ReactNode;
+  className?: string;
+}) => (
+  <div className="flex items-center gap-1">
+    <h2 className={className}>{title}</h2>
+    {typeof hint === "string" ? <InfoHint label={hint} /> : hint}
+  </div>
+);
+
 /** A form label with its explanation behind a `?` beside it. */
 export const LabelWithHint = ({
   hint,

@@ -1,6 +1,6 @@
 import type { PropsWithChildren, ReactNode } from "react";
 import { cn } from "@/foundation/lib/utils";
-import { InfoHint } from "@/foundation/scene/InfoHint";
+import { HeadingWithHint } from "@/foundation/scene/InfoHint";
 
 type FormCardGridProps = {
   title?: ReactNode;
@@ -24,20 +24,17 @@ export default function FormCardGrid({
   className,
   variant = "card",
 }: FormCardGridProps) {
-  const hintNode = typeof hint === "string" ? <InfoHint label={hint} /> : hint;
+  const heading = title && (
+    <HeadingWithHint
+      title={title}
+      hint={hint}
+      className="text-base font-semibold leading-6 text-[var(--nt-text-neutral-super)]"
+    />
+  );
   if (variant === "section") {
     return (
       <section data-testid={testId} className={className}>
-        {title && (
-          <div className="px-6 pt-5">
-            <div className="flex items-center gap-1">
-              <h2 className="text-base font-semibold leading-6 text-[var(--nt-text-neutral-super)]">
-                {title}
-              </h2>
-              {hintNode}
-            </div>
-          </div>
-        )}
+        {heading && <div className="px-6 pt-5">{heading}</div>}
         <div className={cn(FORM_GRID_CLASS, "px-6 py-5")}>{children}</div>
       </section>
     );
@@ -52,14 +49,9 @@ export default function FormCardGrid({
         className,
       )}
     >
-      {title && (
+      {heading && (
         <div className="border-b border-[var(--nt-stroke-neutral-trans-2)] px-5 py-3">
-          <div className="flex items-center gap-1">
-            <h2 className="text-base font-semibold leading-6 text-[var(--nt-text-neutral-super)]">
-              {title}
-            </h2>
-            {hintNode}
-          </div>
+          {heading}
         </div>
       )}
       <div className={cn(FORM_GRID_CLASS, "px-5 py-4")}>{children}</div>
