@@ -1,7 +1,6 @@
 import type { AcceleratorSample } from "@/foundation/accelerator/accelerator-observations";
 import { getReplicaNodeId } from "@/foundation/accelerator/gpu-device-resources";
 import { formatToDecimal } from "@/foundation/role/unit";
-import { EMPTY_VALUE } from "@/foundation/type/EmptyValue";
 import type { EndpointResourceStatus } from "@/foundation/types/resource-types";
 
 const CPU_COUNTER = "neutree_endpoint_replica_cpu_usage_seconds_total";
@@ -34,8 +33,8 @@ function hostMetric(
         : formatToDecimal(used - allocated, digits);
   }
   return {
-    usedLabel: formatToDecimal(used, digits) ?? EMPTY_VALUE,
-    allocatedLabel: formatToDecimal(allocated, digits) ?? EMPTY_VALUE,
+    usedLabel: formatToDecimal(used, digits),
+    allocatedLabel: formatToDecimal(allocated, digits),
     percent: comparable ? Math.min(100, (used / allocated) * 100) : null,
     excessLabel,
   };

@@ -215,7 +215,7 @@ function HostUsageBar({
   const { t } = useTranslation();
   const mark = chartCategoryMark(allocation?.replicaIndex ?? 0);
   const caption = t("observations.usedAndReserved");
-  const values = `${metric.usedLabel} / ${metric.allocatedLabel}`;
+  const unavailable = t("observations.unavailable");
   const available = metric.percent != null;
   const excess = metric.excessLabel != null;
   return (
@@ -227,14 +227,15 @@ function HostUsageBar({
         <span className="whitespace-nowrap text-muted-foreground">
           {caption}{" "}
           <strong className="font-semibold tabular-nums text-foreground">
-            {values}
+            {metric.usedLabel ?? <EmptyValue />} /{" "}
+            {metric.allocatedLabel ?? <EmptyValue />}
           </strong>
         </span>
       </div>
       <MetricBar
         aria-label={`${label} (${unit})`}
         aria-valuenow={metric.percent ?? undefined}
-        aria-valuetext={`${caption} ${values} ${unit}`}
+        aria-valuetext={`${caption} ${metric.usedLabel ?? unavailable} / ${metric.allocatedLabel ?? unavailable} ${unit}`}
         value={metric.percent}
         series={excess ? "orange" : "blue"}
         track={available ? "outlined" : "unavailable"}

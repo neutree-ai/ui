@@ -171,7 +171,9 @@ describe("EndpointRuntimeResourcesCard", () => {
       expect(screen.getByRole("status").textContent).toBe(
         `observations.resourceStatus.${status}`,
       );
-      screen.getByText("- / 1.00");
+      expect(
+        screen.getByTestId("runtime-resources-card").textContent,
+      ).toContain("- / 1.00");
     },
   );
 
@@ -212,8 +214,9 @@ describe("EndpointRuntimeResourcesCard", () => {
     );
     screen.getByText("endpoints.sections.runtimeAllocation");
     screen.getByText("gpu-node-01");
-    screen.getByText("- / 3.00");
-    screen.getByText("- / 4.0");
+    const runtime = screen.getByTestId("runtime-resources-card");
+    expect(runtime.textContent).toContain("- / 3.00");
+    expect(runtime.textContent).toContain("- / 4.0");
     expect(screen.queryByText(/^common\.fields\.cpu 8/)).toBeNull();
     expect(screen.queryByText(/common\.fields\.memory 16/)).toBeNull();
   });
