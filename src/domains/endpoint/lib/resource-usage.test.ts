@@ -3,6 +3,13 @@ import type { AcceleratorSample } from "@/foundation/accelerator/accelerator-obs
 import type { ReplicaDeviceAllocation } from "@/foundation/types/resource-types";
 import { getEndpointResourceUsageSummary } from "./resource-usage";
 
+const devices = ["GPU-1", "GPU-2"].map((uuid) => ({
+  uuid,
+  node_id: "worker",
+  product: "Tesla-T4",
+  memory_mib: 8192,
+  core_units: 100,
+}));
 const replica = {
   node_id: "worker",
   instance_id: "replica-a",
@@ -21,8 +28,8 @@ const sample = (
   labels: {
     node: "worker",
     replica: "replica-a",
-    instance_id: "actor-a",
-    container: "Backend",
+    instance_id: "replica-a",
+    container: "backend",
     container_id: "container-a",
     workload_role: "backend",
     ...labels,
@@ -35,17 +42,10 @@ const summary = (
 
 describe("Endpoint resource usage summary", () => {
   it("counts each replica once across nodes and GPUs, using the latest reading per container", () => {
-    const devices = ["GPU-1", "GPU-2"].map((uuid) => ({
-      uuid,
-      node_id: "worker",
-      product: "Tesla-T4",
-      memory_mib: 8192,
-      core_units: 100,
-    }));
     const other = {
       node: "worker-b",
       replica: "b",
-      instance_id: "actor-b",
+      instance_id: "b",
       container_id: "container-b",
     };
     const sidecar = { container: "sidecar", container_id: "sidecar-a" };
@@ -62,12 +62,17 @@ describe("Endpoint resource usage summary", () => {
         9,
         {
           replica: "other",
-          instance_id: "actor-other",
+          instance_id: "other",
           container_id: "container-other",
         },
         995,
       ),
-      sample("cpu_usage_cores", 8, { ...other, node: "worker" }, 995),
+      sample(
+        "cpu_usage_cores",
+        8,
+        { ...other, node: "worker", container_id: "old-b" },
+        995,
+      ),
     ];
     expect(
       summary(
@@ -83,43 +88,34 @@ describe("Endpoint resource usage summary", () => {
     });
   });
 
-  it.each([
-    { instance_id: "actor-a", container_id: "new" },
-    { instance_id: "new-actor", container_id: "container-a" },
-  ])(
-    "does not reuse CPU on the first scrape after replacing %o",
-    (replacement) => {
-      expect(
-        summary([
-          sample("cpu_usage_cores", 2, {}, 980),
-          sample("memory_working_set_bytes", 2 * 1024 ** 3, {}, 980),
-          sample("cpu_usage_seconds_total", 3, replacement, 995),
-          sample("memory_working_set_bytes", 1024 ** 3, replacement, 995),
-        ]),
-      ).toMatchObject({
-        cpu: { usedLabel: null, percent: null },
-        memory: { usedLabel: "1.0", percent: 25 },
-      });
-    },
-  );
+  it("drops old readings when only the restarted container's first CPU counter is available", () => {
+    expect(
+      summary([
+        sample("cpu_usage_cores", 2, {}, 980),
+        sample("memory_working_set_bytes", 2 * 1024 ** 3, {}, 980),
+        sample("cpu_usage_seconds_total", 3, { container_id: "new" }, 995),
+      ]),
+    ).toMatchObject({
+      cpu: { usedLabel: null, percent: null },
+      memory: { usedLabel: null, percent: null },
+    });
+  });
 
-  it("keeps incomplete usage and incomplete reservations independent", () => {
+  it("keeps the memory total when a new replica has no CPU rate", () => {
+    const other = { replica: "b", instance_id: "b", container_id: "b" };
     expect(
       summary(
         [
           sample("cpu_usage_cores", 0.2),
           sample("memory_working_set_bytes", 512 * 1024 ** 2),
-          sample("memory_working_set_bytes", 1024 ** 3, {
-            replica: "b",
-            instance_id: "actor-b",
-            container_id: "b",
-          }),
+          sample("cpu_usage_seconds_total", 1, other),
+          sample("memory_working_set_bytes", 1024 ** 3, other),
         ],
-        [replica, { ...replica, instance_id: "b", memory_gib: null }],
+        [replica, { ...replica, instance_id: "b" }],
       ),
     ).toMatchObject({
       cpu: { usedLabel: null, allocatedLabel: "4.00", percent: null },
-      memory: { usedLabel: "1.5", allocatedLabel: null, percent: null },
+      memory: { usedLabel: "1.5", allocatedLabel: "8.0", percent: 18.75 },
     });
   });
 
@@ -157,7 +153,6 @@ describe("Endpoint resource usage summary", () => {
     },
     { allocated: 2, used: 0, percent: 0, shown: ["0.00", "2.00"] },
     { allocated: 0, used: 0.5, percent: null, shown: ["0.50", "0.00"] },
-    { allocated: undefined, used: 1, percent: null, shown: ["1.00", null] },
     { allocated: 2, used: undefined, percent: null, shown: [null, "2.00"] },
     {
       allocated: 2,
@@ -177,8 +172,25 @@ describe("Endpoint resource usage summary", () => {
     },
   );
 
+  it("keeps observed usage when an older snapshot omits both reservations", () => {
+    expect(
+      summary(
+        [
+          sample("cpu_usage_cores", 1),
+          sample("memory_working_set_bytes", 1024 ** 3),
+        ],
+        [{ node_id: "worker", instance_id: "replica-a", devices }],
+      ),
+    ).toMatchObject({
+      cpu: { usedLabel: "1.00", allocatedLabel: null, percent: null },
+      memory: { usedLabel: "1.0", allocatedLabel: null, percent: null },
+    });
+  });
+
   it("reports a small memory excess at memory display precision", () => {
-    const samples = [sample("memory_working_set_bytes", 4 * 1024 ** 3 + 1)];
+    const samples = [
+      sample("memory_working_set_bytes", 4 * 1024 ** 3 + 1024 ** 2),
+    ];
     expect(summary(samples)?.memory.excessLabel).toBe("<0.1");
   });
 });

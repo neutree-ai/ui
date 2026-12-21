@@ -106,6 +106,14 @@ const endpointLabels = (
 });
 
 describe("EndpointRuntimeResourcesCard", () => {
+  const cpuReplica = {
+    instance_id: "cpu-replica",
+    replica_id: "cpu-replica",
+    node_id: "cpu-node",
+    cpu_cores: 1.5,
+    memory_gib: 2,
+  };
+
   it("shows CPU-only monitored usage and reservations in the summary", ({
     onTestFinished,
   }) => {
@@ -125,6 +133,14 @@ describe("EndpointRuntimeResourcesCard", () => {
     const at = 1_699_999_985;
     const samples = [
       {
+        ...sample(
+          "neutree_endpoint_replica_cpu_usage_seconds_total",
+          13,
+          labels,
+        ),
+        observed_at: at,
+      },
+      {
         ...sample("neutree_endpoint_replica_cpu_usage_cores", 0.5, labels),
         observed_at: at,
       },
@@ -141,16 +157,7 @@ describe("EndpointRuntimeResourcesCard", () => {
       <EndpointRuntimeResourcesCard
         requestedResources={{ cpu: 8, memory: 16, gpu: 0, accelerator: null }}
         samples={samples}
-        resources={withReplicas(
-          makeReplica({
-            instance_id: "cpu-instance",
-            replica_id: "cpu-replica",
-            node_id: "cpu-node",
-            cpu_cores: 1.5,
-            memory_gib: 2,
-            devices: [],
-          }),
-        )}
+        resources={withReplicas(cpuReplica)}
       />,
     );
     screen.getByText("0.50 / 1.50");
@@ -168,7 +175,7 @@ describe("EndpointRuntimeResourcesCard", () => {
       render(
         <EndpointRuntimeResourcesCard
           observationStatus={status}
-          resources={withReplicas(makeReplica({ cpu_cores: 1, devices: [] }))}
+          resources={withReplicas(cpuReplica)}
         />,
       );
       expect(screen.getByRole("status").textContent).toBe(
@@ -176,7 +183,7 @@ describe("EndpointRuntimeResourcesCard", () => {
       );
       expect(
         screen.getByTestId("runtime-resources-card").textContent,
-      ).toContain("- / 1.00");
+      ).toContain("- / 1.50");
     },
   );
 
@@ -195,8 +202,13 @@ describe("EndpointRuntimeResourcesCard", () => {
           accelerator: { type: "nvidia_gpu", product: "Tesla-T4" },
         }}
         resources={withReplicas(
-          makeReplica({ cpu_cores: 1.5, memory_gib: 2 }),
           makeReplica({
+            instance_id: "endpoint-abc-0",
+            cpu_cores: 1.5,
+            memory_gib: 2,
+          }),
+          makeReplica({
+            instance_id: "endpoint-abc-1",
             replica_id: "endpoint-abc-1",
             cpu_cores: 1.5,
             memory_gib: 2,

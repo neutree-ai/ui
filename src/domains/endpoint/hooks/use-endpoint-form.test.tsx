@@ -1440,7 +1440,7 @@ describe("capacity checks", () => {
     it.each([
       { state: "absent", status: null, cpu: 4, blocked: true },
       { state: "empty", status: { resources: {} }, cpu: 4, blocked: true },
-      // Static-node clusters report no placement for CPU-only replicas.
+      // Older control planes omit placement for CPU-only replicas.
       {
         state: "running without placement",
         status: { phase: "Running" },
@@ -1624,6 +1624,18 @@ describe("capacity checks", () => {
     ])(
       "credits CPU held on $on with cache pool $cachePool: blocked $blocked",
       async ({ cachePool, recordedReplicas, on, blocked }) => {
+        const cluster = plainGpuCluster({ cacheNodes: cachePool });
+        const replicas = on.map((node) => {
+          const card =
+            cluster.status!.resource_info!.node_resources![node].devices![0];
+          card.available = { memory_mib: 0, core_units: 0 };
+          return allocation(
+            node,
+            card.uuid,
+            FULL_T4.memory_mib,
+            FULL_T4.core_units,
+          );
+        });
         refineForm.queryData = {
           metadata: metadata("cpu-edit"),
           spec: {
@@ -1631,13 +1643,9 @@ describe("capacity checks", () => {
             replicas: { num: recordedReplicas },
             resources: backendResources({ cpu: 4 }),
           },
-          status: {
-            resources: { replicas: on.map((node) => allocation(node)) },
-          },
+          status: { resources: { replicas } },
         };
-        const { result } = renderEndpointForm("edit", {
-          clusters: [plainGpuCluster({ cacheNodes: cachePool })],
-        });
+        const { result } = renderEndpointForm("edit", { clusters: [cluster] });
 
         setValues(result, {
           "spec.cluster": "plain-gpu",
