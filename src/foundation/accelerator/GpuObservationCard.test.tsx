@@ -95,6 +95,66 @@ describe("GPU observation row", () => {
     });
   });
 
+  it("keeps the actual marker inside an Endpoint that is within reservation", () => {
+    render(
+      card({
+        variant: "inventory",
+        display: "cards",
+        samples: [
+          sample("neutree_accelerator_memory_total_bytes", 15 * 1024 ** 3),
+          sample("neutree_accelerator_memory_used_bytes", 11 * 1024 ** 3),
+        ],
+      }),
+    );
+
+    const row = screen.getByTestId("gpu-inventory-card");
+    const marker = within(row).getByTestId("gpu-card-actual-marker");
+
+    fireEvent.focus(
+      within(row).getByRole("button", { name: /^instance, 15\.0 GiB/ }),
+    );
+
+    expect(within(row).queryByTestId("gpu-card-actual-marker")).toBeNull();
+    expect(within(row).getByTestId("endpoint-segment-actual-marker")).not.toBe(
+      marker,
+    );
+    expect(within(row).getAllByTestId(/-actual-marker$/)).toHaveLength(1);
+  });
+
+  it("moves over-reservation details to the tooltip without moving the physical marker", async () => {
+    render(
+      card({
+        variant: "inventory",
+        display: "cards",
+        allocations: [
+          {
+            ...allocation,
+            memoryMiB: 10.5 * 1024,
+          },
+        ],
+        samples: [
+          sample("neutree_accelerator_memory_total_bytes", 15 * 1024 ** 3),
+          sample("neutree_accelerator_memory_used_bytes", 11 * 1024 ** 3),
+        ],
+      }),
+    );
+
+    const row = screen.getByTestId("gpu-inventory-card");
+    const marker = within(row).getByTestId("gpu-card-actual-marker");
+
+    fireEvent.focus(
+      within(row).getByRole("button", { name: /^instance, 10\.5 GiB/ }),
+    );
+
+    expect(within(row).getByTestId("gpu-card-actual-marker")).toBe(marker);
+    expect(
+      within(row).queryByTestId("endpoint-segment-actual-marker"),
+    ).toBeNull();
+
+    const tooltip = await screen.findByTestId("endpoint-allocation-preview");
+    within(tooltip).getByTestId("endpoint-overage-scale");
+  });
+
   it("shows replica composition and keeps hardware details in the row action", () => {
     render(
       card({
@@ -582,6 +642,31 @@ describe("GPU observation row", () => {
     expect(dialog.textContent).not.toContain("observations.modelWeights");
     expect(dialog.textContent).not.toContain("observations.l0KvCache");
     expect(dialog.textContent).not.toContain("observations.otherReservation");
+    within(dialog).getByTestId("endpoint-overage-scale");
+    expect(
+      within(dialog).queryByTestId("expanded-endpoint-actual-marker"),
+    ).toBeNull();
+  });
+
+  it("keeps the existing in-segment marker in GPU details when usage is within reservation", () => {
+    render(
+      card({
+        samples: [
+          sample("neutree_accelerator_memory_total_bytes", 15 * 1024 ** 3),
+          sample("neutree_accelerator_memory_used_bytes", 12 * 1024 ** 3),
+          sample(
+            "neutree_endpoint_replica_accelerator_memory_used_bytes",
+            12 * 1024 ** 3,
+            { endpoint: "instance", replica: "pod" },
+          ),
+        ],
+      }),
+    );
+
+    openDetails();
+    const dialog = screen.getByRole("dialog");
+    within(dialog).getByTestId("expanded-endpoint-actual-marker");
+    expect(within(dialog).queryByTestId("endpoint-overage-scale")).toBeNull();
   });
 
   it("labels the live VRAM summary as actual usage rather than allocation", () => {
@@ -824,6 +909,48 @@ describe("GPU observation row", () => {
     expect(dialog.textContent).toContain("50.0");
     expect(dialog.textContent).toContain("100.0");
     expect(dialog.textContent).toContain("observations.tflopsPeak");
+  });
+
+  it("keeps the selected Endpoint composition off the card actual marker track", () => {
+    const first = {
+      ...allocation,
+      memoryMiB: 8 * 1024,
+      modelWeightsMiB: 4 * 1024,
+      kvCacheCapacityMiB: 2 * 1024,
+    };
+    const second = {
+      ...allocation,
+      endpoint: "instance-2",
+      model: "model-2",
+      replica: "pod-2",
+      instance: "pod-2",
+      memoryMiB: 7 * 1024,
+      modelWeightsMiB: 3 * 1024,
+      kvCacheCapacityMiB: 2 * 1024,
+    };
+    render(
+      card({
+        allocations: [first, second],
+        samples: [
+          sample("neutree_accelerator_memory_total_bytes", 15 * 1024 ** 3),
+          sample("neutree_accelerator_memory_used_bytes", 12 * 1024 ** 3),
+        ],
+      }),
+    );
+
+    openDetails();
+    const dialog = screen.getByRole("dialog");
+    const physical = within(dialog).getByTestId("gpu-card-actual-marker");
+
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: /^instance, 8\.0 GiB/ }),
+    );
+
+    expect(within(dialog).getByTestId("gpu-card-actual-marker")).toBe(physical);
+    expect(
+      within(dialog).queryByTestId("endpoint-segment-actual-marker"),
+    ).toBeNull();
+    within(dialog).getByTestId("endpoint-segment-weights-pattern");
   });
 
   it("expands the matching card when a bar segment is clicked", () => {

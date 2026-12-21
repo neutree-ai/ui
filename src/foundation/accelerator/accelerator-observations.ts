@@ -466,27 +466,63 @@ export function actualUsageMarkerState(
     : "within-reserved";
 }
 
+/** Where an Endpoint's actual tick can safely be drawn. A tick within its
+ * reservation stays in that Endpoint's segment; overflow has no valid
+ * in-segment position and moves to the tooltip's local scale instead.
+ */
+export function endpointUsageMarkerScope(
+  usedMiB: number | null,
+  allocatedMiB: number,
+): "segment" | "physical" | "hidden" {
+  if (usedMiB == null) return "hidden";
+  return usedMiB > allocatedMiB ? "physical" : "segment";
+}
+
+export type ActualUsageMarkerPresentation = {
+  positionPct: number;
+  state: "within-reserved" | "over-reserved";
+};
+
+/** Position the physical tick from device readings. A hovered allocation may
+ * change how the tick reads, but never where it sits on the physical scale.
+ */
+export function actualUsageMarkerPresentation({
+  usedMiB,
+  totalMiB,
+  allocatedMiB,
+}: {
+  usedMiB: number | null;
+  totalMiB: number | null;
+  allocatedMiB: number | null;
+}): ActualUsageMarkerPresentation | null {
+  if (usedMiB == null || usedMiB <= 0 || totalMiB == null || totalMiB <= 0) {
+    return null;
+  }
+
+  const state = actualUsageMarkerState(usedMiB, allocatedMiB);
+
+  return {
+    positionPct: percentOf(usedMiB, totalMiB),
+    state: state === "over-reserved" ? state : "within-reserved",
+  };
+}
+
 type Reservation = {
   memoryMiB: number;
   modelWeightsMiB?: number | null;
   kvCacheCapacityMiB?: number | null;
 };
 
-/** How a reservation splits into weights, KV cache and the rest, and how much
- * of it is actually in use. Percentages are of the reservation and stack to at
- * most 100; without model weights the split is unknown (`otherMiB` null).
+/** How a reservation splits into weights, KV cache and the rest. Percentages
+ * are of the reservation and stack to at most 100; without model weights the
+ * split is unknown (`otherMiB` null).
  */
-export function allocationComposition(
-  allocation: Reservation,
-  actualMiB?: number | null,
-) {
+export function allocationComposition(allocation: Reservation) {
   const {
     memoryMiB: memory,
     modelWeightsMiB: weights,
     kvCacheCapacityMiB: kv,
   } = allocation;
-  const actualPct =
-    actualMiB != null && memory > 0 ? percentOf(actualMiB, memory) : null;
   // The split needs model weights. Without L0 KV, the rest of the reservation
   // still reads as "other" rather than hiding the weights.
   if (weights == null || memory <= 0)
@@ -496,7 +532,6 @@ export function allocationComposition(
       kvPct: 0,
       otherPct: 0,
       otherMiB: null,
-      actualPct,
     };
   const weightsPct = percentOf(weights, memory);
   const kvPct =
@@ -507,7 +542,6 @@ export function allocationComposition(
     kvPct,
     otherPct: Math.max(0, 100 - weightsPct - kvPct),
     otherMiB: Math.max(0, memory - weights - (kv ?? 0)),
-    actualPct,
   };
 }
 

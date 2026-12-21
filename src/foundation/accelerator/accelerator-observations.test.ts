@@ -6,6 +6,7 @@ import {
   allocationFallbackReadings,
   deviceReadings,
   endpointAllocationUsedMiB,
+  endpointUsageMarkerScope,
   type GpuAllocation,
   gpuAllocations,
   groupGpuAllocationsByEndpoint,
@@ -190,14 +191,12 @@ it.each([
       modelWeightsMiB: 20,
       kvCacheCapacityMiB: 50,
     },
-    actual: 80,
     expected: {
       known: true,
       weightsPct: 20,
       kvPct: 50,
       otherPct: 30,
       otherMiB: 30,
-      actualPct: 80,
     },
   },
   {
@@ -207,14 +206,12 @@ it.each([
       modelWeightsMiB: 70,
       kvCacheCapacityMiB: 50,
     },
-    actual: 150,
     expected: {
       known: true,
       weightsPct: 70,
       kvPct: 30,
       otherPct: 0,
       otherMiB: 0,
-      actualPct: 100,
     },
   },
   {
@@ -224,14 +221,12 @@ it.each([
       modelWeightsMiB: 20,
       kvCacheCapacityMiB: null,
     },
-    actual: null,
     expected: {
       known: true,
       weightsPct: 20,
       kvPct: 0,
       otherPct: 80,
       otherMiB: 80,
-      actualPct: null,
     },
   },
   {
@@ -241,32 +236,40 @@ it.each([
       modelWeightsMiB: null,
       kvCacheCapacityMiB: 50,
     },
-    actual: 40,
     expected: {
       known: false,
       weightsPct: 0,
       kvPct: 0,
       otherPct: 0,
       otherMiB: null,
-      actualPct: 40,
     },
   },
   {
     name: "has no percentages without a reservation",
     reservation: { memoryMiB: 0, modelWeightsMiB: 0, kvCacheCapacityMiB: 0 },
-    actual: 10,
     expected: {
       known: false,
       weightsPct: 0,
       kvPct: 0,
       otherPct: 0,
       otherMiB: null,
-      actualPct: null,
     },
   },
-])("allocationComposition $name", ({ reservation, actual, expected }) => {
-  expect(allocationComposition(reservation, actual)).toEqual(expected);
+])("allocationComposition $name", ({ reservation, expected }) => {
+  expect(allocationComposition(reservation)).toEqual(expected);
 });
+
+it.each([
+  { used: null, allocated: 10, expected: "hidden" },
+  { used: 8, allocated: 10, expected: "segment" },
+  { used: 10, allocated: 10, expected: "segment" },
+  { used: 11, allocated: 10, expected: "physical" },
+])(
+  "Endpoint usage marker for $used / $allocated -> $expected",
+  ({ used, allocated, expected }) => {
+    expect(endpointUsageMarkerScope(used, allocated)).toBe(expected);
+  },
+);
 
 it.each([
   { ages: [], expected: null },
