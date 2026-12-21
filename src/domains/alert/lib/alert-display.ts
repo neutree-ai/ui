@@ -97,3 +97,10 @@ export const alertSource = (source: string, t: TFunction): string =>
         rule: source.slice(CORE_SOURCE_PREFIX.length),
       })
     : t("alerts.sources.other", { source });
+
+/** The most a count badge spells out; larger counts read `99+`. */
+const MAX_BADGE_COUNT = 99;
+
+/** An alert count as a badge shows it. */
+export const formatAlertCount = (count: number): string =>
+  count > MAX_BADGE_COUNT ? `${MAX_BADGE_COUNT}+` : String(count);

@@ -72,6 +72,14 @@ Resolved rows are kept 365 days. No acknowledge or silence. Built-in rules: `End
 - Endpoint show page: `EndpointActiveAlerts` counts the endpoint's active alerts (`endpointAlertFilters`, selects
   only `id`, polls with `SUMMARY_POLL_QUERY_OPTIONS`, 15 s) and links to the list
   with `?endpoint=`; renders nothing when there are none or the user cannot read alerts.
+- Top bar (`ActiveAlertsButton`, right side, left of the activity center): a ghost icon button (`Bell`) that links to
+  the alert list of the selected workspace (`_all_` when none is selected), which shows the active alerts by default.
+  It counts the active alerts in the list's default scope (`activeAlertFilters`: `stateCrudFilters("active")` and
+  `workspaceCrudFilters` of the selected workspace), selects only `id` and reads only the total, polling with
+  `SUMMARY_POLL_QUERY_OPTIONS` (15 s). With a count above 0 it shows a serious badge with the count, capped as `99+`
+  (`formatAlertCount`); with 0, while loading and on an error it shows no badge and no notification. Its accessible
+  name and tooltip are `alerts.activeCount` when there is a count, else `alerts.title`. Without `alert:read`
+  (`useHasAnyPermission`, as the route gate) it renders nothing and sends no request.
 
 ## Test ids
 
@@ -81,3 +89,5 @@ Resolved rows are kept 365 days. No acknowledge or silence. Built-in rules: `End
   raw label; also on the Alert Rules page).
 - Drawer: `alert-detail-drawer`, `alert-stale-notice`.
 - Endpoint show page: `endpoint-active-alerts` (`data-count`), present only while the endpoint has active alerts.
+- Top bar: `active-alerts-button` (the link), `active-alerts-count` (`data-count`), present only while there are
+  active alerts.

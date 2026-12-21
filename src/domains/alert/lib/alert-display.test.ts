@@ -4,6 +4,7 @@ import {
   alertEndpoint,
   alertSource,
   alertText,
+  formatAlertCount,
   formatAlertDuration,
   isStaleAlert,
 } from "./alert-display";
@@ -153,5 +154,15 @@ describe("alert text", () => {
         loaded,
       ),
     ).toBe("Plain");
+  });
+});
+
+describe("formatAlertCount", () => {
+  it.each([
+    [1, "1"],
+    [99, "99"],
+    [100, "99+"],
+  ])("%i reads %s", (count, text) => {
+    expect(formatAlertCount(count)).toBe(text);
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  activeAlertFilters,
   endpointAlertFilters,
   stateCrudFilters,
   toStateFilter,
@@ -48,5 +49,13 @@ describe("alert list filters", () => {
       { field: "labels->>endpoint", operator: "eq", value: "chat" },
       { field: "state", operator: "in", value: ["firing", "stale"] },
     ]);
+  });
+
+  it("counts the active alerts the list shows by default", () => {
+    expect(activeAlertFilters("team-a")).toEqual([
+      ...stateCrudFilters("active"),
+      ...workspaceCrudFilters("team-a"),
+    ]);
+    expect(activeAlertFilters(undefined)).toEqual(stateCrudFilters("active"));
   });
 });

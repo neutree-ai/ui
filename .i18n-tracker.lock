@@ -1,6 +1,6 @@
 {
   "vite.config.ts": "2f4ea227a08df0d1587921fe627a10e3",
-  "src/App.tsx": "1adcbf12d281a8e879729cfbea836e57",
+  "src/App.tsx": "c58d79a05c81776e006b0c493553dd79",
   "src/Root.tsx": "dd7ccc8e83bb3cb7f8c8fb879e4aa203",
   "src/index.tsx": "eea917dfd0f718cd42c34525bfc8cf21",
   "src/pages/workspaces/create.tsx": "2a3eaf3d1834a8877091d1c74ee4d2d3",
@@ -825,7 +825,7 @@
   "src/domains/alert-receiver/hooks/use-alert-receiver-form.tsx": "bae51526c83cde245bb5ff63d440d6cf",
   "src/pages/alerts/list.tsx": "a190be111c6e3c250b11f974745156c0",
   "src/domains/alert/types.ts": "cf1b2c673d3bd58790616ab412d17c5b",
-  "src/domains/alert/lib/alert-display.ts": "f2253cacc73eaf50ee94493ef3d07d6a",
+  "src/domains/alert/lib/alert-display.ts": "49caac642f10221b6b7c900893e806f3",
   "src/domains/alert/lib/detail-fields.tsx": "4ae19b79a62e061dfe50220a5ba73d65",
   "src/domains/alert/components/AlertDetailDrawer.tsx": "13cb2e6064556f400e23e1543115b997",
   "src/domains/alert/components/AlertEndpointLink.tsx": "634fc8b281488be498e319d874da8278",
@@ -848,7 +848,7 @@
   "src/domains/alert-rule/components/AlertRuleDetailDrawer.tsx": "19b33e510a62525700e5c1fb2ae716d4",
   "src/domains/alert-receiver/testing/builders.ts": "519c6236603c61d6df6f2f909857593c",
   "src/domains/alert/testing/builders.ts": "e3276838cc9dbbfb147703b1c3981172",
-  "src/domains/alert/lib/alert-filters.ts": "49601a80f4d10bcc7700806b0ba1b907",
+  "src/domains/alert/lib/alert-filters.ts": "27c4884bb0babe511cfce0c01d9c6405",
   "src/domains/alert/lib/alert-view.ts": "8d1808823f123d8e4bd8f3b36c389201",
   "src/domains/alert/lib/phases.ts": "1a5d32a560ce1ade63d719d69e1fba86",
   "src/foundation/scene/TlsTrustFields.tsx": "1641ff3c173a67dc2426406211eacc1f",
@@ -859,5 +859,6 @@
   "src/foundation/server-locale/ServerLocaleName.tsx": "1309938213cef55fdb33a54208faf789",
   "src/foundation/server-locale/ServerLocaleSelect.tsx": "9269b9116c7dbbd78c353ff5a800f702",
   "src/foundation/server-locale/ServerLocalesPrefetch.tsx": "60818829bf74f0083ee68c3dd3bfca0e",
-  "src/foundation/server-locale/use-preselect-server-locale.ts": "bf31e24c8af668f16253b4b6851a1c1e"
+  "src/foundation/server-locale/use-preselect-server-locale.ts": "bf31e24c8af668f16253b4b6851a1c1e",
+  "src/domains/alert/components/ActiveAlertsButton.tsx": "38da1d5bf0cb17d028b0b6a641b84e19"
 }
