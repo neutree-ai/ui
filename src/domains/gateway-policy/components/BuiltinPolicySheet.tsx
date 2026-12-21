@@ -13,6 +13,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import {
   builtinErrors,
+  builtinFields,
   builtinPayload,
   newBuiltin,
   piiTypes,
@@ -55,6 +56,13 @@ export function BuiltinPolicySheet({
     initial ? directionOf(chain, initial) : available[0],
   );
   const [submitted, setSubmitted] = useState(false);
+  const {
+    header: modifier,
+    prompt,
+    guard,
+    canAdd,
+    canRemove,
+  } = builtinFields(item);
   const errors = builtinErrors(item);
   const result = placeBuiltin(chain, builtinPayload(item), direction, initial);
   const error = (key: string) =>
@@ -114,15 +122,15 @@ export function BuiltinPolicySheet({
                 {t("gateway_policies.failureHint")}
               </p>
             </div>
-            {item.builtin === "header_modifier" && (
+            {modifier && (
               <div className="space-y-2">
                 <p>{field("headers")}</p>
-                {item.config.headers.map((header, i) => {
+                {modifier.config.headers.map((header, i) => {
                   const update = (patch: Partial<typeof header>) =>
                     setItem({
-                      ...item,
+                      ...modifier,
                       config: {
-                        headers: item.config.headers.map((h, j) =>
+                        headers: modifier.config.headers.map((h, j) =>
                           i === j ? { ...h, ...patch } : h,
                         ),
                       },
@@ -150,12 +158,12 @@ export function BuiltinPolicySheet({
                       <Button
                         type="button"
                         variant="ghost"
-                        disabled={item.config.headers.length === 1}
+                        disabled={!canRemove}
                         onClick={() =>
                           setItem({
-                            ...item,
+                            ...modifier,
                             config: {
-                              headers: item.config.headers.filter(
+                              headers: modifier.config.headers.filter(
                                 (_, j) => i !== j,
                               ),
                             },
@@ -171,13 +179,13 @@ export function BuiltinPolicySheet({
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={item.config.headers.length >= 8}
+                  disabled={!canAdd}
                   onClick={() =>
                     setItem({
-                      ...item,
+                      ...modifier,
                       config: {
                         headers: [
-                          ...item.config.headers,
+                          ...modifier.config.headers,
                           { name: "", value: "" },
                         ],
                       },
@@ -188,21 +196,21 @@ export function BuiltinPolicySheet({
                 </Button>
               </div>
             )}
-            {item.builtin === "system_prompt" && (
+            {prompt && (
               <label htmlFor={`${uid}prefix`} className="block space-y-1.5">
                 {field("prefix")}
                 <Textarea
                   id={`${uid}prefix`}
                   rows={7}
-                  value={item.config.prefix}
+                  value={prompt.config.prefix}
                   onChange={(e) =>
-                    setItem({ ...item, config: { prefix: e.target.value } })
+                    setItem({ ...prompt, config: { prefix: e.target.value } })
                   }
                 />
                 {error("prefix")}
               </label>
             )}
-            {item.builtin === "content_guardrail" && (
+            {guard && (
               <>
                 <div className="space-y-1.5">
                   <p>{field("direction")}</p>
@@ -227,9 +235,9 @@ export function BuiltinPolicySheet({
                     ))}
                 </div>
                 <GuardrailFields
-                  config={item.config}
+                  config={guard.config}
                   update={(patch) =>
-                    setItem({ ...item, config: { ...item.config, ...patch } })
+                    setItem({ ...guard, config: { ...guard.config, ...patch } })
                   }
                   error={error}
                   direction={direction}

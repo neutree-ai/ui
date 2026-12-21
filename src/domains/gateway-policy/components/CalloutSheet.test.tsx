@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { CalloutSheet } from "./CalloutSheet";
 
-it("defaults response inspection to text without storing it until changed", () => {
+it("reveals invalid timeout and preserves parameters and default inspection on apply", () => {
   const onApply = vi.fn();
   const initial = {
     id: "guard",
@@ -20,6 +20,20 @@ it("defaults response inspection to text without storing it until changed", () =
     />,
   );
   fireEvent.click(screen.getByText("gateway_policies.advanced"));
+  const timeout = screen.getByLabelText("gateway_policies.fields.timeout_ms", {
+    exact: false,
+  });
+  fireEvent.change(timeout, { target: { value: "10001" } });
+  fireEvent.click(screen.getByText("gateway_policies.advanced"));
+  fireEvent.click(screen.getByText("buttons.apply"));
+  screen.getByText("gateway_policies.errors.range");
+  expect(onApply).not.toHaveBeenCalled();
+  fireEvent.change(
+    screen.getByRole("spinbutton", {
+      name: /gateway_policies.fields.timeout_ms/,
+    }),
+    { target: { value: "600" } },
+  );
   const text = screen.getByRole("checkbox", {
     name: "gateway_policies.blocks.text",
     checked: true,
@@ -31,6 +45,7 @@ it("defaults response inspection to text without storing it until changed", () =
   fireEvent.click(screen.getByText("buttons.apply"));
   expect(onApply.mock.calls[0][0]).toStrictEqual({
     ...initial,
+    timeout_ms: 600,
     fail_mode: "close",
   });
 
@@ -41,6 +56,7 @@ it("defaults response inspection to text without storing it until changed", () =
   fireEvent.click(screen.getByText("buttons.apply"));
   expect(onApply).toHaveBeenLastCalledWith({
     ...initial,
+    timeout_ms: 600,
     fail_mode: "close",
     inspect_blocks: ["tool_use"],
   });

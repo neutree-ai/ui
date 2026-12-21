@@ -1,7 +1,9 @@
 import { type HttpError, useCustom, useCustomMutation } from "@refinedev/core";
 import { useQueryClient } from "@tanstack/react-query";
-import { stages } from "@/domains/gateway-policy/lib/chain";
+
 import {
+  effectiveGroups,
+  effectiveScopes,
   findChain,
   policiesUrl,
   type RouteTarget,
@@ -48,8 +50,7 @@ export function useEffectivePolicies(target: RouteTarget) {
     useHasWorkspacePermission("gateway_policy:read", workspace).allowed ===
     true;
   const counts = effective.data?.data.stages;
-  const active = (scope: PolicyScope["scope_type"]) =>
-    stages.some((stage) => counts?.[stage].some((c) => c.scope === scope));
+  const active = effectiveScopes(counts);
   const globalScope = { scope_type: "global" } as const;
   const workspaceScope = { scope_type: "workspace", workspace } as const;
   const routeScope = {
@@ -60,15 +61,15 @@ export function useEffectivePolicies(target: RouteTarget) {
   } as const;
   const global = useGatewayPolicies(
     globalScope,
-    readGlobal && active("global"),
+    readGlobal && active.has("global"),
   );
   const local = useGatewayPolicies(
     workspaceScope,
-    readWorkspace && active("workspace"),
+    readWorkspace && active.has("workspace"),
   );
   const route = useGatewayPolicies(
     routeScope,
-    readWorkspace && active("route"),
+    readWorkspace && active.has("route"),
   );
   const chains = {
     global:
@@ -84,13 +85,7 @@ export function useEffectivePolicies(target: RouteTarget) {
         ? findChain(route.data.data, routeScope)
         : undefined,
   };
-  const groups = stages.flatMap((stage) => {
-    const rows = counts?.[stage].map(({ scope, count }) => {
-      const items = chains[scope]?.[stage];
-      return { scope, count, items: items?.length === count ? items : [] };
-    });
-    return rows?.length ? [{ stage, rows }] : [];
-  });
+  const groups = effectiveGroups(counts, chains);
   return {
     groups,
     readWorkspace,

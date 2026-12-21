@@ -1,9 +1,9 @@
 import type {
   BuiltinItem,
-  IntentItem,
   PolicyChain,
   Stage,
 } from "@/domains/gateway-policy/types";
+import { calloutView } from "./callout";
 
 export const stages: Stage[] = [
   "ingress",
@@ -109,10 +109,15 @@ export function movePolicy(
   return { ...chain, [stage]: items };
 }
 
-export function policyRow(chain: PolicyChain, stage: Stage, item: IntentItem) {
+export function policyRow(chain: PolicyChain, stage: Stage, index: number) {
+  const item = chain[stage][index];
   const positions = item.builtin ? placements(chain, item) : [];
   return {
     positions,
+    view: item.builtin ? null : calloutView(stage, item),
+    editor: item.builtin
+      ? { builtin: item.builtin, initial: item }
+      : { stage, index, initial: item },
     linked: positions.length > 1 && positions[0].stage !== stage,
     failMode: item.fail_mode ?? "close",
   };

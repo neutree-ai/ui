@@ -53,12 +53,10 @@ export function EffectivePoliciesCard(target: RouteTarget) {
                       </span>
                       {items.length > 0 && (
                         <ol className="min-w-0 flex-1 list-inside list-decimal">
-                          {items.map((item) => (
+                          {items.map(({ item, failMode }) => (
                             <li className="break-words" key={item.id}>
                               {item.id} · {policySummary(item, t)} ·{" "}
-                              {t(
-                                `gateway_policies.options.${item.fail_mode ?? "close"}`,
-                              )}
+                              {t(`gateway_policies.options.${failMode}`)}
                             </li>
                           ))}
                         </ol>

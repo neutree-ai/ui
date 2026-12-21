@@ -10,7 +10,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useSavePolicies } from "@/domains/gateway-policy/hooks/use-gateway-policies";
-import { calloutView } from "@/domains/gateway-policy/lib/callout";
+
 import {
   availability,
   movePolicy,
@@ -231,18 +231,9 @@ export function PolicyChainEditor({ scope, chain, editable, title }: Props) {
               )}
               <ol className="divide-y">
                 {items.map((item, index) => {
-                  const { positions, linked, failMode } = policyRow(
-                    current,
-                    stage,
-                    item,
-                  );
-                  const view = item.builtin ? null : calloutView(stage, item);
-                  const edit = () =>
-                    setSheet(
-                      item.builtin
-                        ? { builtin: item.builtin, initial: item }
-                        : { stage, index, initial: item },
-                    );
+                  const { positions, linked, failMode, view, editor } =
+                    policyRow(current, stage, index);
+                  const edit = () => setSheet(editor);
                   return (
                     <li
                       key={item.id}
@@ -347,7 +338,6 @@ export function PolicyChainEditor({ scope, chain, editable, title }: Props) {
                           </Button>
                           {!linked && (
                             <>
-                              {" "}
                               <Button
                                 variant="outline"
                                 size="sm"

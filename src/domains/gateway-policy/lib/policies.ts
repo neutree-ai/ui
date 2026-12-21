@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import type {
+  EffectivePolicies,
   GatewayPolicy,
   IntentItem,
   PolicyChain,
@@ -163,4 +164,33 @@ export function policyError(
     error.code === "GATEWAY_POLICY_INVALID_BODY"
     ? `${label} ${error.message}`
     : label;
+}
+
+export function effectiveScopes(counts?: EffectivePolicies["stages"]) {
+  return new Set(
+    stages.flatMap((stage) => counts?.[stage].map((row) => row.scope) ?? []),
+  );
+}
+
+export function effectiveGroups(
+  counts: EffectivePolicies["stages"] | undefined,
+  chains: Record<PolicyScope["scope_type"], PolicyChain | undefined>,
+) {
+  return stages.flatMap((stage) => {
+    const rows = counts?.[stage].map(({ scope, count }) => {
+      const items = chains[scope]?.[stage];
+      return {
+        scope,
+        count,
+        items:
+          items?.length === count
+            ? items.map((item) => ({
+                item,
+                failMode: item.fail_mode ?? "close",
+              }))
+            : [],
+      };
+    });
+    return rows?.length ? [{ stage, rows }] : [];
+  });
 }

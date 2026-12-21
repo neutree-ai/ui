@@ -90,6 +90,21 @@ export function builtinPayload(item: BuiltinItem): BuiltinItem {
   }
 }
 
+export function builtinFields(item: BuiltinItem) {
+  switch (item.builtin) {
+    case "header_modifier":
+      return {
+        header: item,
+        canAdd: item.config.headers.length < 8,
+        canRemove: item.config.headers.length > 1,
+      };
+    case "system_prompt":
+      return { prompt: item };
+    case "content_guardrail":
+      return { guard: item };
+  }
+}
+
 export function builtinErrors(item: BuiltinItem) {
   const errors: Record<string, string> = {};
   const id = idError(item.id, []);
