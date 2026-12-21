@@ -181,7 +181,20 @@ function describeTranscript(element: HTMLElement) {
         }
       });
     },
+    contentGrowthMovesViewTo: (height: number, nextTop: number) => {
+      scrollHeight = height;
+      top = Math.min(Math.max(0, nextTop), maxTop());
+      act(() => {
+        element.dispatchEvent(new Event("scroll"));
+      });
+      act(() => {
+        for (const observer of observers) {
+          observer.callback([], observer as unknown as ResizeObserver);
+        }
+      });
+    },
     readerScrollsTo: (value: number) => {
+      fireEvent.wheel(element, { deltaY: -100 });
       top = Math.min(Math.max(0, value), maxTop());
       act(() => {
         element.dispatchEvent(new Event("scroll"));
@@ -344,6 +357,16 @@ describe("ChatPlayground transcript", () => {
 
     await sendMessage("what is slow?");
     scroll.contentGrowsTo(900);
+
+    expect(scroll.scrollTop()).toBe(scroll.maxTop());
+    expect(latestButton()).toBeNull();
+  });
+
+  it("finishes at the newest content when growth moves the view first", async () => {
+    const { scroll } = renderPlayground();
+
+    await sendMessage("what is slow?");
+    scroll.contentGrowthMovesViewTo(1500, 1000);
 
     expect(scroll.scrollTop()).toBe(scroll.maxTop());
     expect(latestButton()).toBeNull();

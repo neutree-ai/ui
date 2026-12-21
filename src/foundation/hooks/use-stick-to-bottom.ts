@@ -2,6 +2,26 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { isScrolledToBottom } from "@/foundation/lib/stick-to-bottom";
 
 type ScrollToBottomBehavior = "auto" | "smooth";
+type ScrollDirection = "up" | "down";
+
+const RETURN_TO_LATEST_GRACE_MS = 350;
+const SCROLL_SETTLE_FALLBACK_MS = 180;
+const TOUCH_AXIS_LOCK_PX = 6;
+
+type ScrollOperation = {
+  id: number;
+  timer: number | null;
+};
+
+type TouchGesture = {
+  startX: number;
+  startY: number;
+  axis: "horizontal" | "vertical" | null;
+};
+
+type PointerGesture = {
+  startY: number;
+};
 
 /**
  * Written as statements rather than one `&&` chain: every line here is a
@@ -14,149 +34,490 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-function snapshot(element: HTMLElement) {
-  return {
-    top: element.scrollTop,
-    width: element.clientWidth,
-    height: element.clientHeight,
-  };
+function exactDistanceFromEnd(element: HTMLElement) {
+  return element.scrollHeight - element.clientHeight - element.scrollTop;
+}
+
+function canScroll(element: HTMLElement, direction: ScrollDirection) {
+  if (direction === "up") return element.scrollTop > 1;
+  return exactDistanceFromEnd(element) > 1;
+}
+
+function isEditableTarget(target: EventTarget | null) {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+
+  return (
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement ||
+    target instanceof HTMLSelectElement
+  );
 }
 
 /**
- * Keeps a scroll container at its end while content grows, unless the reader
- * has scrolled away from it.
+ * A wheel or touch event bubbles through nested scrollers before it reaches
+ * the transcript. If an inner element can still move in that direction, its
+ * scrollbar owns the gesture and the transcript must not claim it.
+ */
+function innerElementCanConsumeScroll(
+  target: EventTarget | null,
+  boundary: HTMLElement,
+  direction: ScrollDirection,
+) {
+  if (!(target instanceof Element)) return false;
+
+  let current: Element | null = target;
+  while (current && current !== boundary) {
+    if (current instanceof HTMLElement && canScroll(current, direction)) {
+      return true;
+    }
+    current = current.parentElement;
+  }
+
+  return false;
+}
+
+function directionFromScrollKey(event: KeyboardEvent): ScrollDirection | null {
+  if (event.altKey || event.ctrlKey || event.metaKey) return null;
+
+  if (event.key === " " && event.shiftKey) return "up";
+  if (
+    event.key === " " ||
+    event.key === "PageDown" ||
+    event.key === "ArrowDown"
+  ) {
+    return "down";
+  }
+  if (
+    event.key === "PageUp" ||
+    event.key === "ArrowUp" ||
+    event.key === "Home"
+  ) {
+    return "up";
+  }
+  if (event.key === "End") return "down";
+
+  return null;
+}
+
+/**
+ * Keeps a conversation at its latest content until the reader explicitly
+ * moves away from it.
  *
- * A conversation is read at the bottom: new turns and streamed tokens are what
- * the reader is waiting for, so the view follows them. Reading history is the
- * opposite intent, and the two cannot both be honoured by scrolling on every
- * change — the reader who scrolled up to re-read an answer must not be dragged
- * back down by the next token. So following is a state, not an action:
+ * The state is deliberately split into three different facts:
  *
- * - `isAtBottom` says whether the container is parked at its end;
- * - content *and* container resizes pin the view while that is true, which
- *   covers streamed text as well as markdown that settles later (code blocks,
- *   tables, images) and containers that resize under the reader (window,
- *   sidebar, mobile keyboard);
- * - a scroll that leaves the end stops the following; scrolling back to the end
- *   resumes it, and `scrollToBottom()` is the explicit way back.
+ * - `followingRef` records what the reader asked for. Only a recognizable
+ *   scroll input or `scrollToBottom()` may change it.
+ * - Content and container changes move the destination. While the reader is
+ *   following, those changes never turn following off.
+ * - `scroll` reports where the browser put the view. It is evidence, not an
+ *   instruction. Scroll anchoring and our own pins must not be mistaken for
+ *   the reader leaving the latest content.
  *
- * Attach `scrollRef` to the element that actually scrolls — for a Radix scroll
- * area that is its viewport, not its root — and `contentRef` to the element
- * that grows.
+ * A smooth jump has an operation id. If the reader takes over, that id is
+ * retired along with the browser animation, so a late completion callback
+ * cannot change the new choice.
  */
 export function useStickToBottom() {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const followingRef = useRef(true);
-  const programmaticRef = useRef(false);
-  /**
-   * Where the view was, and how big the container was, at the last scroll we
-   * judged.
-   *
-   * The box is as load-bearing as the position: the reader can move the view,
-   * but only the layout can resize the container, so a changed box tells the
-   * two apart (see `handleScroll`).
-   */
-  const lastScrollRef = useRef({ top: 0, width: 0, height: 0 });
+  const returnToLatestRef = useRef(false);
+  const returnToLatestTimerRef = useRef<number | null>(null);
+  const scrollOperationRef = useRef<ScrollOperation | null>(null);
+  const scrollOperationIdRef = useRef(0);
   const [isAtBottom, setIsAtBottom] = useState(true);
 
-  const pin = useCallback((behavior: ScrollToBottomBehavior) => {
-    const element = scrollRef.current;
-    if (!element) return;
-
-    const distanceFromEnd =
-      element.scrollHeight - element.clientHeight - element.scrollTop;
-    // Already there: scrolling would emit no event to reconcile, and leaving
-    // the flag set would swallow the reader's next scroll.
-    if (distanceFromEnd <= 0) return;
-
-    programmaticRef.current = true;
-    if (behavior === "smooth" && !prefersReducedMotion()) {
-      element.scrollTo({ top: element.scrollHeight, behavior: "smooth" });
-      return;
+  const clearReturnToLatest = useCallback(() => {
+    returnToLatestRef.current = false;
+    if (returnToLatestTimerRef.current !== null) {
+      window.clearTimeout(returnToLatestTimerRef.current);
+      returnToLatestTimerRef.current = null;
     }
-    element.scrollTop = element.scrollHeight;
-    // Remember where we put it: the reader's next scroll has to be judged
-    // against the position we caused, not the one before our jump — their
-    // event can arrive before the browser delivers ours.
-    lastScrollRef.current.top = element.scrollTop;
   }, []);
+
+  const armReturnToLatest = useCallback((extendCurrent = false) => {
+    if (extendCurrent && !returnToLatestRef.current) return;
+
+    returnToLatestRef.current = true;
+    if (returnToLatestTimerRef.current !== null) {
+      window.clearTimeout(returnToLatestTimerRef.current);
+    }
+    returnToLatestTimerRef.current = window.setTimeout(() => {
+      returnToLatestRef.current = false;
+      returnToLatestTimerRef.current = null;
+    }, RETURN_TO_LATEST_GRACE_MS);
+  }, []);
+
+  const pinToEnd = useCallback(() => {
+    const element = scrollRef.current;
+    if (!element || exactDistanceFromEnd(element) <= 1) return;
+    element.scrollTop = element.scrollHeight;
+  }, []);
+
+  const retireScrollOperation = useCallback((cancelInBrowser: boolean) => {
+    const operation = scrollOperationRef.current;
+    const element = scrollRef.current;
+
+    if (operation && operation.timer !== null) {
+      window.clearTimeout(operation.timer);
+    }
+    scrollOperationRef.current = null;
+    scrollOperationIdRef.current += 1;
+
+    if (cancelInBrowser && operation && element) {
+      // Clearing our own state does not stop an animation the browser is
+      // already running. Replacing its destination with the current position
+      // cancels that animation without moving the reader.
+      element.scrollTo({
+        top: element.scrollTop,
+        left: element.scrollLeft,
+        behavior: "instant",
+      });
+    }
+  }, []);
+
+  const stopFollowing = useCallback(() => {
+    if (!followingRef.current) return;
+
+    followingRef.current = false;
+    clearReturnToLatest();
+    retireScrollOperation(true);
+    setIsAtBottom(false);
+  }, [clearReturnToLatest, retireScrollOperation]);
+
+  const resumeFollowing = useCallback(() => {
+    clearReturnToLatest();
+
+    if (!followingRef.current) {
+      followingRef.current = true;
+      setIsAtBottom(true);
+    }
+    pinToEnd();
+  }, [clearReturnToLatest, pinToEnd]);
+
+  const startSmoothScrollToEnd = useCallback(function startSmoothScrollToEnd() {
+    const element = scrollRef.current;
+    if (!element || exactDistanceFromEnd(element) <= 1) return;
+
+    const id = scrollOperationIdRef.current + 1;
+    scrollOperationIdRef.current = id;
+    scrollOperationRef.current = { id, timer: null };
+
+    const settle = (settledId: number) => {
+      const operation = scrollOperationRef.current;
+      if (!operation || operation.id !== settledId) return;
+
+      if (operation.timer !== null) {
+        window.clearTimeout(operation.timer);
+      }
+      scrollOperationRef.current = null;
+
+      if (!followingRef.current) return;
+
+      const current = scrollRef.current;
+      if (!current) return;
+      if (exactDistanceFromEnd(current) > 1) {
+        // The content moved while the animation was travelling. Finishing
+        // this leg does not finish the reader's request: keep going until
+        // the live end is actually reached.
+        startSmoothScrollToEnd();
+        return;
+      }
+
+      setIsAtBottom(true);
+    };
+
+    element.scrollTo({ top: element.scrollHeight, behavior: "smooth" });
+    scrollOperationRef.current.timer = window.setTimeout(
+      () => settle(id),
+      SCROLL_SETTLE_FALLBACK_MS,
+    );
+  }, []);
+
+  const scrollToBottom = useCallback(
+    (behavior: ScrollToBottomBehavior = "auto") => {
+      if (!followingRef.current) {
+        followingRef.current = true;
+        setIsAtBottom(true);
+      }
+      clearReturnToLatest();
+
+      if (behavior === "smooth" && !prefersReducedMotion()) {
+        if (!scrollOperationRef.current) {
+          retireScrollOperation(true);
+          startSmoothScrollToEnd();
+        }
+        return;
+      }
+
+      retireScrollOperation(true);
+      pinToEnd();
+    },
+    [
+      clearReturnToLatest,
+      pinToEnd,
+      retireScrollOperation,
+      startSmoothScrollToEnd,
+    ],
+  );
 
   const handleScroll = useCallback(() => {
     const element = scrollRef.current;
     if (!element) return;
 
-    const atBottom = isScrolledToBottom(element);
-    const previous = lastScrollRef.current;
-    const movedUp = element.scrollTop < previous.top - 1;
-    const resized =
-      element.clientWidth !== previous.width ||
-      element.clientHeight !== previous.height;
-    lastScrollRef.current = snapshot(element);
+    if (followingRef.current) {
+      const operation = scrollOperationRef.current;
+      if (operation) {
+        if (operation.timer !== null) {
+          window.clearTimeout(operation.timer);
+        }
+        operation.timer = window.setTimeout(() => {
+          const currentOperation = scrollOperationRef.current;
+          if (!currentOperation || currentOperation.id !== operation.id) return;
+          if (!followingRef.current) return;
+          if (exactDistanceFromEnd(element) <= 1) {
+            if (currentOperation.timer !== null) {
+              window.clearTimeout(currentOperation.timer);
+            }
+            scrollOperationRef.current = null;
+            setIsAtBottom(true);
+            return;
+          }
 
-    if (programmaticRef.current) {
-      // A smooth scroll reports every intermediate position, and those are not
-      // the reader's doing. Ignore them until the travel ends at the bottom —
-      // but if the position moves the other way, somebody took the scrollbar
-      // mid-animation, and that intent wins.
-      if (!atBottom && !movedUp) return;
-      programmaticRef.current = false;
-    }
-
-    // A narrower window re-wraps the transcript and grows it, and the browser
-    // answers with scroll anchoring: it parks the view at the paragraph it was
-    // showing rather than leaving it at the end. That scroll arrives *before*
-    // the ResizeObserver callback that would put the view back, so judging it
-    // the way the reader's own scroll is judged stops the following for good —
-    // the transcript is left in the middle of the conversation, with the
-    // newest turn off screen and nothing coming to fetch it. The container's
-    // box changing with the event is what marks the move as the layout's:
-    // the reader cannot resize the container, and while following they are
-    // already at the end, so there is nowhere further down for them to scroll.
-    if (followingRef.current && !atBottom && resized) {
-      pin("auto");
+          // No `scrollend` arrived (or this browser does not provide one).
+          // A quiet scroll stream is the fallback end for this leg. Retarget
+          // immediately if content advanced during it.
+          currentOperation.timer = null;
+          scrollOperationRef.current = null;
+          startSmoothScrollToEnd();
+        }, SCROLL_SETTLE_FALLBACK_MS);
+      }
       return;
     }
 
-    if (atBottom === followingRef.current) return;
-    followingRef.current = atBottom;
+    const atBottom = isScrolledToBottom(element);
     setIsAtBottom(atBottom);
-  }, [pin]);
+
+    if (atBottom && returnToLatestRef.current) {
+      resumeFollowing();
+    } else if (returnToLatestRef.current) {
+      // Touch and wheel momentum can continue after the last input event. Keep
+      // a downward request alive while the view is still moving toward the end.
+      armReturnToLatest(true);
+    }
+  }, [armReturnToLatest, resumeFollowing, startSmoothScrollToEnd]);
 
   useEffect(() => {
     const scrollElement = scrollRef.current;
     const contentElement = contentRef.current;
     if (!scrollElement || !contentElement) return;
+    const inputRoot = scrollElement.hasAttribute(
+      "data-radix-scroll-area-viewport",
+    )
+      ? (scrollElement.parentElement ?? scrollElement)
+      : scrollElement;
 
-    // A conversation opens at its latest turn, not its first.
-    pin("auto");
+    // A conversation opens at its latest turn.
+    pinToEnd();
 
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => {
-      if (followingRef.current) pin("auto");
+    let touchGesture: TouchGesture | null = null;
+    let pointerGesture: PointerGesture | null = null;
+
+    const handleWheel = (event: WheelEvent) => {
+      if (event.deltaY === 0) return;
+
+      const direction: ScrollDirection = event.deltaY < 0 ? "up" : "down";
+      if (
+        innerElementCanConsumeScroll(event.target, scrollElement, direction)
+      ) {
+        return;
+      }
+
+      if (direction === "up") {
+        if (canScroll(scrollElement, "up")) stopFollowing();
+        return;
+      }
+
+      if (exactDistanceFromEnd(scrollElement) <= 1) {
+        resumeFollowing();
+      } else {
+        armReturnToLatest();
+      }
+    };
+
+    const handleTouchStart = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      if (!touch || event.touches.length !== 1) return;
+      touchGesture = {
+        startX: touch.clientX,
+        startY: touch.clientY,
+        axis: null,
+      };
+    };
+
+    const handleTouchMove = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      if (!touch || !touchGesture) return;
+
+      const deltaX = touch.clientX - touchGesture.startX;
+      const deltaY = touch.clientY - touchGesture.startY;
+      if (touchGesture.axis === null) {
+        if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) < TOUCH_AXIS_LOCK_PX) {
+          return;
+        }
+        touchGesture.axis =
+          Math.abs(deltaX) > Math.abs(deltaY) ? "horizontal" : "vertical";
+      }
+      if (touchGesture.axis !== "vertical") return;
+
+      // Dragging a finger down reveals earlier content.
+      const direction: ScrollDirection = deltaY > 0 ? "up" : "down";
+      if (
+        innerElementCanConsumeScroll(event.target, scrollElement, direction)
+      ) {
+        return;
+      }
+
+      if (direction === "up") {
+        if (canScroll(scrollElement, "up")) stopFollowing();
+      } else {
+        armReturnToLatest();
+      }
+    };
+
+    const clearTouchGesture = () => {
+      touchGesture = null;
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (isEditableTarget(event.target)) return;
+      const direction = directionFromScrollKey(event);
+      if (!direction) return;
+
+      if (direction === "up") {
+        if (canScroll(scrollElement, "up")) stopFollowing();
+      } else {
+        armReturnToLatest();
+      }
+    };
+
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      const isNativeScrollbar = target === scrollElement;
+      const isRadixScrollbar =
+        inputRoot !== scrollElement &&
+        target instanceof Node &&
+        inputRoot.contains(target) &&
+        !scrollElement.contains(target);
+      if (event.button !== 0 || (!isNativeScrollbar && !isRadixScrollbar)) {
+        return;
+      }
+      pointerGesture = { startY: event.clientY };
+    };
+
+    const handlePointerMove = (event: PointerEvent) => {
+      if (!pointerGesture || event.buttons === 0) return;
+      const deltaY = event.clientY - pointerGesture.startY;
+      if (deltaY === 0) return;
+
+      // A scrollbar thumb moves in the same direction as the content.
+      const direction: ScrollDirection = deltaY > 0 ? "down" : "up";
+      pointerGesture.startY = event.clientY;
+
+      if (direction === "up") {
+        if (canScroll(scrollElement, "up")) stopFollowing();
+      } else {
+        armReturnToLatest();
+      }
+    };
+
+    const clearPointerGesture = () => {
+      pointerGesture = null;
+    };
+
+    const handleScrollEnd = () => {
+      const operation = scrollOperationRef.current;
+      if (!operation) return;
+
+      if (operation.timer !== null) {
+        window.clearTimeout(operation.timer);
+      }
+      scrollOperationRef.current = null;
+
+      if (!followingRef.current) return;
+      if (exactDistanceFromEnd(scrollElement) > 1) {
+        startSmoothScrollToEnd();
+      } else {
+        setIsAtBottom(true);
+      }
+    };
+
+    scrollElement.addEventListener("scroll", handleScroll, { passive: true });
+    scrollElement.addEventListener("scrollend", handleScrollEnd);
+    inputRoot.addEventListener("wheel", handleWheel, { passive: true });
+    inputRoot.addEventListener("touchstart", handleTouchStart, {
+      passive: true,
     });
-    observer.observe(contentElement);
-    observer.observe(scrollElement);
-    return () => observer.disconnect();
-  }, [pin]);
+    inputRoot.addEventListener("touchmove", handleTouchMove, {
+      passive: true,
+    });
+    inputRoot.addEventListener("touchend", clearTouchGesture, {
+      passive: true,
+    });
+    inputRoot.addEventListener("touchcancel", clearTouchGesture, {
+      passive: true,
+    });
+    scrollElement.addEventListener("keydown", handleKeyDown);
+    inputRoot.addEventListener("pointerdown", handlePointerDown);
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", clearPointerGesture);
+    window.addEventListener("pointercancel", clearPointerGesture);
 
-  useEffect(() => {
-    const element = scrollRef.current;
-    if (!element) return;
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(() => {
+        if (followingRef.current) {
+          // A smooth jump already has an operation. Let that leg finish and
+          // re-read the live end instead of turning it into an abrupt jump.
+          if (!scrollOperationRef.current) pinToEnd();
+        } else {
+          // This only controls whether "Latest" is useful. It must not resume
+          // following by itself.
+          setIsAtBottom(isScrolledToBottom(scrollElement));
+        }
+      });
+      observer.observe(contentElement);
+      observer.observe(scrollElement);
+    }
 
-    lastScrollRef.current = snapshot(element);
-    element.addEventListener("scroll", handleScroll, { passive: true });
-    return () => element.removeEventListener("scroll", handleScroll);
-  }, [handleScroll]);
-
-  const scrollToBottom = useCallback(
-    (behavior: ScrollToBottomBehavior = "auto") => {
-      followingRef.current = true;
-      setIsAtBottom(true);
-      pin(behavior);
-    },
-    [pin],
-  );
+    return () => {
+      observer?.disconnect();
+      clearReturnToLatest();
+      retireScrollOperation(false);
+      scrollElement.removeEventListener("scroll", handleScroll);
+      scrollElement.removeEventListener("scrollend", handleScrollEnd);
+      inputRoot.removeEventListener("wheel", handleWheel);
+      inputRoot.removeEventListener("touchstart", handleTouchStart);
+      inputRoot.removeEventListener("touchmove", handleTouchMove);
+      inputRoot.removeEventListener("touchend", clearTouchGesture);
+      inputRoot.removeEventListener("touchcancel", clearTouchGesture);
+      scrollElement.removeEventListener("keydown", handleKeyDown);
+      inputRoot.removeEventListener("pointerdown", handlePointerDown);
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", clearPointerGesture);
+      window.removeEventListener("pointercancel", clearPointerGesture);
+    };
+  }, [
+    armReturnToLatest,
+    clearReturnToLatest,
+    handleScroll,
+    pinToEnd,
+    retireScrollOperation,
+    resumeFollowing,
+    startSmoothScrollToEnd,
+    stopFollowing,
+  ]);
 
   return { scrollRef, contentRef, isAtBottom, scrollToBottom };
 }
