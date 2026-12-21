@@ -478,7 +478,7 @@ export function endpointUsageMarkerScope(
   return usedMiB > allocatedMiB ? "physical" : "segment";
 }
 
-export type ActualUsageMarkerPresentation = {
+type ActualUsageMarkerPresentation = {
   positionPct: number;
   state: "within-reserved" | "over-reserved";
 };
