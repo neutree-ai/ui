@@ -10,6 +10,7 @@ import {
 
 const TEST_PERMISSIONS = [
   ...[
+    "benchmark",
     "dataset",
     "endpoint",
     "cluster",
@@ -87,6 +88,10 @@ describe("usePermissionDependencies", () => {
         commits: [`${r}:read`, "workspace:read"],
       })),
       // Access-log read is sensitive, so it is never granted along.
+      {
+        perm: "benchmark:create",
+        commits: ["benchmark:read", "workspace:read"],
+      },
       { perm: "dataset:create", commits: ["dataset:read", "workspace:read"] },
       // A workspaced resource's read does not need workspace:read.
       { perm: "endpoint:read", commits: [] },
@@ -333,6 +338,7 @@ describe("usePermissionDependencies", () => {
     expect(hook.permissionTree.endpoint.selectedActions).toEqual(["read"]);
     expect(hook.permissionTree.model.selectedActions).toEqual(["push"]);
     expect(hook.sortedResources).toEqual([
+      "benchmark",
       "cluster",
       "dataset",
       "endpoint",

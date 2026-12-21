@@ -62,6 +62,7 @@ const resourceIcons: Record<string, ReactNode> = {
   model_registry: <Layers className="h-5 w-5" />,
   model: <Package className="h-5 w-5" />,
   engine: <Cpu className="h-5 w-5" />,
+  benchmark: <Gauge className="h-5 w-5" />,
   dataset: <FileStack className="h-5 w-5" />,
   cluster: <HardDrive className="h-5 w-5" />,
   model_catalog: <BookOpen className="h-5 w-5" />,

@@ -22,10 +22,11 @@ describe("formatPermission", () => {
     );
   });
 
-  it("says what else creating a dataset needs", () => {
-    expect(formatPermission(t, "dataset:create")).toBe(
-      "permissions.labels.datasetCreate",
-    );
+  it.each([
+    ["dataset:create", "permissions.labels.datasetCreate"],
+    ["benchmark:create", "permissions.labels.benchmarkCreate"],
+  ])("says what else %s needs", (permission, label) => {
+    expect(formatPermission(t, permission)).toBe(label);
   });
 
   it.each([
