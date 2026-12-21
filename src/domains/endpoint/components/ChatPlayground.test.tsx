@@ -90,28 +90,31 @@ vi.mock("@/domains/endpoint/hooks/use-playground-models", () => ({
 // The box is installed in the ref, at the moment the element is attached: the
 // hook reads the container's size when it mounts, the way it would in a browser
 // that has already laid the element out.
-vi.mock("@/components/ui/scroll-area", () => ({
-  ScrollArea: ({
-    children,
-    viewportRef,
-  }: {
-    children: ReactNode;
-    viewportRef?: Ref<HTMLDivElement>;
-  }) => (
-    <div
-      ref={(node) => {
-        if (node) installTranscriptBox(node);
-        if (typeof viewportRef === "function") viewportRef(node);
-        else if (viewportRef && node) {
-          (viewportRef as { current: HTMLDivElement | null }).current = node;
-        }
-      }}
-      data-testid="transcript"
-    >
-      {children}
-    </div>
-  ),
-}));
+vi.mock("@/components/ui/scroll-area", async () => {
+  const { forwardRef } = await import("react");
+  return {
+    ScrollArea: forwardRef<
+      HTMLDivElement,
+      { children: ReactNode; viewportRef?: Ref<HTMLDivElement> }
+    >(({ children, viewportRef }, ref) => (
+      <div ref={ref}>
+        <div
+          ref={(node) => {
+            if (node) installTranscriptBox(node);
+            if (typeof viewportRef === "function") viewportRef(node);
+            else if (viewportRef && node) {
+              (viewportRef as { current: HTMLDivElement | null }).current =
+                node;
+            }
+          }}
+          data-testid="transcript"
+        >
+          {children}
+        </div>
+      </div>
+    )),
+  };
+});
 
 const transcriptBox = { width: 800, height: 200 };
 
@@ -182,6 +185,7 @@ function describeTranscript(element: HTMLElement) {
       });
     },
     readerScrollsTo: (value: number) => {
+      fireEvent.wheel(element, { deltaY: -100 });
       top = Math.min(Math.max(0, value), maxTop());
       act(() => {
         element.dispatchEvent(new Event("scroll"));

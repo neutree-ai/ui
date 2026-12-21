@@ -148,7 +148,7 @@ export default function ChatPlayground({ endpoint }: ChatPlaygroundProps) {
 
   const { models, setMaxLength } = usePlaygroundModels(endpoint, form);
 
-  const { scrollRef, contentRef, isAtBottom, scrollToBottom } =
+  const { rootRef, scrollRef, contentRef, isAtBottom, scrollToBottom } =
     useStickToBottom();
   const selectedModel = form.watch("model");
 
@@ -352,6 +352,7 @@ export default function ChatPlayground({ endpoint }: ChatPlaygroundProps) {
           <div className="flex-1 flex flex-col min-w-0 bg-card">
             <div className="flex-1 relative overflow-hidden">
               <ScrollArea
+                ref={rootRef}
                 className="h-full p-4 [&>[data-radix-scroll-area-viewport]>div]:!block"
                 viewportRef={scrollRef}
               >
