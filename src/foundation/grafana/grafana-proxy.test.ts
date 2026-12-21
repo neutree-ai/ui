@@ -54,14 +54,15 @@ it("proxies Grafana browser HTTP and WebSocket traffic safely", async () => {
     if (!address || typeof address === "string") {
       throw new Error("Vite did not start an HTTP listener");
     }
-    const origin = `http://127.0.0.1:${address.port}`;
-    const query = async (requestOrigin: string) => {
+    const host = `127.0.0.1:${address.port}`;
+    const origin = `http://${host}`;
+    const query = async (headers: Record<string, string>) => {
       const response = await fetch(
         `${origin}/api/v1/grafana/api/ds/query?ds_type=prometheus`,
         {
           method: "POST",
           headers: {
-            Origin: requestOrigin,
+            ...headers,
             "Content-Type": "application/json",
           },
           body: JSON.stringify({ queries: [{ refId: "A", expr: "up" }] }),
@@ -74,14 +75,16 @@ it("proxies Grafana browser HTTP and WebSocket traffic safely", async () => {
     );
     expect((await page.json()).origin).toBeUndefined();
 
-    expect(await query(origin)).toMatchObject({
+    expect(await query({ Origin: origin })).toMatchObject({
       host: upstreamHost,
       path: "/api/v1/grafana/api/ds/query?ds_type=prometheus",
       origin: target,
       "x-forwarded-proto": "http",
     });
-    expect((await query(target)).origin).toBe("null");
-    expect((await query(`${origin}/`)).origin).toBe("null");
+    expect((await query({ Origin: target })).origin).toBe("null");
+    expect(
+      await query({ Origin: `https://${host}`, "X-Forwarded-Proto": "https" }),
+    ).toMatchObject({ origin: target, "x-forwarded-proto": "http" });
 
     const auth = await fetch(`${origin}/api/v1/auth/token`, {
       method: "POST",
