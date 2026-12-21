@@ -271,7 +271,9 @@ unknown; partial snapshots exclude missing dimensions/devices rather than disabl
 Comparisons tolerate 1e-6 drift; vGPU memory also accepts the one-decimal GiB display bucket. Search limits bound GPU
 capacity estimates; CPU-only capacity uses resource bounds directly. `maxCpuPerReplica` / `maxMemoryPerReplica` are
 maxima among GPU-eligible nodes. `addBackEndpointDeviceAllocationsToNodeResources` credits observed ownership, capped at
-allocatable values; unknown nodes/devices gain nothing. Full-card availability uses the same shared check. Tests:
+allocatable values. When a node reports `available`, CPU and memory fields omitted for zero default to zero before
+adding back reservations. An absent `available` pool stays unknown. Unknown nodes/devices gain nothing.
+Full-card availability uses the same shared check. Tests:
 `foundation/accelerator/gpu-device-resources.test.ts`; callers retain their own validation policy.
 
 `actualUsageMarkerState` hides zero/negative actual VRAM, marks known reservation excess serious and otherwise uses the

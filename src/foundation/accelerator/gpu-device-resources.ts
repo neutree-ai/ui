@@ -549,8 +549,11 @@ export function addBackEndpointDeviceAllocationsToNodeResources(
       if (nodeStatus.available) {
         const reservation = reservationsByNode.get(nodeName);
         if (reservation) {
-          const currentCpu = toFiniteNumber(nodeStatus.available.cpu);
-          const currentMemory = toFiniteNumber(nodeStatus.available.memory);
+          // The API omits zero CPU and memory in an available resource pool.
+          const currentCpu = toFiniteNumber(nodeStatus.available.cpu ?? 0);
+          const currentMemory = toFiniteNumber(
+            nodeStatus.available.memory ?? 0,
+          );
           const nextCpu =
             currentCpu == null
               ? currentCpu

@@ -6,7 +6,10 @@ import {
   makeResourceInfo,
   vgpuProduct,
 } from "@/foundation/testing/resource-builders";
-import type { NodeResourceStatus } from "@/foundation/types/resource-types";
+import type {
+  NodeResourceStatus,
+  ResourceInfo,
+} from "@/foundation/types/resource-types";
 import {
   addBackEndpointDeviceAllocationsToNodeResources,
   buildGpuCardResourceRows,
@@ -915,17 +918,17 @@ describe("gpu device resource helpers", () => {
     expect(restored?.["node-a"].devices?.[0].available).toEqual(FULL_T4);
   });
 
-  it("adds back endpoint CPU and memory for each observed replica node", () => {
+  it("credits each replica on its node when the API omits zero available CPU or memory", () => {
     const result = addBackEndpointDeviceAllocationsToNodeResources(
       {
         "node-a": {
           allocatable: makeResourceInfo(16, 64),
-          available: makeResourceInfo(4, 16),
+          available: { memory: 16 } as ResourceInfo,
           devices: [],
         },
         "node-b": {
           allocatable: makeResourceInfo(16, 64),
-          available: makeResourceInfo(8, 32),
+          available: { cpu: 8 } as ResourceInfo,
           devices: [],
         },
       },
@@ -949,10 +952,10 @@ describe("gpu device resource helpers", () => {
       },
     );
 
-    expect(result?.["node-a"]?.available?.cpu).toBe(8);
+    expect(result?.["node-a"]?.available?.cpu).toBe(4);
     expect(result?.["node-a"]?.available?.memory).toBe(32);
     expect(result?.["node-b"]?.available?.cpu).toBe(12);
-    expect(result?.["node-b"]?.available?.memory).toBe(48);
+    expect(result?.["node-b"]?.available?.memory).toBe(16);
   });
 
   it("adds back node resources for replicas with known node data", () => {

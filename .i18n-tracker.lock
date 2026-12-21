@@ -594,7 +594,7 @@
   "src/foundation/cache-version/use-cache-versions.ts": "b93a591f561aadfffa45f4740337196b",
   "src/foundation/accelerator/accelerator-extra-info.ts": "f83b356c887845ab7a490bb31eee758e",
   "src/foundation/accelerator/accelerator-tflops.ts": "87083d4682910f93cb2e4ca09fc7d161",
-  "src/foundation/accelerator/gpu-device-resources.ts": "1cb0be7c1faa55c1ba0a696443d587ce",
+  "src/foundation/accelerator/gpu-device-resources.ts": "66faf72bfda80db1b0d24c6349eea964",
   "src/foundation/accelerator/use-accelerator-observations.ts": "42c4c98aa5a10e6446d969fd74d1d68b",
   "src/domains/model-registry/lib/model-registries.ts": "e80ac2db51a0aa9bc48d1fd0349e6a40",
   "src/domains/endpoint/lib/kv-cache.ts": "03a60839114741ac48bcfbf47138574d",

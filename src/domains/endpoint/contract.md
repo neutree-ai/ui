@@ -150,7 +150,10 @@ Shared placement/observations: `src/foundation/contract.md`, “Accelerator reso
 `lib/endpoint-form-capacity.ts`: `endpointFormCluster` (cluster type, vGPU support, node count),
 `endpointEditCredit`, `endpointRequestCapacity` (allocation mode, card figures, verdicts, input ceilings),
 `gpuCapacityMessages` and `reviewCapacityMetrics`. Edits credit only observed same-cluster allocations on eligible
-nodes/devices. CPU and memory credit is the sum of each observed instance's `cpu_cores` / `memory_gib` on that node, never spec × replica count. Missing values receive no credit; explicit zero remains zero. Older backends may therefore give a more conservative capacity result. A Running edit with no reported replica placement, same cluster
+nodes/devices. CPU and memory credit is the sum of each observed instance's `cpu_cores` / `memory_gib` on that node,
+never spec × replica count. Missing reservations receive no credit. Older backends may therefore give a more conservative
+capacity result. A reported `available` pool can omit zero CPU or memory, so a fully reserved node can still reuse
+this Endpoint's allocation. A Running edit with no reported replica placement, same cluster
 and cache, and a request within its current allocation skips the placement check (`isRequestWithinAllocation`).
 Without snapshots, legacy aggregate checks apply. Empty cache pools fail positive requests. CPU/memory input ceilings
 retain values above the per-node maximum. Virtualization edits (unsupported keys dropped, memory aligned to the shown
