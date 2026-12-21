@@ -104,6 +104,14 @@
 		"modelRegistry": {
 			"unreachable": "Not answering — cannot list models",
 			"deleted": "Being deleted"
+		},
+		"timeRange": {
+			"lastMinutes": "Last {{count}} minutes",
+			"lastHours": "Last {{count}} hours",
+			"lastHours_one": "Last hour",
+			"startTime": "Start time",
+			"endTime": "End time",
+			"apply": "Apply"
 		}
 	},
 	"activity": {
@@ -3891,14 +3899,6 @@
 			"jsonl": "JSONL",
 			"hint": "Exports the current filters and time range, up to 100,000 rows. Request and response bodies are not included.",
 			"failed": "Export failed"
-		},
-		"timeRange": {
-			"lastMinutes": "Last {{count}} minutes",
-			"lastHours": "Last {{count}} hours",
-			"lastHours_one": "Last hour",
-			"startTime": "Start time",
-			"endTime": "End time",
-			"apply": "Apply"
 		},
 		"stats": {
 			"title": "Requests",

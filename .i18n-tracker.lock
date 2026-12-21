@@ -222,7 +222,7 @@
   "src/pages/dashboard/QuickStartDialog.tsx": "342dbfe661601f06ab1ac6bd13b31c7d",
   "src/domains/external-endpoint/components/TestConnectivityButton.tsx": "8e580fedb30e8e802c5060d25a886a99",
   "src/domains/external-endpoint/hooks/use-test-connectivity.ts": "1af0c202e0f10486a1bd7ef7a36f165b",
-  "src/pages/ai-traces/list.tsx": "57eb7a4e94bb83124ef135347da9a8f8",
+  "src/pages/ai-traces/list.tsx": "de6b7ee9a0c1d10c8d976b40b5dfd715",
   "src/pages/ai-traces/components/TraceDetailDrawer.tsx": "57f45fc11ff6f1f996ffff8472fd5035",
   "src/pages/ai-traces/components/TraceStatsChart.tsx": "714284cc3a6cd4e86727d0f62fbaafe9",
   "src/pages/model-usage/list.tsx": "b29ba12e4c401e83611d91f3a9a0badd",
@@ -747,8 +747,6 @@
   "src/domains/api-key/hooks/use-api-key-rotate.ts": "df7fa79e9381c547a74266e683df2bc6",
   "src/domains/api-key/lib/api-key-rotate-reset.ts": "082b55fad06b79d708985555b01a75ca",
   "src/domains/cluster/lib/model-cache-edit.ts": "23cc2066b2b2ebde3c736fd9bc0e8c26",
-  "src/domains/ai-traces/lib/time-window.ts": "d4c943667f3bbfa62c82da93e1ba30e4",
-  "src/pages/ai-traces/components/TraceTimeRangePicker.tsx": "71336c2c9324e75b7650a8f624a15fb5",
   "src/domains/role-assignment/lib/team-policy.ts": "73308c316729bf2233772c73a64c7abd",
   "src/pages/billing/prices.tsx": "ca25d6d0fdcb2bd456b00d0c8070275d",
   "src/domains/billing/types.ts": "41541e3981af78da12540562d4db9124",
@@ -890,5 +888,7 @@
   "src/domains/dataset/testing/builders.ts": "e371581f0b1307402cfec0df18543944",
   "src/domains/dataset/types.ts": "9f457c40d79f080bcc9739cbc45edae4",
   "src/pages/datasets/list.tsx": "28d176455b64786ac262865f324c7e29",
-  "src/pages/datasets/show.tsx": "01360c9f5959b550312e1da628c03276"
+  "src/pages/datasets/show.tsx": "01360c9f5959b550312e1da628c03276",
+  "src/foundation/role/TimeRangePicker.tsx": "b51665d6d3f86b0aaf63216dc8b6d973",
+  "src/foundation/role/time-window.ts": "6355e5595b6852691fa6a9ff4ef02e5c"
 }

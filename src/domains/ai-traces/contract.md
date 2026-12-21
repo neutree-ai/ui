@@ -56,7 +56,7 @@ No masked fields or secret writes; bodies return as stored.
 - List (`src/pages/ai-traces/list.tsx:AITracesList`): time, workspace in All, endpoint/type, app, model, routing target,
   HTTP status, key, tokens, throughput, duration, finish reason. Model prefers request then response.
 - Query: route workspace enables reads; URL api_key_id initializes once, other filters stay local.
-- Time range (`src/domains/ai-traces/lib/time-window.ts`): the window is a local start/end at minute precision, sent
+- Time range (`src/foundation/role/time-window.ts`): the window is a local start/end at minute precision, sent
   as UTC ISO. Presets: last 15 minutes, 1, 6 and 24 hours end at the exact moment of choosing; last 7 and 30 days
   cover whole days through the end of today. Initial window is the 7-day preset. A backwards start/end is swapped.
   Refresh moves only a preset window; otherwise it refetches list, stats and options. No polling or batch actions.

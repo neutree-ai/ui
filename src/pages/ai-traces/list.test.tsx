@@ -3,15 +3,12 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import {
-  presetWindow,
-  type TraceWindow,
-} from "@/domains/ai-traces/lib/time-window";
-import {
   type AITrace,
   type AITraceFilterOptions,
   AITraceRequestError,
   fetchAITraceFilterOptions,
 } from "@/foundation/ai-traces/ai-traces";
+import { presetWindow, type TimeWindow } from "@/foundation/role/time-window";
 import { AITracesList } from "@/pages/ai-traces/list";
 
 const context = vi.hoisted(() => ({
@@ -84,8 +81,8 @@ vi.mock("@/foundation/scene/ListPage", () => ({
 }));
 
 const picker = vi.hoisted(() => ({ props: vi.fn() }));
-vi.mock("@/pages/ai-traces/components/TraceTimeRangePicker", () => ({
-  TraceTimeRangePicker: (props: unknown) => {
+vi.mock("@/foundation/role/TimeRangePicker", () => ({
+  TimeRangePicker: (props: unknown) => {
     picker.props(props);
     return <button type="button">range</button>;
   },
@@ -439,8 +436,8 @@ describe("AITracesList refresh", () => {
     vi.setSystemTime(new Date("2026-12-11T10:00:00.000Z"));
     renderList();
     type PickerProps = {
-      value: TraceWindow;
-      onChange: (w: TraceWindow) => void;
+      value: TimeWindow;
+      onChange: (w: TimeWindow) => void;
     };
     const pickerProps = () => picker.props.mock.lastCall?.[0] as PickerProps;
     act(() => pickerProps().onChange(presetWindow({ minutes: 15 })));

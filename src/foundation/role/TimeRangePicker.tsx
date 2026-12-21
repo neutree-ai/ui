@@ -1,6 +1,12 @@
 import dayjs from "dayjs";
 import { CalendarDays } from "lucide-react";
-import { type FormEvent, useId, useState } from "react";
+import {
+  type ComponentPropsWithoutRef,
+  type FormEvent,
+  forwardRef,
+  useId,
+  useState,
+} from "react";
 import type { DateRange as RdpRange } from "react-day-picker";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -11,41 +17,42 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { useTranslation } from "@/foundation/lib/i18n";
+import { cn } from "@/foundation/lib/utils";
 import {
   formatWindowLabel,
   minuteWindow,
   presetWindow,
-  TRACE_PRESETS,
-  type TracePreset,
-  type TraceWindow,
+  TIME_PRESETS,
+  type TimePreset,
+  type TimeWindow,
   windowDays,
   windowTimes,
-} from "@/domains/ai-traces/lib/time-window";
-import { useTranslation } from "@/foundation/lib/i18n";
-import { cn } from "@/foundation/lib/utils";
+} from "@/foundation/role/time-window";
 
 type Translate = ReturnType<typeof useTranslation>["t"];
 
-const presetLabel = (t: Translate, preset: TracePreset) => {
+const presetLabel = (t: Translate, preset: TimePreset) => {
   if ("days" in preset) {
     return t("common.dateRange.lastDays", { days: preset.days });
   }
   return preset.minutes < 60
-    ? t("ai_traces.timeRange.lastMinutes", { count: preset.minutes })
-    : t("ai_traces.timeRange.lastHours", { count: preset.minutes / 60 });
+    ? t("common.timeRange.lastMinutes", { count: preset.minutes })
+    : t("common.timeRange.lastHours", { count: preset.minutes / 60 });
 };
 
-// The access-log time range: minute and day quick picks, a calendar for the
-// days and two time inputs that narrow the picked days to the minute.
-export function TraceTimeRangePicker({
-  value,
-  onChange,
-  className,
-}: {
-  value: TraceWindow;
-  onChange: (window: TraceWindow) => void;
-  className?: string;
-}) {
+type TimeRangePickerProps = {
+  value: TimeWindow;
+  onChange: (window: TimeWindow) => void;
+} & Omit<ComponentPropsWithoutRef<typeof Button>, "value" | "onChange">;
+
+// A time range: minute and day quick picks, a calendar for the days and two
+// time inputs that narrow the picked days to the minute. Other props reach the
+// trigger, so a form field can label it.
+export const TimeRangePicker = forwardRef<
+  HTMLButtonElement,
+  TimeRangePickerProps
+>(({ value, onChange, className, ...props }, ref) => {
   const { t, i18n } = useTranslation();
   // Bumped on every commit to remount the panel, so its draft restarts from
   // the committed window even when that window is unchanged.
@@ -57,7 +64,7 @@ export function TraceTimeRangePicker({
       ? presetLabel(t, value.preset)
       : formatWindowLabel(value, i18n?.language);
 
-  const commit = (next: TraceWindow) => {
+  const commit = (next: TimeWindow) => {
     setCommits((n) => n + 1);
     onChange(next);
   };
@@ -66,7 +73,10 @@ export function TraceTimeRangePicker({
     <Popover>
       <PopoverTrigger asChild>
         <Button
+          ref={ref}
+          type="button"
           variant="outline"
+          {...props}
           className={cn("h-9 justify-start font-normal", className)}
         >
           <CalendarDays className="size-4" />
@@ -79,14 +89,14 @@ export function TraceTimeRangePicker({
       </PopoverContent>
     </Popover>
   );
-}
+});
 
 function TimeRangePanel({
   value,
   onCommit,
 }: {
-  value: TraceWindow;
-  onCommit: (window: TraceWindow) => void;
+  value: TimeWindow;
+  onCommit: (window: TimeWindow) => void;
 }) {
   const { t } = useTranslation();
   // As in the shared date-range picker, the first calendar click only anchors
@@ -95,8 +105,8 @@ function TimeRangePanel({
   const [times, setTimes] = useState(() => windowTimes(value));
   const timeId = useId();
   const timeLabels = {
-    start: t("ai_traces.timeRange.startTime"),
-    end: t("ai_traces.timeRange.endTime"),
+    start: t("common.timeRange.startTime"),
+    end: t("common.timeRange.endTime"),
   };
 
   const days = windowDays(value);
@@ -116,13 +126,15 @@ function TimeRangePanel({
 
   const applyTimes = (event: FormEvent) => {
     event.preventDefault();
+    // React bubbles this through the popover's portal to an enclosing form.
+    event.stopPropagation();
     onCommit(minuteWindow(days, times.start, times.end));
   };
 
   return (
     <>
       <div className="flex max-w-[280px] flex-wrap gap-1 border-b p-2">
-        {TRACE_PRESETS.map((preset) => (
+        {TIME_PRESETS.map((preset) => (
           <Button
             key={presetLabel(t, preset)}
             type="button"
@@ -167,7 +179,7 @@ function TimeRangePanel({
           className="h-8"
           disabled={!times.start || !times.end || anchorDay !== null}
         >
-          {t("ai_traces.timeRange.apply")}
+          {t("common.timeRange.apply")}
         </Button>
       </form>
     </>
