@@ -4540,7 +4540,8 @@
 			"p90": "90% are within",
 			"max": "Longest",
 			"bin": "{{from}} to {{to}} tokens",
-			"noChart": "No length distribution is available."
+			"noChart": "No length distribution is available.",
+			"uniform": "Every request has {{value}} tokens."
 		},
 		"hints": {
 			"requests": "The number of requests in this dataset.",

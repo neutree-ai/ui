@@ -1,6 +1,12 @@
+import type { CrudSort } from "@refinedev/core";
 import type { TFunction } from "i18next";
 import { displayName } from "@/foundation/role/display-name";
-import type { Dataset, DatasetSummary, LengthHistogram } from "../types";
+import type {
+  Dataset,
+  DatasetSummary,
+  LengthHistogram,
+  LengthStats,
+} from "../types";
 import { failureTextKey } from "./failure";
 
 export const isBuiltinDataset = (dataset: Pick<Dataset, "spec">): boolean =>
@@ -46,6 +52,23 @@ export const prefixNotice = (
     : null;
 };
 
+/**
+ * The list's order: built-in datasets first, then the newest. `id` keeps pages
+ * apart when rows were created together. It must also stay last: the table
+ * keeps the other sorters when the last one is a column the user sorts by.
+ */
+export const datasetSorters: CrudSort[] = [
+  { field: "spec->>source_type", order: "desc" },
+  { field: "metadata->creation_timestamp", order: "desc" },
+  { field: "id", order: "desc" },
+];
+
+/** The one length every request has; null when lengths differ. */
+export const uniformLength = (
+  stats: LengthStats | null | undefined,
+): number | null => (stats && stats.mean === stats.max ? stats.max : null);
+
+/** Lengths from `from` to `to`, both included. */
 export type HistogramBar = { from: number; to: number; count: number };
 
 /** Histogram bars; none when the edges and counts do not match. */
@@ -56,7 +79,7 @@ export const histogramBars = (
   if (edges.length !== counts.length + 1) return [];
   return counts.map((count, index) => ({
     from: edges[index],
-    to: edges[index + 1],
+    to: edges[index + 1] - 1,
     count,
   }));
 };

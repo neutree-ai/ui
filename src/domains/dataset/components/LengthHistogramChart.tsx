@@ -63,10 +63,12 @@ export function LengthHistogramChart({
               return (
                 <div className="rounded border bg-popover px-2 py-1 text-xs shadow">
                   <div className="font-medium">
-                    {t("datasets.lengths.bin", {
-                      from: number(from),
-                      to: number(to),
-                    })}
+                    {from === to
+                      ? t("datasets.values.tokens", { value: number(from) })
+                      : t("datasets.lengths.bin", {
+                          from: number(from),
+                          to: number(to),
+                        })}
                   </div>
                   <div className="text-muted-foreground">
                     {t("datasets.values.requests", { value: number(count) })}

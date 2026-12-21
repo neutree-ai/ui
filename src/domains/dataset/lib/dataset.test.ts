@@ -14,6 +14,7 @@ import {
   isUnfinished,
   prefixNotice,
   shownStatus,
+  uniformLength,
 } from "./dataset";
 
 const t = ((key: string, values?: { value: string }) =>
@@ -81,10 +82,10 @@ describe("prefixNotice", () => {
 });
 
 describe("histogramBars", () => {
-  it("pairs each count with its two edges", () => {
+  it("reads each bin as the lengths it includes", () => {
     expect(histogramBars({ edges: [1, 2, 4], counts: [5, 6] })).toEqual([
-      { from: 1, to: 2, count: 5 },
-      { from: 2, to: 4, count: 6 },
+      { from: 1, to: 1, count: 5 },
+      { from: 2, to: 3, count: 6 },
     ]);
   });
 
@@ -94,6 +95,14 @@ describe("histogramBars", () => {
       expect(histogramBars(histogram)).toEqual([]);
     },
   );
+});
+
+it.each([
+  [{ mean: 128, p50: 128, p90: 128, max: 128 }, 128],
+  [{ mean: 127.9, p50: 128, p90: 128, max: 128 }, null],
+  [undefined, null],
+])("uniformLength(%o) -> %s", (stats, expected) => {
+  expect(uniformLength(stats)).toBe(expected);
 });
 
 describe("failureOf", () => {

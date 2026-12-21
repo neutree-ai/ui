@@ -8,14 +8,18 @@ import { DatasetName } from "@/domains/dataset/components/DatasetName";
 import { DatasetSource } from "@/domains/dataset/components/DatasetSource";
 import { SharedPrefix } from "@/domains/dataset/components/SharedPrefix";
 import { TokenCount } from "@/domains/dataset/components/TokenCount";
-import { isBuiltinDataset, shownStatus } from "@/domains/dataset/lib/dataset";
+import {
+  datasetSorters,
+  isBuiltinDataset,
+  shownStatus,
+} from "@/domains/dataset/lib/dataset";
 import { datasetPhases } from "@/domains/dataset/lib/phases";
 import type { Dataset } from "@/domains/dataset/types";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { PhaseStatus } from "@/foundation/role/PhaseStatus";
 import { ListPage } from "@/foundation/scene/ListPage";
 import { useMetadataColumns } from "@/foundation/scene/metadata-columns";
-import { defaultSorters, Table } from "@/foundation/scene/Table";
+import { Table } from "@/foundation/scene/Table";
 import { FieldValue } from "@/foundation/type/FieldValue";
 
 export const DatasetsList = () => {
@@ -30,7 +34,7 @@ export const DatasetsList = () => {
           enableSorting
           enableFilters
           searchField="metadata->>name"
-          refineCoreProps={{ sorters: defaultSorters }}
+          refineCoreProps={{ sorters: { initial: datasetSorters } }}
         >
           <Table.Column
             header={t("common.fields.name")}

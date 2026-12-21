@@ -5,7 +5,7 @@ import { DetailFields } from "@/foundation/scene/DetailFields";
 import { InfoHint } from "@/foundation/scene/InfoHint";
 import { Section } from "@/foundation/scene/Section";
 import { FieldValue } from "@/foundation/type/FieldValue";
-import { isBuiltinDataset, prefixNotice } from "../lib/dataset";
+import { isBuiltinDataset, prefixNotice, uniformLength } from "../lib/dataset";
 import {
   accessLogSourceFields,
   lengthFields,
@@ -120,13 +120,30 @@ const LengthSection = ({
   hint: string;
   stats: LengthStats | undefined;
   histogram: LengthHistogram | undefined;
-}) => (
-  <Section title={title} hint={hint}>
-    <LengthHistogramChart histogram={histogram} label={title} />
-    <DetailFields
-      fields={lengthFields}
-      record={stats}
-      className="mt-5 grid-cols-2"
-    />
-  </Section>
-);
+}) => {
+  const { t, i18n } = useTranslation();
+  const uniform = uniformLength(stats);
+
+  // One bar says less than a sentence when every request has the same length.
+  if (uniform !== null)
+    return (
+      <Section title={title}>
+        <p className="text-sm leading-6">
+          {t("datasets.lengths.uniform", {
+            value: uniform.toLocaleString(i18n.resolvedLanguage),
+          })}
+        </p>
+      </Section>
+    );
+
+  return (
+    <Section title={title} hint={hint}>
+      <LengthHistogramChart histogram={histogram} label={title} />
+      <DetailFields
+        fields={lengthFields}
+        record={stats}
+        className="mt-5 grid-cols-2"
+      />
+    </Section>
+  );
+};

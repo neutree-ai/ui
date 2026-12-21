@@ -54,7 +54,8 @@ sees slightly different lengths.
 - `input_tokens`, `output_tokens`: `{mean, p50, p90, max}`. Shown as average, "half are within", "90% are within" and
   longest. The median is the one figure for the list and the headline.
 - `input_histogram`, `output_histogram`: `{edges, counts}`, logarithmic bins. Bin i counts lengths in
-  `[edges[i], edges[i+1])`, so there is one more edge than counts; anything else is not drawn.
+  `[edges[i], edges[i+1])`, so there is one more edge than counts; anything else is not drawn. When every
+  request has the same length (mean equals max), a sentence replaces the chart.
 - `shared_prefix_ratio`: 0 to 1, or null when no request has prefix information. The part of all input that already
   appeared at the beginning of an earlier request. It is an upper bound for a cache of unlimited size, not a measured
   hit rate. Null reads as "Unknown", 0 as 0%.
@@ -66,7 +67,8 @@ sees slightly different lengths.
 
 ## Preview
 
-Needs `dataset:read`; 409 unless `Ready`. Contents never change, so a page is cached for the session.
+Needs `dataset:read`; 409 unless `Ready`. Errors are `{code, message}` with the matching HTTP status. Contents never
+change, so a page is cached for the session.
 
 - `GET /datasets/:ws/:name/requests?offset=&limit=` -> `{total, items}`, `limit` at most 100.
 - `GET /datasets/:ws/:name/requests/:index` -> one request with `text`, the complete text.
@@ -82,7 +84,7 @@ page has one (decided by agent): three of the built-in datasets and the conversa
 
 - List: name (display name, with the technical name under it when they differ, because search matches the name),
   workspace, status with the error on hover, source, requests, median input and output length, shared prefix, created.
-  Newest first. Search `metadata->>name`. Row actions: cancel (while unfinished), delete; built-in rows have none.
+  Built-in datasets first, then newest first, sorted by the server; a sorted column replaces that order. Search `metadata->>name`. Row actions: cancel (while unfinished), delete; built-in rows have none.
   No batch delete: the shared checkbox column cannot leave built-in rows out. No edit. Built-in datasets are always
   there, so there is no empty text of its own.
 - Show: header with status and source. While unfinished: progress, the retried problem if any, and the requested source,
@@ -92,7 +94,8 @@ page has one (decided by agent): three of the built-in datasets and the conversa
 - Create: name, workspace, endpoint, time range, maximum requests, and a note on what is kept. The time range is the
   access-log picker (`foundation/role/TimeRangePicker`). "Last ..." presets move up to the moment of submit.
 - Cancel: PATCH of the whole `spec` with `cancel: true`; `spec` is a composite column that PostgREST replaces whole.
-  A PATCH that matches no row is an error, not a success.
+  A PATCH that matches no row is an error, not a success. On a dataset that is already final the server accepts it
+  without effect, and the refetch shows the phase.
 - Delete: shared soft delete, without the force option: deleting never waits for the job (decided by agent).
 - YAML import and export: not offered. A built-in dataset cannot be created and an extracted one cannot be rebuilt
   once the logs expire (decided by agent).
@@ -105,8 +108,8 @@ page has one (decided by agent): three of the built-in datasets and the conversa
 ## Permissions
 
 `dataset:read` list, detail and preview; `dataset:create` and `endpoint:trace-read` create; `dataset:update` cancel;
-`dataset:delete` delete. Reading a dataset needs no log permission. The role editor adds `endpoint:read` too, because
-the form picks from the workspace's endpoints.
+`dataset:delete` delete. Reading a dataset needs no log permission. The role editor only names the access-log permission
+that create needs: it is sensitive, so nothing selects it for the user (from user).
 
 ## Error mapping
 
@@ -123,4 +126,3 @@ Create (`lib/dataset-errors.ts`), shown above the form instead of a toast; a tak
 ## Gaps
 
 1. The API serves neither the description nor the source and license of a built-in dataset.
-2. Setting `cancel` on a dataset that has just become final has no defined answer. The UI refetches and shows the phase.
