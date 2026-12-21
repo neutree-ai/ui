@@ -31,7 +31,7 @@ export const AlertsList = () => {
   const detail = useAlertDeepLink();
 
   return (
-    <ListPage canCreate={false} hint={t("alerts.hint")}>
+    <ListPage canCreate={false}>
       <Table
         enableSorting
         searchField="alertname"

@@ -126,7 +126,7 @@ A kind declares its status phases once, in `domains/<kind>/lib/phases.ts`:
 `phases(prefix, { Phase: tone }, { fallback, lowercase }?)` (`foundation/role/phases.ts`) names the label prefix
 (`<prefix>.<phase>`, or the lowercased phase with `lowercase`) and the tone each phase reads as. `check-i18n-keys`
 verifies every listed phase's label. `foundation/role/PhaseStatus` renders a status with its table: `BaseStatus`
-draws the chip, the error message and last transition time on hover, and `EmptyValue` for an absent phase. A phase
+draws the chip, the error message and last transition time on hover (a status with neither has no tooltip), and `EmptyValue` for an absent phase. A phase
 missing from the table takes `fallback`, or no tone when unset. With `hideWhenAbsent` an absent phase renders nothing:
 the cluster, endpoint and external endpoint show headers use it, so the identity line carries no lone dash before the
 controller reports a phase.

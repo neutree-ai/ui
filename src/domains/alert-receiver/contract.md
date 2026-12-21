@@ -64,7 +64,7 @@ UI type `types.ts`; form type `AlertReceiverFormValues` (`lib/alert-receiver-for
 
 ## Scenes
 
-- List: default sorters, search `metadata->>name`, no batch delete. "Add Receiver" shows only with a global
+- List: no title hint; default sorters, search `metadata->>name`, no batch delete. "Add Receiver" shows only with a global
   `alert_receiver:create` grant (`useHasGlobalPermission`). Route gated by `PermissionGate alert_receiver:read`; menu
   entry by `requiredPermission`.
 - Show: header with display name, status, name, enabled, timestamps; sections Webhook (URL, timeout; delivery hint beside the title)

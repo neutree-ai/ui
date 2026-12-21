@@ -24,4 +24,23 @@ describe("BaseStatus", () => {
     );
     expect(container.textContent).toContain("Running");
   });
+
+  it("renders no tooltip trigger when there is neither an error nor a transition time", () => {
+    render(
+      <TooltipProvider delayDuration={0}>
+        <BaseStatus phase="firing" translatedPhase="Firing" />
+      </TooltipProvider>,
+    );
+    expect(screen.getByText("Firing").closest("[data-state]")).toBeNull();
+  });
+
+  it("renders a tooltip trigger when the status has an error message", () => {
+    render(
+      <TooltipProvider delayDuration={0}>
+        <BaseStatus phase="Failed" translatedPhase="Failed" error_message="x" />
+      </TooltipProvider>,
+    );
+    const trigger = screen.getByText("Failed").closest("[data-state]");
+    expect(trigger?.tagName).toBe("BUTTON");
+  });
 });

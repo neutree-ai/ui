@@ -48,7 +48,7 @@ Resolved rows are kept 365 days. No acknowledge or silence. Built-in rules: `End
 
 - URL: `lib/alert-view.ts` reads and writes `?state=` (left out for the default), `?endpoint=` and `?alert=`; the
   hooks below and the endpoint page's link use it.
-- List (`pages/alerts/list.tsx`; filters `useAlertListFilters` + `AlertListFilters`, builders in `lib/alert-filters.ts`): permanent filters from the state choice (`?state=`, default active =
+- List (`pages/alerts/list.tsx`; no title hint; filters `useAlertListFilters` + `AlertListFilters`, builders in `lib/alert-filters.ts`): permanent filters from the state choice (`?state=`, default active =
   `state=in.(firing,stale)`), the workspace (its own and the global alerts: `or=(workspace.eq.<ws>,workspace.is.null)`;
   none for all workspaces) and `?endpoint=` (`labels->>endpoint=eq.<name>`). Sorted by `starts_at` desc; search on
   `alertname`; polls with `SUMMARY_POLL_QUERY_OPTIONS` (15 s; the rules re-evaluate every 15 to 60 s). A new choice keeps the table and its search, and the current rows

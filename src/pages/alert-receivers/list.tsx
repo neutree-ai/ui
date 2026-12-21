@@ -25,7 +25,6 @@ export const AlertReceiversList = () => {
   return (
     <ListPage
       canCreate={canCreate === true}
-      hint={t("alert_receivers.hint")}
       createButtonProps={{
         children: t("alert_receivers.buttons.add"),
         // A data attribute is not part of ButtonProps' declared keys.

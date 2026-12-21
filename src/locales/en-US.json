@@ -4478,7 +4478,6 @@
 	},
 	"alerts": {
 		"title": "Alerts",
-		"hint": "Alerts reported by the built-in rules. An alert stays active while its rule keeps reporting it. Resolved alerts are kept for 365 days.",
 		"emptyActive": "No active alerts. Nothing needs attention right now.",
 		"emptyFiltered": "No alerts match the selected state.",
 		"activeCount": "{{count}} active alerts",
@@ -4555,7 +4554,6 @@
 	},
 	"alert_rules": {
 		"title": "Alert Rules",
-		"hint": "The rules built into the platform. They run on the control plane and cannot be edited. The endpoint probe rule runs only when the control plane has a gateway to probe through.",
 		"empty": "No built-in alert rules.",
 		"loadFailed": "The alert rules could not be loaded.",
 		"fields": {
@@ -4599,7 +4597,6 @@
 	},
 	"alert_receivers": {
 		"title": "Alert Receivers",
-		"hint": "A receiver gets a webhook call when an alert fires, becomes stale, or is resolved. Receivers are global. Choose a workspace to send only the alerts of that workspace.",
 		"empty": "No receivers yet. Add one to send alerts to your own webhook.",
 		"create": {
 			"title": "Add Receiver"

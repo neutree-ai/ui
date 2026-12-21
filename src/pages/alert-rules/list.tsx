@@ -29,7 +29,7 @@ export const AlertRulesList = () => {
   const [selected, setSelected] = useState<AlertRule | null>(null);
 
   return (
-    <ListPage canCreate={false} hint={t("alert_rules.hint")}>
+    <ListPage canCreate={false}>
       {isLoading ? (
         <Skeleton className="h-40 w-full" />
       ) : isError ? (

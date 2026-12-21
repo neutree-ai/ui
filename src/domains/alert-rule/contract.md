@@ -36,7 +36,7 @@ The API returns identifiers and numbers only, no display text; the UI builds eve
 
 ## Scenes
 
-- List (`pages/alert-rules/list.tsx`, data `useAlertRules`): `ListPage` without create, then a table framed like the
+- List (`pages/alert-rules/list.tsx`, data `useAlertRules`): `ListPage` without create (no title hint, as on other lists), then a table framed like the
   shared list table (`scene/Table` is bound to a Refine resource list, which this route is not; the rules are few, so
   there is no search or paging). Columns: rule (title as a link, description on one truncated line), alerts (each
   alert name with its `AlertSeverityBadge`), interval ("Runs"). Clicking a row or the title opens the drawer. Loading
