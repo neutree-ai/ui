@@ -84,18 +84,37 @@ describe("the turning point", () => {
   });
 });
 
-describe("the advice to go higher", () => {
+describe("when the speed rises up to the highest level that counts", () => {
   it.each([
-    { name: "a higher level timed out", last: timedOut(64) },
+    { name: "timed out", last: timedOut(64) },
     {
-      name: "a higher level had failures",
+      name: "had failures",
       last: makeLevel({ concurrency: 64, succeeded: 900, failed: 100 }),
     },
     {
-      name: "the highest concurrency allowed was reached",
-      last: makeLevel({ concurrency: 500, speed: 9000 }),
+      name: "failed completely",
+      last: makeUnmeasuredLevel({ concurrency: 64, state: "failed" }),
     },
-  ])("is left out when $name", ({ last }) => {
+  ])("does not say it still rises if a higher level $name", ({ last }) => {
+    const result = conclude([...makeLevels(1000, 2000), last]);
+    expect(names(result)).toEqual(["highestNormal"]);
+    expect(result.sentences[0].values).toEqual({
+      concurrency: 8,
+      speed: 2000,
+      wait: 200,
+    });
+    expect(result.notes).toHaveLength(1);
+    expect(result.turningPoint).toBeNull();
+  });
+
+  it("still says it rises if only a lower level does not count", () => {
+    const [first, second, third] = makeLevels(1000, 2000, 3000);
+    const result = conclude([first, { ...second, state: "timed_out" }, third]);
+    expect(names(result)).toEqual(["rising", "tryHigher"]);
+  });
+
+  it("does not advise to go above the highest concurrency allowed", () => {
+    const last = makeLevel({ concurrency: 500, speed: 9000 });
     expect(names(conclude([...makeLevels(1000, 2000), last]))).toEqual([
       "rising",
     ]);

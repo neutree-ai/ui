@@ -4679,6 +4679,7 @@
 			"none": "No level finished normally, so this benchmark cannot tell how fast the endpoint is.",
 			"single": "At concurrency {{concurrency}}, the endpoint generates about {{speed}} tokens per second, and the first token usually takes {{wait}}. Only one level has a usable result, so it is not clear where the endpoint starts to slow down.",
 			"rising": "The speed is still rising at concurrency {{concurrency}}, with about {{speed}} tokens per second. The wait for the first token goes from {{wait}} to {{higherWait}}.",
+			"highestNormal": "The highest concurrency that finished normally is {{concurrency}}, with about {{speed}} tokens per second. The first token usually takes {{wait}}.",
 			"tryHigher": "Run another benchmark at a higher concurrency to find the limit.",
 			"turning": "The endpoint is close to its highest speed at a concurrency of about {{concurrency}}: about {{speed}} tokens per second, and the first token usually takes {{wait}}. At concurrency {{higher}}, the speed is not noticeably higher, and the wait for the first token becomes {{higherWait}}.",
 			"gap": " ",

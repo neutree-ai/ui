@@ -81,10 +81,11 @@ concurrency that reaches 90% of the highest speed among the levels that count. F
 
 1. no level counts: cannot tell.
 2. one level counts: its speed and wait, and that one level shows no trend.
-3. the turning point is the highest level that counts: the speed is still rising. The advice to try a higher
-   concurrency is left out when a higher level did not count, and at 500, the highest concurrency allowed (decided by
-   agent).
-4. otherwise: speed and wait at the turning point, and the wait at the highest level that counts.
+3. the turning point is the highest level that counts, but a higher level does not count: the highest concurrency that
+   finished normally, with its speed and wait. No advice to go higher.
+4. the turning point is the highest level that counts: the speed is still rising. The advice to try a higher
+   concurrency is left out at 500, the highest concurrency allowed (decided by agent).
+5. otherwise: speed and wait at the turning point, and the wait at the highest level that counts.
 
 One sentence follows for each level that does not count: timed out, share of failed requests, all failed, or not
 finished (the last two decided by agent). The conclusion is shown for `Succeeded` only and is never stored.
