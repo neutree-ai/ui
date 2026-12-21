@@ -110,11 +110,17 @@ previews, and edits either workspace or an endpoint selected by kind and name in
 The editor defaults to a flat Policies view (empty state guides users with the 3 built-in policy
 cards plus custom external HTTP callout entry; populated state collapses multi-stage guardrails
 into one logical card) with an advanced Stage Pipeline view for per-stage ordering and capacity
-inspection (stage `x / 4` counts appear only when at 3/4 or 4/4). Adding, editing, or confirming
-removal saves immediately via PUT/DELETE; reordering within a stage in Stage Pipeline view uses
-a local order draft with Save Order / Cancel. New built-in policies prefill a readable collision-free
-ID (e.g. `content-guardrail-1`).
+inspection (stage `x / 4` counts appear only at 3/4 or 4/4). Policy cards preview safe business
+details, including header names and the first line of a system prompt, without showing header values.
+Adding, editing, or confirming removal saves immediately via PUT/DELETE. Closing a changed form
+requires an explicit discard action. Reordering within a stage in Stage Pipeline view uses a local
+order draft with Save Order / Cancel, and switching away from that draft requires confirmation.
+New built-in policies prefill a readable collision-free ID (e.g. `content-guardrail-1`).
 
 GET /effective?workspace=…&kind=…&name=… uses endpoint:read or external_endpoint:read
 independently of policy access. Each of the four stages in stages holds an array of
-{scope, count} for nonempty scopes. Both endpoint kinds show counts. Enrich each readable scope in stage order with id, type and business summary. Check global and workspace read separately before fetching details. Workspace readers get the target management link. No policy writes through endpoint forms.
+{scope, count} for nonempty scopes. Both endpoint kinds show counts. Enrich each readable scope in
+stage order with id, type and business summary. Each scope distinguishes Restricted, Loading, Details
+unavailable and loaded states. A failed detail request keeps the `/effective` count visible and offers
+a scope-local retry. Check global and workspace read separately before fetching details. Workspace
+readers get the target management link. No policy writes through endpoint forms.

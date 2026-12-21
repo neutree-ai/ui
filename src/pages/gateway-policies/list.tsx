@@ -18,6 +18,8 @@ import {
   findChain,
   policyError,
   policyLink,
+  scopeCountLabel,
+  scopeDetailStatus,
   selectedScope,
 } from "@/domains/gateway-policy/lib/policies";
 import type { TargetKind } from "@/domains/gateway-policy/types";
@@ -135,8 +137,15 @@ function WorkspacePolicies({ workspace }: { workspace: string }) {
     workspace,
   );
   const { allowed: readGlobal } = useHasGlobalPermission("gateway_policy:read");
+  const { allowed: readWorkspace } = useHasWorkspacePermission(
+    "gateway_policy:read",
+    workspace,
+  );
   const inherited = useGatewayPolicies(globalScope, readGlobal === true);
-  const { data, error } = useGatewayPolicies({ workspace });
+  const { data, error, isLoading: dataLoading } = useGatewayPolicies(
+    { workspace },
+    readWorkspace === true,
+  );
   const { scope, route, target } = selectedScope(workspace, params);
   const globalChain = inherited.data
     ? findChain(inherited.data.data, globalScope)
@@ -145,26 +154,56 @@ function WorkspacePolicies({ workspace }: { workspace: string }) {
     ? findChain(data.data, { scope_type: "workspace", workspace })
     : undefined;
   const activeChain = data && scope ? findChain(data.data, scope) : undefined;
-  const globalCount =
-    readGlobal === false
-      ? "—"
-      : globalChain
-        ? String(policyCount(globalChain))
-        : "…";
-  const workspaceCount = workspaceChain
-    ? String(policyCount(workspaceChain))
-    : "…";
-  const routeCount = activeChain ? String(policyCount(activeChain)) : "…";
+  const globalStatus = scopeDetailStatus({
+    allowed: readGlobal,
+    isLoading: inherited.isLoading,
+    hasData: !!inherited.data,
+    hasExactItems: !!globalChain && !inherited.error,
+    error: inherited.error,
+  });
+  const workspaceStatus = scopeDetailStatus({
+    allowed: readWorkspace,
+    isLoading: dataLoading,
+    hasData: !!data,
+    hasExactItems: !!workspaceChain && !error,
+    error,
+  });
+  const routeStatus = scopeDetailStatus({
+    allowed: readWorkspace,
+    isLoading: dataLoading,
+    hasData: !!data,
+    hasExactItems: !!activeChain && !error,
+    error,
+  });
+  const globalLabel = scopeCountLabel(
+    globalStatus,
+    globalChain ? policyCount(globalChain) : undefined,
+    t,
+  );
+  const workspaceLabel = scopeCountLabel(
+    workspaceStatus,
+    workspaceChain ? policyCount(workspaceChain) : undefined,
+    t,
+  );
+  const routeLabel = scopeCountLabel(
+    routeStatus,
+    activeChain ? policyCount(activeChain) : undefined,
+    t,
+  );
+  const routeTargetLabel = target
+    ? t(`gateway_policies.kind.${target.kind}`)
+    : t("gateway_policies.kind.endpoint");
   const orderTitle =
     scope?.scope_type === "route"
       ? t("gateway_policies.executionOrderRoute", {
-          global: globalCount,
-          workspace: workspaceCount,
-          route: routeCount,
+          global: globalLabel,
+          workspace: workspaceLabel,
+          route: routeLabel,
+          target: routeTargetLabel,
         })
       : t("gateway_policies.executionOrderWorkspace", {
-          global: globalCount,
-          workspace: workspaceCount,
+          global: globalLabel,
+          workspace: workspaceLabel,
         });
   return (
     <>

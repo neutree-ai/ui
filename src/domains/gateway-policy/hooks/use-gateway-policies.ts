@@ -14,6 +14,7 @@ import type {
   GatewayPolicy,
   PolicyChain,
   PolicyScope,
+  Stage,
 } from "@/domains/gateway-policy/types";
 import {
   useHasGlobalPermission,
@@ -44,11 +45,11 @@ export function useEffectivePolicies(target: RouteTarget) {
     errorNotification: false,
   });
   const { workspace, kind, name } = target;
-  const readGlobal =
-    useHasGlobalPermission("gateway_policy:read").allowed === true;
-  const readWorkspace =
-    useHasWorkspacePermission("gateway_policy:read", workspace).allowed ===
-    true;
+  const readGlobal = useHasGlobalPermission("gateway_policy:read").allowed;
+  const readWorkspace = useHasWorkspacePermission(
+    "gateway_policy:read",
+    workspace,
+  ).allowed;
   const counts = effective.data?.data.stages;
   const active = effectiveScopes(counts);
   const globalScope = { scope_type: "global" } as const;
@@ -61,36 +62,67 @@ export function useEffectivePolicies(target: RouteTarget) {
   } as const;
   const global = useGatewayPolicies(
     globalScope,
-    readGlobal && active.has("global"),
+    readGlobal === true && active.has("global"),
   );
   const local = useGatewayPolicies(
     workspaceScope,
-    readWorkspace && active.has("workspace"),
+    readWorkspace === true && active.has("workspace"),
   );
   const route = useGatewayPolicies(
     routeScope,
-    readWorkspace && active.has("route"),
+    readWorkspace === true && active.has("route"),
   );
   const chains = {
     global:
-      readGlobal && global.data && !global.error
+      readGlobal === true && global.data && !global.error
         ? findChain(global.data.data, globalScope)
         : undefined,
     workspace:
-      readWorkspace && local.data && !local.error
+      readWorkspace === true && local.data && !local.error
         ? findChain(local.data.data, workspaceScope)
         : undefined,
     route:
-      readWorkspace && route.data && !route.error
+      readWorkspace === true && route.data && !route.error
         ? findChain(route.data.data, routeScope)
         : undefined,
   };
-  const groups = effectiveGroups(counts, chains);
+  const details = {
+    global: {
+      allowed: readGlobal,
+      isLoading: global.isLoading,
+      hasData: !!global.data,
+      error: global.error,
+      isExact: (stage: Stage, count: number) =>
+        (chains.global?.[stage] ?? []).length === count,
+    },
+    workspace: {
+      allowed: readWorkspace,
+      isLoading: local.isLoading,
+      hasData: !!local.data,
+      error: local.error,
+      isExact: (stage: Stage, count: number) =>
+        (chains.workspace?.[stage] ?? []).length === count,
+    },
+    route: {
+      allowed: readWorkspace,
+      isLoading: route.isLoading,
+      hasData: !!route.data,
+      error: route.error,
+      isExact: (stage: Stage, count: number) =>
+        (chains.route?.[stage] ?? []).length === count,
+    },
+  };
+  const groups = effectiveGroups(counts, chains, details);
   return {
     groups,
     readWorkspace,
     error: effective.error,
     isLoading: effective.isLoading,
+    retryScope: (scope: "global" | "workspace" | "route") => {
+      if (scope === "global") void global.refetch();
+      if (scope === "workspace") void local.refetch();
+      if (scope === "route") void route.refetch();
+    },
   };
 }
 

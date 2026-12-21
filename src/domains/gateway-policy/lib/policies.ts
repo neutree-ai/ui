@@ -5,6 +5,7 @@ import type {
   IntentItem,
   PolicyChain,
   PolicyScope,
+  Stage,
   TargetKind,
 } from "@/domains/gateway-policy/types";
 import { builtinPayload } from "./builtin";
@@ -128,10 +129,24 @@ export function stageCounts(chain: PolicyChain) {
 export function policySummary(item: IntentItem, t: TFunction) {
   const title = t(`gateway_policies.types.${item.builtin ?? "custom"}`);
   const parts = [title];
-  if (item.builtin === "header_modifier")
+  if (item.builtin === "header_modifier") {
     parts.push(
       t("gateway_policies.headerCount", { total: item.config.headers.length }),
     );
+    const names = item.config.headers.slice(0, 3).map((header) => header.name);
+    if (item.config.headers.length > 3)
+      names.push(`+${item.config.headers.length - 3}`);
+    parts.push(t("gateway_policies.headerNames", { names: names.join(", ") }));
+  }
+  if (item.builtin === "system_prompt") {
+    const firstLine = item.config.prefix.trim().split(/\r?\n/, 1)[0];
+    const characters = Array.from(firstLine);
+    parts.push(
+      t("gateway_policies.promptPreview", {
+        prefix: characters.slice(0, 96).join("") + (characters.length > 96 ? "…" : ""),
+      }),
+    );
+  }
   if (item.builtin === "content_guardrail") {
     const { keywords, keyword_action, pii_types, pii_action } = item.config;
     if (keywords)
@@ -154,6 +169,35 @@ export function policySummary(item: IntentItem, t: TFunction) {
   return parts.join(" · ");
 }
 
+export function samePolicyValue(left: unknown, right: unknown): boolean {
+  if (Object.is(left, right)) return true;
+  if (
+    typeof left !== "object" ||
+    left === null ||
+    typeof right !== "object" ||
+    right === null
+  )
+    return false;
+  if (Array.isArray(left) !== Array.isArray(right)) return false;
+  if (Array.isArray(left) && Array.isArray(right))
+    return (
+      left.length === right.length &&
+      left.every((value, index) => samePolicyValue(value, right[index]))
+    );
+  const leftRecord = left as Record<string, unknown>;
+  const rightRecord = right as Record<string, unknown>;
+  const leftKeys = Object.keys(leftRecord);
+  const rightKeys = Object.keys(rightRecord);
+  return (
+    leftKeys.length === rightKeys.length &&
+    leftKeys.every(
+      (key) =>
+        Object.prototype.hasOwnProperty.call(rightRecord, key) &&
+        samePolicyValue(leftRecord[key], rightRecord[key]),
+    )
+  );
+}
+
 export function policyError(
   error: { message: string; code?: string },
   t: TFunction,
@@ -172,18 +216,67 @@ export function effectiveScopes(counts?: EffectivePolicies["stages"]) {
   );
 }
 
+export type ScopeDetailStatus =
+  | "ready"
+  | "loading"
+  | "restricted"
+  | "error"
+  | "unavailable";
+
+type ScopeDetailInput = {
+  allowed: boolean | undefined;
+  isLoading: boolean;
+  hasData: boolean;
+  hasExactItems: boolean;
+  error: unknown;
+};
+
+export function scopeDetailStatus({
+  allowed,
+  isLoading,
+  hasData,
+  hasExactItems,
+  error,
+}: ScopeDetailInput): ScopeDetailStatus {
+  if (allowed === false) return "restricted";
+  if (allowed === undefined || (isLoading && !hasData)) return "loading";
+  if (error) return "error";
+  return hasExactItems ? "ready" : "unavailable";
+}
+
+export function scopeCountLabel(
+  status: ScopeDetailStatus,
+  count: number | undefined,
+  t: TFunction,
+) {
+  if (status === "restricted") return t("gateway_policies.restrictedShort");
+  if (status === "loading") return t("gateway_policies.loadingShort");
+  if (status === "error" || status === "unavailable")
+    return t("gateway_policies.detailsUnavailableShort");
+  return t("gateway_policies.policyCount", { count: count ?? 0 });
+}
+
 export function effectiveGroups(
   counts: EffectivePolicies["stages"] | undefined,
   chains: Record<PolicyScope["scope_type"], PolicyChain | undefined>,
+  details: Record<
+    PolicyScope["scope_type"],
+    Omit<ScopeDetailInput, "hasExactItems"> & { isExact: (stage: Stage, count: number) => boolean }
+  >,
 ) {
   return stages.flatMap((stage) => {
     const rows = counts?.[stage].map(({ scope, count }) => {
       const items = chains[scope]?.[stage];
+      const detail = details[scope];
       return {
         scope,
         count,
+        status: scopeDetailStatus({
+          ...detail,
+          hasExactItems: detail.isExact(stage, count),
+        }),
         items:
-          items?.length === count
+          detail.isExact(stage, count)
             ? items.map((item) => ({
                 item,
                 failMode: item.fail_mode ?? "close",

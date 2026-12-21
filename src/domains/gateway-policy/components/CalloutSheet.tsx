@@ -22,6 +22,7 @@ import {
   parseParams,
   streamFields,
 } from "@/domains/gateway-policy/lib/callout";
+import { samePolicyValue } from "@/domains/gateway-policy/lib/policies";
 import type { ExternalCallout, Stage } from "@/domains/gateway-policy/types";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { Disclosure } from "@/foundation/scene/Disclosure";
@@ -55,8 +56,12 @@ export function CalloutSheet({
   const [paramsText, setParamsText] = useState(
     () => JSON.stringify(initial?.params, null, 2) ?? "",
   );
+  const [baselineParamsText] = useState(
+    () => JSON.stringify(initial?.params, null, 2) ?? "",
+  );
   const [submitted, setSubmitted] = useState(false);
   const [advanced, setAdvanced] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
   const view = calloutView(stage, item);
   const credential = credentialView(item, initial);
   const errors = calloutErrors(stage, item, otherIds);
@@ -71,6 +76,13 @@ export function CalloutSheet({
         {t(`gateway_policies.errors.${errors[key]}`)}
       </span>
     ) : null;
+  const baseline = initial ?? { id: "", url: "" };
+  const dirty =
+    !samePolicyValue(item, baseline) || paramsText !== baselineParamsText;
+  const requestClose = () => {
+    if (dirty) setConfirmClose(true);
+    else onClose();
+  };
 
   const textField = (
     key: "id" | "url" | "credential_header" | "required_revision",
@@ -147,7 +159,7 @@ export function CalloutSheet({
     <Sheet
       open
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open) requestClose();
       }}
     >
       <SheetContent className="flex w-full flex-col sm:max-w-xl">
@@ -403,17 +415,45 @@ export function CalloutSheet({
             )}
           </div>
           <SheetFooter className="border-t pt-4">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={saving}
-              onClick={onClose}
-            >
-              {t("buttons.cancel")}
-            </Button>
-            <Button type="submit" disabled={saving}>
-              {t("buttons.save")}
-            </Button>
+            {confirmClose ? (
+              <div className="flex w-full flex-wrap items-center justify-between gap-3">
+                <span className="text-sm text-muted-foreground">
+                  {t("gateway_policies.discardPrompt")}
+                </span>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={saving}
+                    onClick={() => setConfirmClose(false)}
+                  >
+                    {t("buttons.cancel")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    disabled={saving}
+                    onClick={onClose}
+                  >
+                    {t("gateway_policies.discardChanges")}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={saving}
+                  onClick={requestClose}
+                >
+                  {t("buttons.cancel")}
+                </Button>
+                <Button type="submit" disabled={saving}>
+                  {t("buttons.save")}
+                </Button>
+              </>
+            )}
           </SheetFooter>
         </form>
       </SheetContent>

@@ -114,3 +114,26 @@ it("clears or replaces a stored credential and warns on identity changes", () =>
     credential: "replacement",
   });
 });
+
+it("asks before discarding a changed callout", () => {
+  const onClose = vi.fn();
+  render(
+    <CalloutSheet
+      stage="request"
+      initial={{ id: "guard", url: "https://guard.example" }}
+      otherIds={[]}
+      onClose={onClose}
+      onApply={vi.fn()}
+    />,
+  );
+
+  fireEvent.change(screen.getByLabelText("gateway_policies.fields.id"), {
+    target: { value: "changed" },
+  });
+  fireEvent.click(screen.getByText("buttons.cancel"));
+
+  screen.getByText("gateway_policies.discardPrompt");
+  expect(onClose).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText("gateway_policies.discardChanges"));
+  expect(onClose).toHaveBeenCalledTimes(1);
+});

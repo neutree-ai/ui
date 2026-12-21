@@ -26,6 +26,7 @@ import {
   placeBuiltin,
   suggestBuiltinId,
 } from "@/domains/gateway-policy/lib/chain";
+import { samePolicyValue } from "@/domains/gateway-policy/lib/policies";
 import type {
   BuiltinItem,
   GuardrailConfig,
@@ -58,11 +59,16 @@ export function BuiltinPolicySheet({
   const [item, setItem] = useState(
     () => initial ?? newBuiltin(builtin, suggestBuiltinId(chain, builtin)),
   );
-  const { available, full } = availability(chain, initial);
-  const [direction, setDirection] = useState<Direction>(() =>
-    initial ? directionOf(chain, initial) : available[0],
+  const [baseline] = useState(() =>
+    initial ?? newBuiltin(builtin, suggestBuiltinId(chain, builtin)),
   );
+  const { available, full } = availability(chain, initial);
+  const initialDirection = initial
+    ? directionOf(chain, initial)
+    : available[0];
+  const [direction, setDirection] = useState<Direction>(initialDirection);
   const [submitted, setSubmitted] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
   const {
     header: modifier,
     prompt,
@@ -80,12 +86,18 @@ export function BuiltinPolicySheet({
     ) : null;
   const option = (name: string) => t(`gateway_policies.options.${name}`);
   const field = (name: string) => t(`gateway_policies.fields.${name}`);
+  const dirty =
+    !samePolicyValue(item, baseline) || direction !== initialDirection;
+  const requestClose = () => {
+    if (dirty) setConfirmClose(true);
+    else onClose();
+  };
 
   return (
     <Sheet
       open
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open) requestClose();
       }}
     >
       <SheetContent className="flex w-full flex-col sm:max-w-xl">
@@ -265,17 +277,45 @@ export function BuiltinPolicySheet({
             )}
           </div>
           <SheetFooter className="border-t pt-4">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={saving}
-              onClick={onClose}
-            >
-              {t("buttons.cancel")}
-            </Button>
-            <Button type="submit" disabled={saving}>
-              {t("buttons.save")}
-            </Button>
+            {confirmClose ? (
+              <div className="flex w-full flex-wrap items-center justify-between gap-3">
+                <span className="text-sm text-muted-foreground">
+                  {t("gateway_policies.discardPrompt")}
+                </span>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={saving}
+                    onClick={() => setConfirmClose(false)}
+                  >
+                    {t("buttons.cancel")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    disabled={saving}
+                    onClick={onClose}
+                  >
+                    {t("gateway_policies.discardChanges")}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={saving}
+                  onClick={requestClose}
+                >
+                  {t("buttons.cancel")}
+                </Button>
+                <Button type="submit" disabled={saving}>
+                  {t("buttons.save")}
+                </Button>
+              </>
+            )}
           </SheetFooter>
         </form>
       </SheetContent>

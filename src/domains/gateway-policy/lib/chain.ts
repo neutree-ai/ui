@@ -168,3 +168,13 @@ export function suggestBuiltinId(
   while (used.has(`${base}-${n}`)) n++;
   return `${base}-${n}`;
 }
+
+export function capacityHints(chain: PolicyChain, kind: BuiltinItem["builtin"]) {
+  const targetStages =
+    kind === "content_guardrail"
+      ? stages.filter((stage) => stage !== "ingress")
+      : (["request"] as const);
+  return targetStages
+    .filter((stage) => chain[stage].length >= stageCapacity - 1)
+    .map((stage) => ({ stage, count: chain[stage].length }));
+}

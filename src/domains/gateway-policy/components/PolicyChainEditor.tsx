@@ -12,6 +12,7 @@ import {
 import { useSavePolicies } from "@/domains/gateway-policy/hooks/use-gateway-policies";
 import {
   availability,
+  capacityHints,
   movePolicy,
   policyCards,
   policyRow,
@@ -129,6 +130,19 @@ function PolicyPicker({
                     <span className="font-normal text-muted-foreground">
                       {t(`gateway_policies.descriptions.${kind}`)}
                     </span>
+                    {kind !== "custom" &&
+                      capacityHints(chain, kind).map(({ stage, count }) => (
+                        <span
+                          key={stage}
+                          className="text-xs text-muted-foreground"
+                        >
+                          {t("gateway_policies.capacityHint", {
+                            stage: t(`gateway_policies.stages.${stage}`),
+                            count,
+                            capacity: stageCapacity,
+                          })}
+                        </span>
+                      ))}
                     {disabled && (
                       <span className="text-xs text-muted-foreground">
                         {t("gateway_policies.unavailable")}
@@ -161,6 +175,7 @@ export function PolicyChainEditor({ scope, chain, editable, title }: Props) {
   const [orderDraft, setOrderDraft] = useState<PolicyChain | null>(null);
   const [sheet, setSheet] = useState<Editor | null>(null);
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
+  const [confirmViewChange, setConfirmViewChange] = useState(false);
   const { save, reset, error, isLoading } = useSavePolicies(scope);
 
   const reordering = editable && orderDraft !== null;
@@ -241,6 +256,10 @@ export function PolicyChainEditor({ scope, chain, editable, title }: Props) {
               },
             ]}
             onValueChange={(next) => {
+              if (next === "list" && orderDraft) {
+                setConfirmViewChange(true);
+                return;
+              }
               setViewMode(next);
               if (next === "list") {
                 setOrderDraft(null);
@@ -273,6 +292,33 @@ export function PolicyChainEditor({ scope, chain, editable, title }: Props) {
             ))}
         </div>
       </div>
+
+      {confirmViewChange && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
+          <span>{t("gateway_policies.discardOrderPrompt")}</span>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setConfirmViewChange(false)}
+            >
+              {t("buttons.cancel")}
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={() => {
+                setOrderDraft(null);
+                setConfirmViewChange(false);
+                setViewMode("list");
+                reset();
+              }}
+            >
+              {t("gateway_policies.discardChanges")}
+            </Button>
+          </div>
+        </div>
+      )}
 
       {errorText && !sheet && (
         <p role="alert" className="text-sm text-destructive">
