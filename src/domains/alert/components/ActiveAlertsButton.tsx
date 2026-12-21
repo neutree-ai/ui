@@ -1,11 +1,6 @@
 import { useList, useNavigation } from "@refinedev/core";
 import { Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { formatAlertCount } from "@/domains/alert/lib/alert-display";
 import {
   ALERTS_QUERY_META,
@@ -50,33 +45,28 @@ export const ActiveAlertsButton = () => {
   const label = count ? t("alerts.activeCount", { count }) : t("alerts.title");
 
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          asChild
-          variant="ghost"
-          className="relative h-8 w-8 rounded-full p-0"
-        >
-          <Link
-            href={listUrl("alerts", { workspace: workspace ?? ALL_WORKSPACES })}
-            aria-label={label}
-            data-testid="active-alerts-button"
+    <Button
+      asChild
+      variant="ghost"
+      className="relative h-8 w-8 rounded-full p-0"
+    >
+      <Link
+        href={listUrl("alerts", { workspace: workspace ?? ALL_WORKSPACES })}
+        aria-label={label}
+        data-testid="active-alerts-button"
+      >
+        <Bell className="text-[var(--nt-text-neutral-secondary)]" />
+        {count ? (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--nt-fill-serious-base)] px-1 text-[10px] font-semibold tabular-nums leading-none text-[var(--nt-text-neutral-ontint)] ring-2 ring-[var(--nt-pagebackground-primary)]"
+            data-testid="active-alerts-count"
+            data-count={count}
           >
-            <Bell className="text-[var(--nt-text-neutral-secondary)]" />
-            {count ? (
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--nt-fill-serious-base)] px-1 text-[10px] font-semibold tabular-nums leading-none text-[var(--nt-text-neutral-ontint)] ring-2 ring-[var(--nt-pagebackground-primary)]"
-                data-testid="active-alerts-count"
-                data-count={count}
-              >
-                {formatAlertCount(count)}
-              </span>
-            ) : null}
-          </Link>
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
+            {formatAlertCount(count)}
+          </span>
+        ) : null}
+      </Link>
+    </Button>
   );
 };

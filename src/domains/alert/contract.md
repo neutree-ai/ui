@@ -78,7 +78,7 @@ Resolved rows are kept 365 days. No acknowledge or silence. Built-in rules: `End
   `workspaceCrudFilters` of the selected workspace), selects only `id` and reads only the total, polling with
   `SUMMARY_POLL_QUERY_OPTIONS` (15 s). With a count above 0 it shows a serious badge with the count, capped as `99+`
   (`formatAlertCount`); with 0, while loading and on an error it shows no badge and no notification. Its accessible
-  name and tooltip are `alerts.activeCount` when there is a count, else `alerts.title`. Without `alert:read`
+  name (`aria-label`; no tooltip, like the other top-bar icons) is `alerts.activeCount` when there is a count, else `alerts.title`. Without `alert:read`
   (`useHasAnyPermission`, as the route gate) it renders nothing and sends no request.
 
 ## Test ids

@@ -1,7 +1,6 @@
 import { useList } from "@refinedev/core";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { useHasAnyPermission } from "@/foundation/hooks/use-has-permission";
 
 vi.mock("@refinedev/core", () => ({
@@ -36,11 +35,7 @@ const setup = (allowed: boolean, total?: number) => {
   vi.mocked(useList).mockReturnValue({
     data: total === undefined ? undefined : { data: [], total },
   } as never);
-  render(
-    <TooltipProvider>
-      <ActiveAlertsButton />
-    </TooltipProvider>,
-  );
+  render(<ActiveAlertsButton />);
 };
 const queryEnabled = () =>
   vi.mocked(useList).mock.lastCall?.[0]?.queryOptions?.enabled;
