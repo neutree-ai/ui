@@ -354,6 +354,13 @@ const WorkspacesCreate = lazy(() =>
   })),
 );
 
+const DatasetsList = lazy(() =>
+  import("./pages/datasets/list").then((m) => ({ default: m.DatasetsList })),
+);
+const DatasetsShow = lazy(() =>
+  import("./pages/datasets/show").then((m) => ({ default: m.DatasetsShow })),
+);
+
 export const resources: ResourceProps[] = [
   {
     name: "dashboard",
@@ -441,6 +448,17 @@ export const resources: ResourceProps[] = [
       workspaced: true,
       idColumnName: "metadata->name",
       parent: "model_service",
+    },
+  },
+  {
+    name: "datasets",
+    list: "/:workspace/datasets",
+    show: "/:workspace/datasets/show/:id",
+    meta: {
+      workspaced: true,
+      idColumnName: "metadata->name",
+      parent: "model_service",
+      hide: true,
     },
   },
   {
@@ -811,6 +829,10 @@ function App({ i18nProvider }: { i18nProvider: I18nProvider }) {
                   <Route path="show/:id" element={<EndpointsShow />} />
                   <Route path="edit/:id" element={<EndpointsEdit />} />
                   <Route path="create" element={<EndpointsCreate />} />
+                </Route>
+                <Route path="/:workspace/datasets">
+                  <Route index element={<DatasetsList />} />
+                  <Route path="show/:id" element={<DatasetsShow />} />
                 </Route>
                 <Route path="/:workspace/external-endpoints">
                   <Route index element={<ExternalEndpointsList />} />

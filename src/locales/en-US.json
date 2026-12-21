@@ -3383,6 +3383,14 @@
 				"Disabled": "Disabled",
 				"Deleted": "Deleted"
 			},
+			"dataset": {
+				"Pending": "Pending",
+				"Building": "Building",
+				"Ready": "Ready",
+				"Failed": "Failed",
+				"Cancelled": "Cancelled",
+				"Deleted": "Deleted"
+			},
 			"alertReceiver": {
 				"Pending": "Pending",
 				"Ready": "Ready",
@@ -4476,6 +4484,126 @@
 			"managementRole": "A role that manages access cannot be in the application permissions: one with role, role assignment, user, identity source, department, team, group policy or application management permissions, or system:admin.",
 			"nameTaken": "The name is already taken in this team.",
 			"gone": "The application no longer exists, or you are not allowed to change it. Refresh the page."
+		}
+	},
+	"datasets": {
+		"datasets": "dataset",
+		"title": "Datasets",
+		"create": "New Dataset",
+		"hint": "A dataset is a set of requests to send to a model. Use a built-in dataset, or build one from the real traffic of an endpoint.",
+		"tabs": {
+			"overview": "Overview",
+			"requests": "Requests"
+		},
+		"source": {
+			"builtin": "Built-in"
+		},
+		"fields": {
+			"source": "Source",
+			"endpoint": "Endpoint",
+			"requests": "Requests",
+			"inputMedian": "Median input length",
+			"outputMedian": "Median output length",
+			"sharedPrefix": "Shared prefix",
+			"requestedRange": "Selected time range",
+			"coveredRange": "Time actually covered",
+			"maxRequests": "Maximum requests",
+			"excludedRequests": "Benchmark requests left out"
+		},
+		"sections": {
+			"about": "About this dataset",
+			"source": "Source",
+			"requests": "Requests"
+		},
+		"values": {
+			"tokens": "{{value}} tokens",
+			"requests": "{{value}} requests",
+			"timeSpan": "{{start}} to {{end}}",
+			"unknown": "Unknown"
+		},
+		"intro": {
+			"fixed1k128": "Every request has the same size: the model reads 1,024 tokens and writes 128 tokens. This is close to tasks such as classification or short summaries. The text comes from public ShareGPT conversations.",
+			"fixed1k1k": "Every request has the same size: the model reads 1,024 tokens and writes 1,024 tokens. This is close to tasks such as writing or translation. The text comes from public ShareGPT conversations.",
+			"fixed8k1k": "Every request has the same size: the model reads 8,192 tokens and writes 1,024 tokens. This is close to questions about long documents. The text comes from public ShareGPT conversations.",
+			"sharegpt": "The first message of real conversations between people and an AI assistant. Lengths vary as they do in everyday chat. The text comes from public ShareGPT conversations.",
+			"agentToolcall": "Requests from AI agents that call tools step by step. Many requests begin with the same content, and each has a send time. Lengths and send times come from the public Mooncake tool-and-agent trace; the text is filled from public ShareGPT conversations.",
+			"builtin": "A dataset provided by the platform. Its contents never change.",
+			"accessLog": "Built from the real traffic of the endpoint {{endpoint}}. Request lengths, shared prefixes and send times follow that traffic. The text is filled from public material and contains nothing that users sent."
+		},
+		"lengths": {
+			"input": "Input length",
+			"output": "Output length",
+			"mean": "Average",
+			"p50": "Half are within",
+			"p90": "90% are within",
+			"max": "Longest",
+			"bin": "{{from}} to {{to}} tokens",
+			"noChart": "No length distribution is available."
+		},
+		"hints": {
+			"requests": "The number of requests in this dataset.",
+			"input": "How much text one request gives the model to read. Half of the requests are shorter than this. A token is the unit in which a model reads text, roughly one word. Models split text differently, so the real length varies slightly.",
+			"output": "How much text the model is expected to write for one request. Half of the requests are shorter than this.",
+			"sharedPrefix": "The part of all input that already appeared at the beginning of an earlier request, such as a common system prompt. A model service can reuse this part instead of processing it again. This is the most that can be reused, not a measured result.",
+			"inputChart": "The horizontal axis is the input length in tokens. The height of a bar is the number of requests of that length.",
+			"outputChart": "The horizontal axis is the output length in tokens. The height of a bar is the number of requests of that length.",
+			"sendTime": "The time from the first request to this one, in hours, minutes and seconds.",
+			"requestSharedPrefix": "How much of the beginning of this request already appeared in earlier requests."
+		},
+		"notices": {
+			"prefixUnknown": "No request has shared prefix information, so the shared prefix cannot be calculated.",
+			"prefixLow": "{{value}} requests have no shared prefix information, so the real shared prefix may be higher.",
+			"prefixLow_one": "1 request has no shared prefix information, so the real shared prefix may be higher.",
+			"truncated": "The maximum number of requests was reached. The dataset covers {{span}}."
+		},
+		"building": {
+			"title": "The dataset is being built",
+			"description": "The platform reads request lengths from the access log and fills in public text. This can take a few minutes. The page updates by itself, and you can leave it at any time.",
+			"retrying": "There is a problem. The platform keeps trying."
+		},
+		"failure": {
+			"title": "The dataset could not be built",
+			"invalidSource": "The endpoint, its cluster or its image registry does not exist. Check them, then create a new dataset.",
+			"notConfigured": "The platform has no access log storage or no external address. Ask an administrator to complete the setup.",
+			"noMatchingRequests": "The endpoint has no usable requests in the selected time range. Create a new dataset with a time range that has traffic.",
+			"contentTooLarge": "The dataset is larger than the platform allows. Create a new dataset with a shorter time range or fewer requests.",
+			"jobFailed": "Something went wrong while the dataset was being built. Create a new dataset, or contact an administrator if it happens again.",
+			"unknown": "The dataset could not be built. Create a new dataset, or contact an administrator if it happens again."
+		},
+		"cancelled": {
+			"title": "Building was cancelled",
+			"description": "This dataset has no contents. Create a new dataset if you still need it."
+		},
+		"cancel": {
+			"action": "Cancel building",
+			"title": "Cancel building this dataset?",
+			"description": "The platform stops building {{name}} and keeps no contents. A cancelled dataset cannot be resumed.",
+			"confirm": "Cancel building",
+			"keep": "Keep building",
+			"success": "Building will stop shortly.",
+			"failed": "The dataset could not be cancelled.",
+			"noPermission": "The dataset no longer exists, or you do not have permission to cancel it."
+		},
+		"delete": {
+			"description": "The dataset and its contents are deleted and cannot be restored. If it is still being built, building stops."
+		},
+		"requests": {
+			"description": "Each request is sent to the model as one user message. Select a request to read its complete text.",
+			"number": "No.",
+			"sendTime": "Send time",
+			"sharedPrefix": "Shared prefix",
+			"text": "Text",
+			"open": "Open request {{number}}",
+			"detailTitle": "Request {{number}}",
+			"detailDescription": "This is the complete text that is sent to the model.",
+			"copied": "The text was copied to the clipboard.",
+			"copyFailed": "The text could not be copied.",
+			"unavailable": "The requests could not be loaded.",
+			"forbidden": "You do not have permission to read the requests of this dataset."
+		},
+		"cancelling": {
+			"title": "Building is being stopped",
+			"description": "The dataset will be cancelled shortly. The page updates by itself."
 		}
 	},
 	"alerting": {

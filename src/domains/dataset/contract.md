@@ -21,7 +21,7 @@ UI type: `src/domains/dataset/types.ts`. Nothing is secret. Only `spec.cancel` c
 | `spec.source_type` | `access-log` / `builtin` | yes; form sends `access-log` | user | `builtin` only by the control plane, 10353 |
 | `spec.access_log.endpoint` | string | yes | user | name of an Endpoint in the same workspace; external endpoints are not supported |
 | `spec.access_log.start_time`, `.end_time` | RFC 3339 | yes; last hour | user | start before end, 10350 |
-| `spec.access_log.max_requests` | int | no; 1,000 | user | 1 to 10,000, 10350 |
+| `spec.access_log.max_requests` | int | no; 1,000 | user | 1 to 5,000, 10350 |
 | `spec.cancel` | bool | false | user | only false to true, 10352 |
 | `status.phase` | see Phases | absent until the controller runs | server | user writes are refused, 10353 |
 | `status.reason` | string | absent | server | see Failure reasons |
@@ -36,7 +36,7 @@ A built-in dataset has no `spec.access_log`.
 
 `Pending` (no job yet) -> `Building` (job created, queueing included) -> `Ready` / `Failed` / `Cancelled`; the last
 three are final. `Deleted` belongs to soft delete. An absent phase means the controller has not seen the row and reads
-as unfinished (decided by agent). Tones: Pending notice, Building outstanding, Ready positive, Failed serious,
+as `Pending` (decided by agent). Tones: Pending notice, Building outstanding, Ready positive, Failed serious,
 Cancelled and Deleted neutral (`lib/phases.ts`).
 
 ### Failure reasons
@@ -86,7 +86,7 @@ page has one (decided by agent): three of the built-in datasets and the conversa
   No batch delete: the shared checkbox column cannot leave built-in rows out. No edit. Built-in datasets are always
   there, so there is no empty text of its own.
 - Show: header with status and source. While unfinished: progress, the retried problem if any, and the requested source,
-  polled every 3 seconds until the phase is final. Failed: reason sentence, detail, "New dataset". Cancelled: a note and
+  polled every 3 seconds until the phase is final. With `cancel` set it says that building is being stopped. Failed: reason sentence, detail, "New dataset". Cancelled: a note and
   "New dataset". Ready: tabs Overview and Requests (`?tab=requests`).
 - Overview: what the dataset is, in one sentence; four headline figures; the source; two length charts.
 - Create: name, workspace, endpoint, time range, maximum requests, and a note on what is kept. The time range is the
