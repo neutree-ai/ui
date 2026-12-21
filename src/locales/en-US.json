@@ -4646,7 +4646,9 @@
 			"conclusion": "Conclusion",
 			"levels": "Results by concurrency",
 			"more": "More metrics",
-			"conditions": "Test conditions"
+			"conditions": "Test conditions",
+			"target": "What to measure",
+			"load": "How to measure"
 		},
 		"values": {
 			"milliseconds": "{{value}} ms",
@@ -4771,6 +4773,51 @@
 		},
 		"delete": {
 			"description": "The benchmark and its results are deleted and cannot be restored. If it is still running, it stops."
+		},
+		"form": {
+			"note": "The benchmark uses the computing power of the endpoint, and may slow it down for the people who are using it.",
+			"submit": "Start benchmark",
+			"nameDescription": "Filled in when you select an endpoint. You can change it.",
+			"endpointPlaceholder": "Select an endpoint",
+			"endpointDescription": "Only running text generation endpoints are listed. External endpoints are not supported.",
+			"noEndpoint": "This workspace has no running text generation endpoint.",
+			"datasetPlaceholder": "Select a dataset",
+			"datasetDescription": "The requests that are sent. Longer inputs and outputs take more time.",
+			"noDataset": "This workspace has no dataset that is ready to use.",
+			"datasetSummary": "{{requests}} requests, median input {{input}} tokens, median output {{output}} tokens",
+			"concurrencyDescription": "Concurrency is the number of requests processed at the same time. Each number is one level. Levels run from low to high, 10 at most, each from 1 to 500.",
+			"concurrencyOf": "Concurrency of level {{number}}",
+			"addLevel": "Add level",
+			"removeLevel": "Remove concurrency {{value}}",
+			"total": "About {{value}} requests will be sent in total.",
+			"advanced": "Advanced settings",
+			"advancedSummary": "Requests and time limit of each level. The defaults suit most cases.",
+			"requestsDescription": "The default is 10 times the concurrency, and at least 20. Clear a number to restore its default.",
+			"timeout": "Time limit of each level (minutes)",
+			"timeoutDescription": "1 to 240. A level that takes longer stops, and the next level starts."
+		},
+		"validation": {
+			"nameRequired": "Enter a name.",
+			"namePattern": "Use lowercase letters, digits, hyphens and dots. Start and end with a letter or digit.",
+			"endpointRequired": "Select an endpoint.",
+			"datasetRequired": "Select a dataset.",
+			"concurrency": "Each concurrency must be a whole number from 1 to 500.",
+			"concurrencyTwice": "Each concurrency can appear only once.",
+			"requests": "The number of requests at concurrency {{value}} must be a whole number from {{value}} to 5,000.",
+			"totalRequests": "All levels together can send at most 20,000 requests. Remove a level, or lower the number of requests in the advanced settings.",
+			"timeout": "Enter a whole number from 1 to 240."
+		},
+		"errors": {
+			"createFailed": "The benchmark could not be created.",
+			"nameTaken": "This workspace already has a benchmark with this name. Use another name.",
+			"invalidSpec": "The settings are not valid. Check the concurrencies, the numbers of requests and the time limit.",
+			"endpointUnavailable": "The endpoint does not exist, is not running, does not generate text, or you do not have permission to read it. Select another endpoint.",
+			"modelForbidden": "You do not have permission to call the model of this endpoint. Ask an administrator for the permission.",
+			"datasetUnavailable": "The dataset does not exist, is not ready, or you do not have permission to read it. Select another dataset.",
+			"alreadyRunning": "This endpoint is already being benchmarked. Wait until that benchmark ends, then try again.",
+			"alreadyRunningNamed": "The benchmark {{name}} is running on this endpoint. Wait until it ends or cancel it, then try again.",
+			"openRunning": "View {{name}}",
+			"createForbidden": "You do not have permission to create benchmarks in this workspace. Ask an administrator for the permission \"Benchmarks: Create\"."
 		}
 	},
 	"alerting": {

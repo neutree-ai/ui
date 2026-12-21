@@ -373,6 +373,11 @@ const BenchmarksList = lazy(() =>
     default: m.BenchmarksList,
   })),
 );
+const BenchmarksCreate = lazy(() =>
+  import("./pages/benchmarks/create").then((m) => ({
+    default: m.BenchmarksCreate,
+  })),
+);
 const BenchmarksShow = lazy(() =>
   import("./pages/benchmarks/show").then((m) => ({
     default: m.BenchmarksShow,
@@ -483,6 +488,7 @@ export const resources: ResourceProps[] = [
   {
     name: "benchmarks",
     list: "/:workspace/benchmarks",
+    create: "/:workspace/benchmarks/create",
     show: "/:workspace/benchmarks/show/:id",
     meta: {
       icon: <Gauge />,
@@ -867,6 +873,7 @@ function App({ i18nProvider }: { i18nProvider: I18nProvider }) {
                 </Route>
                 <Route path="/:workspace/benchmarks">
                   <Route index element={<BenchmarksList />} />
+                  <Route path="create" element={<BenchmarksCreate />} />
                   <Route path="show/:id" element={<BenchmarksShow />} />
                 </Route>
                 <Route path="/:workspace/external-endpoints">

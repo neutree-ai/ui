@@ -1,6 +1,6 @@
 {
   "vite.config.ts": "dcae711c26387fe932751f63e86da8fe",
-  "src/App.tsx": "ff741b8374158a2bc641b68c76c38bb8",
+  "src/App.tsx": "2d06e533ffccb15c5556444b1ef4afaa",
   "src/Root.tsx": "dd7ccc8e83bb3cb7f8c8fb879e4aa203",
   "src/index.tsx": "eea917dfd0f718cd42c34525bfc8cf21",
   "src/pages/workspaces/create.tsx": "2a3eaf3d1834a8877091d1c74ee4d2d3",
@@ -904,7 +904,7 @@
   "src/foundation/scene/ResourceCancel.tsx": "171dd8dfc5cfc4f5202b512ca37d7716",
   "src/pages/benchmarks/list.tsx": "5c8116106c7fe79fb6c65398535b796e",
   "src/pages/benchmarks/show.tsx": "01572cd1b306c06175eadd985076a8f1",
-  "src/domains/benchmark/types.ts": "5d161cd9a2762a4581db308abe3dc729",
+  "src/domains/benchmark/types.ts": "54d839619b97ae59e2d0547cb41c743e",
   "src/domains/benchmark/testing/builders.ts": "35caad850b1ab121a44b13496c00ce0d",
   "src/domains/benchmark/lib/benchmark.ts": "067d9ccb48e4e8e65179aefabaf6c099",
   "src/domains/benchmark/lib/conclusion.ts": "8097d1210c5fc18db1f752ade47be7d1",
@@ -931,5 +931,12 @@
   "src/domains/benchmark/components/LevelCharts.tsx": "fa078eb0c8644468978efad9146dfa60",
   "src/domains/benchmark/components/LevelTable.tsx": "682b0d29f4e18d955a00f74ba0e521b1",
   "src/domains/benchmark/components/MoreMetrics.tsx": "acf2e535c7a925f95badb851cb69afa2",
-  "src/domains/benchmark/components/TestConditions.tsx": "7bdd470b6e2806371e162bd4924f1a3c"
+  "src/domains/benchmark/components/TestConditions.tsx": "7bdd470b6e2806371e162bd4924f1a3c",
+  "src/pages/benchmarks/create.tsx": "e87cf5c9d18c02c81a0d70a89f8bb2f4",
+  "src/domains/benchmark/lib/benchmark-errors.ts": "6c83ce3c6df0c0d3912d5b09c6bdc874",
+  "src/domains/benchmark/lib/benchmark-form.ts": "f0fc2e9c094d775d8f5b1a2bacc04571",
+  "src/domains/benchmark/hooks/use-benchmark-form.tsx": "d7f175269de78589be51faea562de2ac",
+  "src/domains/benchmark/hooks/use-benchmark-options.ts": "5cb980711d71bde1b5bcd3a1c8e23405",
+  "src/domains/benchmark/components/CreateFailure.tsx": "dc986f4bcf2ab0225fbbc26b5f6d0dc9",
+  "src/domains/benchmark/components/LevelsField.tsx": "f61cf7f39b6a7e3f4d66261caca5a3dc"
 }

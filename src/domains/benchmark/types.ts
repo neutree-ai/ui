@@ -1,5 +1,5 @@
 import type { BaseStatus, Metadata } from "@/foundation/types/basic-types";
-import type { ResourceSpec } from "@/foundation/types/serving-types";
+import type { ModelSpec, ResourceSpec } from "@/foundation/types/serving-types";
 
 type BenchmarkPhase =
   | "Pending"
@@ -103,6 +103,11 @@ export type Benchmark = {
 };
 
 // What the pages read of other kinds; domains do not import each other.
+
+export type BenchmarkEndpointRef = {
+  metadata: Metadata;
+  spec: { model?: Pick<ModelSpec, "name" | "task"> | null };
+};
 
 export type BenchmarkDatasetRef = {
   metadata: Metadata;
