@@ -50,7 +50,9 @@ export function withTeamLines({
           ? s
           : {
               ...s,
-              name: `${s.name}${t("model_usage.trend.departmentSuffix")}`,
+              name: t("model_usage.trend.seriesName.department", {
+                name: s.name,
+              }),
             },
       ),
       ...folded.map((s) => ({
@@ -59,11 +61,12 @@ export function withTeamLines({
         name:
           s.key === OTHER_SERIES_KEY
             ? s.name
-            : `${s.name}${
+            : t(
                 isScenario(s.key)
-                  ? t("model_usage.trend.scenarioSuffix")
-                  : t("model_usage.trend.teamSuffix")
-              }`,
+                  ? "model_usage.trend.seriesName.scenario"
+                  : "model_usage.trend.seriesName.team",
+                { name: s.name },
+              ),
         excludeFromTotal: true,
       })),
     ],

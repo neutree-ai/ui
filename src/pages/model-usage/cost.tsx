@@ -139,7 +139,7 @@ export const BillingCostList = () => {
     [updateView],
   );
 
-  const [chartType, setChartType] = useState<"line" | "bar">("bar");
+  const [chartType, setChartType] = useState<"line" | "bar">("line");
   const [pickedCurrency, setCurrency] = useState<string>();
   const [hidden, setHidden] = useState<Set<string>>(() => new Set());
   const [exporting, setExporting] = useState(false);
@@ -180,7 +180,7 @@ export const BillingCostList = () => {
   const labels = useMemo<BreakdownLabels>(
     () => ({
       unassigned: t("model_usage.scope.unassigned"),
-      applications: t("model_usage.scope.applicationsNoDepartment"),
+      applications: t("model_usage.scope.applications"),
       application: t("model_usage.group.kinds.ServiceAccount"),
     }),
     [t],

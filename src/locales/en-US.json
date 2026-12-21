@@ -4185,7 +4185,6 @@
 			"title": "Scope",
 			"platform": "Entire platform",
 			"unassigned": "No department",
-			"applicationsNoDepartment": "Applications (no department)",
 			"hint": "Departments follow the organization structure, and a user belongs to at most one. Teams are groups across departments, and a user can be in several.\n\nUsage is counted separately by department and by Team, so the same usage can appear in both. The platform total counts it once.\n\nUsage counts toward the department and Teams the user was in at the time. A department includes its sub-departments. Applications count toward their Team and belong to no department.",
 			"teams": "Teams",
 			"visible": "All usage you can see",
@@ -4207,18 +4206,20 @@
 			"activity": "{{users}} active users · {{applications}} applications"
 		},
 		"heading": {
-			"team": "{{title}} · {{name}} (Team)",
-			"scenario": "{{title}} · {{name}} (Scenario)",
-			"department": "{{title}} · {{name}} (Department)",
+			"team": "{{title}} · Team · {{name}}",
+			"scenario": "{{title}} · Scenario · {{name}}",
+			"department": "{{title}} · Department · {{name}}",
 			"applications": "{{title}} · {{name}}",
 			"unassigned": "{{title}} · {{name}}",
-			"application": "{{title}} · {{name}} (Application)",
-			"user": "{{title}} · {{name}} (User)"
+			"application": "{{title}} · Application · {{name}}",
+			"user": "{{title}} · User · {{name}}"
 		},
 		"trend": {
-			"departmentSuffix": " (Department)",
-			"teamSuffix": " (Team)",
-			"scenarioSuffix": " (Scenario)",
+			"seriesName": {
+				"department": "Department · {{name}}",
+				"team": "Team · {{name}}",
+				"scenario": "Scenario · {{name}}"
+			},
 			"otherTeams": "Other {{n}} Teams and scenarios",
 			"barHint": "Bars show departments only; Teams and scenarios overlap departments, so stacking them would double count.",
 			"titleMixed": "Daily tokens by department, Team and scenario",

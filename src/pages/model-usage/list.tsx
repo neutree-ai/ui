@@ -160,7 +160,7 @@ export const ModelUsageList = () => {
   const breakdownLabels = useMemo<BreakdownLabels>(
     () => ({
       unassigned: t("model_usage.scope.unassigned"),
-      applications: t("model_usage.scope.applicationsNoDepartment"),
+      applications: t("model_usage.scope.applications"),
       application: t("model_usage.group.kinds.ServiceAccount"),
     }),
     [t],

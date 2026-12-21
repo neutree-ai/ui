@@ -229,7 +229,7 @@ it("leaves the applications out of the platform's departments", async () => {
   await within(table).findByRole("button", { name: /R&D/ });
   within(table).getByRole("button", { name: /model_usage.scope.unassigned/ });
   expect(
-    within(table).queryByText(/model_usage.scope.applicationsNoDepartment/),
+    within(table).queryByText(/model_usage.scope.applications/),
   ).toBeNull();
 });
 
@@ -237,9 +237,7 @@ it("leaves the applications out of the overview's departments", async () => {
   renderPage();
   const card = await screen.findByTestId("usage-overview-departments");
   await within(card).findByRole("button", { name: /R&D/ });
-  expect(
-    within(card).queryByText(/model_usage.scope.applicationsNoDepartment/),
-  ).toBeNull();
+  expect(within(card).queryByText(/model_usage.scope.applications/)).toBeNull();
 });
 
 it("drills from a department down to one user and their daily detail", async () => {
@@ -332,14 +330,8 @@ it("shows a readable message for a failed query, not the server hint", async () 
   expect(screen.queryByText(/Retry later/)).toBeNull();
 });
 
-it("adds the Teams to the platform's line chart, and asks for them then", async () => {
+it("opens on the line chart, with the Teams at the platform", async () => {
   renderPage("?tab=breakdown");
-  await screen.findByText("model_usage.trend.barHint");
-  expect(api.urls.some((u) => u.includes("dimension=team"))).toBe(false);
-
-  fireEvent.click(
-    screen.getByRole("button", { name: "model_usage.chart.line" }),
-  );
   await asked(`${BASE}&dimension=team&top=20`);
   await asked(`${BASE}&dimension=date&within_dim=team&within_key=_none`);
   screen.getByText("billing_cost.chart.titleMixed:CNY");
@@ -347,27 +339,26 @@ it("adds the Teams to the platform's line chart, and asks for them then", async 
     expect(
       screen.getAllByTestId("trend-line").map((line) => line.textContent),
     ).toEqual([
-      "R&Dmodel_usage.trend.departmentSuffix",
-      "Inframodel_usage.trend.teamSuffix",
+      "model_usage.trend.seriesName.department:R&D",
+      "model_usage.trend.seriesName.team:Infra",
     ]),
   );
+
+  fireEvent.click(
+    screen.getByRole("button", { name: "model_usage.chart.bar" }),
+  );
+  screen.getByText("model_usage.trend.barHint");
 });
 
 it("shares one Team query between the overview and the line chart", async () => {
   renderPage();
   await asked(`${BASE}&dimension=team&top=20`);
-  fireEvent.click(
-    await screen.findByRole("button", { name: "model_usage.chart.line" }),
-  );
-  await screen.findByText(/model_usage.trend.teamSuffix/);
+  await screen.findByText(/model_usage.trend.seriesName.team/);
   expect(api.urls.filter((u) => u.includes("dimension=team"))).toHaveLength(1);
 });
 
 it("keeps a department's line chart to its own series", async () => {
   renderPage("?department=rnd");
-  fireEvent.click(
-    await screen.findByRole("button", { name: "model_usage.chart.line" }),
-  );
   await screen.findByTestId("trend-line");
   screen.getByText(/^billing_cost.chart.title:/);
   expect(api.urls.some((u) => u.includes("dimension=team"))).toBe(false);

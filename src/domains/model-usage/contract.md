@@ -119,7 +119,9 @@ departments in `readable_usage_org_unit_ids`. The Usage page lists only the depa
 
 - List (`list.tsx:ModelUsageList`): summary, trend, model distribution and overview/breakdown/Team/key/detail tabs.
   The Platform also has an applications tab that lists each application, which opens that application's usage.
-  Platform defaults to overview; others use their first allowed tab. Headings distinguish Teams/scenarios. Detail shows
+  Platform defaults to overview; others use their first allowed tab. Headings and the series of the
+  mixed chart write the type before the name, "Team · name" (`model_usage.heading.*`,
+  `model_usage.trend.seriesName.*`); the entries that are no department have no type. Detail shows
   date, identity, endpoint/model, requests and tokens; scopes with a key tab can switch to key detail. Detail grouping
   stays local; switching resets its page. No writes or export. A link opens the Cost page on the same scope,
   range and model; scope access (`lib/use-usage-scopes.ts`) and heading (`lib/use-scope-heading.ts`) are shared with it.

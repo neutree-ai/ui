@@ -48,10 +48,7 @@ export function useScopeHeading(
       t(`model_usage.heading.${kind}`, { title, name });
     switch (scope.type) {
       case "applications":
-        return named(
-          "applications",
-          t("model_usage.scope.applicationsNoDepartment"),
-        );
+        return named("applications", t("model_usage.scope.applications"));
       case "unassigned":
         return named("unassigned", t("model_usage.scope.unassigned"));
       case "orgUnit":

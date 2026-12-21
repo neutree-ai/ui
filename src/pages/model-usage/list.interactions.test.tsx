@@ -477,7 +477,7 @@ describe("a reader of the whole platform", () => {
     ).toContain("9.4%");
     expect(
       departments.queryByRole("button", {
-        name: /model_usage.scope.applicationsNoDepartment/,
+        name: /model_usage.scope.applications/,
       }),
     ).toBeNull();
     // The scenario is in its own block, not among the Teams.
@@ -505,16 +505,18 @@ describe("a reader of the whole platform", () => {
       .getAllByTestId("trend-line")
       .map((line) => line.textContent);
     // A department is tagged, the two synthetic entries are not.
-    expect(lines).toContain("R&Dmodel_usage.trend.departmentSuffix");
-    expect(lines).toContain("model_usage.scope.applicationsNoDepartment");
-    expect(lines).toContain("team-a-namemodel_usage.trend.teamSuffix");
-    expect(lines).toContain("launch-namemodel_usage.trend.scenarioSuffix");
+    expect(lines).toContain("model_usage.trend.seriesName.department(R&D)");
+    expect(lines).toContain("model_usage.scope.applications");
+    expect(lines).toContain("model_usage.trend.seriesName.team(team-a-name)");
+    expect(lines).toContain(
+      "model_usage.trend.seriesName.scenario(launch-name)",
+    );
     // 8 Teams and scenarios: five get a line, three fold into one.
     expect(
       lines.filter(
         (l) =>
-          l?.includes("trend.teamSuffix") ||
-          l?.includes("trend.scenarioSuffix"),
+          l?.includes("trend.seriesName.team") ||
+          l?.includes("trend.seriesName.scenario"),
       ),
     ).toHaveLength(5);
     expect(lines).toContain("model_usage.trend.otherTeams(3)");
@@ -535,7 +537,7 @@ describe("a reader of the whole platform", () => {
       screen
         .getAllByTestId("trend-bar")
         .map((bar) => bar.textContent)
-        .some((name) => name?.includes("teamSuffix")),
+        .some((name) => name?.includes("seriesName.team")),
     ).toBe(false);
   });
 
@@ -574,7 +576,7 @@ describe("a reader of the whole platform", () => {
 
     expect(summary("total")).toContain("80");
     expect(heading()).toBe(
-      "model_usage.heading.applications(model_usage.title,model_usage.scope.applicationsNoDepartment)",
+      "model_usage.heading.applications(model_usage.title,model_usage.scope.applications)",
     );
     expect(tabs()).toEqual([
       "model_usage.tabs.applications",

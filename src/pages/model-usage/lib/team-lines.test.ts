@@ -37,20 +37,21 @@ const chart = () =>
       },
     ],
     isScenario: (key) => key === "t1",
-    t: (key, options) => `${key.split(".").pop()}${options?.n ?? ""}`,
+    t: (key, options) =>
+      `${key.split(".").pop()}:${options?.name ?? options?.n}`,
   });
 
-it("tags departments, Teams and scenarios, and folds the smaller Teams", () => {
+it("names the type of departments, Teams and scenarios, and folds the smaller Teams", () => {
   expect(chart().series.map((s) => s.name)).toEqual([
-    "RDdepartmentSuffix",
+    "department:RD",
     "NONE",
     OTHER_SERIES_KEY.toUpperCase(),
-    "T0teamSuffix",
-    "T1scenarioSuffix",
-    "T2teamSuffix",
-    "T3teamSuffix",
-    "T4teamSuffix",
-    "otherTeams2",
+    "team:T0",
+    "scenario:T1",
+    "team:T2",
+    "team:T3",
+    "team:T4",
+    "otherTeams:2",
   ]);
 });
 
