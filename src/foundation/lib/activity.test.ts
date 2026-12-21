@@ -121,32 +121,6 @@ describe("activity store", () => {
 
     expect(ids()).toEqual({ inProgress: [], recent: [] });
   });
-
-  it("keeps feeds apart from tasks, in first-set order, without empty ones", () => {
-    const { store, ids } = setup();
-    const feed = (total: number) => ({
-      title: "",
-      total,
-      label: "",
-      items: [],
-    });
-    store.setFeed("a", feed(2));
-    store.setFeed("b", feed(1));
-    store.setFeed("c", feed(0));
-    store.setFeed("a", feed(3));
-    const feedTotals = () =>
-      store.getSnapshot().feeds.map((f) => [f.id, f.total]);
-
-    expect(feedTotals()).toEqual([
-      ["a", 3],
-      ["b", 1],
-    ]);
-    expect(ids()).toEqual({ inProgress: [], recent: [] });
-    expect(store.getSnapshot().unseen.count).toBe(0);
-
-    store.setFeed("a", null);
-    expect(feedTotals()).toEqual([["b", 1]]);
-  });
 });
 
 describe("overallProgress", () => {

@@ -10,7 +10,6 @@ import routerProvider, {
   NavigateToResource,
 } from "@refinedev/react-router";
 import { HashRouter, Outlet, Route, Routes } from "react-router-dom";
-import { ActiveAlertsActivity } from "@/domains/alert/components/ActiveAlertsActivity";
 import { UnfinishedUploadsActivity } from "@/domains/model-registry/components/UnfinishedUploadsActivity";
 import { ActivityCenter } from "@/foundation/components/ActivityCenter";
 import { BaseLayout } from "@/foundation/components/BaseLayout";
@@ -736,7 +735,6 @@ function App({ i18nProvider }: { i18nProvider: I18nProvider }) {
                               <YamlExportButton />
                             </div>
                             <UnfinishedUploadsActivity />
-                            <ActiveAlertsActivity />
                             <ActivityCenter />
                             <ModeToggle />
                             <UserDropdown />

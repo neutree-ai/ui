@@ -1,4 +1,4 @@
-import { type ReactNode, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { i18n } from "@/foundation/lib/i18n";
 
@@ -48,31 +48,7 @@ export type Activity = ActivityInput & {
   endedAt?: number;
 };
 
-/** One row of a feed; the whole row links to `href`. */
-export type ActivityFeedItem = {
-  id: string;
-  title: string;
-  detail?: string;
-  href: string;
-  /** Drawn at the row's end, such as a severity badge. */
-  tag?: ReactNode;
-};
-
-/** A list another part of the app keeps current, such as active alerts.
- * Facts, not tasks: not counted in progress, no toasts, never unseen. */
-export type ActivityFeed = {
-  title: string;
-  /** All the source's items; `items` holds only the few it shows. */
-  total: number;
-  /** The count as a sentence, for screen readers on the trigger. */
-  label: string;
-  items: ActivityFeedItem[];
-  more?: { label: string; href: string };
-};
-
 type ActivitySnapshot = {
-  /** Feeds with items, in the order they were first set. */
-  feeds: (ActivityFeed & { id: string })[];
   needsAction: Activity[];
   inProgress: Activity[];
   recent: Activity[];
@@ -125,10 +101,8 @@ export function createActivityStore({
 }: Deps = {}) {
   const items = new Map<string, Activity>();
   const unseen = new Set<string>();
-  const feeds = new Map<string, ActivityFeed>();
   const listeners = new Set<() => void>();
   let snapshot: ActivitySnapshot = {
-    feeds: [],
     needsAction: [],
     inProgress: [],
     recent: [],
@@ -140,9 +114,6 @@ export function createActivityStore({
     const all = [...items.values()];
     const byStart = (a: Activity, b: Activity) => a.startedAt - b.startedAt;
     snapshot = {
-      feeds: [...feeds]
-        .filter(([, feed]) => feed.total > 0)
-        .map(([id, feed]) => ({ ...feed, id })),
       needsAction: all.filter((a) => a.status === "attention").sort(byStart),
       inProgress: all.filter((a) => isActive(a.status)).sort(byStart),
       recent: endedNewestFirst(all),
@@ -203,12 +174,6 @@ export function createActivityStore({
     remove(id: string) {
       if (!items.delete(id)) return;
       unseen.delete(id);
-      emit();
-    },
-    /** Sets the feed `id`, or removes it with null. */
-    setFeed(id: string, feed: ActivityFeed | null) {
-      if (feed) feeds.set(id, feed);
-      else if (!feeds.delete(id)) return;
       emit();
     },
     /** Opens the center, optionally at one task. */
