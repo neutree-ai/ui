@@ -12,6 +12,7 @@ import type { LogSink } from "@/domains/log-sink/types";
 import { ConnectionTestResult } from "@/foundation/role/ConnectionTestResult";
 import Timestamp from "@/foundation/role/Timestamp";
 import { type DetailField, field } from "@/foundation/scene/detail-field";
+import { tlsDetailFields } from "@/foundation/scene/tls-detail-fields";
 
 type Field = DetailField<LogSink>;
 
@@ -77,13 +78,7 @@ const victoriaLogsFields = (sink: LogSink): Field[] => {
       t(`log_sinks.authTypes.${authType}`),
     ),
     ...(authType === "basic" ? [username] : []),
-    field("log_sinks.fields.insecureSkipVerify", (now) => {
-      return vl(now)?.insecure_skip_verify ?? false;
-    }),
-    field("log_sinks.fields.caCert", (now, t) => {
-      const stored = vl(now)?.ca_cert;
-      return stored ? t("log_sinks.values.set") : t("log_sinks.values.notSet");
-    }),
+    ...tlsDetailFields<LogSink>(vl),
     field("log_sinks.fields.timeout", (now, t) => {
       const fallback = t("log_sinks.values.timeoutDefault");
       return seconds(vl(now)?.timeout_seconds, fallback, t);

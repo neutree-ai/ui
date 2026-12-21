@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   isBlankOrWholeNumber,
   isNfsProtocol,
+  isPemBundleOrEmpty,
   isValidIPAddress,
   isValidPath,
   isValidResourceName,
@@ -127,5 +128,14 @@ describe("isBlankOrWholeNumber", () => {
     ["61", { min: 1, max: 60 }, false],
   ])("%j within %j -> %s", (value, range, valid) => {
     expect(isBlankOrWholeNumber(value, range)).toBe(valid);
+  });
+});
+
+describe("isPemBundleOrEmpty", () => {
+  it("accepts empty or a PEM certificate only", () => {
+    expect(isPemBundleOrEmpty("")).toBe(true);
+    expect(isPemBundleOrEmpty(null)).toBe(true);
+    expect(isPemBundleOrEmpty("-----BEGIN CERTIFICATE-----\nAA==")).toBe(true);
+    expect(isPemBundleOrEmpty("junk")).toBe(false);
   });
 });

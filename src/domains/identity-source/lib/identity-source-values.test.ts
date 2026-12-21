@@ -9,7 +9,6 @@ import {
   isAllowedRedirectUrl,
   isHttpUrl,
   isLdapUrl,
-  isPemBundleOrEmpty,
   isValidIdentitySourceName,
   isValidPageSize,
   isValidSyncInterval,
@@ -218,13 +217,6 @@ describe("validators mirror the server rules", () => {
     expect(scopesIncludeOpenid(["openid", "email"])).toBe(true);
     expect(scopesIncludeOpenid(["", " "])).toBe(true);
     expect(scopesIncludeOpenid(["profile", "email"])).toBe(false);
-  });
-
-  it("a CA bundle is empty or PEM", () => {
-    expect(isPemBundleOrEmpty("")).toBe(true);
-    expect(isPemBundleOrEmpty(null)).toBe(true);
-    expect(isPemBundleOrEmpty("-----BEGIN CERTIFICATE-----\nAA==")).toBe(true);
-    expect(isPemBundleOrEmpty("junk")).toBe(false);
   });
 });
 

@@ -28,6 +28,8 @@ UI type `types.ts`; form type `AlertReceiverFormValues` (`lib/alert-receiver-for
 | `spec.webhook.url` | string | yes | no | yes | 10340 blank, 10341 not `^https?://[^/?#]+` |
 | `spec.webhook.secret` | string | no | yes (`api:"-"`) | write-only | 10343 not `whsec_` + base64 key; the decoded key signs `webhook-signature` |
 | `spec.webhook.timeout_seconds` | int | no; absent (10) | no | yes | 10342: integer 1..60 |
+| `spec.webhook.ca_cert` | string (PEM) | no; `""` (absent) | no | yes | the API refuses invalid PEM on path `spec.webhook.ca_cert`; trusted in addition to the system roots |
+| `spec.webhook.insecure_skip_verify` | bool | no; `false` (absent) | no | yes | none |
 | `spec.match_labels` | `Record<string,string>` or null | no; null (every alert) | no | yes | 10344 not a string map |
 | `spec.match_labels.workspace` | string | no; absent (all workspaces and global alerts) | no | yes (Workspace select) | as above |
 | `status.phase` | Pending / Ready / Disabled / Failed / Deleted | server | no | no | controller |
@@ -51,6 +53,10 @@ UI type `types.ts`; form type `AlertReceiverFormValues` (`lib/alert-receiver-for
 - Secret input: `WebhookSecretInput` (`components/`): a text input and a Generate button that fills
   `generateWebhookSecret()` (32 random bytes as `whsec_<base64>`); `validateWebhookSecret` checks blank or the
   Standard Webhooks format. Blank keeps the stored secret on edit.
+- TLS: the shared `TlsTrustFields` (`foundation/scene`, prefix `spec.webhook`, `validatePem`: PEM check by
+  `isPemBundleOrEmpty` from `foundation/role/validate`) and detail rows `tlsDetailFields` (`foundation/scene`), both
+  with `common.tls.*` text; same pieces as Log Sink. Always shown under the Webhook section. Both values are read back
+  and sent whole inside `spec.webhook`; an empty CA or unticked skip is left out, which clears it.
 - `WebhookDeliveryHint`: payload format, the Standard Webhooks headers (`webhook-id`, `webhook-timestamp`,
   `webhook-signature: v1,<base64 HMAC-SHA256 over id.timestamp.body>`), the event in body `state`, and that the
   payload's summary and description are English. It is the shared `InfoHint` with that text as its tooltip, beside
@@ -91,6 +97,8 @@ notification provider also toasts the server message. A taken name is recognised
 | 10344 | `spec.match_labels` | `alert_receivers.validation.matchLabelsInvalid` |
 | duplicate name (23505, 409) | `metadata.name` | `alert_receivers.validation.nameTaken` |
 
+The API reports an invalid CA on path `spec.webhook.ca_cert`; the form validates PEM first (`common.tls.pemInvalid`) and does not map the server code.
+
 Unmapped: 10339 (the form always sends `webhook`), 10360 (the form never sends a workspace), 10001 / 10003 / 10004.
 
 ## Test ids
@@ -98,7 +106,7 @@ Unmapped: 10339 (the form always sends `webhook`), 10360 (the form never sends a
 - List: rows `alert-receiver-row` (`data-row-key` = `metadata.name`), create button `alert-receiver-create`.
 - Form: the shared `field-<name>` containers: `field-metadata.name`, `field-metadata.display_name`,
   `field-spec.enabled`, `field-match_workspace`, `field-spec.webhook.url`, `field-spec.webhook.secret`,
-  `field-spec.webhook.timeout_seconds`, `field-spec.match_labels`; `alert-receiver-generate-secret`; the shared
+  `field-spec.webhook.timeout_seconds`, `field-spec.webhook.insecure_skip_verify`, `field-spec.webhook.ca_cert`, `field-spec.match_labels`; `alert-receiver-generate-secret`; the shared
   `form-submit` / `form-cancel`.
 - Delivery hint trigger `alert-receiver-delivery-hint` (form and show page).
 

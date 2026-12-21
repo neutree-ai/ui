@@ -48,6 +48,41 @@ describe("alert receiver form conversion", () => {
     );
   });
 
+  it("an edit keeps the stored TLS settings in the whole webhook object", () => {
+    const stored = makeReceiver({
+      webhook: {
+        url: "https://hooks.example.com/a",
+        timeout_seconds: 30,
+        ca_cert: "-----BEGIN CERTIFICATE-----\nAA==",
+        insecure_skip_verify: true,
+      },
+    });
+    const values = toAlertReceiverFormValues(stored);
+    expect(values.spec.webhook.ca_cert).toBe(stored.spec.webhook.ca_cert);
+    expect(values.spec.webhook.insecure_skip_verify).toBe(true);
+    expect(toAlertReceiverPayload(values, "edit").spec?.webhook).toEqual(
+      stored.spec.webhook,
+    );
+  });
+
+  it("an emptied CA and an unticked skip are left out so they are cleared", () => {
+    const values = toAlertReceiverFormValues(
+      makeReceiver({
+        webhook: {
+          url: "https://h",
+          ca_cert: "-----BEGIN CERTIFICATE-----",
+          insecure_skip_verify: true,
+        },
+      }),
+    );
+    values.spec.webhook.ca_cert = "  ";
+    values.spec.webhook.insecure_skip_verify = false;
+
+    expect(toAlertReceiverPayload(values, "edit").spec?.webhook).toEqual({
+      url: "https://h",
+    });
+  });
+
   it("an edit never sends a workspace in metadata", () => {
     const stored = makeReceiver();
     const values = toAlertReceiverFormValues({

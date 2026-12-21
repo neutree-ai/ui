@@ -12,6 +12,9 @@ export type AlertReceiverWebhook = {
   // Masked on read; omitted on update to keep the stored value.
   secret?: string;
   timeout_seconds?: number | null;
+  // PEM CA bundle trusted besides the system roots.
+  ca_cert?: string;
+  insecure_skip_verify?: boolean;
 };
 
 export type AlertReceiverSpec = {

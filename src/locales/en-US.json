@@ -1,6 +1,15 @@
 {
 	"nativeName": "English",
 	"common": {
+		"tls": {
+			"insecureSkipVerify": "Skip TLS verification",
+			"insecureSkipVerifyHint": "Skipping verification makes the connection vulnerable to interception. Use it only for testing.",
+			"caCert": "CA Certificate (PEM)",
+			"caCertHint": "Optional. A CA certificate in PEM form for a server with a self-signed or private certificate. It is trusted in addition to the system CAs.",
+			"pemInvalid": "Paste the certificate in PEM form (-----BEGIN CERTIFICATE-----).",
+			"set": "Set",
+			"notSet": "Not set"
+		},
 		"fields": {
 			"resources": "Resources",
 			"gpu": "GPU",
@@ -1311,8 +1320,6 @@
 			"username": "Username",
 			"password": "Password",
 			"token": "Token",
-			"caCert": "CA Certificate",
-			"insecureSkipVerify": "Skip TLS verification",
 			"timeoutSeconds": "Timeout (seconds)",
 			"bufferSize": "Buffer Size (GiB)",
 			"extraFields": "Extra Fields",
@@ -1348,8 +1355,6 @@
 		"values": {
 			"yes": "Yes",
 			"no": "No",
-			"set": "Set",
-			"notSet": "Not set",
 			"timeoutDefault": "60s (default)",
 			"timeoutSeconds": "{{count}}s",
 			"bufferDefault": "1 GiB (default)",
@@ -1363,7 +1368,6 @@
 		"placeholders": {
 			"name": "Destination name",
 			"url": "e.g. https://vl.example.com:9428",
-			"caCert": "-----BEGIN CERTIFICATE-----",
 			"timeoutSeconds": "60",
 			"bufferSize": "1",
 			"endpoint": "e.g. https://s3.example.com",
@@ -1371,7 +1375,6 @@
 		},
 		"descriptions": {
 			"enabled": "When off, nothing is sent to this destination. Access logs produced while it is off are never sent later.",
-			"insecureSkipVerify": "Do not verify the server's TLS certificate.",
 			"timeoutSeconds": "Leave empty to use the default (60 seconds).",
 			"bufferSize": "On-disk buffer for this destination. Leave empty to use the default (1 GiB). When full, the newest events are dropped.",
 			"extraFields": "Added as fields to every record sent to this destination.",

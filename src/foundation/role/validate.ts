@@ -52,3 +52,9 @@ export const isBlankOrWholeNumber = (
   const number = Number(trimmed);
   return number >= min && number <= max;
 };
+
+const PEM_CERTIFICATE_MARKER = "-----BEGIN CERTIFICATE-----";
+
+/** Empty is fine (system trust store); otherwise it must hold a PEM certificate. */
+export const isPemBundleOrEmpty = (value: string | null | undefined): boolean =>
+  !value?.trim() || value.includes(PEM_CERTIFICATE_MARKER);

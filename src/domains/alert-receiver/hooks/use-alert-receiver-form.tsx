@@ -22,6 +22,7 @@ import { RESOURCE_NAME_PATTERN } from "@/foundation/role/validate";
 import WorkspaceField from "@/foundation/role/WorkspaceField";
 import FormCardGrid from "@/foundation/scene/FormCardGrid";
 import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
+import { TlsTrustFields } from "@/foundation/scene/TlsTrustFields";
 import { VariablesInput } from "@/foundation/scene/VariablesInput";
 
 export const useAlertReceiverForm = ({
@@ -186,6 +187,7 @@ export const useAlertReceiverForm = ({
               placeholder={String(DEFAULT_TIMEOUT_SECONDS)}
             />
           </FormFieldGroup>
+          <TlsTrustFields form={form} prefix="spec.webhook" validatePem />
         </FormCardGrid>
         <FormCardGrid title={t("alert_receivers.sections.routing")}>
           <FormFieldGroup

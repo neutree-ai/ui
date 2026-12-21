@@ -1,4 +1,10 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { fillField } from "@/foundation/testing/interactions";
 import { refineForm } from "@/foundation/testing/refine-form";
@@ -76,6 +82,33 @@ describe("useAlertReceiverForm", () => {
         result.current.form.getFieldState("spec.webhook.secret").error?.message,
       ).toBe("alert_receivers.validation.secretFormat"),
     );
+  });
+
+  it("sends the TLS fields the user sets and refuses a CA that is not PEM", async () => {
+    const { result, submit } = renderReceiverForm("create");
+    fillField("metadata.name", "ops");
+    fillField("spec.webhook.url", "https://hooks.example.com");
+    fireEvent.click(
+      within(
+        screen.getByTestId("field-spec.webhook.insecure_skip_verify"),
+      ).getByRole("checkbox"),
+    );
+
+    fillField("spec.webhook.ca_cert", "junk");
+    await waitFor(() =>
+      expect(
+        result.current.form.getFieldState("spec.webhook.ca_cert").error
+          ?.message,
+      ).toBe("common.tls.pemInvalid"),
+    );
+
+    fillField("spec.webhook.ca_cert", "-----BEGIN CERTIFICATE-----\nAA==");
+    await submit();
+    expect(sent().spec.webhook).toEqual({
+      url: "https://hooks.example.com",
+      insecure_skip_verify: true,
+      ca_cert: "-----BEGIN CERTIFICATE-----\nAA==",
+    });
   });
 
   it("tells an edit that a blank secret keeps the stored one", () => {

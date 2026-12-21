@@ -31,7 +31,13 @@ export type AlertReceiverFormValues = {
   match_workspace: string;
   spec: {
     enabled: boolean;
-    webhook: { url: string; secret: string; timeout_seconds: string };
+    webhook: {
+      url: string;
+      secret: string;
+      timeout_seconds: string;
+      ca_cert: string;
+      insecure_skip_verify: boolean;
+    };
     /** The labels other than the workspace. */
     match_labels: Record<string, string>;
   };
@@ -46,7 +52,13 @@ export const emptyAlertReceiverFormValues = (): AlertReceiverFormValues => ({
   match_workspace: ALL_WORKSPACES,
   spec: {
     enabled: true,
-    webhook: { url: "", secret: "", timeout_seconds: "" },
+    webhook: {
+      url: "",
+      secret: "",
+      timeout_seconds: "",
+      ca_cert: "",
+      insecure_skip_verify: false,
+    },
     match_labels: {},
   },
 });
@@ -68,6 +80,9 @@ export function toAlertReceiverFormValues(
         // Masked on read; blank means "keep the stored secret".
         secret: "",
         timeout_seconds: timeout ? String(timeout) : "",
+        ca_cert: record.spec?.webhook?.ca_cert ?? "",
+        insecure_skip_verify:
+          record.spec?.webhook?.insecure_skip_verify ?? false,
       },
       match_labels: otherMatchLabels(record.spec?.match_labels),
     },
@@ -85,6 +100,9 @@ function toAlertReceiverSpec(
   if (secret) hook.secret = secret;
   const timeout = webhook.timeout_seconds.trim();
   if (timeout) hook.timeout_seconds = Number(timeout);
+  // Both are stored values, not secrets: an emptied one is left out to clear it.
+  if (webhook.ca_cert.trim()) hook.ca_cert = webhook.ca_cert;
+  if (webhook.insecure_skip_verify) hook.insecure_skip_verify = true;
 
   // "All" writes no workspace label, so global alerts match too.
   const labels = {

@@ -7,6 +7,7 @@ import {
 import { DEFAULT_TIMEOUT_SECONDS } from "@/domains/alert-receiver/lib/alert-receiver-form";
 import type { AlertReceiver } from "@/domains/alert-receiver/types";
 import { type DetailField, field } from "@/foundation/scene/detail-field";
+import { tlsDetailFields } from "@/foundation/scene/tls-detail-fields";
 
 type Field = DetailField<AlertReceiver>;
 
@@ -42,6 +43,7 @@ export const alertReceiverWebhookFields: Field[] = [
           count: DEFAULT_TIMEOUT_SECONDS,
         });
   }),
+  ...tlsDetailFields<AlertReceiver>((receiver) => receiver.spec?.webhook),
 ];
 
 export const alertReceiverRoutingFields: Field[] = [
