@@ -1,6 +1,6 @@
 {
   "vite.config.ts": "dcae711c26387fe932751f63e86da8fe",
-  "src/App.tsx": "45a13376b7b793efdafa6e550e47c038",
+  "src/App.tsx": "7c925842c480da02fde55323f2daca3b",
   "src/Root.tsx": "dd7ccc8e83bb3cb7f8c8fb879e4aa203",
   "src/index.tsx": "eea917dfd0f718cd42c34525bfc8cf21",
   "src/pages/workspaces/create.tsx": "2a3eaf3d1834a8877091d1c74ee4d2d3",
@@ -890,5 +890,9 @@
   "src/pages/datasets/list.tsx": "28d176455b64786ac262865f324c7e29",
   "src/pages/datasets/show.tsx": "01360c9f5959b550312e1da628c03276",
   "src/foundation/role/TimeRangePicker.tsx": "b51665d6d3f86b0aaf63216dc8b6d973",
-  "src/foundation/role/time-window.ts": "6355e5595b6852691fa6a9ff4ef02e5c"
+  "src/foundation/role/time-window.ts": "6355e5595b6852691fa6a9ff4ef02e5c",
+  "src/domains/dataset/hooks/use-dataset-form.tsx": "b5b805871d97089649b08eb4e7b31f2c",
+  "src/domains/dataset/lib/dataset-errors.ts": "8d40bbcae0a6b4e92d8ba36b0e479fa1",
+  "src/domains/dataset/lib/dataset-form.ts": "4b711b98a86970a1b65b0c4101777ac7",
+  "src/pages/datasets/create.tsx": "cb3fb5b8641e683e32e897ce26210416"
 }

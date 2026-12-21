@@ -4513,7 +4513,8 @@
 		"sections": {
 			"about": "About this dataset",
 			"source": "Source",
-			"requests": "Requests"
+			"requests": "Requests",
+			"traffic": "Requests to use"
 		},
 		"values": {
 			"tokens": "{{value}} tokens",
@@ -4600,6 +4601,29 @@
 			"copyFailed": "The text could not be copied.",
 			"unavailable": "The requests could not be loaded.",
 			"forbidden": "You do not have permission to read the requests of this dataset."
+		},
+		"form": {
+			"noteTitle": "How a dataset is built",
+			"note": "The platform does not keep the text that users sent. It keeps only the length, the shared prefix and the time of each request, and fills in the text from public material.",
+			"namePlaceholder": "For example, morning-peak",
+			"endpointPlaceholder": "Select an endpoint",
+			"endpointDescription": "External endpoints are not supported.",
+			"timeRange": "Time range",
+			"timeRangeDescription": "Successful requests received in this range are used.",
+			"maxRequestsDescription": "1 to 5,000. If there are more, the most recent requests are kept."
+		},
+		"validation": {
+			"nameRequired": "Enter a name.",
+			"namePattern": "Use lowercase letters, digits, hyphens and dots. Start and end with a letter or digit.",
+			"endpointRequired": "Select an endpoint.",
+			"maxRequests": "Enter a whole number from 1 to 5,000."
+		},
+		"errors": {
+			"createFailed": "The dataset could not be created.",
+			"nameTaken": "This workspace already has a dataset with this name. Use another name.",
+			"invalidSpec": "The time range or the maximum number of requests is not valid. The start must be before the end, and the maximum must be from 1 to 5,000.",
+			"traceReadRequired": "You do not have permission to read the access log of endpoints in this workspace, so you cannot build a dataset from it. Ask an administrator for the permission \"Endpoints: Access Log Read\".",
+			"createForbidden": "You do not have permission to create datasets in this workspace. Ask an administrator for the permission \"Datasets: Create\"."
 		},
 		"cancelling": {
 			"title": "Building is being stopped",

@@ -18,12 +18,12 @@ UI type: `src/domains/dataset/types.ts`. Nothing is secret. Only `spec.cancel` c
 | `metadata.name` | string | yes | user | name rule of `RESOURCE_NAME_PATTERN`; for a built-in one, its name in the catalog |
 | `metadata.display_name` | string / null | no | server for built-in ones | shown instead of the name (from user) |
 | `metadata.workspace` | string | yes; current if valid | user | immutable |
-| `spec.source_type` | `access-log` / `builtin` | yes; form sends `access-log` | user | `builtin` only by the control plane, 10353 |
+| `spec.source_type` | `access-log` / `builtin` | yes; form sends `access-log` | user | `builtin` only by the control plane, 10373 |
 | `spec.access_log.endpoint` | string | yes | user | name of an Endpoint in the same workspace; external endpoints are not supported |
-| `spec.access_log.start_time`, `.end_time` | RFC 3339 | yes; last hour | user | start before end, 10350 |
-| `spec.access_log.max_requests` | int | no; 1,000 | user | 1 to 5,000, 10350 |
-| `spec.cancel` | bool | false | user | only false to true, 10352 |
-| `status.phase` | see Phases | absent until the controller runs | server | user writes are refused, 10353 |
+| `spec.access_log.start_time`, `.end_time` | RFC 3339 | yes; last hour | user | start before end, 10370 |
+| `spec.access_log.max_requests` | int | no; 1,000 | user | 1 to 5,000, 10370 |
+| `spec.cancel` | bool | false | user | only false to true, 10372 |
+| `status.phase` | see Phases | absent until the controller runs | server | user writes are refused, 10373 |
 | `status.reason` | string | absent | server | see Failure reasons |
 | `status.error_message` | string / null | absent | server | while building: a problem that is retried; when failed: the detail |
 | `status.last_transition_time` | timestamp | absent | server | |
@@ -114,11 +114,11 @@ Create (`lib/dataset-errors.ts`), shown above the form instead of a toast; a tak
 
 | code | text |
 |---|---|
-| 10350 | the time range or the maximum is not valid |
-| 10351 | names the missing access-log permission |
+| 10370 | the time range or the maximum is not valid |
+| 10371 | names the missing access-log permission |
 | 42501 | no permission to create datasets |
 
-10352 and 10353 cannot come from the UI's own controls; they fall back to the server text.
+10372 and 10373 cannot come from the UI's own controls; they fall back to the server text.
 
 ## Gaps
 
