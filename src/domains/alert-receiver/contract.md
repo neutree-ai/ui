@@ -95,6 +95,7 @@ notification provider also toasts the server message. A taken name is recognised
 | 10342 | `spec.webhook.timeout_seconds` | `alert_receivers.validation.timeoutRange` |
 | 10343 | `spec.webhook.secret` | `alert_receivers.validation.secretFormat` |
 | 10344 | `spec.match_labels` | `alert_receivers.validation.matchLabelsInvalid` |
+| 10365 | `spec.webhook.ca_cert` | `common.tls.pemInvalid` |
 | duplicate name (23505, 409) | `metadata.name` | `alert_receivers.validation.nameTaken` |
 
 The API reports an invalid CA on path `spec.webhook.ca_cert`; the form validates PEM first (`common.tls.pemInvalid`) and does not map the server code.

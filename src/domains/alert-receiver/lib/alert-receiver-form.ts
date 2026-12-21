@@ -223,6 +223,10 @@ const ALERT_RECEIVER_ERRORS: Record<
     field: "spec.match_labels",
     message: "alert_receivers.validation.matchLabelsInvalid",
   },
+  "10365": {
+    field: "spec.webhook.ca_cert",
+    message: "common.tls.pemInvalid",
+  },
 };
 
 /** The form field and message key of a failed save, when it is about one field. */
