@@ -103,11 +103,17 @@ The editor shows Payload Scope (input) only for request, where both choices are 
 
 ## Scenes and reopen
 
-All workspaces shows global and filterable links to visible overrides. A workspace shows
-read-only inherited global counts when readable and edits either workspace or a route
-selected by kind and name in the URL. Route editing also shows inherited workspace policies. Each scope owns its draft. Apply changes one item,
-preserving untouched custom properties and omitted defaults except fail_mode, Save replaces
-one scope and Cancel discards its draft. Reorder only within a stage.
+All workspaces shows global and filterable links to visible workspace and endpoint policies.
+A workspace shows an expandable execution-order banner (`Global -> Workspace` or
+`Global -> Workspace -> Endpoint`) clarifying additive stacking with read-only inherited policy
+previews, and edits either workspace or an endpoint selected by kind and name in the URL.
+The editor defaults to a flat Policies view (empty state guides users with the 3 built-in policy
+cards plus custom external HTTP callout entry; populated state collapses multi-stage guardrails
+into one logical card) with an advanced Stage Pipeline view for per-stage ordering and capacity
+inspection (stage `x / 4` counts appear only when at 3/4 or 4/4). Adding, editing, or confirming
+removal saves immediately via PUT/DELETE; reordering within a stage in Stage Pipeline view uses
+a local order draft with Save Order / Cancel. New built-in policies prefill a readable collision-free
+ID (e.g. `content-guardrail-1`).
 
 GET /effective?workspace=…&kind=…&name=… uses endpoint:read or external_endpoint:read
 independently of policy access. Each of the four stages in stages holds an array of

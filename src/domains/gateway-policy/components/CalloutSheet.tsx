@@ -32,6 +32,8 @@ type Props = {
   stage: Stage;
   initial?: ExternalCallout;
   otherIds: string[];
+  saving?: boolean;
+  saveError?: string;
   onApply: (item: ExternalCallout) => void;
   onClose: () => void;
 };
@@ -40,6 +42,8 @@ export function CalloutSheet({
   stage,
   initial,
   otherIds,
+  saving = false,
+  saveError,
   onApply,
   onClose,
 }: Props) {
@@ -392,12 +396,24 @@ export function CalloutSheet({
                 </div>
               )}
             </Disclosure>
+            {saveError && (
+              <p role="alert" className="text-sm text-destructive">
+                {saveError}
+              </p>
+            )}
           </div>
           <SheetFooter className="border-t pt-4">
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={saving}
+              onClick={onClose}
+            >
               {t("buttons.cancel")}
             </Button>
-            <Button type="submit">{t("buttons.apply")}</Button>
+            <Button type="submit" disabled={saving}>
+              {t("buttons.save")}
+            </Button>
           </SheetFooter>
         </form>
       </SheetContent>

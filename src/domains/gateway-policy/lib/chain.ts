@@ -122,3 +122,49 @@ export function policyRow(chain: PolicyChain, stage: Stage, index: number) {
     failMode: item.fail_mode ?? "close",
   };
 }
+
+export function policyCards(chain: PolicyChain) {
+  return stages.flatMap((stage) =>
+    chain[stage].flatMap((item, index) => {
+      const row = policyRow(chain, stage, index);
+      if (row.linked) return [];
+      const direction: Direction | null = item.builtin
+        ? item.builtin === "content_guardrail"
+          ? directionOf(chain, item)
+          : "input"
+        : null;
+      return [
+        {
+          key: item.builtin
+            ? `builtin:${item.builtin}:${item.id}`
+            : `custom:${stage}:${item.id}`,
+          item,
+          stage,
+          index,
+          direction,
+          isBuiltin: Boolean(item.builtin),
+          typeKey: item.builtin ?? ("custom" as const),
+          hasAuditHint: item.builtin === "content_guardrail",
+          ...row,
+        },
+      ];
+    }),
+  );
+}
+
+export function policyCount(chain: PolicyChain) {
+  return policyCards(chain).length;
+}
+
+export function suggestBuiltinId(
+  chain: PolicyChain,
+  builtin: BuiltinItem["builtin"],
+) {
+  const used = new Set(
+    stages.flatMap((stage) => chain[stage].map((item) => item.id)),
+  );
+  const base = builtin.replaceAll("_", "-");
+  let n = 1;
+  while (used.has(`${base}-${n}`)) n++;
+  return `${base}-${n}`;
+}

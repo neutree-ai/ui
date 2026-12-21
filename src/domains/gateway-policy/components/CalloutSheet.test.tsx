@@ -25,7 +25,7 @@ it("reveals invalid timeout and preserves parameters and default inspection on a
   });
   fireEvent.change(timeout, { target: { value: "10001" } });
   fireEvent.click(screen.getByText("gateway_policies.advanced"));
-  fireEvent.click(screen.getByText("buttons.apply"));
+  fireEvent.click(screen.getByText("buttons.save"));
   screen.getByText("gateway_policies.errors.range");
   expect(onApply).not.toHaveBeenCalled();
   fireEvent.change(
@@ -42,7 +42,7 @@ it("reveals invalid timeout and preserves parameters and default inspection on a
     name: "gateway_policies.blocks.tool_use",
   });
   expect(text).toHaveProperty("disabled", true);
-  fireEvent.click(screen.getByText("buttons.apply"));
+  fireEvent.click(screen.getByText("buttons.save"));
   expect(onApply.mock.calls[0][0]).toStrictEqual({
     ...initial,
     timeout_ms: 600,
@@ -53,7 +53,7 @@ it("reveals invalid timeout and preserves parameters and default inspection on a
   expect(text).toHaveProperty("disabled", false);
   fireEvent.click(text);
   expect(toolUse).toHaveProperty("disabled", true);
-  fireEvent.click(screen.getByText("buttons.apply"));
+  fireEvent.click(screen.getByText("buttons.save"));
   expect(onApply).toHaveBeenLastCalledWith({
     ...initial,
     timeout_ms: 600,
@@ -101,12 +101,12 @@ it("clears or replaces a stored credential and warns on identity changes", () =>
   fireEvent.click(screen.getByText(clear));
   screen.getByText("gateway_policies.credentialWillBeRemoved");
   expect(screen.queryByDisplayValue("first")).toBeNull();
-  fireEvent.click(screen.getByText("buttons.apply"));
+  fireEvent.click(screen.getByText("buttons.save"));
   expect(onApply).toHaveBeenCalledWith(
     expect.objectContaining({ clear_credential: true }),
   );
   fireEvent.change(credential, { target: { value: "replacement" } });
-  fireEvent.click(screen.getByText("buttons.apply"));
+  fireEvent.click(screen.getByText("buttons.save"));
   expect(onApply).toHaveBeenLastCalledWith({
     ...initial,
     fail_mode: "close",

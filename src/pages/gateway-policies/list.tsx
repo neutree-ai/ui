@@ -13,6 +13,7 @@ import {
 } from "@/domains/gateway-policy/components/OverridesTable";
 import { PolicyChainEditor } from "@/domains/gateway-policy/components/PolicyChainEditor";
 import { useGatewayPolicies } from "@/domains/gateway-policy/hooks/use-gateway-policies";
+import { policyCount } from "@/domains/gateway-policy/lib/chain";
 import {
   findChain,
   policyError,
@@ -27,6 +28,7 @@ import {
 } from "@/foundation/hooks/use-has-permission";
 import { ALL_WORKSPACES } from "@/foundation/hooks/use-workspace";
 import { useTranslation } from "@/foundation/lib/i18n";
+import { Disclosure } from "@/foundation/scene/Disclosure";
 import { ListPage } from "@/foundation/scene/ListPage";
 import { PermissionGate } from "@/foundation/scene/PermissionGate";
 import { SegmentedControl } from "@/foundation/type/SegmentedControl";
@@ -136,52 +138,81 @@ function WorkspacePolicies({ workspace }: { workspace: string }) {
   const inherited = useGatewayPolicies(globalScope, readGlobal === true);
   const { data, error } = useGatewayPolicies({ workspace });
   const { scope, route, target } = selectedScope(workspace, params);
+  const globalChain = inherited.data
+    ? findChain(inherited.data.data, globalScope)
+    : undefined;
+  const workspaceChain = data
+    ? findChain(data.data, { scope_type: "workspace", workspace })
+    : undefined;
+  const activeChain = data && scope ? findChain(data.data, scope) : undefined;
+  const globalCount =
+    readGlobal === false
+      ? "—"
+      : globalChain
+        ? String(policyCount(globalChain))
+        : "…";
+  const workspaceCount = workspaceChain
+    ? String(policyCount(workspaceChain))
+    : "…";
+  const routeCount = activeChain ? String(policyCount(activeChain)) : "…";
+  const orderTitle =
+    scope?.scope_type === "route"
+      ? t("gateway_policies.executionOrderRoute", {
+          global: globalCount,
+          workspace: workspaceCount,
+          route: routeCount,
+        })
+      : t("gateway_policies.executionOrderWorkspace", {
+          global: globalCount,
+          workspace: workspaceCount,
+        });
   return (
     <>
-      <div className="space-y-1 rounded-md border bg-muted/30 p-4">
-        <div className="flex justify-between text-sm font-medium">
-          {t("gateway_policies.inherited")}
-          {readGlobal && (
-            <Link
-              className="text-primary hover:underline"
-              to={policyLink(ALL_WORKSPACES)}
-            >
-              {t("gateway_policies.view")} →
-            </Link>
+      <Disclosure
+        title={orderTitle}
+        summary={t("gateway_policies.executionOrderHint")}
+      >
+        <div className="space-y-3">
+          <div className="space-y-1">
+            <div className="flex justify-between text-sm font-medium">
+              {t("gateway_policies.inherited")}
+              {readGlobal && (
+                <Link
+                  className="text-primary hover:underline"
+                  to={policyLink(ALL_WORKSPACES)}
+                >
+                  {t("gateway_policies.view")} →
+                </Link>
+              )}
+            </div>
+            {readGlobal === false ? (
+              <p className="text-sm text-muted-foreground">
+                {t("gateway_policies.restricted")}
+              </p>
+            ) : inherited.error ? (
+              <p role="alert">{policyError(inherited.error, t)}</p>
+            ) : globalChain ? (
+              <ChainSummary showIds chain={globalChain} />
+            ) : (
+              <Loader className="size-4" />
+            )}
+          </div>
+          {scope?.scope_type === "route" && workspaceChain && (
+            <div className="space-y-1 border-t pt-3">
+              <div className="flex justify-between text-sm font-medium">
+                {t("gateway_policies.inheritedWorkspace")}
+                <Link
+                  className="text-primary hover:underline"
+                  to={policyLink(workspace)}
+                >
+                  {t("gateway_policies.view")} →
+                </Link>
+              </div>
+              <ChainSummary showIds chain={workspaceChain} />
+            </div>
           )}
         </div>
-        {readGlobal === false ? (
-          <p className="text-sm text-muted-foreground">
-            {t("gateway_policies.restricted")}
-          </p>
-        ) : inherited.error ? (
-          <p role="alert">{policyError(inherited.error, t)}</p>
-        ) : inherited.data ? (
-          <ChainSummary
-            showIds
-            chain={findChain(inherited.data.data, globalScope)}
-          />
-        ) : (
-          <Loader className="size-4" />
-        )}
-      </div>
-      {scope?.scope_type === "route" && data && (
-        <div className="space-y-1 rounded-md border bg-muted/30 p-4">
-          <div className="flex justify-between text-sm font-medium">
-            {t("gateway_policies.inheritedWorkspace")}
-            <Link
-              className="text-primary hover:underline"
-              to={policyLink(workspace)}
-            >
-              {t("gateway_policies.view")} →
-            </Link>
-          </div>
-          <ChainSummary
-            showIds
-            chain={findChain(data.data, { scope_type: "workspace", workspace })}
-          />
-        </div>
-      )}
+      </Disclosure>
       <div className="flex flex-wrap items-center gap-3">
         <SegmentedControl
           ariaLabel={t("gateway_policies.scopeLabel")}

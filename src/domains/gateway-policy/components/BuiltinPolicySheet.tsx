@@ -24,6 +24,7 @@ import {
   directionOf,
   directions,
   placeBuiltin,
+  suggestBuiltinId,
 } from "@/domains/gateway-policy/lib/chain";
 import type {
   BuiltinItem,
@@ -37,6 +38,8 @@ type Props = {
   builtin: BuiltinItem["builtin"];
   initial?: BuiltinItem;
   chain: PolicyChain;
+  saving?: boolean;
+  saveError?: string;
   onApply: (chain: PolicyChain) => void;
   onClose: () => void;
 };
@@ -45,12 +48,16 @@ export function BuiltinPolicySheet({
   builtin,
   initial,
   chain,
+  saving = false,
+  saveError,
   onApply,
   onClose,
 }: Props) {
   const { t } = useTranslation();
   const uid = useId();
-  const [item, setItem] = useState(() => initial ?? newBuiltin(builtin));
+  const [item, setItem] = useState(
+    () => initial ?? newBuiltin(builtin, suggestBuiltinId(chain, builtin)),
+  );
   const { available, full } = availability(chain, initial);
   const [direction, setDirection] = useState<Direction>(() =>
     initial ? directionOf(chain, initial) : available[0],
@@ -251,12 +258,24 @@ export function BuiltinPolicySheet({
                 })}
               </p>
             )}
+            {saveError && (
+              <p role="alert" className="text-destructive">
+                {saveError}
+              </p>
+            )}
           </div>
           <SheetFooter className="border-t pt-4">
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={saving}
+              onClick={onClose}
+            >
               {t("buttons.cancel")}
             </Button>
-            <Button type="submit">{t("buttons.apply")}</Button>
+            <Button type="submit" disabled={saving}>
+              {t("buttons.save")}
+            </Button>
           </SheetFooter>
         </form>
       </SheetContent>
@@ -435,6 +454,9 @@ function GuardrailFields({
         )}
       </div>
       {error("detection")}
+      <p className="text-xs text-muted-foreground">
+        {t("gateway_policies.auditHint")}
+      </p>
     </>
   );
 }

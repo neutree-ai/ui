@@ -33,19 +33,22 @@ const protectedPrefixes = [
 ];
 export const piiTypes: PiiType[] = ["cn_phone", "cn_id_card"];
 
-export function newBuiltin(builtin: BuiltinItem["builtin"]): BuiltinItem {
+export function newBuiltin(
+  builtin: BuiltinItem["builtin"],
+  id = "",
+): BuiltinItem {
   switch (builtin) {
     case "header_modifier":
       return {
-        id: "",
+        id,
         builtin,
         fail_mode: "open",
         config: { headers: [{ name: "", value: "" }] },
       };
     case "system_prompt":
-      return { id: "", builtin, fail_mode: "close", config: { prefix: "" } };
+      return { id, builtin, fail_mode: "close", config: { prefix: "" } };
     case "content_guardrail":
-      return { id: "", builtin, fail_mode: "close", config: {} };
+      return { id, builtin, fail_mode: "close", config: {} };
   }
 }
 
