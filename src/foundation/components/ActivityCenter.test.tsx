@@ -266,4 +266,16 @@ describe("ActivityCenter", () => {
     ).toBe("/ws/alerts?alert=1");
     screen.getByRole("link", { name: "View all" });
   });
+
+  it("shows one mark: a feed's count replaces the dot", () => {
+    const store = createActivityStore({ onEnded: vi.fn() });
+    render(<ActivityCenter store={store} />);
+    act(() => {
+      store.upsert({ id: "f", title: "f", status: "failed" });
+      store.setFeed("alerts", { title: "A", total: 2, label: "", items: [] });
+    });
+
+    expect(screen.getByTestId("activity-count").textContent).toBe("2");
+    expect(screen.queryByTestId("activity-unseen")).toBeNull();
+  });
 });

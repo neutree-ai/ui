@@ -805,7 +805,7 @@
   "src/domains/model-registry/components/ModelUploadForm.tsx": "7e64679f6508187a4c57fa136dffa3bc",
   "src/domains/model-registry/components/ModelUploadProgress.tsx": "6a2ccb4182aaf57f348cd319dd225888",
   "src/foundation/lib/activity.ts": "bc93c650ee7cde17c4fcecedb34fc44b",
-  "src/foundation/components/ActivityCenter.tsx": "2377fff72e1ed75f7262fe9441c2a17d",
+  "src/foundation/components/ActivityCenter.tsx": "53bf0fbf001a1b996540c2524ed909c1",
   "src/domains/model-registry/lib/model-upload-activity.ts": "3d1de7f2742fa4edb6c51b77bd702f4a",
   "src/domains/model-registry/components/UnfinishedUploadList.tsx": "9fb192fda2995ba8a6dc39e2a44f5c20",
   "src/domains/model-registry/components/UnfinishedUploadsBanner.tsx": "e89ca0edb92f62f2c85dcd5bb573094e",

@@ -276,14 +276,14 @@ const FeedGroup = ({
             className="flex flex-col gap-1 px-4 py-2.5 hover:bg-[var(--nt-fill-neutral-opaque-1)]"
             data-testid="activity-feed-item"
           >
-            <span className="flex items-center justify-between gap-3">
+            <span className="flex items-start justify-between gap-3">
               <span
-                className="truncate text-sm font-medium text-[var(--nt-text-neutral-primary)]"
+                className="line-clamp-2 break-words text-sm font-medium text-[var(--nt-text-neutral-primary)]"
                 title={item.title}
               >
                 {item.title}
               </span>
-              {item.tag}
+              {item.tag ? <span className="shrink-0">{item.tag}</span> : null}
             </span>
             {item.detail ? (
               <span className="truncate text-xs text-[var(--nt-text-neutral-secondary)]">

@@ -209,12 +209,13 @@ finishes while its form is open keeps its own spinner and toast.
   they are not counted in progress, show no toast and do not mark unseen. `activity.setFeed(id, feed | null)` sets or
   removes the feed `id`; `feed` is `{ title, total, label, items, more? }`. `total` is the number of all the
   source's items, and `items` holds only the few it shows, already in order. `label` is the count as a sentence for
-  screen readers. Each item is `{ id, title, detail?, href, tag? }`: the whole row links to `href`, and `tag` is drawn
-  at its end (such as a severity badge). `more: { label, href }` adds a link under the rows. A feed with `total` 0
+  screen readers. Each item is `{ id, title, detail?, href, tag? }`: the whole row links to `href`, its title wraps to
+  at most two lines (then truncates, with the full text as its title attribute), and `tag` is drawn at its end (such as a
+  severity badge). `more: { label, href }` adds a link under the rows. A feed with `total` 0
   is not shown. `useActivities()` also gives `feeds`, in the order they were first set.
 - The trigger shows the sum of the feed totals as a count badge (serious tone; "99+" above 99) at its top right,
-  outside the pill, so a feed stays visible while tasks run. The count badge replaces the dot, because the dot's
-  events also show in the open center. The trigger's label then adds each feed's `label`. The popover lists the feeds
+  outside the pill, so a feed stays visible while tasks run. The trigger carries one mark at a time, at its top
+  right: the count badge when a feed has items, else the dot. The dot's events also show in the open center. The trigger's label then adds each feed's `label`. The popover lists the feeds
   above "Needs action", each with its total in the group title, its rows and its `more` link. Test ids:
   `activity-count` (`data-count`), `activity-feed-<id>` on a group, `activity-feed-item` on a row.
 - Tests: `lib/activity.test.ts` (grouping, ends, cap, unseen, paused, attention, weights, feeds),
