@@ -29,6 +29,7 @@ import {
   BookOpen,
   Cpu,
   Database,
+  FileStack,
   FileText,
   Globe,
   HardDrive,
@@ -461,10 +462,10 @@ export const resources: ResourceProps[] = [
     create: "/:workspace/datasets/create",
     show: "/:workspace/datasets/show/:id",
     meta: {
+      icon: <FileStack />,
       workspaced: true,
       idColumnName: "metadata->name",
       parent: "model_service",
-      hide: true,
     },
   },
   {
