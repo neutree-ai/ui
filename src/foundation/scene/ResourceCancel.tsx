@@ -29,7 +29,7 @@ const CancelContext = createContext<((record: Cancellable) => void) | null>(
 );
 
 /** Asks before it cancels; null outside a `ResourceCancelProvider`. */
-const useRequestCancel = () => useContext(CancelContext);
+export const useRequestCancel = () => useContext(CancelContext);
 
 /**
  * Holds the cancel confirmation outside any dropdown: a dialog mounted in a

@@ -31,6 +31,7 @@ import {
   Database,
   FileStack,
   FileText,
+  Gauge,
   Globe,
   HardDrive,
   Key,
@@ -367,6 +368,17 @@ const DatasetsShow = lazy(() =>
   import("./pages/datasets/show").then((m) => ({ default: m.DatasetsShow })),
 );
 
+const BenchmarksList = lazy(() =>
+  import("./pages/benchmarks/list").then((m) => ({
+    default: m.BenchmarksList,
+  })),
+);
+const BenchmarksShow = lazy(() =>
+  import("./pages/benchmarks/show").then((m) => ({
+    default: m.BenchmarksShow,
+  })),
+);
+
 export const resources: ResourceProps[] = [
   {
     name: "dashboard",
@@ -463,6 +475,17 @@ export const resources: ResourceProps[] = [
     show: "/:workspace/datasets/show/:id",
     meta: {
       icon: <FileStack />,
+      workspaced: true,
+      idColumnName: "metadata->name",
+      parent: "model_service",
+    },
+  },
+  {
+    name: "benchmarks",
+    list: "/:workspace/benchmarks",
+    show: "/:workspace/benchmarks/show/:id",
+    meta: {
+      icon: <Gauge />,
       workspaced: true,
       idColumnName: "metadata->name",
       parent: "model_service",
@@ -841,6 +864,10 @@ function App({ i18nProvider }: { i18nProvider: I18nProvider }) {
                   <Route index element={<DatasetsList />} />
                   <Route path="create" element={<DatasetsCreate />} />
                   <Route path="show/:id" element={<DatasetsShow />} />
+                </Route>
+                <Route path="/:workspace/benchmarks">
+                  <Route index element={<BenchmarksList />} />
+                  <Route path="show/:id" element={<BenchmarksShow />} />
                 </Route>
                 <Route path="/:workspace/external-endpoints">
                   <Route index element={<ExternalEndpointsList />} />

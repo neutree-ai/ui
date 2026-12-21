@@ -3399,6 +3399,14 @@
 				"Cancelled": "Cancelled",
 				"Deleted": "Deleted"
 			},
+			"benchmark": {
+				"Pending": "Pending",
+				"Running": "Running",
+				"Succeeded": "Completed",
+				"Failed": "Failed",
+				"Cancelled": "Cancelled",
+				"Deleted": "Deleted"
+			},
 			"alertReceiver": {
 				"Pending": "Pending",
 				"Ready": "Ready",
@@ -4607,6 +4615,162 @@
 		},
 		"cancelling": {
 			"title": "Cancelling"
+		}
+	},
+	"benchmarks": {
+		"benchmarks": "benchmark",
+		"title": "Benchmarks",
+		"create": "New Benchmark",
+		"hint": "A benchmark measures how fast an endpoint is at different concurrencies, and where it starts to slow down.",
+		"empty": "A benchmark sends requests to an endpoint at increasing concurrency. It tells you how fast the endpoint is, and where it starts to slow down.",
+		"fields": {
+			"endpoint": "Endpoint",
+			"dataset": "Dataset",
+			"concurrency": "Concurrency",
+			"topSpeed": "Highest speed",
+			"speed": "Speed (tokens/s)",
+			"wait": "Wait for first token",
+			"interval": "Time between tokens",
+			"success": "Success rate",
+			"servedModel": "Model name in requests",
+			"replicas": "Replicas",
+			"replicaResources": "Resources of each replica",
+			"engineArgs": "Engine arguments",
+			"datasetRequests": "Requests in the dataset",
+			"inputMedian": "Median input length (tokens)",
+			"outputMedian": "Median output length (tokens)",
+			"levelRequests": "Requests at each level",
+			"levelTimeout": "Time limit of each level"
+		},
+		"sections": {
+			"conclusion": "Conclusion",
+			"levels": "Results by concurrency",
+			"more": "More metrics",
+			"conditions": "Test conditions"
+		},
+		"values": {
+			"milliseconds": "{{value}} ms",
+			"seconds": "{{value}} s",
+			"minutes": "{{count}} minutes",
+			"minutes_one": "{{count}} minute",
+			"speed": "{{value}} tokens/s",
+			"concurrency": "Concurrency {{value}}",
+			"listGap": "; ",
+			"levelRequests": "concurrency {{concurrency}}: {{requests}}"
+		},
+		"stage": {
+			"level": "Level {{number}} of {{total}}",
+			"preparing": "Preparing",
+			"cancelling": "Cancelling",
+			"finishing": "Saving results"
+		},
+		"progress": {
+			"level": "Level {{number}} of {{total}}, concurrency {{concurrency}}: {{finished}} of {{requests}} requests finished",
+			"preparing": "The platform is getting the dataset and the test tool ready. This can take a few minutes. The page updates by itself, and you can leave it at any time.",
+			"running": "Levels run one after another, from low to high concurrency. The page updates by itself, and you can leave it at any time.",
+			"finishing": "All levels have ended. The conclusion appears shortly.",
+			"cancelling": "The benchmark will stop shortly. Results of finished levels are kept.",
+			"retrying": "There is a problem. The platform keeps trying."
+		},
+		"conclusion": {
+			"none": "No level finished normally, so this benchmark cannot tell how fast the endpoint is.",
+			"single": "At concurrency {{concurrency}}, the endpoint generates about {{speed}} tokens per second, and the first token usually takes {{wait}}. Only one level has a usable result, so it is not clear where the endpoint starts to slow down.",
+			"rising": "The speed is still rising at concurrency {{concurrency}}, with about {{speed}} tokens per second. The wait for the first token goes from {{wait}} to {{higherWait}}.",
+			"tryHigher": "Run another benchmark at a higher concurrency to find the limit.",
+			"turning": "The endpoint is close to its highest speed at a concurrency of about {{concurrency}}: about {{speed}} tokens per second, and the first token usually takes {{wait}}. At concurrency {{higher}}, the speed is not noticeably higher, and the wait for the first token becomes {{higherWait}}.",
+			"gap": " ",
+			"timedOut": "Concurrency {{concurrency}} timed out after {{finished}} of {{requests}} requests, so it is not part of the conclusion.",
+			"partlyFailed": "At concurrency {{concurrency}}, {{failedRatio}} of the requests failed, so it is not part of the conclusion.",
+			"allFailed": "At concurrency {{concurrency}}, every request failed, so it is not part of the conclusion.",
+			"notFinished": "Concurrency {{concurrency}} was not finished, so it is not part of the conclusion."
+		},
+		"chart": {
+			"speed": "Generation speed (tokens/s)",
+			"speedDescription": "All requests together. Higher is better.",
+			"wait": "Wait for the first token",
+			"waitDescription": "Half of the requests wait no longer than this. Lower is better.",
+			"turningPoint": "Near top speed",
+			"hollow": "A hollow point is a level that timed out, or in which more than 1% of the requests failed."
+		},
+		"table": {
+			"description": "Waits and times are medians: half of the requests are within them.",
+			"showError": "View error",
+			"failedRequests": "{{value}} requests failed",
+			"failedRequests_one": "1 request failed",
+			"topError": "The most frequent error occurred {{value}} times:",
+			"topError_one": "The most frequent error occurred once:"
+		},
+		"outcome": {
+			"waiting": "Waiting to run",
+			"running": "Running, {{finished}} of {{requests}} finished",
+			"timedOut": "Timed out, only {{finished}} of {{requests}} finished",
+			"failed": "Every request failed",
+			"incomplete": "Not finished, {{finished}} of {{requests}} done",
+			"notRun": "Not run"
+		},
+		"more": {
+			"summary": "Averages, slowest requests, actual lengths and cache use",
+			"wait": "Wait for the first token (TTFT)",
+			"interval": "Time between tokens (TPOT)",
+			"other": "Requests and cache",
+			"mean": "Average",
+			"p50": "Half are within (P50)",
+			"p90": "90% are within (P90)",
+			"p99": "99% are within (P99)",
+			"requestsPerSecond": "Requests finished per second",
+			"inputMean": "Average input (tokens)",
+			"outputMean": "Average output (tokens)",
+			"cacheHit": "Cache hit rate",
+			"notReported": "Not reported by the engine",
+			"fewSamples": "Too few samples"
+		},
+		"conditions": {
+			"summary": "The endpoint and the dataset as they were when the benchmark started",
+			"load": "Requests sent",
+			"datasetGone": "The dataset cannot be opened: it was deleted, its contents changed, or you do not have permission to read it."
+		},
+		"hints": {
+			"conclusion": "A level counts when it finished in time and at least 99% of its requests succeeded. \"Close to its highest speed\" is the lowest concurrency that reaches 90% of the highest speed measured. The endpoint may also serve other users at the same time, which lowers the result.",
+			"speed": "How many tokens the endpoint generates per second for all requests together. Also called throughput. A token is the unit in which a model writes text, roughly one word.",
+			"wait": "The time from sending a request to receiving the first token. Also called TTFT. The thinking of a reasoning model counts as tokens too.",
+			"interval": "The average time between two tokens after the first one. Also called TPOT. The shorter it is, the faster text appears for one user.",
+			"success": "Successful requests out of the finished ones. Requests that were dropped when a level timed out are not included.",
+			"cacheHit": "The part of the input that the engine reused from its cache instead of processing it again.",
+			"p99": "Shown when a level has at least 100 successful requests. With fewer, a single request decides this figure."
+		},
+		"notices": {
+			"skipped": "{{value}} requests of the dataset are longer than the model supports and were skipped.",
+			"skipped_one": "1 request of the dataset is longer than the model supports and was skipped.",
+			"kept": "Results of the levels that ran are kept below.",
+			"method": "The requests of each level begin with a different marker, so they do not hit the cache of earlier requests. The output length is fixed. This benchmark is not included in the access log, usage or cost."
+		},
+		"failure": {
+			"title": "The benchmark failed",
+			"invalidTarget": "The endpoint was deleted or is not running, or its cluster or image registry does not exist. Check them, then create a new benchmark.",
+			"notConfigured": "The platform has no external address. Ask an administrator to complete the setup.",
+			"datasetUnavailable": "The dataset was deleted before the benchmark started. Create a new benchmark with another dataset.",
+			"requestsTooLong": "Every request in the dataset is longer than the model supports. Create a new benchmark with a dataset of shorter requests.",
+			"endpointUnreachable": "The endpoint could not be reached from its cluster, or it did not answer a check request. Check that the endpoint works, and ask an administrator whether the cluster can reach the external address of the platform.",
+			"noSuccessfulRequests": "No request succeeded. Look at the error in the table below, and check that the endpoint works.",
+			"jobFailed": "Something went wrong while the benchmark was running. Create a new benchmark, or contact an administrator if it happens again.",
+			"unknown": "The benchmark did not finish. Create a new benchmark, or contact an administrator if it happens again."
+		},
+		"cancelled": {
+			"title": "The benchmark was cancelled",
+			"description": "A cancelled benchmark has no conclusion. Create a new benchmark if you still need it."
+		},
+		"cancel": {
+			"action": "Cancel benchmark",
+			"title": "Cancel this benchmark?",
+			"description": "The benchmark {{name}} stops. Results of finished levels are kept. A cancelled benchmark cannot be resumed.",
+			"confirm": "Cancel benchmark",
+			"keep": "Keep running",
+			"success": "The benchmark will stop shortly.",
+			"failed": "The benchmark could not be cancelled.",
+			"noPermission": "The benchmark no longer exists, or you do not have permission to cancel it."
+		},
+		"delete": {
+			"description": "The benchmark and its results are deleted and cannot be restored. If it is still running, it stops."
 		}
 	},
 	"alerting": {
