@@ -1,12 +1,6 @@
-import type { PolicyItem, Stage } from "@/domains/gateway-policy/types";
+import type { ExternalCallout, Stage } from "@/domains/gateway-policy/types";
+import { bytes, headerToken, idError, validFieldValue } from "./validation";
 
-export const stages: Stage[] = [
-  "ingress",
-  "request",
-  "response",
-  "response_stream",
-];
-export const stageCapacity = 4;
 export const blocks = ["text", "thinking", "tool_use"];
 export const listLimits = {
   forward_headers: 16,
@@ -67,7 +61,7 @@ function stageRules(stage: Stage) {
   };
 }
 
-export function calloutView(stage: Stage, item: PolicyItem) {
+export function calloutView(stage: Stage, item: ExternalCallout) {
   const rules = stageRules(stage);
   const input = item.input || rules.inputs[0];
   const mutations = item.allow_mutations ?? [];
@@ -87,7 +81,7 @@ export function calloutView(stage: Stage, item: PolicyItem) {
     effectiveBlocks: item.inspect_blocks?.length
       ? item.inspect_blocks
       : ["text"],
-    failMode: item.fail_mode || "close",
+    failMode: item.fail_mode ?? ("close" as const),
     oversize: item.on_oversize || "reject",
     timeout: item.timeout_ms || rules.timeoutDefault,
     windowBytes: item.window_bytes || 512,
@@ -95,7 +89,10 @@ export function calloutView(stage: Stage, item: PolicyItem) {
   };
 }
 
-export function credentialView(item: PolicyItem, initial?: PolicyItem) {
+export function credentialView(
+  item: ExternalCallout,
+  initial?: ExternalCallout,
+) {
   const stored = initial?.has_credential;
   const changed =
     stored && (item.id !== initial.id || item.url !== initial.url);
@@ -126,38 +123,54 @@ function validURL(value: string) {
   }
 }
 
-const bytes = new TextEncoder();
+export function parseParams(text: string): {
+  value?: Record<string, unknown>;
+  error?: string;
+} {
+  if (!text.trim()) return {};
+  try {
+    const value = JSON.parse(text);
+    if (!value || typeof value !== "object" || Array.isArray(value))
+      return { error: "params" };
+    if (bytes.encode(JSON.stringify(value)).length > 16384)
+      return { error: "paramsSize" };
+    return { value };
+  } catch {
+    return { error: "params" };
+  }
+}
+
+export function calloutPayload({
+  has_credential: _,
+  credential,
+  clear_credential,
+  ...item
+}: ExternalCallout) {
+  return {
+    ...item,
+    fail_mode: item.fail_mode ?? "close",
+    ...(credential
+      ? { credential }
+      : clear_credential
+        ? { clear_credential: true }
+        : {}),
+  };
+}
 
 export function calloutErrors(
   stage: Stage,
-  item: PolicyItem,
+  item: ExternalCallout,
   otherIds: string[],
 ) {
-  const errors: Partial<Record<keyof PolicyItem, string>> = {};
+  const errors: Partial<Record<keyof ExternalCallout, string>> = {};
   const { id, url, credential, credential_header, inspect_blocks } = item;
   const view = calloutView(stage, item);
-  if (
-    !id ||
-    id.trim() !== id ||
-    bytes.encode(id).length > 64 ||
-    /[\p{Cc}/#]/u.test(id)
-  )
-    errors.id = "id";
-  else if (otherIds.includes(id)) errors.id = "duplicate";
+  const invalidId = idError(id, otherIds);
+  if (invalidId) errors.id = invalidId;
   if (!validURL(url)) errors.url = "url";
-  if (credential) {
-    const encoded = bytes.encode(credential);
-    if (
-      encoded.length > 8192 ||
-      !credential.trim() ||
-      encoded.some((b) => (b < 0x20 && b !== 0x09) || b === 0x7f)
-    )
-      errors.credential = "credential";
-  }
-  if (
-    credential_header &&
-    !/^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/.test(credential_header)
-  )
+  if (credential && (!credential.trim() || !validFieldValue(credential)))
+    errors.credential = "credential";
+  if (credential_header && !headerToken.test(credential_header))
     errors.credential_header = "credential_header";
   if (!view.inputs.some((v) => v === view.input)) errors.input = "input";
   if (!["open", "close"].includes(view.failMode)) errors.fail_mode = "option";
@@ -177,7 +190,7 @@ export function calloutErrors(
   })) {
     const value = item[key as keyof typeof limits | "timeout_ms"] ?? 0;
     if (!Number.isInteger(value) || value < 0 || value > max)
-      errors[key as keyof PolicyItem] = "range";
+      errors[key as keyof ExternalCallout] = "range";
   }
   if (item.window_bytes && item.window_bytes < 4)
     errors.window_bytes = "window";

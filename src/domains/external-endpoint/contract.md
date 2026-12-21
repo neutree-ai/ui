@@ -66,7 +66,8 @@ deviations 1, 2).
 
 - Overview shows read-only gateway policy counts by stage and scope from
   GET /gateway_policies/effective with kind=external-endpoint, metadata.workspace and metadata.name.
-  External endpoint readers see counts. Policy readers can open this target in Gateway Policies.
+  External endpoint readers see counts. Policy readers also see ordered policy summaries for each readable scope.
+  Global access is checked independently. Workspace policy readers can open this target in Gateway Policies.
 
 - List: search `metadata->>name`, `defaultSorters`, batch delete. Model chips from `getExposedModels` (route models,
   else legacy `model_mapping` keys).

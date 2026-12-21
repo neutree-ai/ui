@@ -3679,7 +3679,7 @@
 		"overrides": "Workspace and endpoint overrides",
 		"filter": "Filter by workspace or endpoint",
 		"target": "Endpoint",
-		"counts": "Callouts by stage",
+		"counts": "Policies by stage",
 		"noOverrides": "No matching overrides",
 		"scopeLabel": "Policy scope",
 		"workspace": "Workspace Policy",
@@ -3688,9 +3688,9 @@
 		"pick": "Select an endpoint",
 		"noTargets": "No endpoints available",
 		"scope": {
-			"global": "global",
-			"workspace": "workspace",
-			"route": "endpoint"
+			"global": "Global",
+			"workspace": "Workspace",
+			"route": "Route"
 		},
 		"kind": {
 			"endpoint": "Endpoint",
@@ -3699,10 +3699,10 @@
 		"manage": "Manage policies",
 		"view": "View",
 		"output": "Output stages · Only the stage matching the response mode runs",
-		"empty": "No callouts configured",
+		"empty": "No policies configured",
 		"edit": "Edit Policies",
-		"add": "Add Callout",
-		"editCallout": "Edit Callout",
+		"add": "Add Policy",
+		"editCallout": "Edit Custom HTTP Callout",
 		"remove": "Remove",
 		"up": "Move {{id}} up",
 		"down": "Move {{id}} down",
@@ -3751,7 +3751,19 @@
 			"window_max_wait_ms": "Max window wait (ms)",
 			"holdback_bytes": "Holdback (bytes)",
 			"context_tail_bytes": "Context tail (bytes)",
-			"max_buffer_bytes": "Max buffer size (bytes)"
+			"max_buffer_bytes": "Max buffer size (bytes)",
+			"params": "Parameters (optional)",
+			"headers": "Request headers",
+			"headerName": "Header name",
+			"headerValue": "Header value",
+			"prefix": "System prompt prefix",
+			"direction": "Inspect",
+			"keywords": "Keyword detection",
+			"keyword": "Keyword",
+			"keyword_action": "Keyword action",
+			"deny_message": "Denial message (optional)",
+			"pii_types": "Sensitive information detection",
+			"pii_action": "Sensitive information action"
 		},
 		"options": {
 			"metadata": "Metadata",
@@ -3765,7 +3777,15 @@
 			"model": "Override model",
 			"messages": "Rewrite messages",
 			"system_prompt_prefix": "Prepend system prompt",
-			"text": "Rewrite response text"
+			"text": "Rewrite response text",
+			"input": "Input",
+			"output": "Output",
+			"both": "Input + Output",
+			"deny": "Deny",
+			"mask": "Mask",
+			"audit": "Audit",
+			"cn_phone": "Chinese phone number",
+			"cn_id_card": "Chinese ID card"
 		},
 		"blocks": {
 			"text": "Text",
@@ -3773,7 +3793,7 @@
 			"tool_use": "Tool use"
 		},
 		"errors": {
-			"id": "Enter 1–64 UTF-8 bytes without outer whitespace, control characters, / or #.",
+			"id": "Use 1–64 letters (A–Z, a–z), digits, underscores, periods or hyphens. Start with a letter or digit.",
 			"duplicate": "This name is already in use in this stage.",
 			"url": "Enter an HTTP or HTTPS URL with a specific host and no credentials, query or fragment.",
 			"credential": "Enter a nonblank HTTP header value of at most 8192 UTF-8 bytes. Only tabs are allowed as control characters.",
@@ -3785,7 +3805,68 @@
 			"window": "Enter 0 or 4–16384 bytes.",
 			"wait": "Enter 0 or 10–2000 ms.",
 			"list": "Remove entries above the limit.",
-			"audit": "Each key must be nonblank and at most 64 UTF-8 bytes."
+			"audit": "Each key must be nonblank and at most 64 UTF-8 bytes.",
+			"params": "Enter a valid JSON object.",
+			"paramsSize": "Serialized parameters exceed 16 KiB.",
+			"headers": "Enter 1–8 headers.",
+			"headerName": "Enter a valid HTTP header name of up to 128 bytes.",
+			"protected": "This header is protected.",
+			"duplicateHeader": "Header names must be unique, ignoring case.",
+			"headerValue": "Enter a valid HTTP header value of up to 8192 bytes.",
+			"prefix": "Enter a nonblank prefix of up to 4096 bytes.",
+			"keywords": "Enter 1–32 unique, nonblank, case-sensitive keywords of up to 64 bytes each.",
+			"denyMessage": "Enter a message of up to 512 bytes.",
+			"pii": "Select at least one type of sensitive information.",
+			"detection": "Enable keyword or sensitive information detection.",
+			"full": "{{stage}} is full (4/4).",
+			"identity": "A policy with this name and type already exists in {{stage}}. Edit its inspection direction instead.",
+			"collision": "This name is already in use in {{stage}}."
+		},
+		"addCallout": "Add Custom HTTP Callout",
+		"inheritedWorkspace": "Inherited Workspace Policies",
+		"chooseStage": "Choose the stage where this callout runs.",
+		"chooseType": "Choose a policy for this scope.",
+		"back": "Back",
+		"unavailable": "No space in the required stages.",
+		"linked": "{{position}}. {{id}} · Content Guardrail · Linked",
+		"position": "{{stage}} #{{position}}",
+		"timeout": "{{ms}} ms",
+		"headerCount": "Headers: {{total}}",
+		"keywordSummary": "Keywords ({{total}}) → {{action}}",
+		"piiSummary": "{{types}} → {{action}}",
+		"failureHint": "If the policy fails to run, fail open continues processing and fail closed stops it. A denial always stops processing.",
+		"paramsHint": "Enter a JSON object up to 16 KiB. Leave blank to omit parameters.",
+		"paramsPlaceholder": "{}",
+		"urlPlaceholder": "https://…",
+		"credentialHeaderPlaceholder": "Authorization",
+		"addHeader": "Add header",
+		"addKeyword": "Add keyword",
+		"defaultDeny": "request blocked by content guardrail",
+		"streamingDeny": "When a keyword matches during streaming, the gateway immediately stops sending further SSE chunks and records audit tags. Tokens already sent to the client cannot be retracted.",
+		"types": {
+			"header_modifier": "Header Modifier",
+			"system_prompt": "System Prompt",
+			"content_guardrail": "Content Guardrail",
+			"custom": "Custom External HTTP Callout"
+		},
+		"descriptions": {
+			"header_modifier": "Set up to eight HTTP headers on the request.",
+			"system_prompt": "Prepend instructions to the request.",
+			"content_guardrail": "Inspect input, output or both for keywords and sensitive information.",
+			"custom": "Call an external HTTP service in one stage."
+		},
+		"samples": {
+			"cn_phone": "138****5678",
+			"cn_id_card": "110***********1234"
+		},
+		"api": {
+			"GATEWAY_POLICY_INVALID_BODY": "Check the policy settings.",
+			"GATEWAY_POLICY_INVALID_SCOPE": "Select a valid policy scope.",
+			"GATEWAY_POLICY_EMPTY_CHAIN": "An empty policy chain must be removed.",
+			"GATEWAY_POLICY_INVALID_CHAIN": "Check the policy chain.",
+			"GATEWAY_POLICY_FORBIDDEN": "You do not have permission for this operation.",
+			"GATEWAY_POLICY_TARGET_NOT_FOUND": "The selected endpoint or workspace no longer exists.",
+			"GATEWAY_POLICY_STORAGE_ERROR": "Could not access gateway policies. Try again."
 		}
 	},
 	"ai_traces": {

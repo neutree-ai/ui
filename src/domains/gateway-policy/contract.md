@@ -1,6 +1,6 @@
 # Gateway Policies
 
-Sources: neutree #841 (fe4faf68), internal/routes/gatewaypolicies/{routes,read,dto}.go,
+Sources: 1.4 Gateway Policies intent API, internal/routes/gatewaypolicies/{routes,read,dto}.go,
 internal/gatewaypolicy/scope.go and migrations 156/157. Callouts: #834 (358ee30b),
 internal/icp/state/policy.go and internal/icp/plugins/callout/.
 
@@ -24,7 +24,42 @@ Keep the draft on write failure.
 
 ## Chain and validation
 
-Each optional stage holds up to four ordered items. Scopes run global, workspace, route;
+GET always returns four ordered arrays, each holding up to four items. An absent scope starts
+with four empty arrays. PUT sends all four arrays. IDs match `^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$`
+and are unique per stage across all types. Fail mode is explicitly open or close on save.
+
+## Official policies
+
+Only id, builtin, fail_mode and config go on the wire. Header Modifier defaults open,
+all other policies default closed. Only Request accepts Header Modifier and System Prompt.
+
+- header_modifier stores 1–8 ordered headers. Names are HTTP tokens of 1–128 bytes, unique
+  ignoring case. Protected names are authorization, proxy-authorization, host, cookie,
+  set-cookie, x-api-key, apikey, kong-apikey, connection, proxy-connection, proxy-authenticate,
+  transfer-encoding, te, trailer, upgrade, keep-alive, forwarded and x-request-id. Protected
+  prefixes are content-, x-forwarded-, x-neutree-internal- and x-consumer-. Values are HTTP
+  field values of 0–8192 bytes. Empty sets an empty value.
+- system_prompt stores a nonblank prefix verbatim (1–4096 UTF-8 bytes).
+- content_guardrail requires keywords or PII types. Keywords are 1–32 unique case-sensitive
+  nonblank literals (1–64 UTF-8 bytes), action deny (initial) or audit. Only deny uses a
+  nonblank 1–512 byte message. Blank uses the backend default "request blocked by content guardrail".
+  PII types are a nonempty subset of cn_phone and cn_id_card, action mask (initial) or audit.
+  Disabled groups and their actions are omitted. Output denial stops remaining SSE chunks and
+  records audit tags. Already sent tokens stay visible.
+- Input (initial) means request, output means both response and response_stream, both uses
+  all three. Direction comes only from stage membership. Within a scope (id, builtin) identifies
+  one card at the first stage and links elsewhere. Creating another with the same identity,
+  even in disjoint stages, is forbidden. Apply validates all target stages, replaces retained
+  positions with identical settings, removes obsolete placements and appends new ones atomically.
+  Remove affects every placement. Ordering is independent in each stage.
+
+## Custom HTTP callouts
+
+A callout has no builtin. Its stage is fixed after creation. Optional params is a JSON object
+of at most 16384 serialized UTF-8 bytes. Blank omits it, {} is explicit. Advanced holds
+all numeric limits, including timeout and streaming settings.
+
+Scopes run global, workspace, route;
 deny stops processing. Input defaults and permitted mutations:
 
 | Stage | Input | Mutations besides audit_tags |
@@ -43,8 +78,7 @@ visible until explicitly unchecked. Option names and audit keys are nonblank, at
 
 The editor shows Payload Scope (input) only for request, where both choices are available.
 
-- Required id (Name): unique within stage, 1–64 UTF-8 bytes, no outer whitespace, controls, / or #.
-  Required url: HTTP(S), host, no userinfo, query, fragment or unspecified IP.
+- Required url: HTTP(S), host, no userinfo, query, fragment or unspecified IP.
 - `credential` is an optional write-only HTTP header value. It is never returned by GET.
   When non-empty it is at most 8192 UTF-8 bytes, not whitespace-only, and every byte is
   allowed by RFC 7230 field-value rules (0x20–0x7E, tab, or >= 0x80).
@@ -58,7 +92,7 @@ The editor shows Payload Scope (input) only for request, where both choices are 
   Advanced `credential_header` defaults to Authorization and, when non-empty, must be
   an RFC 7230 header name token. required_revision is optional. requires_principal=true
   is rejected.
-- Empty input, fail_mode and on_oversize select stage default, close and reject respectively.
+- Empty input and on_oversize select stage default and reject respectively.
   Alternatives for the latter two are open and truncate.
 - Integers: timeout_ms 0–10000 (stream 0–5000), max_inflight 0–128, max_request_bytes
   0–262144. Zero timeout selects 500 ms (stream 300 ms). At most 16 forward_headers,
@@ -71,11 +105,10 @@ The editor shows Payload Scope (input) only for request, where both choices are 
 
 All workspaces shows global and filterable links to visible overrides. A workspace shows
 read-only inherited global counts when readable and edits either workspace or a route
-selected by kind and name in the URL. Each scope owns its draft. Apply changes one item,
-preserving untouched properties (including unknown keys and omitted defaults), Save replaces
+selected by kind and name in the URL. Route editing also shows inherited workspace policies. Each scope owns its draft. Apply changes one item,
+preserving untouched custom properties and omitted defaults except fail_mode, Save replaces
 one scope and Cancel discards its draft. Reorder only within a stage.
 
 GET /effective?workspace=…&kind=…&name=… uses endpoint:read or external_endpoint:read
 independently of policy access. Each of the four stages in stages holds an array of
-{scope, count} for nonempty scopes. Endpoint details show counts and a management link
-for policy readers. No policy writes through endpoint forms.
+{scope, count} for nonempty scopes. Both endpoint kinds show counts. Enrich each readable scope in stage order with id, type and business summary. Check global and workspace read separately before fetching details. Workspace readers get the target management link. No policy writes through endpoint forms.

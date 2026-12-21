@@ -19,9 +19,10 @@ import {
   defaults,
   limits,
   listLimits,
+  parseParams,
   streamFields,
 } from "@/domains/gateway-policy/lib/callout";
-import type { PolicyItem, Stage } from "@/domains/gateway-policy/types";
+import type { ExternalCallout, Stage } from "@/domains/gateway-policy/types";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { Disclosure } from "@/foundation/scene/Disclosure";
 import { NumberInput } from "@/foundation/type/NumberInput";
@@ -29,9 +30,9 @@ import { SegmentedControl } from "@/foundation/type/SegmentedControl";
 
 type Props = {
   stage: Stage;
-  initial?: PolicyItem;
+  initial?: ExternalCallout;
   otherIds: string[];
-  onApply: (item: PolicyItem) => void;
+  onApply: (item: ExternalCallout) => void;
   onClose: () => void;
 };
 
@@ -44,15 +45,23 @@ export function CalloutSheet({
 }: Props) {
   const { t } = useTranslation();
   const prefix = useId();
-  const [item, setItem] = useState<PolicyItem>(initial ?? { id: "", url: "" });
+  const [item, setItem] = useState<ExternalCallout>(
+    initial ?? { id: "", url: "" },
+  );
+  const [paramsText, setParamsText] = useState(
+    () => JSON.stringify(initial?.params, null, 2) ?? "",
+  );
   const [submitted, setSubmitted] = useState(false);
   const [advanced, setAdvanced] = useState(false);
   const view = calloutView(stage, item);
   const credential = credentialView(item, initial);
   const errors = calloutErrors(stage, item, otherIds);
-  const field = (key: keyof PolicyItem) => t(`gateway_policies.fields.${key}`);
+  const params = parseParams(paramsText);
+  if (params.error) errors.params = params.error;
+  const field = (key: keyof ExternalCallout) =>
+    t(`gateway_policies.fields.${key}`);
   const option = (value: string) => t(`gateway_policies.options.${value}`);
-  const error = (key: keyof PolicyItem) =>
+  const error = (key: keyof ExternalCallout) =>
     errors[key] && (submitted || key === "allow_mutations") ? (
       <span role="alert" className="block text-xs text-destructive">
         {t(`gateway_policies.errors.${errors[key]}`)}
@@ -141,7 +150,9 @@ export function CalloutSheet({
         <SheetHeader>
           <SheetTitle>
             {t(
-              initial ? "gateway_policies.editCallout" : "gateway_policies.add",
+              initial
+                ? "gateway_policies.editCallout"
+                : "gateway_policies.addCallout",
             )}
           </SheetTitle>
           <SheetDescription>
@@ -163,7 +174,7 @@ export function CalloutSheet({
                       "id",
                       "url",
                       "credential",
-                      "timeout_ms",
+                      "params",
                       "input",
                       "fail_mode",
                       "allow_mutations",
@@ -173,7 +184,10 @@ export function CalloutSheet({
                 setAdvanced(true);
               return;
             }
-            onApply(item);
+            const next = { ...item, fail_mode: view.failMode };
+            if (params.value) next.params = params.value;
+            else delete next.params;
+            onApply(next);
           }}
         >
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-1 py-2">
@@ -183,15 +197,15 @@ export function CalloutSheet({
                 {t("gateway_policies.idHint")}
               </p>
             </div>
-            {textField("url", "https://…")}
+            {textField("url", t("gateway_policies.urlPlaceholder"))}
             <div className="space-y-1">
               <label
-                htmlFor={prefix + "credential"}
+                htmlFor={`${prefix}credential`}
                 className="block space-y-1.5 text-sm"
               >
                 {field("credential")}
                 <Input
-                  id={prefix + "credential"}
+                  id={`${prefix}credential`}
                   type="password"
                   autoComplete="new-password"
                   value={credential.value}
@@ -257,22 +271,22 @@ export function CalloutSheet({
               </div>
             )}
             {error("input")}
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5 text-sm">
-                <p>{field("fail_mode")}</p>
-                <SegmentedControl
-                  ariaLabel={field("fail_mode")}
-                  value={view.failMode}
-                  items={[
-                    { value: "close", label: option("close") },
-                    { value: "open", label: option("open") },
-                  ]}
-                  onValueChange={(fail_mode) => setItem({ ...item, fail_mode })}
-                />
-                {error("fail_mode")}
-              </div>
-              {numberField("timeout_ms")}
+            <div className="space-y-1.5 text-sm">
+              <p>{field("fail_mode")}</p>
+              <SegmentedControl
+                ariaLabel={field("fail_mode")}
+                value={view.failMode}
+                items={[
+                  { value: "close", label: option("close") },
+                  { value: "open", label: option("open") },
+                ]}
+                onValueChange={(fail_mode) => setItem({ ...item, fail_mode })}
+              />
+              {error("fail_mode")}
             </div>
+            <p className="text-xs text-muted-foreground">
+              {t("gateway_policies.failureHint")}
+            </p>
             <fieldset className="space-y-2">
               <legend className="text-sm font-medium">
                 {field("allow_mutations")}
@@ -284,13 +298,34 @@ export function CalloutSheet({
               </div>
               {error("allow_mutations")}
             </fieldset>
+            <label
+              htmlFor={`${prefix}params`}
+              className="block space-y-1.5 text-sm"
+            >
+              {field("params")}
+              <Textarea
+                id={`${prefix}params`}
+                className="font-mono"
+                rows={3}
+                value={paramsText}
+                onChange={(e) => setParamsText(e.target.value)}
+                placeholder={t("gateway_policies.paramsPlaceholder")}
+              />
+              <span className="block text-xs text-muted-foreground">
+                {t("gateway_policies.paramsHint")}
+              </span>
+              {error("params")}
+            </label>
             <Disclosure
               title={t("gateway_policies.advanced")}
               open={advanced}
               onOpenChange={setAdvanced}
               contentClassName="space-y-4"
             >
-              {textField("credential_header", "Authorization")}
+              {textField(
+                "credential_header",
+                t("gateway_policies.credentialHeaderPlaceholder"),
+              )}
               {textField("required_revision")}
               {(Object.keys(listLimits) as (keyof typeof listLimits)[]).map(
                 (key) => (
@@ -321,6 +356,7 @@ export function CalloutSheet({
                 ),
               )}
               <div className="grid gap-4 sm:grid-cols-2">
+                {numberField("timeout_ms")}
                 {numberField("max_inflight")}
                 {numberField("max_request_bytes")}
               </div>

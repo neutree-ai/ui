@@ -1,28 +1,25 @@
 import { Link } from "react-router-dom";
 import { useEffectivePolicies } from "@/domains/gateway-policy/hooks/use-gateway-policies";
 import {
-  effectiveCounts,
+  policyError,
   policyLink,
+  policySummary,
   type RouteTarget,
 } from "@/domains/gateway-policy/lib/policies";
 import { Loader } from "@/foundation/components/Loader";
-import { useHasWorkspacePermission } from "@/foundation/hooks/use-has-permission";
+
 import { useTranslation } from "@/foundation/lib/i18n";
 import { Section } from "@/foundation/scene/Section";
 
 export function EffectivePoliciesCard(target: RouteTarget) {
   const { t } = useTranslation();
-  const { data, error, isLoading } = useEffectivePolicies(target);
-  const { allowed } = useHasWorkspacePermission(
-    "gateway_policy:read",
-    target.workspace,
-  );
-  const groups = data ? effectiveCounts(data.data) : [];
+  const { groups, readWorkspace, error, isLoading } =
+    useEffectivePolicies(target);
   return (
     <Section
       title={t("gateway_policies.title")}
       actions={
-        allowed && (
+        readWorkspace && (
           <Link
             className="text-sm text-primary hover:underline"
             to={policyLink(target.workspace, target.kind, target.name)}
@@ -36,24 +33,38 @@ export function EffectivePoliciesCard(target: RouteTarget) {
         <Loader className="size-4" />
       ) : error ? (
         <p role="alert" className="text-sm text-destructive">
-          {error.message}
+          {policyError(error, t)}
         </p>
       ) : (
-        <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        <div className="space-y-3 text-sm">
           {groups.length
-            ? groups.map(({ stage, counts }) => (
+            ? groups.map(({ stage, rows }) => (
                 <div key={stage}>
-                  {t(`gateway_policies.stages.${stage}`)}{" "}
-                  <span className="text-muted-foreground">
-                    (
-                    {counts
-                      .map(
-                        ({ scope, count }) =>
-                          `${count} ${t(`gateway_policies.scope.${scope}`)}`,
-                      )
-                      .join(" · ")}
-                    )
-                  </span>
+                  <p className="font-medium">
+                    {t(`gateway_policies.stages.${stage}`)}
+                  </p>
+                  {rows.map(({ scope, count, items }) => (
+                    <div
+                      key={scope}
+                      className="flex flex-wrap gap-x-4 gap-y-1 py-1"
+                    >
+                      <span className="min-w-28 text-muted-foreground">
+                        {t(`gateway_policies.scope.${scope}`)} · {count}
+                      </span>
+                      {items.length > 0 && (
+                        <ol className="min-w-0 flex-1 list-inside list-decimal">
+                          {items.map((item) => (
+                            <li className="break-words" key={item.id}>
+                              {item.id} · {policySummary(item, t)} ·{" "}
+                              {t(
+                                `gateway_policies.options.${item.fail_mode ?? "close"}`,
+                              )}
+                            </li>
+                          ))}
+                        </ol>
+                      )}
+                    </div>
+                  ))}
                 </div>
               ))
             : t("gateway_policies.empty")}

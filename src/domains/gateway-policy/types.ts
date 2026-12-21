@@ -11,7 +11,26 @@ export type PolicyScope =
 
 export type Stage = "ingress" | "request" | "response" | "response_stream";
 
-export type PolicyItem = {
+export type FailMode = "open" | "close";
+export type PiiType = "cn_phone" | "cn_id_card";
+export type GuardrailConfig = {
+  keywords?: string[];
+  keyword_action?: "deny" | "audit";
+  deny_message?: string;
+  pii_types?: PiiType[];
+  pii_action?: "mask" | "audit";
+};
+export type BuiltinItem = { id: string; fail_mode: FailMode } & (
+  | {
+      builtin: "header_modifier";
+      config: { headers: { name: string; value: string }[] };
+    }
+  | { builtin: "system_prompt"; config: { prefix: string } }
+  | { builtin: "content_guardrail"; config: GuardrailConfig }
+);
+export type ExternalCallout = {
+  builtin?: never;
+  params?: Record<string, unknown>;
   id: string;
   url: string;
   readonly has_credential?: boolean;
@@ -20,7 +39,7 @@ export type PolicyItem = {
   credential_header?: string;
   required_revision?: string;
   input?: "" | "metadata" | "conversation";
-  fail_mode?: "" | "close" | "open";
+  fail_mode?: FailMode;
   timeout_ms?: number;
   max_inflight?: number;
   max_request_bytes?: number;
@@ -37,10 +56,14 @@ export type PolicyItem = {
   max_buffer_bytes?: number;
 };
 
-export type PolicyChain = Partial<Record<Stage, PolicyItem[]>>;
+export type IntentItem = BuiltinItem | ExternalCallout;
+export type PolicyChain<T = IntentItem> = Record<Stage, T[]>;
+type ReadItem =
+  | BuiltinItem
+  | Omit<ExternalCallout, "credential" | "clear_credential">;
 export type GatewayPolicy = PolicyScope & {
   id: number;
-  chain: PolicyChain;
+  chain: PolicyChain<ReadItem>;
   created_at: string;
   updated_at: string;
 };

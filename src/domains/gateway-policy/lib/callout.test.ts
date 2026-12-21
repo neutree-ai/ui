@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { calloutErrors } from "./callout";
+import { calloutErrors, parseParams } from "./callout";
+import { emptyChain } from "./chain";
 import { saveRequest, selectedScope } from "./policies";
 
 const item = { id: "guard", url: "https://guard.example/check" };
@@ -16,14 +17,34 @@ it.each([
   expect(calloutErrors("request", { ...item, url }, []).url).toBeDefined();
 });
 
-it("checks stage-local uniqueness and the byte length of IDs", () => {
-  expect(calloutErrors("request", item, ["guard"]).id).toBe("duplicate");
-  expect(
-    calloutErrors("request", { ...item, id: "验".repeat(22) }, []).id,
-  ).toBeDefined();
+it.each(["-name", "word space", "验", "x".repeat(65)])(
+  "rejects invalid ID %s",
+  (id) => {
+    expect(calloutErrors("request", { ...item, id }, []).id).toBe("id");
+  },
+);
+
+it("checks custom names against every policy in the stage", () => {
+  expect(calloutErrors("request", item, [item.id]).id).toBe("duplicate");
 });
 
-const atLimit = "é".repeat(4095) + "\t~";
+it.each(["null", "[]", "true", "3", '"string"', "{"])(
+  "rejects non-object or invalid parameters %s",
+  (text) => {
+    expect(parseParams(text).error).toBe("params");
+  },
+);
+it("counts serialized UTF-8 bytes, preserving empty objects and omitting blank input", () => {
+  const value = { x: "é".repeat(8188) };
+  expect(parseParams(JSON.stringify(value, null, 2)).value).toEqual(value);
+  expect(parseParams(JSON.stringify({ x: `${value.x}a` })).error).toBe(
+    "paramsSize",
+  );
+  expect(parseParams("{}").value).toEqual({});
+  expect(parseParams(" ").value).toBeUndefined();
+});
+
+const atLimit = `${"é".repeat(4095)}\t~`;
 it.each(["", atLimit])(
   "accepts optional credentials up to 8192 bytes (#%#)",
   (credential) => {
@@ -37,7 +58,7 @@ it.each(["", atLimit])(
   },
 );
 
-it.each([atLimit + "x", " \t ", "a\r", "a\n", "a\0", "a\x1f", "a\x7f"])(
+it.each([`${atLimit}x`, " \t ", "a\r", "a\n", "a\0", "a\x1f", "a\x7f"])(
   "rejects invalid credential #%#",
   (credential) => {
     expect(
@@ -61,6 +82,7 @@ it("sends only the requested credential operation per callout in a PUT", () => {
   const { values } = saveRequest(
     { scope_type: "global" },
     {
+      ...emptyChain(),
       request: [
         { ...stored, credential: "", clear_credential: false },
         { ...stored, id: "replace", credential: "new", clear_credential: true },
@@ -69,8 +91,12 @@ it("sends only the requested credential operation per callout in a PUT", () => {
     },
   );
   expect(values?.chain).toStrictEqual({
-    request: [item, { ...item, id: "replace", credential: "new" }],
-    response: [{ ...item, clear_credential: true }],
+    ...emptyChain(),
+    request: [
+      { ...item, fail_mode: "close" },
+      { ...item, fail_mode: "close", id: "replace", credential: "new" },
+    ],
+    response: [{ ...item, fail_mode: "close", clear_credential: true }],
   });
 });
 
@@ -114,7 +140,7 @@ it("deletes only the selected route after the last callout is removed", () => {
     new URLSearchParams("kind=external-endpoint&name=chat"),
   );
   if (!scope) throw new Error("route missing");
-  const request = saveRequest(scope, { request: [] });
+  const request = saveRequest(scope, emptyChain());
   expect(request.method).toBe("delete");
   expect(
     Object.fromEntries(
@@ -126,7 +152,7 @@ it("deletes only the selected route after the last callout is removed", () => {
     target_kind: "external-endpoint",
     target_name: "chat",
   });
-  expect(saveRequest(scope, { request: [], response: [item] }).method).toBe(
+  expect(saveRequest(scope, { ...emptyChain(), response: [item] }).method).toBe(
     "put",
   );
 });

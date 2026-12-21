@@ -229,3 +229,10 @@ labels are in the endpoint contract. Where `deviceReadings` falls back to the En
 Endpoints report more memory), the figure is the busiest replica (`allocationFallbackReadings`) under the device label.
 Tests:
 `foundation/accelerator/accelerator-observations.test.ts`, `foundation/accelerator/GpuObservationCard.test.tsx`.
+
+## Effective gateway policies
+
+Endpoint and External Endpoint details use the same route target (workspace, kind, name).
+Target read grants effective counts per stage in global, workspace, route order. Enrich global
+only with global gateway_policy:read, workspace and route only with that workspace's grant.
+Policy details and editing rules live in the Gateway Policy contract.

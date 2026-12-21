@@ -15,6 +15,7 @@ import { PolicyChainEditor } from "@/domains/gateway-policy/components/PolicyCha
 import { useGatewayPolicies } from "@/domains/gateway-policy/hooks/use-gateway-policies";
 import {
   findChain,
+  policyError,
   policyLink,
   selectedScope,
 } from "@/domains/gateway-policy/lib/policies";
@@ -37,7 +38,7 @@ function GlobalPolicies() {
   const { allowed: read } = useHasGlobalPermission("gateway_policy:read");
   const { allowed: write } = useHasGlobalPermission("gateway_policy:write");
   const { data, error } = useGatewayPolicies(undefined);
-  if (error) return <p role="alert">{error.message}</p>;
+  if (error) return <p role="alert">{policyError(error, t)}</p>;
   if (!data || read === undefined) return <Loader className="size-5" />;
   return (
     <>
@@ -154,7 +155,7 @@ function WorkspacePolicies({ workspace }: { workspace: string }) {
             {t("gateway_policies.restricted")}
           </p>
         ) : inherited.error ? (
-          <p role="alert">{inherited.error.message}</p>
+          <p role="alert">{policyError(inherited.error, t)}</p>
         ) : inherited.data ? (
           <ChainSummary
             showIds
@@ -164,6 +165,23 @@ function WorkspacePolicies({ workspace }: { workspace: string }) {
           <Loader className="size-4" />
         )}
       </div>
+      {scope?.scope_type === "route" && data && (
+        <div className="space-y-1 rounded-md border bg-muted/30 p-4">
+          <div className="flex justify-between text-sm font-medium">
+            {t("gateway_policies.inheritedWorkspace")}
+            <Link
+              className="text-primary hover:underline"
+              to={policyLink(workspace)}
+            >
+              {t("gateway_policies.view")} →
+            </Link>
+          </div>
+          <ChainSummary
+            showIds
+            chain={findChain(data.data, { scope_type: "workspace", workspace })}
+          />
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <SegmentedControl
           ariaLabel={t("gateway_policies.scopeLabel")}
@@ -179,7 +197,7 @@ function WorkspacePolicies({ workspace }: { workspace: string }) {
         {route && <TargetSelect workspace={workspace} target={target} />}
       </div>
       {error ? (
-        <p role="alert">{error.message}</p>
+        <p role="alert">{policyError(error, t)}</p>
       ) : !data ? (
         <Loader className="size-5" />
       ) : (
