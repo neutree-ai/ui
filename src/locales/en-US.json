@@ -4074,7 +4074,8 @@
 		},
 		"labels": {
 			"modelInvoke": "Models:Invoke (call models with an API key; does not show endpoints)",
-			"datasetCreate": "Datasets:Create (also needs Endpoints:Access Log Read)"
+			"datasetCreate": "Datasets:Create (also needs Endpoints:Access Log Read)",
+			"benchmarkCreate": "Benchmarks:Create (also needs Endpoints:Read, Datasets:Read and permission to call the model)"
 		},
 		"manage": "Manage"
 	},
