@@ -86,15 +86,8 @@ describe("usePermissionDependencies", () => {
         perm: `${r}:create`,
         commits: [`${r}:read`, "workspace:read"],
       })),
-      {
-        perm: "dataset:create",
-        commits: [
-          "dataset:read",
-          "endpoint:read",
-          "endpoint:trace-read",
-          "workspace:read",
-        ],
-      },
+      // Access-log read is sensitive, so it is never granted along.
+      { perm: "dataset:create", commits: ["dataset:read", "workspace:read"] },
       // A workspaced resource's read does not need workspace:read.
       { perm: "endpoint:read", commits: [] },
       { perm: "model:push", commits: ["model:read", "model_registry:read"] },

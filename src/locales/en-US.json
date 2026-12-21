@@ -4061,7 +4061,8 @@
 			"billing": "Billing"
 		},
 		"labels": {
-			"modelInvoke": "Models:Invoke (call models with an API key; does not show endpoints)"
+			"modelInvoke": "Models:Invoke (call models with an API key; does not show endpoints)",
+			"datasetCreate": "Datasets:Create (also needs Endpoints:Access Log Read)"
 		},
 		"manage": "Manage"
 	},

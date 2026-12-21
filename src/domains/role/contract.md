@@ -64,7 +64,7 @@ Spec and permissions are nullable (`001_rbac`); UI types require both.
 
 - `ALL_RULES`: CRUD adds same-resource read except model delete; model operations add registry read, push also
   adds model read. Workspaced non-read actions add workspace read. Assignment adds the related membership read;
-  workspace usage and model invocation add workspace read; dataset create adds endpoint read and trace-read.
+  workspace usage and model invocation add workspace read.
   Comments cite model-alias RLS and member-row reads.
 - Backfill keeps old roles consistent with newer UI rules (original field comment).
 - `PermissionsTree:hiddenResources` hides static-node groups; reason unknown.
@@ -82,7 +82,9 @@ model operations (`042`), external endpoints (`052`), traces (`060`), workspace 
 organization reads/assignment (`119`), tenancy permissions (`130`), billing (`144`, `billing:manage`, group
 label `permissions.resources.billing`; selecting it adds workspace read), alerts (`157_alert_permission`: `alert:read`,
 `alert_receiver:read|create|update|delete`; receivers are global, so their writes add no workspace read) and datasets
-(`dataset:*`; create also adds endpoint read and endpoint trace-read). Partial coverage is listed below.
+(`dataset:*`). Creating a dataset also needs endpoint trace-read; its label says so, but no rule selects a sensitive
+permission (from user).
+Partial coverage is listed below.
 
 | enum migration | backend values missing from picker |
 |---|---|
