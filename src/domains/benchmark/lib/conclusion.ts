@@ -80,9 +80,14 @@ export const conclude = (levels: Level[]): Conclusion => {
     highest;
 
   if (turning === highest) {
-    const canGoHigher =
-      levels[levels.length - 1] === highest &&
-      highest.concurrency < LIMITS.concurrency;
+    // A higher level that went wrong means the speed is not simply still rising.
+    if (levels[levels.length - 1] !== highest)
+      return {
+        sentences: [sentence("highestNormal", speedAndWait(highest))],
+        notes,
+        turningPoint: null,
+      };
+    const canGoHigher = highest.concurrency < LIMITS.concurrency;
     return {
       sentences: [
         sentence("rising", {
