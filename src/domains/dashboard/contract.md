@@ -14,7 +14,7 @@ Aggregates are server-owned/read-only; inputs are user-owned. Wizard progress is
 | path or value | type | required/default | secret | editable here | source or backend rule |
 |---|---|---|---|---|---|
 | count `data[0].count` | number | expected aggregate row | no | no | `Counter`; count projection |
-| `SystemInfo.grafana_url` | string | optional | no | no | `validateAndCleanURL`; HTTP or HTTPS prefix |
+| `SystemInfo.grafana_url` | string | optional | no | no | `/api/v1/grafana` on the UI origin |
 | `QuickStartInput.headIp` | string | required; blank | no | input phase | `Provider.HeadIP`; Cluster contract |
 | `QuickStartInput.sshUser` | string | required; blank | no | input phase | `Auth.SSHUser`; Cluster contract |
 | `QuickStartInput.sshPrivateKey` | text | required; blank | yes | input phase | `Auth.SSHPrivateKey`; base64 bytes |
@@ -35,7 +35,7 @@ Counts include readable deleting rows across workspaces; no phase filter.
 Workspace query mechanics: `src/foundation/contract.md`, “Workspace selection”.
 
 `useSystemApi`: GET `/system/info`, five-minute stale time, three retries. `handleSystemInfo` omits
-unconfigured/invalid Grafana URL. Embed: `neutree-overview-embed`, datasource `neutree-cluster`, organization 1,
+`grafana_url` when Grafana is unconfigured. Embed: `neutree-overview-embed`, datasource `neutree-cluster`, organization 1,
 all clusters (`GRAFANA_VAR_ALL`), no Workspace variable; last hour, 30s refresh, browser timezone.
 Sources: `panels[].targets` in backend `observability/grafana/dashboards/neutree_overview_embed_dashboard.json`.
 All filter `neutree_cluster` by the Cluster regex; choices use `label_values(neutree_node_ready, neutree_cluster)`.

@@ -198,6 +198,7 @@ directory it does not name; a module only one kind uses belongs in that kind's d
 - `cache-version/` — cache runtime versions and the engine versions each supports (Cluster, Endpoint).
 - `endpoint-phase/` — endpoint status phases and their tones (Endpoint, Cluster, External Endpoint, model pickers).
 - `grafana/` — Grafana dashboard configuration, URLs and embeds (Dashboard, Cluster, Endpoint, External Endpoint).
+  Embeds and full-dashboard links append `d/<uid>` and query parameters to the root-relative `grafana_url` returned by system info. The browser resolves both on the current origin.
 - `license/` — the installed license and its usage limits (License, Workspace Policy), plus the authenticated
   app shell's subscription expiry tip. `subscription-expiry` owns the `Expired + SUBSCRIPTION` rule;
   `SubscriptionExpiryTip` links to `/license`, polls the shared query every 60 seconds, and has no dismiss action.

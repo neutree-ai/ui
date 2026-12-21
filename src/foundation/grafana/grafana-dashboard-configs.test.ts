@@ -10,7 +10,7 @@ import {
 
 describe("getOverviewDashboardProps", () => {
   it("uses the split overview dashboard with all clusters selected", () => {
-    const props = getOverviewDashboardProps("http://grafana");
+    const props = getOverviewDashboardProps("/api/v1/grafana");
 
     expect(props.dashboardConfig.dashboardId).toBe("neutree-overview-embed");
     expect(props.dashboardConfig.variables).toMatchObject({
@@ -27,7 +27,7 @@ describe("getClusterSplitDashboardProps", () => {
     "uses %s split dashboard UID and cluster variable",
     (dashboardType, dashboardId) => {
       const props = getClusterSplitDashboardProps(
-        "http://grafana",
+        "/api/v1/grafana",
         dashboardType,
         "cluster-a",
         "workspace-a",
@@ -43,7 +43,7 @@ describe("getClusterSplitDashboardProps", () => {
 
   it("scopes Router embeds to the record's cluster and workspace", () => {
     const props = getClusterSplitDashboardProps(
-      "http://grafana",
+      "/api/v1/grafana",
       "routing",
       "cluster-a",
       "team-a",
@@ -69,7 +69,7 @@ describe("getEndpointSplitDashboardProps", () => {
     "uses %s split dashboard UID and endpoint variables",
     (dashboardType, dashboardId) => {
       const props = getEndpointSplitDashboardProps(
-        "http://grafana",
+        "/api/v1/grafana",
         dashboardType,
         {
           clusterName: "cluster-a",
@@ -95,14 +95,14 @@ it("applies a cache provider's dashboard only to the cache panel", () => {
     cache: { dashboardId: "provider-cache", variables: { Workspace: "w" } },
   };
   const cache = getEndpointSplitDashboardProps(
-    "http://grafana",
+    "/api/v1/grafana",
     "cache",
     context,
   );
   expect(cache.dashboardConfig.dashboardId).toBe("provider-cache");
   expect(cache.dashboardConfig.variables).toMatchObject({ Workspace: "w" });
   const overview = getEndpointSplitDashboardProps(
-    "http://grafana",
+    "/api/v1/grafana",
     "overview",
     context,
   );

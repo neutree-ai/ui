@@ -26,7 +26,7 @@ import ExternalEndpointMonitor, {
   ExternalEndpointMonitorLink,
 } from "./ExternalEndpointMonitor";
 
-const grafanaUrl = "https://grafana.example.com";
+const grafanaUrl = "/api/v1/grafana";
 
 function endpoint(spec: Partial<ExternalEndpoint["spec"]> = {}) {
   return {

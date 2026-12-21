@@ -23,7 +23,7 @@ describe("getZCacheDashboardProps", () => {
     },
     { name: "an empty pool", status: { observed_at: "t", nodes: [] } },
   ])("leaves capacity and readiness empty for $name", ({ status }) => {
-    const props = getZCacheDashboardProps("http://grafana", {
+    const props = getZCacheDashboardProps("/api/v1/grafana", {
       ...context,
       status,
     });
@@ -37,7 +37,7 @@ describe("getZCacheDashboardProps", () => {
   });
 
   it("keeps each node's capacity and readiness", () => {
-    const vars = getZCacheDashboardProps("http://grafana", {
+    const vars = getZCacheDashboardProps("/api/v1/grafana", {
       ...context,
       status: {
         observed_at: "t",
