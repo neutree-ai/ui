@@ -24,11 +24,14 @@ import { PhaseStatus } from "@/foundation/role/PhaseStatus";
 import Timestamp from "@/foundation/role/Timestamp";
 import { ListPage } from "@/foundation/scene/ListPage";
 import { Table } from "@/foundation/scene/Table";
+import { useServerLocales } from "@/foundation/server-locale/use-server-locales";
 
 export const AlertsList = () => {
   const { t } = useTranslation();
   const filters = useAlertListFilters();
   const detail = useAlertDeepLink();
+  // Summaries are the server's text: rows and text load as one.
+  const serverText = useServerLocales();
 
   return (
     <ListPage canCreate={false}>
@@ -37,6 +40,7 @@ export const AlertsList = () => {
         searchField="alertname"
         rowTestId="alert-row"
         rowKey={(alert) => String((alert as Alert).id)}
+        loading={serverText.isWaiting}
         emptyText={t(
           filters.state === DEFAULT_STATE_FILTER
             ? "alerts.emptyActive"

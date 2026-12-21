@@ -3,6 +3,7 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/foundation/components/AppSidebar";
 import { cn } from "@/foundation/lib/utils";
 import { SubscriptionExpiryTip } from "@/foundation/license/SubscriptionExpiryTip";
+import { ServerLocalesPrefetch } from "@/foundation/server-locale/ServerLocalesPrefetch";
 
 type LogoType = React.ReactElement | React.ReactNode;
 
@@ -29,6 +30,7 @@ export const DefaultLayout = ({
 }: LayoutProps) => {
   return (
     <SidebarProvider className="h-full items-stretch">
+      <ServerLocalesPrefetch />
       <AppSidebar logo={logo} />
       <div className="xl:max-h-dvh h-full !overflow-y-auto flex flex-col overflow-x-hidden grow">
         <header

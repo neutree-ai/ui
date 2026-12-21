@@ -36,10 +36,13 @@ Resolved rows are kept 365 days. No acknowledge or silence. Built-in rules: `End
   (`alerts.names.<alertname>`, else the raw name); severity `AlertSeverityBadge` (`alerts.severities.<severity>`,
   else the raw value; toned by `alertSeverityPhases`: critical serious, any other neutral; a missing severity reads as
   the empty value). Name and severity live in `foundation/alert/`, shared with the Alert Rules page. Label names appear as translated column and field headers.
-- Summary and description: `alertText(alert, "summary" | "description", t)` translates `annotations.reason` as
-  `alerts.reason.<reason>.summary|description` with `endpoint`, `workspace` (labels), `failures` and `last_error`
-  (annotations); without such a key it falls back to `annotations.summary` / `description`, then to nothing.
-  Reasons: `probe_failed` (EndpointUnavailable), `gateway_unreachable` (GatewayUnreachable).
+- Summary and description: `alertText(alert, "summary" | "description", t)` translates `annotations.reason` with
+  the server's own text, the same the webhooks send: key `alert.reason.<reason>.summary|description` in the
+  `server` namespace (Foundation "Server locales"), with `endpoint`, `workspace` (labels), `failures` and
+  `last_error` (annotations). Without such a key (text not loaded yet, failed to load, or an unknown reason) it falls
+  back to `annotations.summary` / `description`; the summary then falls back to the alert name (`alertNameText`) and
+  the description to nothing. An alert without a `reason` shows only the attached text. Reasons: `probe_failed`
+  (EndpointUnavailable), `gateway_unreachable` (GatewayUnreachable).
 - Endpoint: `alertEndpoint` links `labels.endpoint` in the alert's workspace (`AlertEndpointLink`).
 - Source: `alertSource` (`alerts.sources.core|other`).
 - Detail fields: `alertDetailFields` (`lib/detail-fields.tsx`), shown in `AlertDetailDrawer`.
@@ -51,7 +54,10 @@ Resolved rows are kept 365 days. No acknowledge or silence. Built-in rules: `End
 - List (`pages/alerts/list.tsx`; no title hint; filters `useAlertListFilters` + `AlertListFilters`, builders in `lib/alert-filters.ts`): permanent filters from the state choice (`?state=`, default active =
   `state=in.(firing,stale)`), the workspace (its own and the global alerts: `or=(workspace.eq.<ws>,workspace.is.null)`;
   none for all workspaces) and `?endpoint=` (`labels->>endpoint=eq.<name>`). Sorted by `starts_at` desc; search on
-  `alertname`; polls with `SUMMARY_POLL_QUERY_OPTIONS` (15 s; the rules re-evaluate every 15 to 60 s). A new choice keeps the table and its search, and the current rows
+  `alertname`; polls with `SUMMARY_POLL_QUERY_OPTIONS` (15 s; the rules re-evaluate every 15 to 60 s). The table's
+  first loading row also waits for the server text (`useServerLocales().isWaiting`, Table `loading`), so rows and
+  summaries appear together. If the text fails, rows show with the alert name as summary and no error, and the text
+  replaces it in place when a background retry succeeds. A new choice keeps the table and its search, and the current rows
   stay until the new ones arrive (see `foundation/contract.md` "Table filters"). Columns: state, alert name with summary (opens the drawer; search matches the raw alertname),
   severity, endpoint, workspace, started, duration. Route gated by `PermissionGate alert:read`.
 - Deep link (`useAlertDeepLink`): `?alert=<id>` (`api.alerts.id`) opens the drawer for that alert, fetched with

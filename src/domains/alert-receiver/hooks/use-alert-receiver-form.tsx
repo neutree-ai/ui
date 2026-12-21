@@ -11,6 +11,7 @@ import {
   isOneWorkspace,
   toAlertReceiverFormValues,
   toAlertReceiverPayload,
+  validateLocale,
   validateMatchLabels,
   validateTimeoutSeconds,
   validateWebhookSecret,
@@ -24,6 +25,9 @@ import FormCardGrid from "@/foundation/scene/FormCardGrid";
 import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
 import { TlsTrustFields } from "@/foundation/scene/TlsTrustFields";
 import { VariablesInput } from "@/foundation/scene/VariablesInput";
+import { ServerLocaleSelect } from "@/foundation/server-locale/ServerLocaleSelect";
+import { usePreselectServerLocale } from "@/foundation/server-locale/use-preselect-server-locale";
+import { useServerLocales } from "@/foundation/server-locale/use-server-locales";
 
 export const useAlertReceiverForm = ({
   action,
@@ -32,6 +36,7 @@ export const useAlertReceiverForm = ({
 }) => {
   const { t } = useTranslation();
   const isEdit = action === "edit";
+  const { isLoaded, locales } = useServerLocales();
 
   // Typed as the stored record: FormFieldGroup takes untyped form props.
   const form = useForm<AlertReceiver>({
@@ -73,6 +78,8 @@ export const useAlertReceiverForm = ({
       ),
     );
 
+  usePreselectServerLocale(form, "spec.locale", !isEdit);
+
   const matchWorkspace = form.watch(
     "match_workspace" as never,
   ) as unknown as string;
@@ -110,6 +117,24 @@ export const useAlertReceiverForm = ({
           description={t("alert_receivers.descriptions.displayName")}
         >
           <Input placeholder={t("alert_receivers.placeholders.displayName")} />
+        </FormFieldGroup>
+        <FormFieldGroup
+          {...form}
+          name="spec.locale"
+          label={t("alert_receivers.fields.locale")}
+          description={t("alert_receivers.descriptions.locale")}
+          required
+          rules={{
+            validate: (value: string) => {
+              const error = validateLocale(
+                value,
+                isLoaded ? locales.map((locale) => locale.code) : undefined,
+              );
+              return error ? t(error) : true;
+            },
+          }}
+        >
+          <ServerLocaleSelect />
         </FormFieldGroup>
         <FormFieldGroup
           {...form}

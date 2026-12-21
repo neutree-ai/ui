@@ -31,6 +31,8 @@ export type AlertReceiverFormValues = {
   match_workspace: string;
   spec: {
     enabled: boolean;
+    /** Blank until chosen or preselected. */
+    locale: string;
     webhook: {
       url: string;
       secret: string;
@@ -52,6 +54,7 @@ export const emptyAlertReceiverFormValues = (): AlertReceiverFormValues => ({
   match_workspace: ALL_WORKSPACES,
   spec: {
     enabled: true,
+    locale: "",
     webhook: {
       url: "",
       secret: "",
@@ -75,6 +78,7 @@ export function toAlertReceiverFormValues(
     match_workspace: alertReceiverWorkspace(record.spec) ?? ALL_WORKSPACES,
     spec: {
       enabled: isAlertReceiverEnabled(record.spec),
+      locale: record.spec?.locale ?? "",
       webhook: {
         url: record.spec?.webhook?.url ?? "",
         // Masked on read; blank means "keep the stored secret".
@@ -93,7 +97,7 @@ export function toAlertReceiverFormValues(
 function toAlertReceiverSpec(
   values: AlertReceiverFormValues,
 ): AlertReceiverSpec {
-  const { webhook, enabled } = values.spec;
+  const { webhook, enabled, locale } = values.spec;
   const hook: AlertReceiverSpec["webhook"] = { url: webhook.url.trim() };
   // Blank = keep the stored secret (backfilled by the API on PATCH).
   const secret = webhook.secret.trim();
@@ -114,6 +118,7 @@ function toAlertReceiverSpec(
   return {
     type: "webhook",
     enabled,
+    locale,
     webhook: hook,
     // No labels: every alert.
     match_labels: Object.keys(labels).length ? labels : null,
@@ -188,6 +193,20 @@ export function validateWebhookUrl(url: string): string | undefined {
     : "alert_receivers.validation.urlInvalid";
 }
 
+/**
+ * Required (code 10368); once the server's list is known, one of its codes
+ * (code 10367). Returns the message key.
+ */
+export function validateLocale(
+  value: string,
+  available: string[] | undefined,
+): string | undefined {
+  if (!value) return "alert_receivers.validation.localeRequired";
+  return available && !available.includes(value)
+    ? "alert_receivers.validation.localeUnavailable"
+    : undefined;
+}
+
 /** Blank uses the default; otherwise a whole number of seconds from 1 to 60. Returns the message key. */
 export function validateTimeoutSeconds(value: string): string | undefined {
   return isBlankOrWholeNumber(value, {
@@ -198,7 +217,7 @@ export function validateTimeoutSeconds(value: string): string | undefined {
     : "alert_receivers.validation.timeoutRange";
 }
 
-/** Server error codes of `validate_alert_receiver_spec` → form field and message key. */
+/** Server error codes of `validate_alert_receiver_spec` and the proxy → form field and message key. */
 const ALERT_RECEIVER_ERRORS: Record<
   string,
   { field: string; message: string }
@@ -226,6 +245,14 @@ const ALERT_RECEIVER_ERRORS: Record<
   "10365": {
     field: "spec.webhook.ca_cert",
     message: "common.tls.pemInvalid",
+  },
+  "10367": {
+    field: "spec.locale",
+    message: "alert_receivers.validation.localeUnavailable",
+  },
+  "10368": {
+    field: "spec.locale",
+    message: "alert_receivers.validation.localeRequired",
   },
 };
 

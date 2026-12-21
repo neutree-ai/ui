@@ -10,6 +10,7 @@ export const onCallReceiver: AlertReceiver = {
   spec: {
     type: "webhook",
     enabled: true,
+    locale: "en-US",
     webhook: {
       url: "https://hooks.example.com/alerts",
       secret: "******",

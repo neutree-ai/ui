@@ -111,7 +111,8 @@ with the user's own (`userFilters`, `foundation/scene/permanent-filters.ts`), so
 narrowing. A new search, filter or permanent list returns to the first page; queries keep the previous rows until the
 new ones arrive (`keepPreviousData`), so a filter change does not swap the rows for the loading row. The page's empty
 text shows only while no user filter narrows the list. Rows carry `rowTestId` and `data-row-key` (`rowKey`, else
-`metadata.name`). Tests: `foundation/scene/Table.test.tsx`, `foundation/scene/permanent-filters.test.ts`.
+`metadata.name`). `loading` keeps the loading row while a page waits for data besides the list (Alerts: the server
+text), so the rows do not render twice. Tests: `foundation/scene/Table.test.tsx`, `foundation/scene/permanent-filters.test.ts`.
 
 ## Table batch delete
 
@@ -230,9 +231,38 @@ directory it does not name; a module only one kind uses belongs in that kind's d
   models, model source, and the option groups and badge that show them; its registry error body (reasons,
   `references`, `problems`) is shared by the model routes and the inbox routes.
 - `oem-config/` — the OEM branding record (OEM Config, login, app shell).
+- `server-locale/` — the languages the server writes text in, with their messages (Alert, Alert Receiver); see
+  Server locales.
 - `recipe/` — model catalog recipes: types, composition, VRAM estimate (Model Catalog, Endpoint).
 - `service-account/` — application (ServiceAccount) error codes (Service Account, API Key).
 - `token-quota/` — token quota amounts, units and periods (see Token quotas).
+
+## Server locales
+
+Text the server also sends elsewhere (webhook summaries today) has one source: the server's catalog,
+`GET /api/v1/locales` (any signed-in user; `{fallback, locales: [{code, nativeName, messages}]}`, sorted by code;
+ETag with `Cache-Control: no-cache`). The UI ships no copy of it and names no language: the list is whatever the
+server build registers.
+
+- `useServerLocales()` (`server-locale/use-server-locales.ts`) reads it with `useCustom` once per page load:
+  `staleTime: Infinity` (the browser revalidates by ETag on reload), endless background retries with the library's
+  backoff, no error notification. `ServerLocalesPrefetch` mounts it in the signed-in shell (`DefaultLayout`), so it
+  loads alongside the first page's own requests and stays cached.
+- On success every locale's `messages` is added to the i18next namespace `server` (`SERVER_NAMESPACE`,
+  `addServerLocales`), so the server's keys never clash with the UI's `translation` keys. `t(key, { ns: "server" })`
+  follows the UI language; a language the server lacks falls back to `en-US` (i18next `fallbackLng`). All languages
+  arrive at once, so a language switch needs no request.
+- The hook returns `locales` (empty until the first answer), `isWaiting` (true until the first answer or first
+  failure; a page joins it to its own loading state) and `isLoaded`.
+- `preferredServerLocale(locales, uiLanguage, fallback)`: the UI language when the server has it, else the fallback.
+  `usePreselectServerLocale(form, name, enabled)` writes it into a blank form field once the list arrives, with
+  `setValue` (the form does not count as changed); a chosen value is kept.
+  `serverLocaleLabel(locales, code)`: the locale's `nativeName`, else the code.
+- `ServerLocaleSelect` (form): options `nativeName` / `code` from the hook; a stored code the server no longer has is
+  kept as an option labelled with the code. Disabled, with the shared `loading` text, until the list arrives.
+  `ServerLocaleName` (detail): `serverLocaleLabel` through `FieldValue`.
+- Tests: `server-locale/server-locales.test.ts`, `server-locale/use-server-locales.test.tsx`,
+  `server-locale/ServerLocaleSelect.test.tsx`.
 
 ## Token quotas
 

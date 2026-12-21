@@ -88,44 +88,69 @@ describe("alert facts", () => {
 
 describe("alert text", () => {
   const known: Record<string, string> = {
-    "alerts.reason.probe_failed.summary":
+    "server:alert.reason.probe_failed.summary":
       "Endpoint {{workspace}}/{{endpoint}} is unavailable",
-    "alerts.reason.probe_failed.description":
+    "server:alert.reason.probe_failed.description":
       "{{failures}} failed: {{last_error}}",
+    "alerts.names.EndpointUnavailable": "Endpoint unavailable",
   };
-  const translate = ((key: string, options: Record<string, unknown> = {}) =>
-    key in known
-      ? known[key].replace(/\{\{(\w+)\}\}/g, (_, name) => String(options[name]))
-      : String(options.defaultValue)) as TFunction;
+  const loaded = ((key: string, options: Record<string, unknown> = {}) => {
+    const found = known[options.ns ? `${options.ns}:${key}` : key];
+    return found
+      ? found.replace(/\{\{(\w+)\}\}/g, (_, name) => String(options[name]))
+      : String(options.defaultValue);
+  }) as TFunction;
+  // The server's text has not arrived (or failed to).
+  const notLoaded = ((key: string, options: Record<string, unknown> = {}) =>
+    options.ns
+      ? String(options.defaultValue)
+      : (loaded as (key: string, options: object) => string)(
+          key,
+          options,
+        )) as TFunction;
 
   const probeFailed = {
+    alertname: "EndpointUnavailable",
     workspace: "team-a",
     labels: { endpoint: "chat" },
     annotations: { reason: "probe_failed", failures: "3", last_error: "502" },
   };
 
-  it("writes a built-in alert's text from its reason and facts", () => {
-    expect(alertText(probeFailed, "summary", translate)).toBe(
+  it("writes a built-in alert's text from the server's text for its reason", () => {
+    expect(alertText(probeFailed, "summary", loaded)).toBe(
       "Endpoint team-a/chat is unavailable",
     );
-    expect(alertText(probeFailed, "description", translate)).toBe(
-      "3 failed: 502",
-    );
+    expect(alertText(probeFailed, "description", loaded)).toBe("3 failed: 502");
   });
 
-  it("falls back to attached text, then to nothing", () => {
+  it("shows the alert name as summary and no description until that text is at hand", () => {
+    expect(alertText(probeFailed, "summary", notLoaded)).toBe(
+      "Endpoint unavailable",
+    );
+    expect(alertText(probeFailed, "description", notLoaded)).toBe("");
+  });
+
+  it("falls back to attached text, then to the name for a summary", () => {
     const attached = {
+      alertname: "DiskFull",
       workspace: null,
       labels: {},
       annotations: { reason: "disk_full", summary: "Disk is full" },
     };
-    expect(alertText(attached, "summary", translate)).toBe("Disk is full");
-    expect(alertText(attached, "description", translate)).toBe("");
+    expect(alertText(attached, "summary", loaded)).toBe("Disk is full");
+    expect(alertText(attached, "description", loaded)).toBe("");
     expect(
       alertText(
-        { workspace: null, labels: {}, annotations: { summary: "Plain" } },
+        { ...attached, annotations: { reason: "disk_full" } },
         "summary",
-        translate,
+        loaded,
+      ),
+    ).toBe("DiskFull");
+    expect(
+      alertText(
+        { ...attached, annotations: { summary: "Plain" } },
+        "summary",
+        loaded,
       ),
     ).toBe("Plain");
   });

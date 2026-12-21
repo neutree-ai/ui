@@ -1,6 +1,9 @@
 {
 	"nativeName": "English",
 	"common": {
+		"placeholders": {
+			"selectLanguage": "Select a language"
+		},
 		"tls": {
 			"insecureSkipVerify": "Skip TLS verification",
 			"insecureSkipVerifyHint": "Skipping verification makes the connection vulnerable to interception. Use it only for testing.",
@@ -4540,16 +4543,6 @@
 			"critical": "Critical",
 			"warning": "Warning",
 			"info": "Info"
-		},
-		"reason": {
-			"probe_failed": {
-				"summary": "Endpoint {{workspace}}/{{endpoint}} is unavailable",
-				"description": "{{failures}} consecutive inference requests through the gateway failed. Last error: {{last_error}}"
-			},
-			"gateway_unreachable": {
-				"summary": "The inference gateway is unreachable",
-				"description": "Endpoint probes are paused until the gateway answers again. Last error: {{last_error}}"
-			}
 		}
 	},
 	"alert_rules": {
@@ -4617,11 +4610,13 @@
 			"timeoutSeconds": "Timeout (seconds)",
 			"timeout": "Timeout",
 			"matchLabels": "Matching Labels",
-			"receives": "Receives"
+			"receives": "Receives",
+			"locale": "Language"
 		},
 		"descriptions": {
 			"name": "Used to identify the receiver. It cannot be changed later.",
 			"displayName": "The name shown in lists. Leave it empty to show the name.",
+			"locale": "The language of the summary and description in the alerts sent to this receiver.",
 			"enabled": "When off, no alerts are sent to this receiver. Alerts that occur while it is off are not sent later.",
 			"secret": "Optional. When set, every request is signed with it. The format is whsec_ followed by a base64 key. Click Generate to create one, and copy it to your receiver before you save: it is not shown again.",
 			"secretKeep": "Leave it empty to keep the current secret.",
@@ -4645,7 +4640,9 @@
 			"timeoutRange": "Enter a whole number from 1 to 60.",
 			"matchLabelsInvalid": "Each matching label needs a name and a text value.",
 			"secretFormat": "Enter whsec_ followed by a base64 key, or click Generate.",
-			"matchLabelsWorkspace": "Use the Workspace field to match a workspace."
+			"matchLabelsWorkspace": "Use the Workspace field to match a workspace.",
+			"localeRequired": "Select a language.",
+			"localeUnavailable": "This language is not available. Select another one."
 		},
 		"values": {
 			"seconds": "{{count}}s",
@@ -4657,7 +4654,7 @@
 		},
 		"help": {
 			"label": "What a webhook request contains",
-			"payload": "Each request is a POST with a JSON body in the Alertmanager webhook format (version 4), so existing Alertmanager receivers can handle it. The body field state names the event: firing, stale or resolved. The summary and description annotations are always in English; an adapter can build its own text from the reason, failures and last_error annotations.",
+			"payload": "Each request is a POST with a JSON body in the Alertmanager webhook format (version 4), so existing Alertmanager receivers can handle it. The body field state names the event: firing, stale or resolved. The summary and description annotations are written in the receiver's language, which the body field locale names; an adapter can build its own text from the reason, failures and last_error annotations.",
 			"headers": "The headers follow the Standard Webhooks specification. The webhook-id header identifies the notification and stays the same when a request is retried, so use it to drop duplicates. The webhook-timestamp header is the send time in Unix seconds.",
 			"signature": "When a signing secret is set, the webhook-signature header carries an HMAC-SHA256 of the id, the timestamp and the body, keyed with the base64-decoded part of the secret after whsec_. Standard Webhooks libraries verify it for you:"
 		}

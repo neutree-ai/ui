@@ -5,8 +5,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const tableProps = vi.hoisted(() => ({
   current: undefined as
-    | { refineCoreProps: { filters: { permanent: unknown[] } } }
+    | {
+        loading: boolean;
+        refineCoreProps: { filters: { permanent: unknown[] } };
+      }
     | undefined,
+}));
+
+const serverText = vi.hoisted(() => ({ isWaiting: false }));
+vi.mock("@/foundation/server-locale/use-server-locales", () => ({
+  useServerLocales: () => serverText,
 }));
 
 vi.mock("@/foundation/scene/Table", () => {
@@ -64,6 +72,7 @@ const renderAt = (url: string) =>
 const permanent = () => tableProps.current?.refineCoreProps.filters.permanent;
 
 beforeEach(() => {
+  serverText.isWaiting = false;
   useOne.mockReset();
   useOne.mockImplementation(({ id }: { id?: number }) => ({
     data: id === 42 ? { data: { id: 42, state: "resolved" } } : undefined,
@@ -82,6 +91,15 @@ describe("AlertsList", () => {
     );
     expect(permanent()).not.toEqual(before);
   });
+
+  it.each([true, false])(
+    "the table waits for the server text: %s",
+    (waiting) => {
+      serverText.isWaiting = waiting;
+      renderAt("/team-a/alerts");
+      expect(tableProps.current?.loading).toBe(waiting);
+    },
+  );
 
   it("opens the alert of ?alert= and closing the drawer clears it", () => {
     renderAt("/team-a/alerts?state=active&alert=42");

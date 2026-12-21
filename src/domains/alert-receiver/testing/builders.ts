@@ -23,6 +23,7 @@ export const makeReceiver = (
   spec: {
     type: "webhook",
     enabled: false,
+    locale: "en-US",
     webhook: { url: "https://hooks.example.com/a", timeout_seconds: 30 },
     match_labels: { workspace: "team-a", severity: "critical" },
     ...overrides,

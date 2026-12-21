@@ -25,6 +25,7 @@ UI type `types.ts`; form type `AlertReceiverFormValues` (`lib/alert-receiver-for
 | `metadata.workspace` | - | never sent | no | - | 10360 when set |
 | `spec.type` | `webhook` | always `webhook`, not shown | no | no | 10339 |
 | `spec.enabled` | bool | no; form `true` | no | yes (switch) | `coalesce(enabled, true)` |
+| `spec.locale` | string (BCP 47) | yes; preselected (see Roles) | no | yes (select) | 10368 missing or not a language tag (trigger); 10367 not a server locale (proxy). The language of the summary, description and stale text the webhooks carry; a locale the server later drops is sent in `en-US` |
 | `spec.webhook.url` | string | yes | no | yes | 10340 blank, 10341 not `^https?://[^/?#]+` |
 | `spec.webhook.secret` | string | no | yes (`api:"-"`) | write-only | 10343 not `whsec_` + base64 key; the decoded key signs `webhook-signature` |
 | `spec.webhook.timeout_seconds` | int | no; absent (10) | no | yes | 10342: integer 1..60 |
@@ -57,9 +58,14 @@ UI type `types.ts`; form type `AlertReceiverFormValues` (`lib/alert-receiver-for
   `isPemBundleOrEmpty` from `foundation/role/validate`) and detail rows `tlsDetailFields` (`foundation/scene`), both
   with `common.tls.*` text; same pieces as Log Sink. Always shown under the Webhook section. Both values are read back
   and sent whole inside `spec.webhook`; an empty CA or unticked skip is left out, which clears it.
+- Language: the shared `ServerLocaleSelect` (Foundation "Server locales"; no language is named in the UI). It is
+  disabled until the server's list arrives; then create preselects through `usePreselectServerLocale` (the UI language when
+  the server has it, else the fallback) unless the person already chose one, without marking the form changed. Edit
+  shows the stored value. `validateLocale` requires a value and, once the list is loaded, one of its codes. Detail
+  shows `ServerLocaleName` (native name, else the code).
 - `WebhookDeliveryHint`: payload format, the Standard Webhooks headers (`webhook-id`, `webhook-timestamp`,
   `webhook-signature: v1,<base64 HMAC-SHA256 over id.timestamp.body>`), the event in body `state`, and that the
-  payload's summary and description are English. It is the shared `InfoHint` with that text as its tooltip, beside
+  payload's summary and description are in the receiver's language, named by body `locale`. It is the shared `InfoHint` with that text as its tooltip, beside
   the Webhook section title in the form and on the show page (`hint` of `FormCardGrid` / `Section`).
 
 ## Scenes
@@ -67,15 +73,15 @@ UI type `types.ts`; form type `AlertReceiverFormValues` (`lib/alert-receiver-for
 - List: no title hint; default sorters, search `metadata->>name`, no batch delete. "Add Receiver" shows only with a global
   `alert_receiver:create` grant (`useHasGlobalPermission`). Route gated by `PermissionGate alert_receiver:read`; menu
   entry by `requiredPermission`.
-- Show: header with display name, status, name, enabled, timestamps; sections Webhook (URL, timeout; delivery hint beside the title)
+- Show: header with display name, status, name, enabled, language, timestamps; sections Webhook (URL, timeout; delivery hint beside the title)
   and Alert Matching (workspace, what it receives, other matching labels). The secret is never shown.
-- Create: name, display name, enabled, workspace (default All), URL, secret, timeout, other matching labels. Payload
+- Create: name, display name, language, enabled, workspace (default All), URL, secret, timeout, other matching labels. Payload
   `{api_version, kind, metadata: {name, display_name}, spec}`; `toAlertReceiverSpec` writes the chosen workspace into
   `spec.match_labels.workspace` and nothing for All.
 - Validation: `validateWebhookUrl` (the API's scheme and host check, then `foundation/role/validate` `parseHttpUrl`),
   `validateTimeoutSeconds` (`isBlankOrWholeNumber`, 1 to 60), `validateWebhookSecret` and `validateMatchLabels`
   return the message key.
-- Edit: name locked; workspace and labels editable. Prefilled via `select` -> `toAlertReceiverFormValues` (secret
+- Edit: name locked; workspace and labels editable. Prefilled via `select` -> `toAlertReceiverFormValues` (locale as stored, secret
   blank, timeout as text, `match_labels.workspace` split into `match_workspace`, `cacheTime: 0`). Save sends
   `{metadata, spec}`: the loaded metadata without a workspace and with the display name changed (PATCH replaces the
   composite column whole) and the whole spec. A blank secret is omitted and backfilled by the proxy; no labels and All
@@ -96,6 +102,8 @@ notification provider also toasts the server message. A taken name is recognised
 | 10343 | `spec.webhook.secret` | `alert_receivers.validation.secretFormat` |
 | 10344 | `spec.match_labels` | `alert_receivers.validation.matchLabelsInvalid` |
 | 10365 | `spec.webhook.ca_cert` | `common.tls.pemInvalid` |
+| 10367 | `spec.locale` | `alert_receivers.validation.localeUnavailable` |
+| 10368 | `spec.locale` | `alert_receivers.validation.localeRequired` |
 | duplicate name (23505, 409) | `metadata.name` | `alert_receivers.validation.nameTaken` |
 
 The API reports an invalid CA on path `spec.webhook.ca_cert`; the form validates PEM first (`common.tls.pemInvalid`) and does not map the server code.
@@ -106,7 +114,7 @@ Unmapped: 10339 (the form always sends `webhook`), 10360 (the form never sends a
 
 - List: rows `alert-receiver-row` (`data-row-key` = `metadata.name`), create button `alert-receiver-create`.
 - Form: the shared `field-<name>` containers: `field-metadata.name`, `field-metadata.display_name`,
-  `field-spec.enabled`, `field-match_workspace`, `field-spec.webhook.url`, `field-spec.webhook.secret`,
+  `field-spec.locale`, `field-spec.enabled`, `field-match_workspace`, `field-spec.webhook.url`, `field-spec.webhook.secret`,
   `field-spec.webhook.timeout_seconds`, `field-spec.webhook.insecure_skip_verify`, `field-spec.webhook.ca_cert`, `field-spec.match_labels`; `alert-receiver-generate-secret`; the shared
   `form-submit` / `form-cancel`.
 - Delivery hint trigger `alert-receiver-delivery-hint` (form and show page).

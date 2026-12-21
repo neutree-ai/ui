@@ -6,6 +6,7 @@ import {
   generateWebhookSecret,
   toAlertReceiverFormValues,
   toAlertReceiverPayload,
+  validateLocale,
   validateMatchLabels,
   validateTimeoutSeconds,
   validateWebhookSecret,
@@ -108,6 +109,7 @@ describe("alert receiver form conversion", () => {
       values.metadata.name = " ops ";
       values.spec.webhook.url = " https://hooks.example.com ";
       values.spec.match_labels = { severity: "critical" };
+      values.spec.locale = "en-US";
 
       expect(toAlertReceiverPayload(values, "create")).toEqual({
         api_version: "v1",
@@ -116,6 +118,7 @@ describe("alert receiver form conversion", () => {
         spec: {
           type: "webhook",
           enabled: true,
+          locale: "en-US",
           webhook: { url: "https://hooks.example.com" },
           match_labels: labels,
         },
@@ -189,7 +192,21 @@ describe("alert receiver validation", () => {
   });
 
   it.each([
+    { value: "", available: undefined, error: key("localeRequired") },
+    { value: "en-US", available: undefined, error: undefined },
+    { value: "en-US", available: ["en-US"], error: undefined },
+    { value: "xx-YY", available: ["en-US"], error: key("localeUnavailable") },
+  ])(
+    "locale '$value' of $available -> $error",
+    ({ value, available, error }) => {
+      expect(validateLocale(value, available)).toBe(error);
+    },
+  );
+
+  it.each([
     { error: { code: "10343" }, field: "spec.webhook.secret" },
+    { error: { code: "10367" }, field: "spec.locale" },
+    { error: { code: "10368" }, field: "spec.locale" },
     { error: { code: "10365" }, field: "spec.webhook.ca_cert" },
     { error: { code: "23505" }, field: "metadata.name" },
     { error: { code: "10339" }, field: undefined },

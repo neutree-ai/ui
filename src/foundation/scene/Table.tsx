@@ -221,6 +221,8 @@ type TableProps<
   rowTestId?: string;
   /** The row's identity as `data-row-key`, beside `rowTestId`; a resource's name by default. */
   rowKey?: (record: TData) => string;
+  /** Keeps the loading row while the page waits for data besides the list. */
+  loading?: boolean;
   filters?:
     | ReactElement
     | ((props: {
@@ -554,6 +556,7 @@ export function Table<
   rowKey,
   columns = [],
   filters,
+  loading = false,
   ...props
 }: TableProps<TData, TError>) {
   const { t } = useTranslation();
@@ -765,7 +768,7 @@ export function Table<
               </TableHeader>
             )}
             <TableBody data-testid="table-body">
-              {table.refineCore.tableQuery.isLoading ? (
+              {loading || table.refineCore.tableQuery.isLoading ? (
                 <TableRow data-testid="table-loading">
                   <TableCell
                     colSpan={columns.length}

@@ -99,6 +99,32 @@ const SHELL_TABLES: Record<string, unknown[]> = {
 
 const SHELL_CUSTOM: Record<string, unknown> = {
   "system/info": { grafana_url: "", version: "v0.0.0-visual" },
+  // The server's text catalog (GET /locales), as the server build ships it.
+  locales: {
+    fallback: "en-US",
+    locales: [
+      {
+        code: "en-US",
+        nativeName: "English",
+        messages: {
+          alert: {
+            reason: {
+              probe_failed: {
+                summary: "Endpoint {{workspace}}/{{endpoint}} is unavailable",
+                description:
+                  "{{failures}} consecutive inference requests through the gateway failed. Last error: {{last_error}}",
+              },
+              gateway_unreachable: {
+                summary: "The inference gateway is unreachable",
+                description:
+                  "{{failures}} consecutive gateway checks failed. Endpoint probes are paused until the gateway answers again. Last error: {{last_error}}",
+              },
+            },
+          },
+        },
+      },
+    ],
+  },
 };
 
 // The signed-in user is an administrator: every permission check passes.

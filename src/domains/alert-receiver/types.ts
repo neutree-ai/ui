@@ -20,6 +20,8 @@ export type AlertReceiverWebhook = {
 export type AlertReceiverSpec = {
   type: "webhook";
   enabled?: boolean;
+  /** BCP 47 code of one of the server's languages; the text of every alert sent. */
+  locale: string;
   webhook: AlertReceiverWebhook;
   match_labels?: Record<string, string> | null;
 };

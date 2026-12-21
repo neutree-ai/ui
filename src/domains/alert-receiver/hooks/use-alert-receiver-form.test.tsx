@@ -5,14 +5,33 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
-import { fillField } from "@/foundation/testing/interactions";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fillField, selectOption } from "@/foundation/testing/interactions";
 import { refineForm } from "@/foundation/testing/refine-form";
 import { renderForm } from "@/foundation/testing/render-form";
 
 vi.mock("@/foundation/role/WorkspaceField", () => ({
   default: () => <div>workspace</div>,
 }));
+
+const serverLocales = vi.hoisted(() => ({
+  current: { isLoaded: false, locales: [] as object[], fallback: "en-US" },
+}));
+vi.mock("@/foundation/server-locale/use-server-locales", () => ({
+  useServerLocales: () => serverLocales.current,
+}));
+const LOADED = {
+  isLoaded: true,
+  locales: [
+    { code: "en-US", nativeName: "English", messages: {} },
+    { code: "xx-YY", nativeName: "Other", messages: {} },
+  ],
+  fallback: "en-US",
+};
+
+beforeEach(() => {
+  serverLocales.current = { isLoaded: false, locales: [], fallback: "en-US" };
+});
 
 import { useAlertReceiverForm } from "./use-alert-receiver-form";
 
@@ -63,6 +82,28 @@ describe("useAlertReceiverForm", () => {
     await screen.findByText("alert_receivers.descriptions.workspaceOne");
     await submit();
     expect(sent().spec.match_labels).toEqual({ workspace: "team-a" });
+  });
+
+  it("preselects the UI language once the languages arrive and keeps the user's choice", async () => {
+    const { result, rerender, submit } = renderReceiverForm("create");
+    const locale = () => result.current.form.getValues("spec.locale");
+    expect(locale()).toBe("");
+
+    serverLocales.current = LOADED;
+    rerender();
+    await waitFor(() => expect(locale()).toBe("en-US"));
+
+    selectOption("spec.locale", "Other");
+    serverLocales.current = { ...LOADED, locales: [...LOADED.locales] };
+    rerender();
+    await submit();
+    expect(sent().spec.locale).toBe("xx-YY");
+  });
+
+  it("does not preselect a language on edit", () => {
+    serverLocales.current = LOADED;
+    const { result } = renderReceiverForm("edit");
+    expect(result.current.form.getValues("spec.locale")).toBe("");
   });
 
   it("generates a Standard Webhooks secret and refuses one in another format", async () => {
@@ -129,11 +170,15 @@ describe("useAlertReceiverForm", () => {
     ).refineCoreProps;
 
     act(() => onMutationError({ code: "10343", message: "bad secret" }));
+    act(() => onMutationError({ code: "10367", message: "bad locale" }));
 
     await waitFor(() =>
       expect(
         result.current.form.getFieldState("spec.webhook.secret").error?.message,
       ).toBe("alert_receivers.validation.secretFormat"),
     );
+    expect(
+      result.current.form.getFieldState("spec.locale").error?.message,
+    ).toBe("alert_receivers.validation.localeUnavailable");
   });
 });

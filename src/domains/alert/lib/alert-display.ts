@@ -1,5 +1,7 @@
 import type { TFunction } from "i18next";
 import type { Alert, AlertState } from "@/domains/alert/types";
+import { alertNameText } from "@/foundation/alert/alert-labels";
+import { SERVER_NAMESPACE } from "@/foundation/server-locale/server-locales";
 
 /** The states that still need attention. */
 export const ACTIVE_ALERT_STATES: AlertState[] = ["firing", "stale"];
@@ -29,23 +31,27 @@ export const alertWorkspaceLabel = (
 
 /**
  * The alert's summary or description. Built-in rules store a `reason` and
- * its facts, not text, so the UI writes it; other senders may attach the
- * text itself. Empty when there is neither.
+ * its facts, not text; the server's own text for it (the same its webhooks
+ * send) writes it. Other senders may attach the text itself. Until that text
+ * is at hand the summary is the alert name, so the list keeps its shape.
  */
 export const alertText = (
-  alert: Pick<Alert, "annotations" | "labels" | "workspace">,
+  alert: Pick<Alert, "alertname" | "annotations" | "labels" | "workspace">,
   part: "summary" | "description",
   t: TFunction,
 ): string => {
   const annotations = alert.annotations ?? {};
   const attached = annotations[part] ?? "";
   if (!annotations.reason) return attached;
-  return t(`alerts.reason.${annotations.reason}.${part}`, {
+  const placeholder =
+    attached || (part === "summary" ? alertNameText(alert.alertname, t) : "");
+  return t(`alert.reason.${annotations.reason}.${part}`, {
+    ns: SERVER_NAMESPACE,
     endpoint: alert.labels?.endpoint ?? "",
     workspace: alert.workspace ?? "",
     failures: annotations.failures ?? "",
     last_error: annotations.last_error ?? "",
-    defaultValue: attached,
+    defaultValue: placeholder,
   });
 };
 

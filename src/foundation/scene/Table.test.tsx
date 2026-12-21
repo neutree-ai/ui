@@ -127,7 +127,7 @@ const renderTable = () => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  const ui = (permanent: CrudFilter[], prefix = "") => (
+  const ui = (permanent: CrudFilter[], prefix = "", waiting = false) => (
     <Refine
       dataProvider={dataProvider}
       resources={[{ name: "items" }]}
@@ -141,6 +141,7 @@ const renderTable = () => {
           searchField="name"
           rowTestId="item-row"
           rowKey={(item) => `item-${(item as Item).id}`}
+          loading={waiting}
           refineCoreProps={{
             resource: "items",
             filters: { permanent },
@@ -160,8 +161,8 @@ const renderTable = () => {
   );
   const view = render(ui([stateA]));
   return {
-    rerender: (permanent: CrudFilter[], prefix?: string) =>
-      view.rerender(ui(permanent, prefix)),
+    rerender: (permanent: CrudFilter[], prefix?: string, waiting?: boolean) =>
+      view.rerender(ui(permanent, prefix, waiting)),
   };
 };
 
@@ -223,6 +224,18 @@ describe("Table filters", () => {
 
     screen.getByText("n1");
     expect(screen.queryByTestId("table-loading")).toBeNull();
+  });
+
+  it("keeps the loading row while the page waits for more than the list", async () => {
+    const { rerender } = renderTable();
+    await screen.findByText("n1");
+
+    rerender([stateA], "", true);
+    screen.getByTestId("table-loading");
+    expect(screen.queryByText("n1")).toBeNull();
+
+    rerender([stateA], "", false);
+    screen.getByText("n1");
   });
 
   it("marks each row with the row test id and its key", async () => {

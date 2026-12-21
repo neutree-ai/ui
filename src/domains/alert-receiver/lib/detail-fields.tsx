@@ -8,6 +8,7 @@ import { DEFAULT_TIMEOUT_SECONDS } from "@/domains/alert-receiver/lib/alert-rece
 import type { AlertReceiver } from "@/domains/alert-receiver/types";
 import { type DetailField, field } from "@/foundation/scene/detail-field";
 import { tlsDetailFields } from "@/foundation/scene/tls-detail-fields";
+import { ServerLocaleName } from "@/foundation/server-locale/ServerLocaleName";
 
 type Field = DetailField<AlertReceiver>;
 
@@ -27,6 +28,9 @@ export const alertReceiverHeaderFields: Field[] = [
   field("alert_receivers.fields.enabled", (receiver) =>
     isAlertReceiverEnabled(receiver.spec),
   ),
+  field("alert_receivers.fields.locale", {
+    render: (receiver) => <ServerLocaleName code={receiver.spec?.locale} />,
+  }),
 ];
 
 export const alertReceiverWebhookFields: Field[] = [
