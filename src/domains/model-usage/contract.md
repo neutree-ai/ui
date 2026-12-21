@@ -152,7 +152,7 @@ by-user/key/detail tabs, each user opening on their unassigned usage.
 - Folding/trends: `lib/usage-series.ts`, tests beside it. `daysIn` fills every selected date with zero-valued gaps;
   with a selected range, trend points cover exactly those days and rows outside it are dropped.
   Platform multiline trends add five Teams/scenarios plus a separate Other; these overlap departments and are excluded
-  from tooltip totals. Department/key series retain eight plus Other. Bars exclude the overlapping Team family.
+  from tooltip totals (`lib/team-lines.ts:withTeamLines`, shared with the Cost page). Department/key series retain eight plus Other. Bars exclude the overlapping Team family.
 - Totals sum users/applications once; department totals exclude applications. Key coverage can be shorter (`136`).
 
 ## Error mapping

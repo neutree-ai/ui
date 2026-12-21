@@ -38,6 +38,7 @@ import {
   DetailTable,
   UsageTable,
 } from "@/pages/model-usage/components/UsageTables";
+import { withTeamLines } from "@/pages/model-usage/lib/team-lines";
 import {
   APPLICATIONS_KEY,
   type BreakdownLabels,
@@ -51,8 +52,6 @@ import {
   buildTrend,
   daysIn,
   foldRemainder,
-  OTHER_SERIES_KEY,
-  OTHER_TEAMS_SERIES_KEY,
   type TrendMetric,
 } from "@/pages/model-usage/lib/usage-series";
 import {
@@ -72,7 +71,6 @@ const DEFAULT_RANGE_DAYS = 30;
 // It bounds the tooltip row count: at 8 the tooltip is ~200px inside the 240px
 // chart card, and every extra series pushes it closer to spilling out.
 const TOP_K = 8;
-const TEAM_TOP_K = 5;
 // The model filter's "every model" value.
 const ALL_MODELS = "__all__";
 
@@ -238,69 +236,26 @@ export const ModelUsageList = () => {
       };
     }
     // Members without usage have nothing to draw.
-    const base = breakdownSeries
-      .filter((s) => s.total > 0)
-      .map((s) =>
-        mixedLines && s.key !== UNASSIGNED_KEY && s.key !== APPLICATIONS_KEY
-          ? {
-              ...s,
-              name: `${s.name}${t("model_usage.trend.departmentSuffix")}`,
-            }
-          : s,
-      );
+    const base = breakdownSeries.filter((s) => s.total > 0);
     const series = foldRemainder(base, TOP_K, (n) =>
       t("model_usage.daily.otherGroups", { n }),
     );
     const trend = buildTrend(breakdown, series, (r) => r.entry, metric, days);
     if (!mixedLines) return { series, trend };
 
-    const teamSeries = foldRemainder(
-      teamRows
-        .filter((row) => row.total > 0)
-        .map((row) => {
-          const team = teamsByName.get(row.key);
-          const suffix =
-            team && isProjectTeam(team)
-              ? t("model_usage.trend.scenarioSuffix")
-              : t("model_usage.trend.teamSuffix");
-          return {
-            ...row,
-            key: `team:${row.key}`,
-            name: `${row.name}${suffix}`,
-          };
-        }),
-      TEAM_TOP_K,
-      (n) => t("model_usage.trend.otherTeams", { n }),
-    ).map((s) => ({
-      ...s,
-      key: s.key === OTHER_SERIES_KEY ? OTHER_TEAMS_SERIES_KEY : s.key,
-      excludeFromTotal: true,
-    }));
-    const teamTrend = buildTrend(
-      teamFacts,
-      teamSeries.map((s) =>
-        s.key === OTHER_TEAMS_SERIES_KEY ? { ...s, key: OTHER_SERIES_KEY } : s,
-      ),
-      (r) => `team:${r.who.key}`,
-      metric,
-      days,
-    );
-    // Both trends cover the same days, so the points line up by index.
-    return {
-      series: [...series, ...teamSeries],
-      trend: trend.map((point, i) => {
-        const {
-          date: _date,
-          [OTHER_SERIES_KEY]: other,
-          ...rest
-        } = teamTrend[i];
-        return {
-          ...point,
-          ...rest,
-          ...(other === undefined ? {} : { [OTHER_TEAMS_SERIES_KEY]: other }),
-        };
-      }),
-    };
+    const mixed = withTeamLines({
+      departments: { series, points: trend },
+      untagged: [UNASSIGNED_KEY, APPLICATIONS_KEY],
+      teams: teamRows,
+      teamPoints: (teams) =>
+        buildTrend(teamFacts, teams, (r) => r.who.key, metric, days),
+      isScenario: (key) => {
+        const team = teamsByName.get(key);
+        return !!team && isProjectTeam(team);
+      },
+      t,
+    });
+    return { series: mixed.series, trend: mixed.points };
   }, [
     scope,
     mixedLines,

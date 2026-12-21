@@ -1,9 +1,15 @@
 import { useCostSummary } from "@/domains/billing/hooks/use-cost";
-import type { CostQuery, CostRange } from "@/domains/billing/lib/cost-query";
+import {
+  type CostQuery,
+  type CostRange,
+  NONE_KEY,
+} from "@/domains/billing/lib/cost-query";
 import {
   COST_TREND_TOP,
   costScopeFilter,
   costSplit,
+  foldsNoTeam,
+  TEAM_TREND_TOP,
 } from "@/pages/model-usage/lib/cost-scope";
 import type { UsageScope } from "@/pages/model-usage/lib/usage-scope";
 import { previousRange } from "@/pages/model-usage/lib/usage-series";
@@ -16,6 +22,7 @@ export function useScopeCost({
   model,
   scope,
   tab,
+  teamLines,
   ready,
 }: {
   workspace: string | undefined;
@@ -24,6 +31,8 @@ export function useScopeCost({
   model: string;
   scope: UsageScope | null;
   tab: UsageTab;
+  /** Whether the chart draws the Teams' daily cost. */
+  teamLines: boolean;
   /** False until the scope and today are known. */
   ready: boolean;
 }) {
@@ -51,10 +60,24 @@ export function useScopeCost({
   const previous = useCostSummary(
     when(true, { ...base, from: before.start, to: before.end }),
   );
+  const teamsOpen = teamLines || tab === "team" || tab === "overview";
   const teams = useCostSummary(
-    when(tab === "team" || tab === "overview", {
+    when(teamsOpen, {
       ...base,
       dimension: "team",
+      // Asked whatever the chart type, so the tabs and the chart share a query.
+      top: scope?.type === "platform" ? TEAM_TREND_TOP : undefined,
+    }),
+  );
+  // The server may fold the usage in no Team into the trend's rest, without
+  // its days; they are asked for so the chart can take them out.
+  const noTeamOpen = teamLines && foldsNoTeam(teams.data);
+  const noTeam = useCostSummary(
+    when(noTeamOpen, {
+      ...base,
+      dimension: "date",
+      within_dim: "team",
+      within_key: NONE_KEY,
     }),
   );
   const applications = useCostSummary(
@@ -64,12 +87,16 @@ export function useScopeCost({
     }),
   );
 
-  const queries = [main, models, previous, teams, applications];
+  const queries = [main, models, previous, teams, noTeam, applications];
   return {
     main,
     models,
     previous,
     teams,
+    noTeam,
+    /** Whether the Teams' daily cost is still on its way. */
+    teamLinesLoading:
+      teamLines && (teams.isLoading || (noTeamOpen && noTeam.isLoading)),
     applications: split === "application" ? main : applications,
     split,
     /** The scope and filter of the detail and the export. */
@@ -80,7 +107,8 @@ export function useScopeCost({
       // refetch runs disabled queries too, which have nothing to ask for.
       if (!ready) return;
       for (const q of [main, models, previous]) q.refetch();
-      if (tab === "team" || tab === "overview") teams.refetch();
+      if (teamsOpen) teams.refetch();
+      if (noTeamOpen) noTeam.refetch();
       if (tab === "applications" && split !== "application") {
         applications.refetch();
       }

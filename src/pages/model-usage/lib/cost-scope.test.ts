@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { makeCostRow } from "@/domains/billing/testing/billing-builders";
+import {
+  makeCostRow,
+  makeCostSummary,
+} from "@/domains/billing/testing/billing-builders";
 import type { OrgTreeNode } from "@/domains/organization/lib/org-tree";
 import {
   type CostNames,
@@ -8,12 +11,14 @@ import {
   costScopeFilter,
   costTabs,
   coveredAmounts,
+  foldsNoTeam,
   pickCurrency,
   rankEntries,
+  teamCostPoints,
   withIdleMembers,
 } from "./cost-scope";
 import type { GroupScope, UsageScope } from "./usage-scope";
-import { OTHER_SERIES_KEY } from "./usage-series";
+import { OTHER_SERIES_KEY, type UsageSeries } from "./usage-series";
 
 const unit: GroupScope = { type: "orgUnit", name: "rd" };
 const unassigned: GroupScope = { type: "unassigned" };
@@ -196,4 +201,69 @@ it("charts one currency, a point per day and series", () => {
     { date: "2026-11-01", "unit:ml": 0, [OTHER_SERIES_KEY]: 0 },
     { date: "2026-11-02", "unit:ml": 3, [OTHER_SERIES_KEY]: 0 },
   ]);
+});
+
+describe("the Teams' daily cost", () => {
+  const DAY = "2026-11-01";
+  const summary = (amounts: Record<string, string>) =>
+    makeCostSummary({
+      dimension: "team",
+      rows: ["a", "b", "c", "_none"].map((key) =>
+        makeCostRow(key, { amounts: { CNY: "1" } }),
+      ),
+      trend: [
+        {
+          currency: "CNY",
+          series: Object.entries(amounts).map(([key, amount]) => ({
+            key,
+            amount,
+            days: { [DAY]: amount },
+          })),
+        },
+      ],
+    });
+  const folded = ["a", OTHER_SERIES_KEY].map((key) => ({ key }) as UsageSeries);
+  const noTeam = [makeCostRow(DAY, { amounts: { CNY: "0.1", USD: "9" } })];
+
+  it.each<{
+    name: string;
+    amounts: Record<string, string>;
+    folds: boolean;
+    other: number;
+  }>([
+    {
+      name: "ranked among the Teams: dropped",
+      amounts: { a: "5", _none: "4", b: "3", _other: "2" },
+      folds: false,
+      other: 5,
+    },
+    {
+      name: "folded by the server: taken out of the rest",
+      amounts: { a: "5", b: "0.2", _other: "0.2" },
+      folds: true,
+      other: 0.3,
+    },
+    {
+      name: "with nothing folded by the server",
+      amounts: { a: "5", b: "3", c: "2", _none: "1" },
+      folds: false,
+      other: 5,
+    },
+  ])("usage in no Team $name", ({ amounts, folds, other }) => {
+    const teams = summary(amounts);
+    expect(foldsNoTeam(teams)).toBe(folds);
+    expect(
+      teamCostPoints(teams, folds ? noTeam : [], "CNY", [DAY], folded),
+    ).toEqual([{ date: DAY, a: 5, [OTHER_SERIES_KEY]: other }]);
+  });
+
+  it("has nothing to take out when every usage is in a Team", () => {
+    const teams = summary({ a: "5", _other: "2" });
+    expect(
+      foldsNoTeam({
+        ...teams,
+        rows: teams.rows.filter((r) => r.key !== "_none"),
+      }),
+    ).toBe(false);
+  });
 });

@@ -7,6 +7,7 @@ import {
 } from "@/domains/billing/lib/cost-query";
 import type {
   CostDimension,
+  CostSummary,
   CostSummaryRow,
   CostTrend,
 } from "@/domains/billing/types";
@@ -30,6 +31,8 @@ import type { UsageTab } from "@/pages/model-usage/lib/usage-view";
 
 /** Series with their own line in the trend, before the rest fold into one. */
 export const COST_TREND_TOP = 8;
+/** The most the server gives: it ranks the usage in no Team among the Teams. */
+export const TEAM_TREND_TOP = 20;
 
 type ScopeFilter = Pick<
   CostQuery,
@@ -364,4 +367,62 @@ export function costChart(
       ),
     })),
   };
+}
+
+const hasSeries = (trend: CostTrend, key: string) =>
+  trend.series.some((s) => s.key === key);
+
+/** Whether the rest of a Team trend counts the usage in no Team. */
+export const foldsNoTeam = (teams: CostSummary | undefined): boolean => {
+  const none = teams?.rows.find((r) => r.key === NONE_KEY);
+  return !!teams?.trend?.some(
+    (t) =>
+      none?.amounts[t.currency] !== undefined &&
+      hasSeries(t, OTHER_KEY) &&
+      !hasSeries(t, NONE_KEY),
+  );
+};
+
+/**
+ * The daily cost of `series`, Teams folded for the chart, from the server's
+ * trend. Its keys outside `series` make up the other one, less the usage in no
+ * Team, whose cost by day is `noTeam`.
+ */
+export function teamCostPoints(
+  teams: CostSummary | undefined,
+  noTeam: readonly CostSummaryRow[],
+  currency: string | undefined,
+  days: readonly string[],
+  series: readonly UsageSeries[],
+): Array<Record<string, number | string>> {
+  const trend = teams?.trend?.find((t) => t.currency === currency);
+  const byKey = new Map(trend?.series.map((s) => [s.key, s.days]));
+  const charted = new Set(series.map((s) => s.key));
+  const rest = [...byKey].filter(
+    ([key]) => key !== NONE_KEY && !charted.has(key),
+  );
+  const noTeamDays = new Map(
+    byKey.has(OTHER_KEY) && !byKey.has(NONE_KEY) && currency
+      ? noTeam.map((r) => [r.key, Number(r.amounts[currency] ?? 0)])
+      : [],
+  );
+  const otherOn = (date: string) => {
+    const sum = rest.reduce(
+      (n, [, amounts]) => n + Number(amounts[date] ?? 0),
+      0,
+    );
+    // Amounts have 8 decimals; rounding drops what the subtraction leaves.
+    return Math.max(0, Number((sum - (noTeamDays.get(date) ?? 0)).toFixed(8)));
+  };
+  return days.map((date) => ({
+    date,
+    ...Object.fromEntries(
+      series.map((s) => [
+        s.key,
+        s.key === OTHER_SERIES_KEY
+          ? otherOn(date)
+          : Number(byKey.get(s.key)?.[date] ?? 0),
+      ]),
+    ),
+  }));
 }

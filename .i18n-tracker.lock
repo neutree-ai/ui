@@ -225,7 +225,7 @@
   "src/pages/ai-traces/list.tsx": "b3079d3e26b68b3104696e8301bac3e7",
   "src/pages/ai-traces/components/TraceDetailDrawer.tsx": "57f45fc11ff6f1f996ffff8472fd5035",
   "src/pages/ai-traces/components/TraceStatsChart.tsx": "714284cc3a6cd4e86727d0f62fbaafe9",
-  "src/pages/model-usage/list.tsx": "c4c8eb0cad341d25f92480380a21b84e",
+  "src/pages/model-usage/list.tsx": "986f66f76d0c45aef97048bf77eb23db",
   "src/domains/api-key/hooks/use-usage-by-dimension.ts": "8382415b07ff22c5e0fd372976849e38",
   "src/domains/api-key/hooks/use-workspace-usage.ts": "180f77971f87663df6c5c22191d020f6",
   "src/components/ui/calendar.tsx": "02dd213f55b7d4d0c541f991ca231277",
@@ -775,10 +775,10 @@
   "src/domains/billing/hooks/use-cost.ts": "255e1c68185168b998ba526247a7dcd9",
   "src/domains/billing/components/CostAmount.tsx": "7c5a07e74bb8407f37e1d1d5f5d9f9f8",
   "src/domains/billing/components/CostDetail.tsx": "8c263b619225d6bc4ae026716ba478c8",
-  "src/pages/model-usage/cost.tsx": "4098d1b2c2317b78944b0ab6fd552689",
-  "src/pages/model-usage/lib/cost-scope.ts": "2ad75418e4b3d622acb00d77684afbf0",
+  "src/pages/model-usage/cost.tsx": "64ccd5844a54152b06ac8f3d825411b3",
+  "src/pages/model-usage/lib/cost-scope.ts": "32baf1385f92334f3989a4dfe362a26f",
   "src/pages/model-usage/lib/use-day-drill.ts": "0ce97ee8e0cc61d226aa742df86fef09",
-  "src/pages/model-usage/lib/use-scope-cost.ts": "6e79935fb43660a4b810e23e479937fb",
+  "src/pages/model-usage/lib/use-scope-cost.ts": "e54213ebc234f20b13d50b78f61b067e",
   "src/pages/model-usage/lib/use-scope-heading.ts": "ecf7fcea951b6ee208840b615ffefe11",
   "src/pages/model-usage/lib/use-scope-members.ts": "1c1f72382bebd39fd85b98f942c19e3e",
   "src/pages/model-usage/lib/use-usage-scopes.ts": "fefb9d6cf62d271b2ebf790843d353c8",
@@ -814,5 +814,6 @@
   "src/domains/model-registry/components/RegistryProblemList.tsx": "f88e64204c617875d035e18dc0e818e4",
   "src/domains/model-registry/lib/registry-problems.ts": "99a62942d27899bccbc86c34639ca110",
   "src/domains/model-registry/components/ImportField.tsx": "146f5905a0e0d1ddb99a3e8d887f0779",
-  "src/domains/model-registry/components/RegistryFailureAlert.tsx": "b418506e99895a936c9c07ac54881650"
+  "src/domains/model-registry/components/RegistryFailureAlert.tsx": "b418506e99895a936c9c07ac54881650",
+  "src/pages/model-usage/lib/team-lines.ts": "d9f7c38749cd7238ebe091a554606582"
 }

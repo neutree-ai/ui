@@ -3003,6 +3003,7 @@
 		},
 		"chart": {
 			"title": "Daily cost by {{kind}} ({{currency}})",
+			"titleMixed": "Daily cost by department, Team and scenario ({{currency}})",
 			"titleDay": "Cost by {{kind}} on a single day ({{currency}})",
 			"currency": "Currency",
 			"empty": "There is no priced cost in the selected range."

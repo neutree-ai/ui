@@ -125,6 +125,15 @@ pages show the same scopes to the same caller and link to each other with scope,
   opens it; the platform's `_none` row leads there.
 - Trend, model card and shares are of one currency (`pickCurrency`: the picked one when the scope has cost in it, else the first by ISO 4217 code; no currency is preferred),
   with a switch when the scope has several. Tables list every currency of a row.
+- The platform's multi-day line chart adds Teams and scenarios to the departments, for a global
+  `workspace:usage-read` only, as Model Usage does (`pages/model-usage/lib/team-lines.ts:withTeamLines`): five lines
+  plus one Other, left out of the tooltip total. Bars show departments only, with a hint. The Team summary at the
+  platform always asks `top=20` (the server's maximum), so the tabs and the chart share one query; it runs only for
+  the Team and overview tabs or that line chart.
+- Usage in no Team (`_none`) has no Team line. The Other name, count and total come from the summary's rows, which
+  list every Team; its days are the trend's remaining series without `_none` (`pages/model-usage/lib/cost-scope.ts:teamCostPoints`).
+  When more than 20 keys push `_none` into the trend's `_other` (`foldsNoTeam`), its days come from a further query,
+  `dimension=date&within_dim=team&within_key=_none`, and are subtracted.
 - Tabs (`costTabs`): overview (platform), breakdown, Team and scenario (global `workspace:usage-read` only; not
   under no department), applications (platform, Team), daily detail (prices and amount parts; CSV export has the same query).
 - The platform's `_app` row is not a department. The overview's departments card and the by-department tab leave it

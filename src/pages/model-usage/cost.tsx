@@ -25,6 +25,8 @@ import {
 import { costKeyLabel, emptyRange } from "@/domains/billing/lib/cost-display";
 import { fetchCostExport, saveBlob } from "@/domains/billing/lib/cost-export";
 import {
+  APPLICATION_KEY,
+  NONE_KEY,
   trailingCostRange,
   unpricedPricesPath,
 } from "@/domains/billing/lib/cost-query";
@@ -58,8 +60,10 @@ import {
   coveredAmounts,
   pickCurrency,
   rankEntries,
+  teamCostPoints,
   withIdleMembers,
 } from "@/pages/model-usage/lib/cost-scope";
+import { withTeamLines } from "@/pages/model-usage/lib/team-lines";
 import {
   type BreakdownLabels,
   breakdownLabelKeys,
@@ -147,12 +151,19 @@ export const BillingCostList = () => {
     [updateView],
   );
 
+  // At the platform, the line view adds the Teams and scenarios to the
+  // departments, as on the Model Usage page.
+  const showTeamChart = scope?.type === "platform" && canReadAllGroups;
+  const mixedLines = showTeamChart && chartType === "line" && !isSingleDay;
+  const barHint = showTeamChart && chartType === "bar" && !isSingleDay;
+
   const cost = useScopeCost({
     workspace: concrete ? workspace : undefined,
     range,
     model,
     scope,
     tab,
+    teamLines: mixedLines,
     ready,
   });
   const total = cost.main.data?.total;
@@ -216,16 +227,23 @@ export const BillingCostList = () => {
     ),
     currency,
   );
-  const teamEntries = rankEntries(
-    costEntries(cost.teams.data?.rows ?? [], "team", null, names),
-    currency,
+  const teamEntries = useMemo(
+    () =>
+      rankEntries(
+        costEntries(cost.teams.data?.rows ?? [], "team", null, names),
+        currency,
+      ),
+    [cost.teams.data, names, currency],
   );
-  const isScenario = (entry: CostEntry) => {
-    const team = teamsByName.get(entry.key);
-    return !!team && isProjectTeam(team);
-  };
-  const plainTeams = teamEntries.filter((e) => !isScenario(e));
-  const scenarios = teamEntries.filter(isScenario);
+  const isScenario = useCallback(
+    (key: string) => {
+      const team = teamsByName.get(key);
+      return !!team && isProjectTeam(team);
+    },
+    [teamsByName],
+  );
+  const plainTeams = teamEntries.filter((e) => !isScenario(e.key));
+  const scenarios = teamEntries.filter((e) => isScenario(e.key));
 
   const models = rankEntries(
     costEntries(cost.models.data?.rows ?? [], "model", scope, names),
@@ -234,26 +252,60 @@ export const BillingCostList = () => {
   const modelTotal = models.reduce((sum, m) => sum + m.total, 0);
 
   const days = useMemo(() => daysIn(range), [range]);
-  const chart = useMemo(
-    () =>
-      costChart(
-        cost.main.data?.trend ?? [],
-        currency,
-        days,
-        (key, label) => costEntryName({ key, label }, cost.split, scope, names),
-        (n) => t("model_usage.daily.otherGroups", { n }),
-      ),
-    [cost.main.data, cost.split, currency, days, scope, names, t],
-  );
+  const chart = useMemo(() => {
+    // Departments alone would read as the whole of a mixed chart.
+    if (cost.teamLinesLoading) return { series: [], points: [] };
+    const departments = costChart(
+      cost.main.data?.trend ?? [],
+      currency,
+      days,
+      (key, label) => costEntryName({ key, label }, cost.split, scope, names),
+      (n) => t("model_usage.daily.otherGroups", { n }),
+    );
+    if (!mixedLines) return departments;
+    return withTeamLines({
+      departments,
+      untagged: [NONE_KEY, APPLICATION_KEY],
+      teams: teamEntries,
+      teamPoints: (series) =>
+        teamCostPoints(
+          cost.teams.data,
+          cost.noTeam.data?.rows ?? [],
+          currency,
+          days,
+          series,
+        ),
+      isScenario,
+      t,
+    });
+  }, [
+    cost.teamLinesLoading,
+    cost.main.data,
+    cost.split,
+    cost.teams.data,
+    cost.noTeam.data,
+    mixedLines,
+    teamEntries,
+    isScenario,
+    currency,
+    days,
+    scope,
+    names,
+    t,
+  ]);
 
   const labelKeys = breakdownLabelKeys(scope);
   const seriesKind = t(
     cost.split === "model" ? "model_usage.series.model" : labelKeys.series,
   );
-  const chartTitle = t(
-    isSingleDay ? "billing_cost.chart.titleDay" : "billing_cost.chart.title",
-    { kind: seriesKind, currency: currency ?? "" },
-  );
+  const chartTitle = mixedLines
+    ? t("billing_cost.chart.titleMixed", { currency: currency ?? "" })
+    : t(
+        isSingleDay
+          ? "billing_cost.chart.titleDay"
+          : "billing_cost.chart.title",
+        { kind: seriesKind, currency: currency ?? "" },
+      );
 
   const { trail, heading } = useScopeHeading(t("billing_cost.title"), scope, {
     canReadAllGroups,
@@ -368,6 +420,7 @@ export const BillingCostList = () => {
           isSingleDay={isSingleDay}
           seriesLabel={seriesKind}
           title={chartTitle}
+          hint={barHint ? t("model_usage.trend.barHint") : undefined}
           chartType={chartType}
           onChartTypeChange={setChartType}
           metric="tokens"
@@ -395,7 +448,7 @@ export const BillingCostList = () => {
               return next;
             })
           }
-          isLoading={loading}
+          isLoading={loading || cost.teamLinesLoading}
           backLabel={backLabel}
           onPickDay={pickDay}
           onResetRange={resetRange}
