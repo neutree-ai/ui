@@ -155,7 +155,10 @@ describe("EndpointRuntimeResourcesCard", () => {
     );
     screen.getByText("0.50 / 1.50");
     screen.getByText("1.0 / 2.0");
-    screen.getByRole("progressbar", { name: /common\.fields\.cpu/ });
+    screen.getByRole("progressbar", {
+      name: /common\.fields\.cpu/,
+      value: { text: /0\.50 \/ 1\.50/ },
+    });
     expect(screen.queryByTestId("runtime-gpu-card")).toBeNull();
   });
 
@@ -181,7 +184,7 @@ describe("EndpointRuntimeResourcesCard", () => {
     copyMock.mockClear();
   });
 
-  it("shows observed host reservations beside shared GPU allocations", () => {
+  it("shows observed CPU and memory reservations beside shared GPU allocations", () => {
     render(
       <EndpointRuntimeResourcesCard
         endpointName="endpoint-abc"
@@ -1073,6 +1076,10 @@ describe("EndpointRuntimeResourcesCard", () => {
     );
     expect(gpuCard.textContent).not.toContain("12.0");
     expect(gpuCard.textContent).toContain("75%");
+    within(gpuCard).getByRole("progressbar", {
+      name: "observations.peakReplicaUtilization",
+      value: { now: 75 },
+    });
 
     const peak = within(gpuCard).getByRole("button", {
       name: "observations.peakReplicaUtilization",

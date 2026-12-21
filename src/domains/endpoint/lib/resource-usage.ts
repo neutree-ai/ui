@@ -18,7 +18,7 @@ type ContainerUsage = {
 const add = (total: number | null, value?: number | null) =>
   total == null || value == null ? null : total + value;
 
-function hostMetric(
+function resourceUsageMetric(
   used: number | null,
   allocated: number | null,
   digits: number,
@@ -40,7 +40,9 @@ function hostMetric(
   };
 }
 
-export function getEndpointHostResourceSummary(
+export type ResourceUsageMetric = ReturnType<typeof resourceUsageMetric>;
+
+export function getEndpointResourceUsageSummary(
   resources: EndpointResourceStatus | null | undefined,
   samples: AcceleratorSample[],
 ) {
@@ -102,7 +104,7 @@ export function getEndpointHostResourceSummary(
     }
   }
   return {
-    cpu: hostMetric(cpu, reservedCpu, 2),
-    memory: hostMetric(memory, reservedMemory, 1),
+    cpu: resourceUsageMetric(cpu, reservedCpu, 2),
+    memory: resourceUsageMetric(memory, reservedMemory, 1),
   };
 }

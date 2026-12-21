@@ -66,7 +66,7 @@ type and a positive count); the form and submit transform both normalize `gpu` t
 - Resource units: `normalizeEndpointResourcesForForm` and submit share `getVgpuVirtualization` decoding.
   Tests: `lib/endpoint-form-helpers.test.ts`, `lib/vgpu.test.ts`.
 - Structured arguments: `parseStructuredArgument` serves submit and `EndpointAdvancedParameters`; colocated tests.
-- Runtime allocations use `lib/resource-status.ts`, `lib/host-usage.ts` and `EndpointRuntimeResourcesCard`. One summary row
+- Runtime allocations use `lib/resource-status.ts`, `lib/resource-usage.ts` and `EndpointRuntimeResourcesCard`. One summary row
   compares this Endpoint's total monitored CPU/memory usage with its scheduler reservations in cores/GiB, counting
   each replica once across nodes regardless of GPU count. CPU-only endpoints use the same row without GPU cards.
   Requested CPU/memory values from the spec are not shown as runtime allocations beneath GPU nodes.
@@ -78,8 +78,9 @@ type and a positive count); the form and submit transform both normalize `gpu` t
   The UI uses scrape timestamps only to order readings. Missing or ambiguous values stay unknown.
   Zero/unknown reservation has no percentage. Usage above reservation retains its value and excess marker while bar
   width is capped. A positive excess smaller than the display step reads `<0.01` cores or `<0.1` GiB.
-  Host fills follow the first displayed GPU allocation's occupied fill and unused-reservation tint;
-  CPU-only endpoints use the default GPU tint. GPU grouping, diagrams and aggregate strip retain their existing semantics.
+  CPU and memory fills follow the first displayed GPU allocation's occupied fill and unused-reservation tint.
+  CPU-only endpoints use the default GPU tint. CPU, memory and replica GPU utilization share `ResourceUsageBar`.
+  The segmented VRAM allocation bar uses physical capacity and retains its replica controls.
 - Runtime utilization (`lib/replica-usage.ts`): a card shows this Endpoint's replica reading
   (`neutree_endpoint_replica_accelerator_utilization_ratio`), not the device's. `cardReplicaUtilization` takes the
   busiest replica on a shared card, labelled as a peak with each replica's reading in a tooltip; one replica keeps a

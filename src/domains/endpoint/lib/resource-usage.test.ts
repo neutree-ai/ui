@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AcceleratorSample } from "@/foundation/accelerator/accelerator-observations";
 import type { ReplicaDeviceAllocation } from "@/foundation/types/resource-types";
-import { getEndpointHostResourceSummary } from "./host-usage";
+import { getEndpointResourceUsageSummary } from "./resource-usage";
 
 const replica = {
   node_id: "worker",
@@ -31,9 +31,9 @@ const sample = (
 const summary = (
   samples: AcceleratorSample[],
   replicas: ReplicaDeviceAllocation[] = [replica],
-) => getEndpointHostResourceSummary({ replicas }, samples);
+) => getEndpointResourceUsageSummary({ replicas }, samples);
 
-describe("Endpoint host resource summary", () => {
+describe("Endpoint resource usage summary", () => {
   it("counts each replica once across nodes and GPUs, using the latest reading per container", () => {
     const devices = ["GPU-1", "GPU-2"].map((uuid) => ({
       uuid,

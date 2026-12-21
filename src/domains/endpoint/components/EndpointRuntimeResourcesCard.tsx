@@ -12,7 +12,6 @@ import {
   clusterDeviceOf,
   requestedCorePercent,
 } from "@/domains/endpoint/lib/endpoint-display-show";
-import { getEndpointHostResourceSummary } from "@/domains/endpoint/lib/host-usage";
 import {
   cardReplicaUtilization,
   utilizationAcrossGpus,
@@ -27,6 +26,10 @@ import {
   replicaGroupKey,
   resolveReplicaSelection,
 } from "@/domains/endpoint/lib/resource-status";
+import {
+  getEndpointResourceUsageSummary,
+  type ResourceUsageMetric,
+} from "@/domains/endpoint/lib/resource-usage";
 import { otherGpuReservation } from "@/domains/endpoint/lib/shared-gpu";
 import {
   type AcceleratorSample,
@@ -54,7 +57,7 @@ import {
   chartMarkStyle,
   chartMoreMark,
 } from "@/foundation/role/chart-palette";
-import { MetricBar } from "@/foundation/role/MetricBar";
+import { MetricBar, type MetricBarSeries } from "@/foundation/role/MetricBar";
 import { ObservationStatus } from "@/foundation/role/ObservationStatus";
 import { formatMiBAsGiB, formatMiBAsGiBValue } from "@/foundation/role/unit";
 import { Section } from "@/foundation/scene/Section";
@@ -201,22 +204,66 @@ function AggregateStat({ label, value }: { label: string; value: ReactNode }) {
   );
 }
 
-function HostUsageBar({
+type UsageColors = { fill?: string; track: string };
+
+function ResourceUsageBar({
+  label,
+  percent,
+  valueText,
+  series,
+  colors,
+  compact = false,
+}: {
+  label: string;
+  percent: number | null;
+  valueText?: string;
+  series: MetricBarSeries;
+  colors?: UsageColors;
+  compact?: boolean;
+}) {
+  const { t } = useTranslation();
+  const available = percent != null;
+  return (
+    <MetricBar
+      aria-label={label}
+      aria-valuenow={percent ?? undefined}
+      aria-valuetext={
+        valueText ?? (available ? undefined : t("observations.unavailable"))
+      }
+      value={percent}
+      series={series}
+      size={compact ? "sm" : "md"}
+      track={available ? "outlined" : "unavailable"}
+      className={cn(
+        compact ? "min-w-10 flex-1" : "mt-1.5 h-4",
+        available && colors?.fill && "[&>div]:bg-[var(--resource-usage-fill)]",
+      )}
+      style={
+        available && colors
+          ? ({
+              "--resource-usage-fill": colors.fill,
+              backgroundColor: colors.track,
+            } as CSSProperties)
+          : undefined
+      }
+    />
+  );
+}
+
+function ReservedResourceUsage({
   label,
   unit,
   metric,
-  allocation,
+  colors,
 }: {
   label: string;
   unit: string;
-  metric: NonNullable<ReturnType<typeof getEndpointHostResourceSummary>>["cpu"];
-  allocation?: EndpointGpuResourceAllocation;
+  metric: ResourceUsageMetric;
+  colors: UsageColors;
 }) {
   const { t } = useTranslation();
-  const mark = chartCategoryMark(allocation?.replicaIndex ?? 0);
   const caption = t("observations.usedAndReserved");
   const unavailable = t("observations.unavailable");
-  const available = metric.percent != null;
   const excess = metric.excessLabel != null;
   return (
     <div className="min-w-0">
@@ -232,28 +279,12 @@ function HostUsageBar({
           </strong>
         </span>
       </div>
-      <MetricBar
-        aria-label={`${label} (${unit})`}
-        aria-valuenow={metric.percent ?? undefined}
-        aria-valuetext={`${caption} ${metric.usedLabel ?? unavailable} / ${metric.allocatedLabel ?? unavailable} ${unit}`}
-        value={metric.percent}
+      <ResourceUsageBar
+        label={`${label} (${unit})`}
+        valueText={`${caption} ${metric.usedLabel ?? unavailable} / ${metric.allocatedLabel ?? unavailable} ${unit}`}
+        percent={metric.percent}
         series={excess ? "orange" : "blue"}
-        track={available ? "outlined" : "unavailable"}
-        className={cn(
-          "mt-1.5 h-4",
-          available && !excess && "[&>div]:bg-[var(--host-usage-fill)]",
-        )}
-        style={
-          {
-            "--host-usage-fill":
-              allocation != null && allocation.modelWeightsMiB == null
-                ? mark.color
-                : ownerTone(mark.color, OWNER_WEIGHTS_TONE),
-            backgroundColor: available
-              ? ownerTone(mark.color, OWNER_SECONDARY_TONE)
-              : undefined,
-          } as CSSProperties
-        }
+        colors={excess ? { track: colors.track } : colors}
       />
       {excess && (
         <p
@@ -1555,13 +1586,11 @@ function CardUtilization({
       ) : (
         <span className="shrink-0 text-muted-foreground">{label}</span>
       )}
-      <MetricBar
-        aria-label={label}
-        className="min-w-10 flex-1"
+      <ResourceUsageBar
+        label={label}
+        percent={utilization.value}
         series="teal"
-        size="sm"
-        track={utilization.value != null ? "outlined" : "unavailable"}
-        value={utilization.value}
+        compact
       />
       <strong className="min-w-8 text-right font-semibold tabular-nums">
         {percent(utilization.value)}
@@ -1694,7 +1723,19 @@ export default function EndpointRuntimeResourcesCard({
     });
   const nodes = nodeGroups(devices);
   const identity = { endpointName, workspace, modelName };
-  const hostSummary = getEndpointHostResourceSummary(resources, samples);
+  const resourceUsageSummary = getEndpointResourceUsageSummary(
+    resources,
+    samples,
+  );
+  const firstAllocation = devices[0]?.allocations[0];
+  const { color } = chartCategoryMark(firstAllocation?.replicaIndex ?? 0);
+  const usageColors = {
+    fill:
+      firstAllocation && firstAllocation.modelWeightsMiB == null
+        ? color
+        : ownerTone(color, OWNER_WEIGHTS_TONE),
+    track: ownerTone(color, OWNER_SECONDARY_TONE),
+  };
   const summaryRows = getEndpointResourceSummaryRows(resources);
   const allocatedDeviceCount = devices.length;
   const showAggregate = allocatedDeviceCount > 1;
@@ -1702,7 +1743,11 @@ export default function EndpointRuntimeResourcesCard({
     replicaGroups.length > 1 &&
     replicaGroups.some((group) => group.deviceCount > 1 || group.nodeCount > 1);
 
-  if (summaryRows.length === 0 && replicaGroups.length === 0 && !hostSummary)
+  if (
+    summaryRows.length === 0 &&
+    replicaGroups.length === 0 &&
+    !resourceUsageSummary
+  )
     return null;
 
   return (
@@ -1715,19 +1760,19 @@ export default function EndpointRuntimeResourcesCard({
         actions={<EndpointRuntimeResourcesSummary resources={resources} />}
       >
         <ObservationStatus status={observationStatus} />
-        {hostSummary && (
+        {resourceUsageSummary && (
           <div className="grid gap-4 border-b border-[var(--nt-stroke-neutral-trans-2)] px-5 py-3 sm:grid-cols-2">
-            <HostUsageBar
+            <ReservedResourceUsage
               label={t("common.fields.cpu")}
               unit={t("pages.vramCalculator.metrics.cores")}
-              metric={hostSummary.cpu}
-              allocation={devices[0]?.allocations[0]}
+              metric={resourceUsageSummary.cpu}
+              colors={usageColors}
             />
-            <HostUsageBar
+            <ReservedResourceUsage
               label={t("common.fields.memory")}
               unit="GiB"
-              metric={hostSummary.memory}
-              allocation={devices[0]?.allocations[0]}
+              metric={resourceUsageSummary.memory}
+              colors={usageColors}
             />
           </div>
         )}
