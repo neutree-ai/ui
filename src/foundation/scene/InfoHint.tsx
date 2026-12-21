@@ -42,7 +42,11 @@ export const InfoHint = ({
           <CircleHelp className="size-3.5" aria-hidden="true" />
         </button>
       </TooltipTrigger>
-      <TooltipContent side="top" align="start" className="max-w-xs leading-5">
+      <TooltipContent
+        side="top"
+        align="start"
+        className="max-w-xs whitespace-pre-line leading-5"
+      >
         {label}
       </TooltipContent>
     </Tooltip>
