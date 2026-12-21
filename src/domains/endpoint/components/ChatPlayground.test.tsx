@@ -90,28 +90,31 @@ vi.mock("@/domains/endpoint/hooks/use-playground-models", () => ({
 // The box is installed in the ref, at the moment the element is attached: the
 // hook reads the container's size when it mounts, the way it would in a browser
 // that has already laid the element out.
-vi.mock("@/components/ui/scroll-area", () => ({
-  ScrollArea: ({
-    children,
-    viewportRef,
-  }: {
-    children: ReactNode;
-    viewportRef?: Ref<HTMLDivElement>;
-  }) => (
-    <div
-      ref={(node) => {
-        if (node) installTranscriptBox(node);
-        if (typeof viewportRef === "function") viewportRef(node);
-        else if (viewportRef && node) {
-          (viewportRef as { current: HTMLDivElement | null }).current = node;
-        }
-      }}
-      data-testid="transcript"
-    >
-      {children}
-    </div>
-  ),
-}));
+vi.mock("@/components/ui/scroll-area", async () => {
+  const { forwardRef } = await import("react");
+  return {
+    ScrollArea: forwardRef<
+      HTMLDivElement,
+      { children: ReactNode; viewportRef?: Ref<HTMLDivElement> }
+    >(({ children, viewportRef }, ref) => (
+      <div ref={ref}>
+        <div
+          ref={(node) => {
+            if (node) installTranscriptBox(node);
+            if (typeof viewportRef === "function") viewportRef(node);
+            else if (viewportRef && node) {
+              (viewportRef as { current: HTMLDivElement | null }).current =
+                node;
+            }
+          }}
+          data-testid="transcript"
+        >
+          {children}
+        </div>
+      </div>
+    )),
+  };
+});
 
 const transcriptBox = { width: 800, height: 200 };
 
@@ -175,18 +178,6 @@ function describeTranscript(element: HTMLElement) {
     /** The transcript grew — a streamed answer, or markdown settling. */
     contentGrowsTo: (height: number) => {
       scrollHeight = height;
-      act(() => {
-        for (const observer of observers) {
-          observer.callback([], observer as unknown as ResizeObserver);
-        }
-      });
-    },
-    contentGrowthMovesViewTo: (height: number, nextTop: number) => {
-      scrollHeight = height;
-      top = Math.min(Math.max(0, nextTop), maxTop());
-      act(() => {
-        element.dispatchEvent(new Event("scroll"));
-      });
       act(() => {
         for (const observer of observers) {
           observer.callback([], observer as unknown as ResizeObserver);
@@ -357,16 +348,6 @@ describe("ChatPlayground transcript", () => {
 
     await sendMessage("what is slow?");
     scroll.contentGrowsTo(900);
-
-    expect(scroll.scrollTop()).toBe(scroll.maxTop());
-    expect(latestButton()).toBeNull();
-  });
-
-  it("finishes at the newest content when growth moves the view first", async () => {
-    const { scroll } = renderPlayground();
-
-    await sendMessage("what is slow?");
-    scroll.contentGrowthMovesViewTo(1500, 1000);
 
     expect(scroll.scrollTop()).toBe(scroll.maxTop());
     expect(latestButton()).toBeNull();

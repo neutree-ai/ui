@@ -10,6 +10,20 @@
  */
 export const STICK_TO_BOTTOM_THRESHOLD_PX = 24;
 
+/**
+ * How far from an edge still counts as exactly on it: browsers round
+ * `scrollTop` and the box sizes separately, so they can disagree by a pixel.
+ *
+ * Unlike the tolerance above, this answers whether there is anywhere left to
+ * scroll, not whether the reader is reading the latest content.
+ */
+const EDGE_ROUNDING_PX = 1;
+
+/** Shorter finger movements are too small to tell a drag's axis from. */
+const TOUCH_AXIS_LOCK_PX = 6;
+
+export type ScrollDirection = "up" | "down";
+
 type ScrollMetrics = {
   scrollTop: number;
   scrollHeight: number;
@@ -30,4 +44,49 @@ export function isScrolledToBottom(
 ): boolean {
   if (scrollHeight <= clientHeight) return true;
   return scrollHeight - clientHeight - scrollTop <= thresholdPx;
+}
+
+/** Whether a scroll container has anywhere left to go in a direction. */
+export function canScroll(
+  metrics: ScrollMetrics,
+  direction: ScrollDirection,
+): boolean {
+  if (direction === "up") return metrics.scrollTop > EDGE_ROUNDING_PX;
+  return !isScrolledToBottom(metrics, EDGE_ROUNDING_PX);
+}
+
+/** The direction a key scrolls a focused container, or null if it does not. */
+export function directionFromScrollKey(
+  event: Pick<
+    KeyboardEvent,
+    "key" | "altKey" | "ctrlKey" | "metaKey" | "shiftKey"
+  >,
+): ScrollDirection | null {
+  if (event.altKey || event.ctrlKey || event.metaKey) return null;
+
+  switch (event.key) {
+    case " ":
+      return event.shiftKey ? "up" : "down";
+    case "PageUp":
+    case "ArrowUp":
+    case "Home":
+      return "up";
+    case "PageDown":
+    case "ArrowDown":
+    case "End":
+      return "down";
+    default:
+      return null;
+  }
+}
+
+/** The axis a finger is dragging along, or null while it is too early to say. */
+export function touchAxis(
+  deltaX: number,
+  deltaY: number,
+): "horizontal" | "vertical" | null {
+  const x = Math.abs(deltaX);
+  const y = Math.abs(deltaY);
+  if (Math.max(x, y) < TOUCH_AXIS_LOCK_PX) return null;
+  return x > y ? "horizontal" : "vertical";
 }
