@@ -283,6 +283,11 @@ PostgREST writes with `Prefer: return=representation` and automatic notification
 turns empty PATCH/DELETE representations into an error; it does not distinguish RLS refusal from concurrent removal.
 Resource list invalidation and extra invalidation are caller options. Tests: `scene/use-row-write.test.ts`.
 
+A resource that is cancelled through `spec.cancel` (Dataset, Benchmark) uses `foundation/scene/ResourceCancel.tsx`:
+`ResourceCancelProvider` asks and sends the whole spec, because PostgREST replaces a composite column as a whole; the
+caller gives the texts and decides which records can be cancelled. Tests: `scene/ResourceCancel.test.tsx`.
+`scene/ErrorDetail.tsx` shows the backend's own text of a failure below the page's translated sentence.
+
 ## Workspace selection
 
 `foundation/hooks/use-workspace.ts` serves workspaced resource lists and forms. `useWorkspaceOptions` reads

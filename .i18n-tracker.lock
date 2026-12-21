@@ -865,8 +865,8 @@
   "src/domains/alert-rule/testing/builders.ts": "bc9bfe42f2e5ee021c412490a4a875dc",
   "src/foundation/testing/server-locales.ts": "6e9bbe2af1063435af76c9cd4d48cee6",
   "src/domains/endpoint/lib/resource-usage.ts": "b0e128386b459e920ccbc792d76c5ef2",
-  "src/domains/dataset/components/DatasetActions.tsx": "4229cb0adf6fc38518baabfe100bd761",
-  "src/domains/dataset/components/DatasetBuildState.tsx": "e75cd4c52cc98cfc7071874fe8616ab4",
+  "src/domains/dataset/components/DatasetActions.tsx": "12115d76b12250bdade0cdd58a129cc7",
+  "src/domains/dataset/components/DatasetBuildState.tsx": "6ee1e2464a132a28b3433f832f2e5717",
   "src/domains/dataset/components/DatasetName.tsx": "8e2f679bf4ca6c78c22207733cab4c53",
   "src/domains/dataset/components/DatasetOverview.tsx": "91e60e6b01b1c14c07e32288ef0880e6",
   "src/domains/dataset/components/DatasetRequestDrawer.tsx": "5e2906ca0a597e88720e4282efc19846",
@@ -876,7 +876,7 @@
   "src/domains/dataset/components/SharedPrefix.tsx": "ed1a7cb57f149eaa24b52c266794a710",
   "src/domains/dataset/components/TokenCount.tsx": "d182baf6264b6f65e43272a6c0affb78",
   "src/domains/dataset/hooks/use-dataset-requests.ts": "a89d5655ccf0472e6573b8f7ba8470c3",
-  "src/domains/dataset/lib/dataset.ts": "682c87a2c803a39efbdd24df7f5beabf",
+  "src/domains/dataset/lib/dataset.ts": "2cccbdb6684b174041520b2658262e8e",
   "src/domains/dataset/lib/detail-fields.tsx": "9422bcc2ad7da0881e01beb04724f67b",
   "src/domains/dataset/lib/failure.ts": "bdae62a82cdd7abe7f0fcaba497d5d36",
   "src/domains/dataset/lib/intro.ts": "d8d37b387d1ee18497f6b04d412c218f",
@@ -899,5 +899,7 @@
   "src/foundation/api-key-reference/ApiKeyLink.tsx": "a1d75659343e442a666dd7882b4220ed",
   "src/foundation/api-key-reference/api-key-label.ts": "c7e08ccf55e2c4e10eeba6dbe5008fd2",
   "src/foundation/api-key-reference/use-api-keys.ts": "d6f16b1d496721de4438813fdf364c7b",
-  "src/foundation/ai-traces/endpoint-type.ts": "7bc84745fa1ac7e71e14a56ed043e34a"
+  "src/foundation/ai-traces/endpoint-type.ts": "7bc84745fa1ac7e71e14a56ed043e34a",
+  "src/foundation/scene/ErrorDetail.tsx": "e8b005c43524741c5b4b2ab9d963adcf",
+  "src/foundation/scene/ResourceCancel.tsx": "61dd35f077936fa80d570924c04ce82d"
 }

@@ -120,6 +120,7 @@ and facts that change how far a result can be trusted.
   A changed workspace clears endpoint, model and API key. The time range is the access-log picker
   (`foundation/role/TimeRangePicker`). "Last ..." presets move up to the moment of submit.
 - Cancel: PATCH of the whole `spec` with `cancel: true`; `spec` is a composite column that PostgREST replaces whole.
+  `DatasetActions.tsx` gives the texts; the dialog and the request are `foundation/scene/ResourceCancel.tsx`.
   A PATCH that matches no row is an error, not a success. On a dataset that is already final the server accepts it
   without effect, and the refetch shows the phase.
 - Delete: shared soft delete, without the force option: deleting never waits for the job.

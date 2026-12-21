@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
-import { makeDataset } from "../testing/builders";
+import type { Metadata } from "@/foundation/types/basic-types";
 
 const { mutateAsync, invalidate, toast } = vi.hoisted(() => ({
   mutateAsync: vi.fn(),
@@ -21,34 +21,46 @@ vi.mock("@/foundation/scene/Table", () => ({
   ),
 }));
 
-import { DatasetCancelAction, DatasetCancelProvider } from "./DatasetActions";
+import { ResourceCancelAction, ResourceCancelProvider } from "./ResourceCancel";
 
-const building = makeDataset({ status: { phase: "Building" } });
+const record = {
+  metadata: { name: "morning", workspace: "default" } as Metadata,
+  spec: { endpoint: "chat", cancel: false },
+};
 
 const cancel = () => {
   render(
-    <DatasetCancelProvider>
-      <DatasetCancelAction dataset={building} />
-    </DatasetCancelProvider>,
+    <ResourceCancelProvider
+      resource="datasets"
+      texts={{
+        title: "Cancel?",
+        description: ({ metadata }) => `Stops ${metadata.name}`,
+        confirm: "Yes",
+        keep: "No",
+        success: "Stopping",
+        failed: "Failed",
+        noRow: "Nothing changed",
+      }}
+    >
+      <ResourceCancelAction record={record} title="Cancel" />
+    </ResourceCancelProvider>,
   );
-  fireEvent.click(screen.getByText("datasets.cancel.action"));
-  fireEvent.click(
-    screen.getByRole("button", { name: "datasets.cancel.confirm" }),
-  );
+  fireEvent.click(screen.getByText("Cancel"));
+  screen.getByText("Stops morning");
+  fireEvent.click(screen.getByRole("button", { name: "Yes" }));
 };
 
 beforeEach(() => vi.clearAllMocks());
 
 it("cancels after confirmation with the whole spec", async () => {
-  mutateAsync.mockResolvedValue({ data: building });
+  mutateAsync.mockResolvedValue({ data: record });
   cancel();
 
-  await waitFor(() =>
-    expect(toast.success).toHaveBeenCalledWith("datasets.cancel.success"),
-  );
+  await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Stopping"));
   expect(mutateAsync.mock.lastCall?.[0]).toMatchObject({
+    resource: "datasets",
     id: "morning",
-    values: { spec: { ...building.spec, cancel: true } },
+    values: { spec: { endpoint: "chat", cancel: true } },
     meta: { workspace: "default" },
   });
 });
@@ -58,7 +70,7 @@ it("reports a cancel that changed no row", async () => {
   cancel();
 
   await waitFor(() =>
-    expect(toast.error).toHaveBeenCalledWith("datasets.cancel.noPermission"),
+    expect(toast.error).toHaveBeenCalledWith("Nothing changed"),
   );
   expect(invalidate).toHaveBeenCalled();
 });
