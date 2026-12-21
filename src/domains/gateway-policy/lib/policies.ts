@@ -268,20 +268,20 @@ export function effectiveGroups(
     const rows = counts?.[stage].map(({ scope, count }) => {
       const items = chains[scope]?.[stage];
       const detail = details[scope];
+      const exactItems = items?.length === count ? items : undefined;
       return {
         scope,
         count,
         status: scopeDetailStatus({
           ...detail,
-          hasExactItems: detail.isExact(stage, count),
+          hasExactItems: !!exactItems && detail.isExact(stage, count),
         }),
-        items:
-          detail.isExact(stage, count)
-            ? items.map((item) => ({
-                item,
-                failMode: item.fail_mode ?? "close",
-              }))
-            : [],
+        items: exactItems && detail.isExact(stage, count)
+          ? exactItems.map((item) => ({
+              item,
+              failMode: item.fail_mode ?? "close",
+            }))
+          : [],
       };
     });
     return rows?.length ? [{ stage, rows }] : [];
