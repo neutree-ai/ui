@@ -72,6 +72,16 @@ Resolved rows are kept 365 days. No acknowledge or silence. Built-in rules: `End
 - Endpoint show page: `EndpointActiveAlerts` counts the endpoint's active alerts (`endpointAlertFilters`, selects
   only `id`, polls with `SUMMARY_POLL_QUERY_OPTIONS`, 15 s) and links to the list
   with `?endpoint=`; renders nothing when there are none or the user cannot read alerts.
+- Activity center (`ActiveAlertsActivity`, mounted in the top bar; renders nothing): sets the activity feed `alerts`
+  (Foundation "Activity center") to the active alerts in the list page's scope (`activeAlertFilters`: active states and
+  `workspaceCrudFilters` of the selected workspace). One request reads the newest 5 by `starts_at` and the total
+  count; it selects only the fields the rows show, and polls with `SUMMARY_POLL_QUERY_OPTIONS` (15 s). The feed is
+  built by `activeAlertsFeed` (`lib/alert-activity.tsx`): title `alerts.activeAlerts`, row title `alertText` summary,
+  detail the workspace (`alertWorkspaceLabel`) and the duration (`formatAlertDuration`), tag `AlertSeverityBadge`, row
+  link `<list>?alert=<id>` (opens the drawer), and `more` `alerts.viewAll` to the list. The links use the selected
+  workspace, or `_all_` when none is selected. Without `alert:read` (`useHasAnyPermission`, as the route gate) it
+  sends no request and sets no feed. While loading, on an error and with no active alerts it sets no feed and shows no
+  notification.
 
 ## Test ids
 

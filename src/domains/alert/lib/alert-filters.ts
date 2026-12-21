@@ -73,3 +73,11 @@ export const endpointAlertFilters = (
   ...endpointCrudFilters(name),
   ...stateCrudFilters("active"),
 ];
+
+/** The active alerts the list shows by default in this workspace. */
+export const activeAlertFilters = (
+  workspace: string | undefined,
+): CrudFilter[] => [
+  ...stateCrudFilters("active"),
+  ...workspaceCrudFilters(workspace),
+];

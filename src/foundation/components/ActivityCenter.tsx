@@ -20,6 +20,7 @@ import { Link } from "@/foundation/components/Link";
 import {
   type Activity,
   type ActivityAction,
+  type ActivityFeed,
   type ActivityStore,
   activity,
   isActive,
@@ -233,7 +234,7 @@ const Group = ({
 }) =>
   items.length ? (
     <section aria-label={title}>
-      <h3 className="sticky top-0 z-10 flex items-center justify-between bg-[var(--nt-fill-neutral-opaque-1)] px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--nt-text-neutral-tertiary)]">
+      <h3 className={GROUP_TITLE}>
         <span>{title}</span>
         <span className="tabular-nums">{items.length}</span>
       </h3>
@@ -251,6 +252,67 @@ const Group = ({
     </section>
   ) : null;
 
+const GROUP_TITLE =
+  "sticky top-0 z-10 flex items-center justify-between bg-[var(--nt-fill-neutral-opaque-1)] px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--nt-text-neutral-tertiary)]";
+
+const FeedGroup = ({
+  feed,
+  onLeave,
+}: {
+  feed: ActivityFeed & { id: string };
+  onLeave: () => void;
+}) => (
+  <section aria-label={feed.title} data-testid={`activity-feed-${feed.id}`}>
+    <h3 className={GROUP_TITLE}>
+      <span>{feed.title}</span>
+      <span className="tabular-nums">{feed.total}</span>
+    </h3>
+    <ul className="divide-y divide-[var(--nt-stroke-neutral-trans-2)]">
+      {feed.items.map((item) => (
+        <li key={item.id}>
+          <Link
+            href={item.href}
+            onClick={onLeave}
+            className="flex flex-col gap-1 px-4 py-2.5 hover:bg-[var(--nt-fill-neutral-opaque-1)]"
+            data-testid="activity-feed-item"
+          >
+            <span className="flex items-center justify-between gap-3">
+              <span
+                className="truncate text-sm font-medium text-[var(--nt-text-neutral-primary)]"
+                title={item.title}
+              >
+                {item.title}
+              </span>
+              {item.tag}
+            </span>
+            {item.detail ? (
+              <span className="truncate text-xs text-[var(--nt-text-neutral-secondary)]">
+                {item.detail}
+              </span>
+            ) : null}
+          </Link>
+        </li>
+      ))}
+    </ul>
+    {feed.more ? (
+      <div className="border-t border-[var(--nt-stroke-neutral-trans-2)] px-2 py-1">
+        <Button
+          asChild
+          size="sm"
+          variant="ghost"
+          className="text-xs text-[var(--nt-text-colorful-outstanding)]"
+        >
+          <Link href={feed.more.href} onClick={onLeave}>
+            {feed.more.label}
+          </Link>
+        </Button>
+      </div>
+    ) : null}
+  </section>
+);
+
+const MAX_COUNT = 99;
+
 /** The top bar's activity center: a quiet icon when idle, a progress pill
  * while tasks run, and a popover listing them. */
 export const ActivityCenter = ({
@@ -259,7 +321,8 @@ export const ActivityCenter = ({
   store?: ActivityStore;
 }) => {
   const { t } = useTranslation();
-  const { needsAction, inProgress, recent, unseen } = useActivities(store);
+  const { feeds, needsAction, inProgress, recent, unseen } =
+    useActivities(store);
   const { open, focusId } = useActivityCenter(store);
   const running = inProgress.filter((a) => a.status !== "paused").length;
   const paused = inProgress.length - running;
@@ -267,17 +330,28 @@ export const ActivityCenter = ({
   // Paused tasks still count toward the ring, so pausing one does not make
   // the overall progress jump.
   const progress = overallProgress(inProgress);
-  // A failure outranks waiting work, which outranks a plain finish: waiting
-  // work stays until handled, while unseen ends clear on opening.
-  const dot = busy
-    ? null
-    : unseen.failed
-      ? "failed"
+  const count = feeds.reduce((n, feed) => n + feed.total, 0);
+  // A feed's count shows even while tasks run and replaces the dot, whose
+  // events the open center lists too. A failure outranks waiting work, which
+  // outranks a plain finish: waiting work stays until handled, while unseen
+  // ends clear on opening.
+  const dot =
+    busy || count
+      ? null
+      : unseen.failed
+        ? "failed"
+        : needsAction.length
+          ? "attention"
+          : unseen.count
+            ? "ended"
+            : null;
+  const taskLabel = running
+    ? t("activity.runningLabel", { count: running })
+    : paused
+      ? t("activity.pausedLabel", { count: paused })
       : needsAction.length
-        ? "attention"
-        : unseen.count
-          ? "ended"
-          : null;
+        ? t("activity.needsActionLabel", { count: needsAction.length })
+        : t("activity.title");
   const close = () => store.setOpen(false);
   const [confirming, setConfirming] = useState<ActivityAction | null>(null);
   const runAction = (action: ActivityAction) =>
@@ -286,64 +360,70 @@ export const ActivityCenter = ({
   return (
     <>
       <Popover open={open} onOpenChange={store.setOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            variant="ghost"
-            aria-label={
-              running
-                ? t("activity.runningLabel", { count: running })
-                : paused
-                  ? t("activity.pausedLabel", { count: paused })
-                  : needsAction.length
-                    ? t("activity.needsActionLabel", {
-                        count: needsAction.length,
-                      })
-                    : t("activity.title")
-            }
-            className={cn(
-              "relative h-8 gap-0 overflow-hidden rounded-full border px-[7px] [transition:background-color_var(--nt-motion-medium),border-color_var(--nt-motion-medium),color_var(--nt-motion-medium),padding_var(--nt-motion-medium)]",
-              running
-                ? "border-[var(--nt-stroke-outstanding-light)] bg-[var(--nt-fill-outstanding-thin)] pl-2 pr-3 text-[var(--nt-text-colorful-outstanding)] hover:bg-[var(--nt-fill-outstanding-light)] hover:text-[var(--nt-text-colorful-outstanding)]"
-                : busy
-                  ? "border-[var(--nt-stroke-neutral-trans-2)] bg-[var(--nt-fill-neutral-opaque-1)] pl-2 pr-3 text-[var(--nt-text-neutral-secondary)] hover:bg-[var(--nt-fill-neutral-opaque-2)] hover:text-[var(--nt-text-neutral-primary)]"
-                  : "border-transparent",
-            )}
-            data-testid="activity-center"
-          >
-            {running ? (
-              <Ring value={progress} />
-            ) : busy ? (
-              <Pause data-testid="activity-paused" />
-            ) : (
-              <ActivityIcon className="text-[var(--nt-text-neutral-secondary)]" />
-            )}
-            <span
-              className={cn(
-                "overflow-hidden whitespace-nowrap text-xs font-medium tabular-nums [transition:max-width_var(--nt-motion-medium),opacity_var(--nt-motion-medium),margin_var(--nt-motion-medium)]",
-                busy ? "ml-1.5 max-w-[8rem] opacity-100" : "max-w-0 opacity-0",
+        <span className="relative inline-flex">
+          <PopoverTrigger asChild>
+            <Button
+              variant="ghost"
+              aria-label={[taskLabel, ...feeds.map((feed) => feed.label)].join(
+                ", ",
               )}
+              className={cn(
+                "relative h-8 gap-0 overflow-hidden rounded-full border px-[7px] [transition:background-color_var(--nt-motion-medium),border-color_var(--nt-motion-medium),color_var(--nt-motion-medium),padding_var(--nt-motion-medium)]",
+                running
+                  ? "border-[var(--nt-stroke-outstanding-light)] bg-[var(--nt-fill-outstanding-thin)] pl-2 pr-3 text-[var(--nt-text-colorful-outstanding)] hover:bg-[var(--nt-fill-outstanding-light)] hover:text-[var(--nt-text-colorful-outstanding)]"
+                  : busy
+                    ? "border-[var(--nt-stroke-neutral-trans-2)] bg-[var(--nt-fill-neutral-opaque-1)] pl-2 pr-3 text-[var(--nt-text-neutral-secondary)] hover:bg-[var(--nt-fill-neutral-opaque-2)] hover:text-[var(--nt-text-neutral-primary)]"
+                    : "border-transparent",
+              )}
+              data-testid="activity-center"
             >
-              {running
-                ? t("activity.running", { count: running })
-                : paused
-                  ? t("activity.paused", { count: paused })
-                  : null}
-            </span>
-            {dot ? (
+              {running ? (
+                <Ring value={progress} />
+              ) : busy ? (
+                <Pause data-testid="activity-paused" />
+              ) : (
+                <ActivityIcon className="text-[var(--nt-text-neutral-secondary)]" />
+              )}
               <span
                 className={cn(
-                  "absolute right-1 top-1 h-2 w-2 rounded-full ring-2 ring-[var(--nt-pagebackground-primary)]",
-                  DOT_FILL[dot],
+                  "overflow-hidden whitespace-nowrap text-xs font-medium tabular-nums [transition:max-width_var(--nt-motion-medium),opacity_var(--nt-motion-medium),margin_var(--nt-motion-medium)]",
+                  busy
+                    ? "ml-1.5 max-w-[8rem] opacity-100"
+                    : "max-w-0 opacity-0",
                 )}
-                data-testid={
-                  dot === "attention"
-                    ? "activity-needs-action"
-                    : "activity-unseen"
-                }
-              />
-            ) : null}
-          </Button>
-        </PopoverTrigger>
+              >
+                {running
+                  ? t("activity.running", { count: running })
+                  : paused
+                    ? t("activity.paused", { count: paused })
+                    : null}
+              </span>
+              {dot ? (
+                <span
+                  className={cn(
+                    "absolute right-1 top-1 h-2 w-2 rounded-full ring-2 ring-[var(--nt-pagebackground-primary)]",
+                    DOT_FILL[dot],
+                  )}
+                  data-testid={
+                    dot === "attention"
+                      ? "activity-needs-action"
+                      : "activity-unseen"
+                  }
+                />
+              ) : null}
+            </Button>
+          </PopoverTrigger>
+          {count ? (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--nt-fill-serious-base)] px-1 text-[10px] font-semibold tabular-nums leading-none text-[var(--nt-text-neutral-ontint)] ring-2 ring-[var(--nt-pagebackground-primary)]"
+              data-testid="activity-count"
+              data-count={count}
+            >
+              {count > MAX_COUNT ? `${MAX_COUNT}+` : count}
+            </span>
+          ) : null}
+        </span>
         <PopoverContent
           align="end"
           sideOffset={8}
@@ -361,8 +441,11 @@ export const ActivityCenter = ({
               {t("activity.title")}
             </span>
           </div>
-          {needsAction.length || busy || recent.length ? (
+          {feeds.length || needsAction.length || busy || recent.length ? (
             <div className="max-h-[min(32rem,70vh)] overflow-y-auto border-t border-[var(--nt-stroke-neutral-trans-2)]">
+              {feeds.map((feed) => (
+                <FeedGroup key={feed.id} feed={feed} onLeave={close} />
+              ))}
               {(
                 [
                   [t("activity.needsAction"), needsAction],

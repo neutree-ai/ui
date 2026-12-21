@@ -233,4 +233,37 @@ describe("ActivityCenter", () => {
     screen.getByTestId("activity-unseen");
     expect(screen.queryByTestId("activity-needs-action")).toBeNull();
   });
+
+  it("lists a feed first and shows its count beside the progress pill", () => {
+    const store = createActivityStore({ onEnded: vi.fn() });
+    render(<ActivityCenter store={store} />);
+    act(() => {
+      store.upsert({ id: "n", title: "n", status: "attention" });
+      store.upsert({ id: "a", title: "a", status: "running" });
+      store.setFeed("alerts", {
+        title: "Active alerts",
+        total: 120,
+        label: "120 active alerts",
+        items: [
+          { id: "1", title: "Endpoint down", href: "/ws/alerts?alert=1" },
+        ],
+        more: { label: "View all", href: "/ws/alerts" },
+      });
+    });
+
+    expect(screen.getByTestId("activity-count").textContent).toBe("99+");
+    expect(screen.queryByTestId("activity-needs-action")).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "activity.runningLabel:1, 120 active alerts",
+      }),
+    );
+    expect(screen.getAllByRole("region")[0].getAttribute("aria-label")).toBe(
+      "Active alerts",
+    );
+    expect(
+      screen.getByRole("link", { name: "Endpoint down" }).getAttribute("href"),
+    ).toBe("/ws/alerts?alert=1");
+    screen.getByRole("link", { name: "View all" });
+  });
 });

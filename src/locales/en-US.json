@@ -4486,6 +4486,8 @@
 		"activeCount": "{{count}} active alerts",
 		"activeCount_one": "{{count}} active alert",
 		"activeCount_other": "{{count}} active alerts",
+		"activeAlerts": "Active alerts",
+		"viewAll": "View all alerts",
 		"states": {
 			"firing": "Firing",
 			"stale": "Stale",
