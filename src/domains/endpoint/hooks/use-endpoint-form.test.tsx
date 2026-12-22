@@ -1625,17 +1625,7 @@ describe("capacity checks", () => {
       "credits CPU held on $on with cache pool $cachePool: blocked $blocked",
       async ({ cachePool, recordedReplicas, on, blocked }) => {
         const cluster = plainGpuCluster({ cacheNodes: cachePool });
-        const replicas = on.map((node) => {
-          const card =
-            cluster.status!.resource_info!.node_resources![node].devices![0];
-          card.available = { memory_mib: 0, core_units: 0 };
-          return allocation(
-            node,
-            card.uuid,
-            FULL_T4.memory_mib,
-            FULL_T4.core_units,
-          );
-        });
+        const replicas = on.map((node) => allocation(node));
         refineForm.queryData = {
           metadata: metadata("cpu-edit"),
           spec: {

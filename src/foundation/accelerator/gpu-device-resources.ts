@@ -446,7 +446,6 @@ export const getReplicaNodeId = (
 export function addBackEndpointDeviceAllocationsToNodeResources(
   nodeResources: Record<string, NodeResourceStatus> | null | undefined,
   endpointResources: EndpointResourceStatus | null | undefined,
-  selectedAccelerator?: SelectedAccelerator | null,
 ): Record<string, NodeResourceStatus> | null | undefined {
   if (!nodeResources || !endpointResources?.replicas?.length) {
     return nodeResources;
@@ -473,12 +472,6 @@ export function addBackEndpointDeviceAllocationsToNodeResources(
     for (const allocation of replica.devices ?? []) {
       const nodeId = getAllocationNodeId(replica, allocation);
       if (!nodeId || !allocation.uuid) continue;
-      if (
-        selectedAccelerator?.product &&
-        !productNamesMatch(allocation.product, selectedAccelerator.product)
-      ) {
-        continue;
-      }
 
       const memoryMiB = toFiniteNumber(allocation.memory_mib) ?? 0;
       const coreUnits = toFiniteNumber(allocation.core_units) ?? 0;
@@ -505,19 +498,6 @@ export function addBackEndpointDeviceAllocationsToNodeResources(
                 `${nodeName}\u0000${device.uuid}`,
               );
               if (!allocation) return device;
-
-              const acceleratorType = getProductAcceleratorType(
-                nodeStatus.allocatable,
-                device.product,
-              );
-              if (
-                !matchesSelectedAccelerator(
-                  { acceleratorType, product: device.product },
-                  selectedAccelerator,
-                )
-              ) {
-                return device;
-              }
 
               const currentMemoryMiB = toFiniteNumber(
                 device.available?.memory_mib,

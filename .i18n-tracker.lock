@@ -230,8 +230,8 @@
   "src/domains/api-key/hooks/use-workspace-usage.ts": "180f77971f87663df6c5c22191d020f6",
   "src/components/ui/calendar.tsx": "02dd213f55b7d4d0c541f991ca231277",
   "src/domains/endpoint/lib/vgpu.ts": "814d4862148e8be6396076591b298f65",
-  "src/domains/endpoint/lib/resource-status.ts": "0de31cfd74b489bdcb36e67505223656",
-  "src/domains/endpoint/components/EndpointRuntimeResourcesCard.tsx": "6122600d4c5d0ab45f12d9bdd705cc84",
+  "src/domains/endpoint/lib/resource-status.ts": "7c8bdc73849ca002da0e11ab1d712890",
+  "src/domains/endpoint/components/EndpointRuntimeResourcesCard.tsx": "63821ddd0c2573c8e3c31263eae08f03",
   "src/domains/cluster/lib/resource-status.ts": "35d911578f65ad13d4f5d33f65a4f9dd",
   "src/domains/endpoint/components/EndpointClusterGpuResourcesPanel.tsx": "e26ec2720335b9ce38db6d7a910f54c9",
   "src/domains/cluster/lib/accelerator-virtualization.ts": "1dd92e93bb75bf024bfce03beaaa5bec",
@@ -594,7 +594,7 @@
   "src/foundation/cache-version/use-cache-versions.ts": "b93a591f561aadfffa45f4740337196b",
   "src/foundation/accelerator/accelerator-extra-info.ts": "f83b356c887845ab7a490bb31eee758e",
   "src/foundation/accelerator/accelerator-tflops.ts": "87083d4682910f93cb2e4ca09fc7d161",
-  "src/foundation/accelerator/gpu-device-resources.ts": "66faf72bfda80db1b0d24c6349eea964",
+  "src/foundation/accelerator/gpu-device-resources.ts": "e00761723db538c5c68cf9e9aacd8b06",
   "src/foundation/accelerator/use-accelerator-observations.ts": "42c4c98aa5a10e6446d969fd74d1d68b",
   "src/domains/model-registry/lib/model-registries.ts": "e80ac2db51a0aa9bc48d1fd0349e6a40",
   "src/domains/endpoint/lib/kv-cache.ts": "03a60839114741ac48bcfbf47138574d",
@@ -820,6 +820,5 @@
   "src/pages/ai-traces/components/ApiKeyFilter.tsx": "1872f065a4d8a460d39b904e7c9c91f3",
   "src/pages/model-usage/components/ModelFilter.tsx": "de0d87cee8255c7aa1d1b01f3d21df06",
   "src/foundation/type/SearchFilter.tsx": "e197eb615ede7a9126290754afe94c03",
-  "src/domains/endpoint/lib/host-usage.ts": "4b7780f1a0ae4150b834d200f3e9b519",
-  "src/domains/endpoint/lib/resource-usage.ts": "0a1eea781e6912f6552e968bd20c2397"
+  "src/domains/endpoint/lib/resource-usage.ts": "b0e128386b459e920ccbc792d76c5ef2"
 }

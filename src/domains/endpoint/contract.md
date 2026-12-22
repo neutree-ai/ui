@@ -31,7 +31,7 @@ UI: `types.ts`, shared serving types; form defaults; unmasked, user-owned/editab
 | `spec.variables`, `.env` | JSON map, string map | engine_args map, empty env | editable | JSON/string values |
 | `spec.kv_cache` | provider/options object/null | absent | runtime switch | `kvcache.Validate`; SQL 22023 |
 | `status.phase`, `.service_url`, `.served_models` | string, string, ordered strings | absent | read-only | controller phase/models |
-| `status.resources.replicas[].cpu_cores`, `.memory_gib` | number/null | absent means unknown; explicit 0 means no reservation | read-only; cores / GiB | actual scheduler reservation, independent of spec |
+| `status.resources.replicas[].cpu_cores`, `.memory_gib` | number/null | absent means unknown; explicit 0 means no reservation | read-only; cores / GiB | actual scheduler reservation, independent of spec (neutree#806) |
 | `status.resources`, `.kv_cache`, `.error_message`, `.last_transition_time`, `.model_download_completed_hash` | objects, strings | absent | read-only | `EndpointStatus`; runtime observation |
 | `status_sort_priority` | integer | generated | server; no write | `100_endpoint_status_sort_tiers` |
 
@@ -66,21 +66,15 @@ type and a positive count); the form and submit transform both normalize `gpu` t
 - Resource units: `normalizeEndpointResourcesForForm` and submit share `getVgpuVirtualization` decoding.
   Tests: `lib/endpoint-form-helpers.test.ts`, `lib/vgpu.test.ts`.
 - Structured arguments: `parseStructuredArgument` serves submit and `EndpointAdvancedParameters`; colocated tests.
-- Runtime allocations use `lib/resource-status.ts`, `lib/resource-usage.ts` and `EndpointRuntimeResourcesCard`. One summary row
-  compares this Endpoint's total monitored CPU/memory usage with its scheduler reservations in cores/GiB, counting
-  each replica once across nodes regardless of GPU count. CPU-only endpoints use the same row without GPU cards.
-  Requested CPU/memory values from the spec are not shown as runtime allocations beneath GPU nodes.
-  Missing replica values keep the corresponding total unknown; explicit zero remains zero. CPU labels use two fixed
-  decimal places and memory one. Calculations retain full precision. CPU uses the last two valid counter samples.
-  Memory uses the container working set converted from bytes to GiB. Samples match node, replica and container name.
-  Changing either the instance ID or the container ID starts a new runtime, even when a Ray Actor reuses a container.
-  Duplicate targets count once. The observations API checks freshness against the query time.
-  The UI uses scrape timestamps only to order readings. Missing or ambiguous values stay unknown.
-  Zero/unknown reservation has no percentage. Usage above reservation retains its value and excess marker while bar
-  width is capped. A positive excess smaller than the display step reads `<0.01` cores or `<0.1` GiB.
-  CPU and memory fills follow the first displayed GPU allocation's occupied fill and unused-reservation tint.
-  CPU-only endpoints use the default GPU tint. CPU, memory and replica GPU utilization share `ResourceUsageBar`.
-  The segmented VRAM allocation bar uses physical capacity and retains its replica controls.
+- Runtime allocations: `lib/resource-status.ts`, `EndpointRuntimeResourcesCard`; their tests.
+- CPU/memory usage (`lib/resource-usage.ts`; colocated tests): one row compares the Endpoint's monitored total with its
+  scheduler reservations, never the spec's request. Each replica counts once whatever its GPU count; the row is hidden
+  when no replica is reported. Samples match node, replica and container. The newest instance/container ID pair is the
+  current runtime; two at the same newest timestamp are ambiguous. The backend derives cores from the CPU counter and
+  drops stale samples; the UI orders by scrape time only. Memory is the container working set. A missing or ambiguous
+  value makes that total unknown. Percentages use unrounded values, need a positive reservation and cap at 100; an
+  excess below the display step reads `<0.01` cores or `<0.1` GiB. Fills follow the first displayed GPU allocation (the
+  default GPU tint without one) and turn orange above the reservation.
 - Runtime utilization (`lib/replica-usage.ts`): a card shows this Endpoint's replica reading
   (`neutree_endpoint_replica_accelerator_utilization_ratio`), not the device's. `cardReplicaUtilization` takes the
   busiest replica on a shared card, labelled as a peak with each replica's reading in a tooltip; one replica keeps a
@@ -150,10 +144,8 @@ Shared placement/observations: `src/foundation/contract.md`, “Accelerator reso
 `lib/endpoint-form-capacity.ts`: `endpointFormCluster` (cluster type, vGPU support, node count),
 `endpointEditCredit`, `endpointRequestCapacity` (allocation mode, card figures, verdicts, input ceilings),
 `gpuCapacityMessages` and `reviewCapacityMetrics`. Edits credit only observed same-cluster allocations on eligible
-nodes/devices. CPU and memory credit is the sum of each observed instance's `cpu_cores` / `memory_gib` on that node,
-never spec × replica count. Missing reservations receive no credit. Older backends may therefore give a more conservative
-capacity result. A reported `available` pool can omit zero CPU or memory, so a fully reserved node can still reuse
-this Endpoint's allocation. A Running edit with no reported replica placement, same cluster
+nodes/devices. CPU and memory credit comes from reported replica reservations, never spec × replica count, so a backend
+that omits them gives a more conservative result. A Running edit with no reported replica placement, same cluster
 and cache, and a request within its current allocation skips the placement check (`isRequestWithinAllocation`).
 Without snapshots, legacy aggregate checks apply. Empty cache pools fail positive requests. CPU/memory input ceilings
 retain values above the per-node maximum. Virtualization edits (unsupported keys dropped, memory aligned to the shown

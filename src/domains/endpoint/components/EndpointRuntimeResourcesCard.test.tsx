@@ -57,6 +57,14 @@ const makeReplica = (overrides: Partial<Replica> = {}): Replica => ({
   ...overrides,
 });
 
+const cpuReplica: Replica = {
+  instance_id: "cpu-replica",
+  replica_id: "cpu-replica",
+  node_id: "cpu-node",
+  cpu_cores: 1.5,
+  memory_gib: 2,
+};
+
 const makeAllocation = (
   endpoint: string,
   overrides: Partial<GpuAllocation> = {},
@@ -106,71 +114,39 @@ const endpointLabels = (
 });
 
 describe("EndpointRuntimeResourcesCard", () => {
-  const cpuReplica = {
-    instance_id: "cpu-replica",
-    replica_id: "cpu-replica",
-    node_id: "cpu-node",
-    cpu_cores: 1.5,
-    memory_gib: 2,
-  };
+  beforeEach(() => {
+    copyMock.mockClear();
+  });
 
-  it("shows CPU-only monitored usage and reservations in the summary", ({
-    onTestFinished,
-  }) => {
-    // The browser clock is 30 seconds behind the server that accepted this sample.
-    const clock = vi.spyOn(Date, "now").mockReturnValue(1_699_999_970_000);
-    onTestFinished(() => {
-      clock.mockRestore();
-    });
+  it("shows CPU-only monitored usage, reservations and excess", () => {
     const labels = {
       node: "cpu-node",
       replica: "cpu-replica",
       instance_id: "actor-id",
       container: "Backend",
-      container_id: "container-a",
       workload_role: "backend",
     };
-    const at = 1_699_999_985;
-    const samples = [
-      {
-        ...sample(
-          "neutree_endpoint_replica_cpu_usage_seconds_total",
-          13,
-          labels,
-        ),
-        observed_at: at,
-      },
-      {
-        ...sample("neutree_endpoint_replica_cpu_usage_cores", 0.5, labels),
-        observed_at: at,
-      },
-      {
-        ...sample(
-          "neutree_endpoint_replica_memory_working_set_bytes",
-          1024 ** 3,
-          labels,
-        ),
-        observed_at: at,
-      },
-    ];
     render(
       <EndpointRuntimeResourcesCard
-        requestedResources={{ cpu: 8, memory: 16, gpu: 0, accelerator: null }}
-        samples={samples}
+        samples={[
+          sample("neutree_endpoint_replica_cpu_usage_cores", 2, labels),
+          sample(
+            "neutree_endpoint_replica_memory_working_set_bytes",
+            1024 ** 3,
+            labels,
+          ),
+        ]}
         resources={withReplicas(cpuReplica)}
       />,
     );
-    screen.getByText("0.50 / 1.50");
+    screen.getByText("2.00 / 1.50");
     screen.getByText("1.0 / 2.0");
-    screen.getByRole("progressbar", {
-      name: /common\.fields\.cpu/,
-      value: { text: /0\.50 \/ 1\.50/ },
-    });
+    screen.getByText(/^observations\.exceedsReservedBy:0\.50 /);
     expect(screen.queryByTestId("runtime-gpu-card")).toBeNull();
   });
 
   it.each(["not_configured", "unavailable"])(
-    "shows a resource monitoring notice for CPU-only endpoints when %s",
+    "keeps CPU-only reservations visible with a monitoring notice when %s",
     (status) => {
       render(
         <EndpointRuntimeResourcesCard
@@ -178,40 +154,22 @@ describe("EndpointRuntimeResourcesCard", () => {
           resources={withReplicas(cpuReplica)}
         />,
       );
-      expect(screen.getByRole("status").textContent).toBe(
-        `observations.resourceStatus.${status}`,
-      );
-      expect(
-        screen.getByTestId("runtime-resources-card").textContent,
-      ).toContain("- / 1.50");
+      screen.getByText(`observations.resourceStatus.${status}`);
+      screen.getByRole("progressbar", {
+        name: /common\.fields\.cpu/,
+        value: { text: /observations\.unavailable \/ 1\.50/ },
+      });
     },
   );
 
-  beforeEach(() => {
-    copyMock.mockClear();
-  });
-
-  it("shows observed CPU and memory reservations beside shared GPU allocations", () => {
+  it("groups shared Replica allocations under one physical GPU", () => {
     render(
       <EndpointRuntimeResourcesCard
         endpointName="endpoint-abc"
-        requestedResources={{
-          cpu: 8,
-          memory: 16,
-          gpu: 1,
-          accelerator: { type: "nvidia_gpu", product: "Tesla-T4" },
-        }}
         resources={withReplicas(
+          makeReplica(),
           makeReplica({
-            instance_id: "endpoint-abc-0",
-            cpu_cores: 1.5,
-            memory_gib: 2,
-          }),
-          makeReplica({
-            instance_id: "endpoint-abc-1",
             replica_id: "endpoint-abc-1",
-            cpu_cores: 1.5,
-            memory_gib: 2,
             devices: [makeDevice()],
           }),
         )}
@@ -229,11 +187,6 @@ describe("EndpointRuntimeResourcesCard", () => {
     );
     screen.getByText("endpoints.sections.runtimeAllocation");
     screen.getByText("gpu-node-01");
-    const runtime = screen.getByTestId("runtime-resources-card");
-    expect(runtime.textContent).toContain("- / 3.00");
-    expect(runtime.textContent).toContain("- / 4.0");
-    expect(screen.queryByText(/^common\.fields\.cpu 8/)).toBeNull();
-    expect(screen.queryByText(/common\.fields\.memory 16/)).toBeNull();
   });
 
   it("keeps multi-replica bars reserved-only until hover adds usage and details", async () => {
@@ -1090,7 +1043,7 @@ describe("EndpointRuntimeResourcesCard", () => {
     expect(gpuCard.textContent).toContain("75%");
     within(gpuCard).getByRole("progressbar", {
       name: "observations.peakReplicaUtilization",
-      value: { now: 75 },
+      value: { now: 75, text: "75%" },
     });
 
     const peak = within(gpuCard).getByRole("button", {

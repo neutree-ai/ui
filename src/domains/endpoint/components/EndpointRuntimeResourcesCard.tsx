@@ -30,6 +30,7 @@ import {
   getEndpointResourceUsageSummary,
   type ResourceUsageMetric,
 } from "@/domains/endpoint/lib/resource-usage";
+import { CAPACITY_METRIC_LABELS } from "@/domains/endpoint/lib/review-context";
 import { otherGpuReservation } from "@/domains/endpoint/lib/shared-gpu";
 import {
   type AcceleratorSample,
@@ -226,10 +227,11 @@ function ResourceUsageBar({
   return (
     <MetricBar
       aria-label={label}
-      aria-valuenow={percent ?? undefined}
-      aria-valuetext={
-        valueText ?? (available ? undefined : t("observations.unavailable"))
-      }
+      {...(!available && {
+        "aria-valuenow": undefined,
+        "aria-valuetext": t("observations.unavailable"),
+      })}
+      {...(valueText && { "aria-valuetext": valueText })}
       value={percent}
       series={series}
       size={compact ? "sm" : "md"}
@@ -1762,18 +1764,15 @@ export default function EndpointRuntimeResourcesCard({
         <ObservationStatus status={observationStatus} />
         {resourceUsageSummary && (
           <div className="grid gap-4 border-b border-[var(--nt-stroke-neutral-trans-2)] px-5 py-3 sm:grid-cols-2">
-            <ReservedResourceUsage
-              label={t("common.fields.cpu")}
-              unit={t("pages.vramCalculator.metrics.cores")}
-              metric={resourceUsageSummary.cpu}
-              colors={usageColors}
-            />
-            <ReservedResourceUsage
-              label={t("common.fields.memory")}
-              unit="GiB"
-              metric={resourceUsageSummary.memory}
-              colors={usageColors}
-            />
+            {(["cpu", "memory"] as const).map((key) => (
+              <ReservedResourceUsage
+                key={key}
+                label={t(CAPACITY_METRIC_LABELS[key].label)}
+                unit={t(CAPACITY_METRIC_LABELS[key].unit)}
+                metric={resourceUsageSummary[key]}
+                colors={usageColors}
+              />
+            ))}
           </div>
         )}
         {replicaGroups.length === 0 ? (

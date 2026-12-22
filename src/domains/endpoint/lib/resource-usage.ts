@@ -1,4 +1,7 @@
-import type { AcceleratorSample } from "@/foundation/accelerator/accelerator-observations";
+import {
+  type AcceleratorSample,
+  percentOf,
+} from "@/foundation/accelerator/accelerator-observations";
 import { getReplicaNodeId } from "@/foundation/accelerator/gpu-device-resources";
 import { formatToDecimal } from "@/foundation/role/unit";
 import type { EndpointResourceStatus } from "@/foundation/types/resource-types";
@@ -35,7 +38,7 @@ function resourceUsageMetric(
   return {
     usedLabel: formatToDecimal(used, digits),
     allocatedLabel: formatToDecimal(allocated, digits),
-    percent: comparable ? Math.min(100, (used / allocated) * 100) : null,
+    percent: comparable ? percentOf(used, allocated) : null,
     excessLabel,
   };
 }
@@ -59,7 +62,7 @@ export function getEndpointResourceUsageSummary(
   }
 
   // The API evaluates freshness against its query clock. Use scrape time only for ordering.
-  const recent = samples.filter(
+  const usable = samples.filter(
     ({ metric, labels, value, observed_at }) =>
       METRICS.has(metric) &&
       labels.workload_role === "backend" &&
@@ -71,8 +74,8 @@ export function getEndpointResourceUsageSummary(
       value >= 0 &&
       Number.isFinite(observed_at),
   );
-  recent.sort((a, b) => b.observed_at - a.observed_at);
-  for (const { metric, labels, value, observed_at } of recent) {
+  usable.sort((a, b) => b.observed_at - a.observed_at);
+  for (const { metric, labels, value, observed_at } of usable) {
     const containers = replicas.get(`${labels.node}\0${labels.replica}`);
     if (!containers) continue;
     const runtime = `${labels.instance_id ?? ""}\0${labels.container_id ?? ""}`;
@@ -93,11 +96,7 @@ export function getEndpointResourceUsageSummary(
   let cpu: number | null = 0;
   let memory: number | null = 0;
   for (const containers of replicas.values()) {
-    if (!containers.size) {
-      cpu = null;
-      memory = null;
-      break;
-    }
+    if (!containers.size) cpu = memory = null;
     for (const usage of containers.values()) {
       cpu = add(cpu, usage.runtime ? usage.cpu : null);
       memory = add(memory, usage.runtime ? usage.memory : null);

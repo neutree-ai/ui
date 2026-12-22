@@ -26,26 +26,6 @@ import {
   sumMatchingDeviceAvailableResources,
 } from "./gpu-device-resources";
 
-it("credits each replica's observed CPU and memory without assuming identical reservations", () => {
-  const nodes = {
-    "node-a": {
-      allocatable: makeResourceInfo(16, 64),
-      available: makeResourceInfo(4, 16),
-      devices: [],
-    },
-  };
-  const replicas = [
-    { instance_id: "a", node_id: "node-a", cpu_cores: 1.5, memory_gib: 2 },
-    { instance_id: "b", node_id: "node-a", cpu_cores: 0, memory_gib: 3 },
-    { instance_id: "c", node_id: "node-a" },
-  ];
-  const result = addBackEndpointDeviceAllocationsToNodeResources(nodes, {
-    replicas,
-  });
-  expect(result?.["node-a"].available).toEqual(makeResourceInfo(5.5, 21));
-  expect(nodes["node-a"].available).toEqual(makeResourceInfo(4, 16));
-});
-
 const nodeResources: Record<string, NodeResourceStatus> = {
   "node-a": {
     allocatable: makeResourceInfo(16, 64, {
@@ -918,110 +898,60 @@ describe("gpu device resource helpers", () => {
     expect(restored?.["node-a"].devices?.[0].available).toEqual(FULL_T4);
   });
 
-  it("credits each replica on its node when the API omits zero available CPU or memory", () => {
+  const heldDevice = {
+    uuid: "GPU-a",
+    product: "Tesla-T4",
+    memory_mib: 4096,
+    core_units: 50,
+    node_id: "node-a",
+  };
+  it.each([
+    {
+      name: "sums differing, zero and missing reservations on the node only",
+      available: { cpu: 4, memory: 16 },
+      replicas: [
+        { node_id: "node-a", cpu_cores: 1.5, memory_gib: 2 },
+        { node_id: "node-a", cpu_cores: 0, memory_gib: 3 },
+        { node_id: "node-a" },
+        { node_id: "node-b", cpu_cores: 4, memory_gib: 16 },
+        { node_id: null, cpu_cores: 4, memory_gib: 16 },
+      ],
+      expected: { cpu: 5.5, memory: 21 },
+    },
+    {
+      name: "treats omitted available CPU as zero",
+      available: { memory: 16 },
+      replicas: [{ node_id: "node-a", cpu_cores: 4, memory_gib: 16 }],
+      expected: { cpu: 4, memory: 32 },
+    },
+    {
+      name: "treats omitted available memory as zero",
+      available: { cpu: 8 },
+      replicas: [{ node_id: "node-a", cpu_cores: 4, memory_gib: 16 }],
+      expected: { cpu: 12, memory: 16 },
+    },
+    {
+      name: "takes the node from the devices when the replica omits it",
+      available: { cpu: 4, memory: 16 },
+      replicas: [{ cpu_cores: 4, memory_gib: 16, devices: [heldDevice] }],
+      expected: { cpu: 8, memory: 32 },
+    },
+  ])("credits CPU and memory: $name", ({ available, replicas, expected }) => {
     const result = addBackEndpointDeviceAllocationsToNodeResources(
       {
-        "node-a": {
+        "node-a": makeNodeResources({
           allocatable: makeResourceInfo(16, 64),
-          available: { memory: 16 } as ResourceInfo,
-          devices: [],
-        },
-        "node-b": {
-          allocatable: makeResourceInfo(16, 64),
-          available: { cpu: 8 } as ResourceInfo,
-          devices: [],
-        },
+          available: available as ResourceInfo,
+        }),
       },
       {
-        replicas: [
-          {
-            instance_id: "replica-a",
-            node_id: "node-a",
-            cpu_cores: 4,
-            memory_gib: 16,
-            devices: [],
-          },
-          {
-            instance_id: "replica-b",
-            node_id: "node-b",
-            cpu_cores: 4,
-            memory_gib: 16,
-            devices: [],
-          },
-        ],
+        replicas: replicas.map((replica, index) => ({
+          instance_id: `replica-${index}`,
+          ...replica,
+        })),
       },
     );
-
-    expect(result?.["node-a"]?.available?.cpu).toBe(4);
-    expect(result?.["node-a"]?.available?.memory).toBe(32);
-    expect(result?.["node-b"]?.available?.cpu).toBe(12);
-    expect(result?.["node-b"]?.available?.memory).toBe(16);
-  });
-
-  it("adds back node resources for replicas with known node data", () => {
-    const result = addBackEndpointDeviceAllocationsToNodeResources(
-      {
-        "node-a": {
-          allocatable: makeResourceInfo(16, 64),
-          available: makeResourceInfo(4, 16),
-          devices: [],
-        },
-      },
-      {
-        replicas: [
-          {
-            instance_id: "replica-a",
-            node_id: "node-a",
-            cpu_cores: 4,
-            memory_gib: 16,
-            devices: [],
-          },
-          {
-            instance_id: "replica-b",
-            node_id: null,
-            cpu_cores: 4,
-            memory_gib: 16,
-            devices: [],
-          },
-        ],
-      },
-    );
-
-    expect(result?.["node-a"]?.available?.cpu).toBe(8);
-    expect(result?.["node-a"]?.available?.memory).toBe(32);
-  });
-
-  it("uses device node ids when replica node ids are omitted", () => {
-    const result = addBackEndpointDeviceAllocationsToNodeResources(
-      {
-        "node-a": {
-          allocatable: makeResourceInfo(16, 64),
-          available: makeResourceInfo(4, 16),
-          devices: [],
-        },
-      },
-      {
-        replicas: [
-          {
-            instance_id: "replica-a",
-            cpu_cores: 4,
-            memory_gib: 16,
-            devices: [
-              {
-                uuid: "GPU-a",
-                product: "Tesla-T4",
-                memory_mib: 4096,
-                core_units: 50,
-                node_id: "node-a",
-              },
-            ],
-          },
-        ],
-      },
-    );
-
-    expect(result?.["node-a"]?.available?.cpu).toBe(8);
-    expect(result?.["node-a"]?.available?.memory).toBe(32);
+    expect(result?.["node-a"].available).toMatchObject(expected);
   });
 
   it("adds current endpoint device allocations back to matching node devices", () => {
@@ -1051,7 +981,6 @@ describe("gpu device resource helpers", () => {
           },
         ],
       },
-      { type: "nvidia_gpu", product: "Tesla-T4" },
     );
 
     expect(result?.["node-a"]?.devices?.[0]?.available).toEqual({
@@ -1291,7 +1220,6 @@ describe("gpu device resource helpers", () => {
           },
         ],
       },
-      { type: "nvidia_gpu", product: "Tesla-T4" },
     );
 
     expect(

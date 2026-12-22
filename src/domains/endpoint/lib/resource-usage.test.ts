@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AcceleratorSample } from "@/foundation/accelerator/accelerator-observations";
+import { makeAcceleratorSample } from "@/foundation/testing/resource-builders";
 import type { ReplicaDeviceAllocation } from "@/foundation/types/resource-types";
 import { getEndpointResourceUsageSummary } from "./resource-usage";
 
@@ -21,20 +22,21 @@ const sample = (
   value: number,
   labels: Record<string, string> = {},
   at = 990,
-): AcceleratorSample => ({
-  metric: `neutree_endpoint_replica_${metric}`,
-  value,
-  observed_at: at,
-  labels: {
-    node: "worker",
-    replica: "replica-a",
-    instance_id: "replica-a",
-    container: "backend",
-    container_id: "container-a",
-    workload_role: "backend",
-    ...labels,
-  },
-});
+) =>
+  makeAcceleratorSample(
+    `neutree_endpoint_replica_${metric}`,
+    value,
+    {
+      node: "worker",
+      replica: "replica-a",
+      instance_id: "replica-a",
+      container: "backend",
+      container_id: "container-a",
+      workload_role: "backend",
+      ...labels,
+    },
+    at,
+  );
 const summary = (
   samples: AcceleratorSample[],
   replicas: ReplicaDeviceAllocation[] = [replica],
@@ -54,6 +56,10 @@ describe("Endpoint resource usage summary", () => {
       sample("cpu_usage_cores", 0.125),
       sample("cpu_usage_cores", 0.25, sidecar),
       sample("cpu_usage_cores", 0.5, other),
+      sample("cpu_usage_cores", 9, {
+        container: "router",
+        workload_role: "router",
+      }),
       sample("memory_working_set_bytes", 512 * 1024 ** 2),
       sample("memory_working_set_bytes", 256 * 1024 ** 2, sidecar),
       sample("memory_working_set_bytes", 2 * 1024 ** 3, other),
@@ -119,19 +125,11 @@ describe("Endpoint resource usage summary", () => {
     });
   });
 
-  it.each([
-    [
+  it("keeps usage unknown when two runtimes share the newest timestamp", () => {
+    const samples = [
       sample("cpu_usage_cores", 1),
       sample("cpu_usage_cores", 2, { container_id: "new" }),
-    ],
-    [
-      sample("cpu_usage_cores", 1),
-      sample("cpu_usage_seconds_total", 3, {
-        container: "sidecar",
-        container_id: "sidecar-a",
-      }),
-    ],
-  ])("keeps ambiguous or partial usage unknown %#", (...samples) => {
+    ];
     expect(summary(samples)?.cpu.usedLabel).toBeNull();
   });
 
@@ -154,13 +152,7 @@ describe("Endpoint resource usage summary", () => {
     { allocated: 2, used: 0, percent: 0, shown: ["0.00", "2.00"] },
     { allocated: 0, used: 0.5, percent: null, shown: ["0.50", "0.00"] },
     { allocated: 2, used: undefined, percent: null, shown: [null, "2.00"] },
-    {
-      allocated: 2,
-      used: 3.166,
-      percent: 100,
-      shown: ["3.17", "2.00"],
-      excess: "1.17",
-    },
+    { allocated: undefined, used: 1, percent: null, shown: ["1.00", null] },
   ])(
     "compares usage $used with reservation $allocated",
     ({ allocated, used, percent, shown, excess }) => {
@@ -171,21 +163,6 @@ describe("Endpoint resource usage summary", () => {
       expect(cpu?.excessLabel).toBe(excess ?? null);
     },
   );
-
-  it("keeps observed usage when an older snapshot omits both reservations", () => {
-    expect(
-      summary(
-        [
-          sample("cpu_usage_cores", 1),
-          sample("memory_working_set_bytes", 1024 ** 3),
-        ],
-        [{ node_id: "worker", instance_id: "replica-a", devices }],
-      ),
-    ).toMatchObject({
-      cpu: { usedLabel: "1.00", allocatedLabel: null, percent: null },
-      memory: { usedLabel: "1.0", allocatedLabel: null, percent: null },
-    });
-  });
 
   it("reports a small memory excess at memory display precision", () => {
     const samples = [
