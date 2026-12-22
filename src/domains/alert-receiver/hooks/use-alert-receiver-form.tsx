@@ -37,6 +37,13 @@ export const useAlertReceiverForm = ({
   const { t } = useTranslation();
   const isEdit = action === "edit";
   const { isLoaded, locales } = useServerLocales();
+  /** A validator that returns a message key, as a field rule. */
+  const rule = <T,>(validator: (value: T) => string | undefined) => ({
+    validate: (value: T) => {
+      const error = validator(value);
+      return error ? t(error) : true;
+    },
+  });
 
   // Typed as the stored record: FormFieldGroup takes untyped form props.
   const form = useForm<AlertReceiver>({
@@ -124,15 +131,12 @@ export const useAlertReceiverForm = ({
           label={t("alert_receivers.fields.locale")}
           description={t("alert_receivers.descriptions.locale")}
           required
-          rules={{
-            validate: (value: string) => {
-              const error = validateLocale(
-                value,
-                isLoaded ? locales.map((locale) => locale.code) : undefined,
-              );
-              return error ? t(error) : true;
-            },
-          }}
+          rules={rule((value: string) =>
+            validateLocale(
+              value,
+              isLoaded ? locales.map((locale) => locale.code) : undefined,
+            ),
+          )}
         >
           <ServerLocaleSelect />
         </FormFieldGroup>
@@ -165,12 +169,7 @@ export const useAlertReceiverForm = ({
             label={t("alert_receivers.fields.url")}
             required
             className="col-span-4"
-            rules={{
-              validate: (value: string) => {
-                const error = validateWebhookUrl(value);
-                return error ? t(error) : true;
-              },
-            }}
+            rules={rule(validateWebhookUrl)}
           >
             <Input placeholder={t("alert_receivers.placeholders.url")} />
           </FormFieldGroup>
@@ -184,12 +183,7 @@ export const useAlertReceiverForm = ({
                 : t("alert_receivers.descriptions.secret")
             }
             className="col-span-2"
-            rules={{
-              validate: (value: string) => {
-                const error = validateWebhookSecret(value);
-                return error ? t(error) : true;
-              },
-            }}
+            rules={rule(validateWebhookSecret)}
           >
             <WebhookSecretInput />
           </FormFieldGroup>
@@ -200,12 +194,7 @@ export const useAlertReceiverForm = ({
             description={t("alert_receivers.descriptions.timeoutSeconds", {
               count: DEFAULT_TIMEOUT_SECONDS,
             })}
-            rules={{
-              validate: (value: string) => {
-                const error = validateTimeoutSeconds(value);
-                return error ? t(error) : true;
-              },
-            }}
+            rules={rule(validateTimeoutSeconds)}
           >
             <Input
               inputMode="numeric"
@@ -234,12 +223,7 @@ export const useAlertReceiverForm = ({
             label={t("alert_receivers.fields.matchLabels")}
             description={t("alert_receivers.descriptions.matchLabels")}
             className="col-span-4"
-            rules={{
-              validate: (value: Record<string, string>) => {
-                const error = validateMatchLabels(value);
-                return error ? t(error) : true;
-              },
-            }}
+            rules={rule(validateMatchLabels)}
           >
             <VariablesInput schema={{}} />
           </FormFieldGroup>

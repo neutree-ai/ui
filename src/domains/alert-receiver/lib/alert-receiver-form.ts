@@ -99,7 +99,7 @@ function toAlertReceiverSpec(
 ): AlertReceiverSpec {
   const { webhook, enabled, locale } = values.spec;
   const hook: AlertReceiverSpec["webhook"] = { url: webhook.url.trim() };
-  // Blank = keep the stored secret (backfilled by the API on PATCH).
+  // Blank = keep the stored secret (the database trigger keeps it when none is sent).
   const secret = webhook.secret.trim();
   if (secret) hook.secret = secret;
   const timeout = webhook.timeout_seconds.trim();

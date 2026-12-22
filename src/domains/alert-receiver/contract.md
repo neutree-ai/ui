@@ -29,8 +29,8 @@ UI type `types.ts`; form type `AlertReceiverFormValues` (`lib/alert-receiver-for
 | `spec.webhook.url` | string | yes | no | yes | 10340 blank, 10341 not `^https?://[^/?#]+` |
 | `spec.webhook.secret` | string | no | yes (`api:"-"`) | write-only | 10343 not `whsec_` + base64 key; the decoded key signs `webhook-signature` |
 | `spec.webhook.timeout_seconds` | int | no; absent (10) | no | yes | 10342: integer 1..60 |
-| `spec.webhook.ca_cert` | string (PEM) | no; `""` (absent) | no | yes | the API refuses invalid PEM on path `spec.webhook.ca_cert`; trusted in addition to the system roots |
-| `spec.webhook.insecure_skip_verify` | bool | no; `false` (absent) | no | yes | none |
+| `spec.webhook.ca_cert` | string (PEM) | no; `""` (absent) | no | yes | 10365 not PEM certificates (proxy and trigger); trusted in addition to the system roots |
+| `spec.webhook.insecure_skip_verify` | bool | no; `false` (absent) | no | yes | 10366 not a boolean |
 | `spec.match_labels` | `Record<string,string>` or null | no; null (every alert) | no | yes | 10344 not a string map |
 | `spec.match_labels.workspace` | string | no; absent (all workspaces and global alerts) | no | yes (Workspace select) | as above |
 | `status.phase` | Pending / Ready / Disabled / Failed / Deleted | server | no | no | controller |
@@ -42,7 +42,7 @@ UI type `types.ts`; form type `AlertReceiverFormValues` (`lib/alert-receiver-for
   neutral), label `status.phases.alertReceiver.<phase>`.
 - Columns: `useMetadataColumns().name|creation_timestamp|action`; display name and URL by `FieldValue`; workspace
   `alertReceiverWorkspaceText` (`lib/alert-receiver.ts`: the matched workspace, else
-  `alert_receivers.values.allWorkspaces`); other matching labels `alertReceiverMatchLabels` (`lib/detail-fields.ts`,
+  `alert_receivers.values.allWorkspaces`); other matching labels `alertReceiverMatchLabels` (`lib/detail-fields.tsx`,
   the map without `workspace`, `alert_receivers.values.matchAny` when none); enabled `isAlertReceiverEnabled`.
 - Detail fields: `alertReceiverHeaderFields`, `alertReceiverWebhookFields`, `alertReceiverRoutingFields` (workspace,
   what it receives, other matching labels).
@@ -73,10 +73,10 @@ UI type `types.ts`; form type `AlertReceiverFormValues` (`lib/alert-receiver-for
 - List: no title hint; default sorters, search `metadata->>name`, no batch delete. "Add Receiver" shows only with a global
   `alert_receiver:create` grant (`useHasGlobalPermission`). Route gated by `PermissionGate alert_receiver:read`; menu
   entry by `requiredPermission`.
-- Show: header with display name, status, name, enabled, language, timestamps; sections Webhook (URL, timeout; delivery hint beside the title)
+- Show: header with display name, status, name, enabled, language, timestamps; sections Webhook (URL, timeout, custom CA, skip verification; delivery hint beside the title)
   and Alert Matching (workspace, what it receives, other matching labels). The secret is never shown.
-- Create: name, display name, language, enabled, workspace (default All), URL, secret, timeout, other matching labels. Payload
-  `{api_version, kind, metadata: {name, display_name}, spec}`; `toAlertReceiverSpec` writes the chosen workspace into
+- Create: name, display name, language, enabled, workspace (default All), URL, secret, timeout, skip
+  verification, custom CA, other matching labels. Payload `{api_version, kind, metadata: {name, display_name}, spec}`; `toAlertReceiverSpec` writes the chosen workspace into
   `spec.match_labels.workspace` and nothing for All.
 - Validation: `validateWebhookUrl` (the API's scheme and host check, then `foundation/role/validate` `parseHttpUrl`),
   `validateTimeoutSeconds` (`isBlankOrWholeNumber`, 1 to 60), `validateWebhookSecret` and `validateMatchLabels`
@@ -84,8 +84,8 @@ UI type `types.ts`; form type `AlertReceiverFormValues` (`lib/alert-receiver-for
 - Edit: name locked; workspace and labels editable. Prefilled via `select` -> `toAlertReceiverFormValues` (locale as stored, secret
   blank, timeout as text, `match_labels.workspace` split into `match_workspace`, `cacheTime: 0`). Save sends
   `{metadata, spec}`: the loaded metadata without a workspace and with the display name changed (PATCH replaces the
-  composite column whole) and the whole spec. A blank secret is omitted and backfilled by the proxy; no labels and All
-  send `match_labels: null`.
+  composite column whole) and the whole spec. A blank secret is omitted, and the database trigger keeps the
+  stored one; no labels and All send `match_labels: null`.
 - Delete: Foundation "Soft delete and force", default confirmation.
 
 ## Error mapping
@@ -106,9 +106,8 @@ notification provider also toasts the server message. A taken name is recognised
 | 10368 | `spec.locale` | `alert_receivers.validation.localeRequired` |
 | duplicate name (23505, 409) | `metadata.name` | `alert_receivers.validation.nameTaken` |
 
-The API reports an invalid CA on path `spec.webhook.ca_cert`; the form validates PEM first (`common.tls.pemInvalid`) and does not map the server code.
-
-Unmapped: 10339 (the form always sends `webhook`), 10360 (the form never sends a workspace), 10001 / 10003 / 10004.
+Unmapped: 10339 (the form always sends `webhook`), 10360 (the form never sends a workspace), 10366 (the form sends only
+`true` or nothing), 10001 / 10003 / 10004.
 
 ## Test ids
 
@@ -121,7 +120,7 @@ Unmapped: 10339 (the form always sends `webhook`), 10360 (the form never sends a
 
 ## Known deviations
 
-1. A stored secret cannot be cleared. Blank means keep; the proxy backfills an empty value too. Same as Log Sink.
+1. A stored secret cannot be cleared. Blank means keep; the database trigger treats an empty value the same. Same as Log Sink.
 2. Delivery results are not exposed by the API, so the UI shows no delivery history or last error per receiver.
 3. A workspace admin cannot manage receivers: they are global and need a global grant.
 4. A receiver whose matched workspace is deleted stays and matches nothing until an admin removes it.
