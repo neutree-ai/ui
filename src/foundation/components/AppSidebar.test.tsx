@@ -60,13 +60,23 @@ const settingsMenu = vi.hoisted(() => ({
 
 const alertingMenu = vi.hoisted(() => ({
   name: "alerting",
-  meta: { title: "Alerting", requiredPermission: "alert:read" },
+  meta: { title: "Alerting" },
   children: [
     {
       name: "alerts",
       route: "/alerts",
       list: "/alerts",
       meta: { title: "Alerts", requiredPermission: "alert:read" },
+      children: [],
+    },
+    {
+      name: "alert_receivers",
+      route: "/alert-receivers",
+      list: "/alert-receivers",
+      meta: {
+        title: "Alert Receivers",
+        requiredPermission: "alert_receiver:read",
+      },
       children: [],
     },
   ],
@@ -84,14 +94,15 @@ import { AppSidebar } from "./AppSidebar";
 const permissionState = (granted: Record<string, boolean | undefined>) =>
   vi
     .mocked(useHasAnyPermission)
-    .mockImplementation((permission?: string | readonly string[]) =>
-      typeof permission === "string"
-        ? {
-            allowed: granted[permission],
-            isLoading: granted[permission] === undefined,
-          }
-        : { allowed: true, isLoading: false },
-    );
+    .mockImplementation((permissions?: string | readonly string[]) => {
+      const answers = [permissions ?? []].flat().map((name) => granted[name]);
+      if (!answers.length || answers.includes(true)) {
+        return { allowed: true, isLoading: false };
+      }
+      return answers.includes(undefined)
+        ? { allowed: undefined, isLoading: true }
+        : { allowed: false, isLoading: false };
+    });
 
 const renderSidebar = () =>
   render(
@@ -117,11 +128,24 @@ describe("AppSidebar permission gating", () => {
     screen.getByText("Customize Appearance");
   });
 
-  it("hides a gated group, label included, from a user without its permission", () => {
-    permissionState({ "identity_source:read": true, "alert:read": false });
+  it("hides a group, label included, from a user who may open none of its entries", () => {
+    permissionState({
+      "identity_source:read": false,
+      "alert:read": false,
+      "alert_receiver:read": false,
+    });
     renderSidebar();
-    expect(screen.queryByText("Alerting")).toBeNull();
-    screen.getByText("Settings");
+    expect(screen.queryByText(/Alerting/)).toBeNull();
+    // Settings also has an entry open to everyone.
+    screen.getByText(/Settings/);
+  });
+
+  it("shows a group to a user who may open one of its entries", () => {
+    permissionState({ "alert:read": false, "alert_receiver:read": true });
+    renderSidebar();
+    screen.getByText(/Alerting/);
+    screen.getByText("Alert Receivers");
+    expect(screen.queryByText("Alerts")).toBeNull();
   });
 
   it("does not flash a gated resource while the check is pending", () => {

@@ -111,14 +111,22 @@ function AppSidebarMenuLink({ item, state }: AppSidebarMenuItemProps) {
   );
 }
 
-// A group whose meta names a requiredPermission is gated the same way, so its
-// label never stands over an empty list.
+// Any one of the entries' permissions, when every entry names one; an entry
+// open to everyone keeps its group open too.
+const groupPermissions = (items: TreeMenuItem[]) => {
+  const permissions = items.map(requiredPermission);
+  return permissions.every((permission) => permission !== undefined)
+    ? [...new Set(permissions.flat())]
+    : undefined;
+};
+
+// Gated by its entries, so its label never stands over an empty list.
 function AppSidebarGroup({ item, state }: AppSidebarMenuItemProps) {
-  const { allowed } = useHasAnyPermission(requiredPermission(item));
+  const children = item.children.filter((i) => !i.meta?.hide);
+  const { allowed } = useHasAnyPermission(groupPermissions(children));
   if (!allowed) {
     return null;
   }
-  const children = item.children.filter((i) => !i.meta?.hide);
   return (
     <SidebarGroup>
       <SidebarGroupLabel>{item.meta?.title ?? item.name}</SidebarGroupLabel>
