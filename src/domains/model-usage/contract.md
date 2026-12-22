@@ -130,6 +130,8 @@ departments in `readable_usage_org_unit_ids`. The Usage page lists only the depa
   range and model; scope access (`lib/use-usage-scopes.ts`) and heading (`lib/use-scope-heading.ts`) are shared with it.
 - Scope panel (`UsageScopePanel`): departments, Teams and scenarios, including Inactive Teams for past usage. A Team
   opens `lib/model-usage-display-scope.ts:teamScope` (technical name, display-name label).
+- Model filter (`components/ModelFilter.tsx`, shared with the Cost page): one recorded model, found by a local
+  substring search. A picked model stays listed when the scope or range has no usage of it.
 - URL (`readUsageView`, `writeUsageView`): scope, group, owner UUID/label, model, tab, from/to. Reload restores it.
   `scope=unassigned` is the Platform's users under no department, alone or as a user's originating group.
   Absent scope uses the permission default; rejected choices use Visible keys. Tests beside `usage-view.ts`.

@@ -28,6 +28,7 @@ import {
   type TraceWindow,
 } from "@/domains/ai-traces/lib/time-window";
 import { ApiKeyLabel } from "@/domains/api-key/components/ApiKeyLabel";
+import type { ApiKeySummary } from "@/domains/api-key/types";
 import {
   type AITrace,
   type AITraceFilterParams,
@@ -44,11 +45,12 @@ import { formatTokens } from "@/foundation/role/unit";
 import { EmptyState } from "@/foundation/scene/EmptyState";
 import { ListPage } from "@/foundation/scene/ListPage";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
+import { SearchFilter } from "@/foundation/type/SearchFilter";
+import { ApiKeyFilter } from "./components/ApiKeyFilter";
 import { LogForwardingButton } from "./components/LogForwardingButton";
 import { StatusCodeFilter } from "./components/StatusCodeFilter";
 import { TraceDetailDrawer } from "./components/TraceDetailDrawer";
 import { TraceExportButton } from "./components/TraceExportButton";
-import { TraceNameFilter } from "./components/TraceNameFilter";
 import { TraceStatsChart } from "./components/TraceStatsChart";
 import { TraceTimeRangePicker } from "./components/TraceTimeRangePicker";
 import { StatusBadge } from "./status";
@@ -84,11 +86,7 @@ export const AITracesList = () => {
 
   // Workspace's API keys — for both the filter dropdown and id→name resolution
   // in the table cell.
-  const { data: keysData } = useList<{
-    id: string;
-    metadata?: { name?: string; display_name?: string };
-    spec?: { description?: string };
-  }>({
+  const { data: keysData } = useList<ApiKeySummary>({
     resource: "api_keys",
     pagination: { mode: "off" },
     meta: { workspace },
@@ -96,10 +94,6 @@ export const AITracesList = () => {
   });
   const keys = keysData?.data ?? [];
   const keysById = new Map(keys.map((key) => [key.id, key]));
-
-  // What the closed control shows: the key's name, one line. The description
-  // stays in the list, where there is room for it.
-  const selectedKey = keys.find((key) => key.id === apiKeyId);
 
   const { start, end } = timeWindow;
 
@@ -118,12 +112,16 @@ export const AITracesList = () => {
     enabled: Boolean(workspace),
     retry: false,
   });
-  // Endpoint names are unique only within a type, so each option shows its type.
+  // Records outlive the endpoint or model they name, so both filters also take
+  // a typed name. Endpoint names are unique only within a type, so each option
+  // shows its type.
   const endpointOptions = (filterOptions?.endpoints ?? []).map((endpoint) => ({
-    name: endpoint.name,
+    value: endpoint.name,
     tag: endpoint.type,
   }));
-  const modelOptions = (filterOptions?.models ?? []).map((name) => ({ name }));
+  const modelOptions = (filterOptions?.models ?? []).map((name) => ({
+    value: name,
+  }));
   const truncatedNotice = t("ai_traces.filters.optionsTruncated");
 
   // Scope, window and filters of the current view — the list pages through
@@ -245,7 +243,8 @@ export const AITracesList = () => {
           value={timeWindow}
           onChange={setTimeWindow}
         />
-        <TraceNameFilter
+        <SearchFilter
+          allowTyped
           className="w-[200px]"
           data-testid="endpoint-filter"
           label={t("ai_traces.filters.endpoint")}
@@ -274,7 +273,8 @@ export const AITracesList = () => {
           </SelectContent>
         </Select>
         <StatusCodeFilter value={status} onChange={setStatus} />
-        <TraceNameFilter
+        <SearchFilter
+          allowTyped
           className="w-[200px]"
           data-testid="model-filter"
           label={t("ai_traces.filters.model")}
@@ -285,49 +285,7 @@ export const AITracesList = () => {
           value={model}
           onChange={setModel}
         />
-        <Select
-          value={apiKeyId || "all"}
-          onValueChange={(v) => setApiKeyId(v === "all" ? "" : v)}
-        >
-          <SelectTrigger className="w-[200px]">
-            <SelectValue placeholder={t("ai_traces.filters.apiKey")}>
-              {/* The control always has a value — "all" is the no-filter
-                  entry — so what it shows is spelled out rather than left to
-                  the selected item's own markup, which is two lines tall. */}
-              <ApiKeyLabel
-                variant="inline"
-                name={
-                  apiKeyId
-                    ? (selectedKey?.metadata?.name ?? apiKeyId)
-                    : t("ai_traces.filters.allApiKeys")
-                }
-                displayName={
-                  apiKeyId ? selectedKey?.metadata?.display_name : null
-                }
-              />
-            </SelectValue>
-          </SelectTrigger>
-          {/* The list stops growing at the cap, and each item's text may
-              shrink so a long description clips instead of widening it. */}
-          <SelectContent className="max-w-[360px]">
-            <SelectItem value="all">
-              {t("ai_traces.filters.allApiKeys")}
-            </SelectItem>
-            {keys.map((k) => (
-              <SelectItem
-                key={k.id}
-                value={k.id}
-                className="[&>span:last-child]:min-w-0"
-              >
-                <ApiKeyLabel
-                  name={k.metadata?.name ?? k.id}
-                  displayName={k.metadata?.display_name}
-                  description={k.spec?.description}
-                />
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <ApiKeyFilter value={apiKeyId} onChange={setApiKeyId} apiKeys={keys} />
         <Select
           value={finishReason || "all"}
           onValueChange={(v) => setFinishReason(v === "all" ? "" : v)}

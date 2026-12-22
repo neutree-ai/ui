@@ -3899,6 +3899,8 @@
 			"optionsTruncated": "Only some values are listed. Enter the full name to filter by it.",
 			"apiKey": "API key",
 			"allApiKeys": "All API keys",
+			"apiKeySearch": "Search API keys...",
+			"apiKeyEmpty": "No matching API keys",
 			"finishReason": "Finish",
 			"allFinishReasons": "All finish reasons"
 		},
@@ -4118,7 +4120,9 @@
 		"empty": "No usage in the selected window.",
 		"filters": {
 			"model": "Model",
-			"allModels": "All models"
+			"allModels": "All models",
+			"modelSearch": "Search models...",
+			"modelEmpty": "No matching models"
 		},
 		"apiKey": "API key",
 		"deletedKey": "Deleted {{id}}",

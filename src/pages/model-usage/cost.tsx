@@ -5,13 +5,6 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CostDetail } from "@/domains/billing/components/CostDetail";
@@ -47,6 +40,7 @@ import { ListPage } from "@/foundation/scene/ListPage";
 import { SegmentedControl } from "@/foundation/type/SegmentedControl";
 import { CostSummary } from "@/pages/model-usage/components/CostSummary";
 import { CostTable } from "@/pages/model-usage/components/CostTable";
+import { ModelFilter } from "@/pages/model-usage/components/ModelFilter";
 import { ScopeBreadcrumb } from "@/pages/model-usage/components/ScopeBreadcrumb";
 import { ScopeLayout } from "@/pages/model-usage/components/ScopeLayout";
 import { ScopeTitle } from "@/pages/model-usage/components/ScopeTitle";
@@ -91,8 +85,6 @@ import { useUsageScopes } from "@/pages/model-usage/lib/use-usage-scopes";
 import { useUsageView } from "@/pages/model-usage/lib/use-usage-view";
 
 const DEFAULT_RANGE_DAYS = 30;
-// The model filter's "every model" value.
-const ALL_MODELS = "__all__";
 
 export const BillingCostList = () => {
   const { t } = useTranslation();
@@ -613,33 +605,12 @@ export const BillingCostList = () => {
     >
       <div className="mb-4 flex flex-wrap items-center gap-2 [&>button]:h-8 [&_[role=combobox]]:h-8">
         <DateRangePicker className="h-8" value={range} onChange={changeRange} />
-        <Select
-          value={model || ALL_MODELS}
-          onValueChange={(v) =>
-            updateView({ model: v === ALL_MODELS ? "" : v })
-          }
-        >
-          <SelectTrigger
-            className="w-[220px]"
-            aria-label={t("model_usage.filters.model")}
-            data-testid="cost-model-filter"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL_MODELS}>
-              {t("model_usage.filters.allModels")}
-            </SelectItem>
-            {[
-              ...modelNames,
-              ...(model && !modelNames.includes(model) ? [model] : []),
-            ].map((name) => (
-              <SelectItem key={name} value={name}>
-                {name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <ModelFilter
+          value={model}
+          onChange={(v) => updateView({ model: v })}
+          models={modelNames}
+          data-testid="cost-model-filter"
+        />
       </div>
       <ScopeLayout
         hasScopes={hasScopes}

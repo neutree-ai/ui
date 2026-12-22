@@ -151,6 +151,14 @@ limited to non-render contexts such as a native input placeholder or a stable da
 (positive text) or `.failed` (serious text) with the relative time, `.never` when there is no test or no time.
 Used by Log Sink and Identity Source. Tests: `role/ConnectionTestResult.test.tsx`.
 
+## Search filter
+
+`foundation/type/SearchFilter` is the toolbar filter that picks one value from a searchable list: a no-filter entry
+(`""`), local case-insensitive substring search over an option's `searchTexts` (the value by default), and a selected
+value that is no longer listed kept in the list. Picking the selected value again clears it. `allowTyped` also offers
+the typed text; without it, `emptyLabel` says that nothing matches. A kind supplies the options and labels only. Used
+by the access log (endpoint, model, API key) and by Model Usage and Cost (model). Tests: `type/SearchFilter.test.tsx`.
+
 ## Activity center
 
 Long-running work the user starts and may leave the page for (model uploads; later cluster upgrades, batch imports)

@@ -4,13 +4,6 @@ import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { sortUsageDetails } from "@/domains/model-usage/lib/model-usage-display-detail";
 import {
@@ -26,6 +19,7 @@ import {
 } from "@/foundation/role/DateRangePicker";
 import { ListPage } from "@/foundation/scene/ListPage";
 import { SegmentedControl } from "@/foundation/type/SegmentedControl";
+import { ModelFilter } from "@/pages/model-usage/components/ModelFilter";
 import { ScopeBreadcrumb } from "@/pages/model-usage/components/ScopeBreadcrumb";
 import { ScopeLayout } from "@/pages/model-usage/components/ScopeLayout";
 import { ScopeTitle } from "@/pages/model-usage/components/ScopeTitle";
@@ -78,8 +72,6 @@ const DEFAULT_RANGE_DAYS = 30;
 // It bounds the tooltip row count: at 8 the tooltip is ~200px inside the 240px
 // chart card, and every extra series pushes it closer to spilling out.
 const TOP_K = 8;
-// The model filter's "every model" value.
-const ALL_MODELS = "__all__";
 
 export const ModelUsageList = () => {
   const { t } = useTranslation();
@@ -540,33 +532,12 @@ export const ModelUsageList = () => {
     >
       <div className="mb-4 flex flex-wrap items-center gap-2 [&>button]:h-8 [&_[role=combobox]]:h-8">
         <DateRangePicker className="h-8" value={range} onChange={changeRange} />
-        <Select
-          value={model || ALL_MODELS}
-          onValueChange={(v) => setModel(v === ALL_MODELS ? "" : v)}
-        >
-          <SelectTrigger
-            className="w-[220px]"
-            aria-label={t("model_usage.filters.model")}
-            data-testid="usage-model-filter"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL_MODELS}>
-              {t("model_usage.filters.allModels")}
-            </SelectItem>
-            {/* The picked model stays listed when the scope has no usage of
-                it, so the control still says what it filters by. */}
-            {[
-              ...models.map((m) => m.key),
-              ...(model && !models.some((m) => m.key === model) ? [model] : []),
-            ].map((name) => (
-              <SelectItem key={name} value={name}>
-                {name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <ModelFilter
+          value={model}
+          onChange={setModel}
+          models={models.map((m) => m.key)}
+          data-testid="usage-model-filter"
+        />
       </div>
 
       <ScopeLayout

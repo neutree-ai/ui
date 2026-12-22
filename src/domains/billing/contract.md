@@ -115,7 +115,7 @@ department), `_app` (platform, applications); `consumer` is `user:<id>` or `app:
 `label` is the server's name, absent for the `_` groups and deleted ones.
 
 The Cost page is a view of `pages/model-usage/` and shares its scope tree, breadcrumb, URL view
-(`lib/usage-view.ts`), scope access (`lib/use-usage-scopes.ts`), trend chart, model card and overview, so both
+(`lib/usage-view.ts`), scope access (`lib/use-usage-scopes.ts`), trend chart, model card, model filter and overview, so both
 pages show the same scopes to the same caller and link to each other with scope, range and model.
 
 - Scope to query: `pages/model-usage/lib/cost-scope.ts:costScopeFilter`; `applications` is

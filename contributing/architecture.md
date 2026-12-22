@@ -31,7 +31,7 @@ Enforced by `dependency-cruiser` — run `yarn dep-check`. CI will catch violati
 
 ```
 foundation/
-├── type/          Value-level building blocks: EmptyValue, NumberInput, middle-truncate, plural
+├── type/          Value-level building blocks: EmptyValue, NumberInput, SearchFilter, middle-truncate, plural
 ├── role/          What a field means across resources: BaseStatus, Timestamp, WorkspaceField, unit, validate
 ├── scene/         Page-level flows: ListPage, ShowPage, ResourceForm, Table, YAML import/export, delete
 ├── <concept>/     Data several kinds read: accelerator/, model-reference/, grafana/, token-quota/…
