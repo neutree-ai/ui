@@ -394,6 +394,8 @@ const allocation = (
 ) => ({
   instance_id: `${node}-${uuid ?? "cpu"}`,
   node_id: node,
+  cpu_cores: 4,
+  memory_gib: 8,
   devices: uuid
     ? [{ uuid, product: T4, memory_mib, core_units, node_id: node }]
     : [],
@@ -1438,7 +1440,7 @@ describe("capacity checks", () => {
     it.each([
       { state: "absent", status: null, cpu: 4, blocked: true },
       { state: "empty", status: { resources: {} }, cpu: 4, blocked: true },
-      // Static-node clusters report no placement for CPU-only replicas.
+      // Older control planes omit placement for CPU-only replicas.
       {
         state: "running without placement",
         status: { phase: "Running" },
@@ -1559,7 +1561,7 @@ describe("capacity checks", () => {
       screen.getByText("endpoints.messages.vgpuResourcesInsufficient");
     });
 
-    it("restores saved CPU and memory for unchanged replicas before prechecking an edit", () => {
+    it("restores observed CPU and memory before prechecking an edit", () => {
       const cluster = plainGpuCluster({ cpu: [0, 0, 0], memory: [0, 0, 0] });
       for (const node of Object.values(
         cluster.status!.resource_info!.node_resources!,
@@ -1622,6 +1624,8 @@ describe("capacity checks", () => {
     ])(
       "credits CPU held on $on with cache pool $cachePool: blocked $blocked",
       async ({ cachePool, recordedReplicas, on, blocked }) => {
+        const cluster = plainGpuCluster({ cacheNodes: cachePool });
+        const replicas = on.map((node) => allocation(node));
         refineForm.queryData = {
           metadata: metadata("cpu-edit"),
           spec: {
@@ -1629,13 +1633,9 @@ describe("capacity checks", () => {
             replicas: { num: recordedReplicas },
             resources: backendResources({ cpu: 4 }),
           },
-          status: {
-            resources: { replicas: on.map((node) => allocation(node)) },
-          },
+          status: { resources: { replicas } },
         };
-        const { result } = renderEndpointForm("edit", {
-          clusters: [plainGpuCluster({ cacheNodes: cachePool })],
-        });
+        const { result } = renderEndpointForm("edit", { clusters: [cluster] });
 
         setValues(result, {
           "spec.cluster": "plain-gpu",

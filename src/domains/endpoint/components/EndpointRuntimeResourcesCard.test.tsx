@@ -57,6 +57,14 @@ const makeReplica = (overrides: Partial<Replica> = {}): Replica => ({
   ...overrides,
 });
 
+const cpuReplica: Replica = {
+  instance_id: "cpu-replica",
+  replica_id: "cpu-replica",
+  node_id: "cpu-node",
+  cpu_cores: 1.5,
+  memory_gib: 2,
+};
+
 const makeAllocation = (
   endpoint: string,
   overrides: Partial<GpuAllocation> = {},
@@ -109,6 +117,50 @@ describe("EndpointRuntimeResourcesCard", () => {
   beforeEach(() => {
     copyMock.mockClear();
   });
+
+  it("shows CPU-only monitored usage, reservations and excess", () => {
+    const labels = {
+      node: "cpu-node",
+      replica: "cpu-replica",
+      instance_id: "actor-id",
+      container: "Backend",
+      workload_role: "backend",
+    };
+    render(
+      <EndpointRuntimeResourcesCard
+        samples={[
+          sample("neutree_endpoint_replica_cpu_usage_cores", 2, labels),
+          sample(
+            "neutree_endpoint_replica_memory_working_set_bytes",
+            1024 ** 3,
+            labels,
+          ),
+        ]}
+        resources={withReplicas(cpuReplica)}
+      />,
+    );
+    screen.getByText("2.00 / 1.50");
+    screen.getByText("1.0 / 2.0");
+    screen.getByText(/^observations\.exceedsReservedBy:0\.50 /);
+    expect(screen.queryByTestId("runtime-gpu-card")).toBeNull();
+  });
+
+  it.each(["not_configured", "unavailable"])(
+    "keeps CPU-only reservations visible with a monitoring notice when %s",
+    (status) => {
+      render(
+        <EndpointRuntimeResourcesCard
+          observationStatus={status}
+          resources={withReplicas(cpuReplica)}
+        />,
+      );
+      screen.getByText(`observations.resourceStatus.${status}`);
+      screen.getByRole("progressbar", {
+        name: /common\.fields\.cpu/,
+        value: { text: /observations\.unavailable \/ 1\.50/ },
+      });
+    },
+  );
 
   it("groups shared Replica allocations under one physical GPU", () => {
     render(
@@ -989,6 +1041,10 @@ describe("EndpointRuntimeResourcesCard", () => {
     );
     expect(gpuCard.textContent).not.toContain("12.0");
     expect(gpuCard.textContent).toContain("75%");
+    within(gpuCard).getByRole("progressbar", {
+      name: "observations.peakReplicaUtilization",
+      value: { now: 75, text: "75%" },
+    });
 
     const peak = within(gpuCard).getByRole("button", {
       name: "observations.peakReplicaUtilization",

@@ -26,6 +26,11 @@ import {
   replicaGroupKey,
   resolveReplicaSelection,
 } from "@/domains/endpoint/lib/resource-status";
+import {
+  getEndpointResourceUsageSummary,
+  type ResourceUsageMetric,
+} from "@/domains/endpoint/lib/resource-usage";
+import { CAPACITY_METRIC_LABELS } from "@/domains/endpoint/lib/review-context";
 import { otherGpuReservation } from "@/domains/endpoint/lib/shared-gpu";
 import {
   type AcceleratorSample,
@@ -53,13 +58,9 @@ import {
   chartMarkStyle,
   chartMoreMark,
 } from "@/foundation/role/chart-palette";
-import { MetricBar } from "@/foundation/role/MetricBar";
+import { MetricBar, type MetricBarSeries } from "@/foundation/role/MetricBar";
 import { ObservationStatus } from "@/foundation/role/ObservationStatus";
-import {
-  formatMiBAsGiB,
-  formatMiBAsGiBValue,
-  formatToDecimal,
-} from "@/foundation/role/unit";
+import { formatMiBAsGiB, formatMiBAsGiBValue } from "@/foundation/role/unit";
 import { Section } from "@/foundation/scene/Section";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
 import type {
@@ -200,6 +201,103 @@ function AggregateStat({ label, value }: { label: string; value: ReactNode }) {
       <strong className="mt-0.5 block truncate text-sm font-semibold tabular-nums">
         {value}
       </strong>
+    </div>
+  );
+}
+
+type UsageColors = { fill?: string; track: string };
+
+function ResourceUsageBar({
+  label,
+  percent,
+  valueText,
+  series,
+  colors,
+  compact = false,
+}: {
+  label: string;
+  percent: number | null;
+  valueText?: string;
+  series: MetricBarSeries;
+  colors?: UsageColors;
+  compact?: boolean;
+}) {
+  const { t } = useTranslation();
+  const available = percent != null;
+  return (
+    <MetricBar
+      aria-label={label}
+      {...(!available && {
+        "aria-valuenow": undefined,
+        "aria-valuetext": t("observations.unavailable"),
+      })}
+      {...(valueText && { "aria-valuetext": valueText })}
+      value={percent}
+      series={series}
+      size={compact ? "sm" : "md"}
+      track={available ? "outlined" : "unavailable"}
+      className={cn(
+        compact ? "min-w-10 flex-1" : "mt-1.5 h-4",
+        available && colors?.fill && "[&>div]:bg-[var(--resource-usage-fill)]",
+      )}
+      style={
+        available && colors
+          ? ({
+              "--resource-usage-fill": colors.fill,
+              backgroundColor: colors.track,
+            } as CSSProperties)
+          : undefined
+      }
+    />
+  );
+}
+
+function ReservedResourceUsage({
+  label,
+  unit,
+  metric,
+  colors,
+}: {
+  label: string;
+  unit: string;
+  metric: ResourceUsageMetric;
+  colors: UsageColors;
+}) {
+  const { t } = useTranslation();
+  const caption = t("observations.usedAndReserved");
+  const unavailable = t("observations.unavailable");
+  const excess = metric.excessLabel != null;
+  return (
+    <div className="min-w-0">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[11px] leading-4">
+        <span className="font-medium">
+          {label} <span className="text-muted-foreground">{unit}</span>
+        </span>
+        <span className="whitespace-nowrap text-muted-foreground">
+          {caption}{" "}
+          <strong className="font-semibold tabular-nums text-foreground">
+            {metric.usedLabel ?? <EmptyValue />} /{" "}
+            {metric.allocatedLabel ?? <EmptyValue />}
+          </strong>
+        </span>
+      </div>
+      <ResourceUsageBar
+        label={`${label} (${unit})`}
+        valueText={`${caption} ${metric.usedLabel ?? unavailable} / ${metric.allocatedLabel ?? unavailable} ${unit}`}
+        percent={metric.percent}
+        series={excess ? "orange" : "blue"}
+        colors={excess ? { track: colors.track } : colors}
+      />
+      {excess && (
+        <p
+          className="mt-1 text-[11px] text-[var(--nt-text-colorful-serious)]"
+          role="status"
+        >
+          {t("observations.exceedsReservedBy", {
+            memory: `${metric.excessLabel} ${unit}`,
+          })}
+        </p>
+      )}
     </div>
   );
 }
@@ -1490,13 +1588,11 @@ function CardUtilization({
       ) : (
         <span className="shrink-0 text-muted-foreground">{label}</span>
       )}
-      <MetricBar
-        aria-label={label}
-        className="min-w-10 flex-1"
+      <ResourceUsageBar
+        label={label}
+        percent={utilization.value}
         series="teal"
-        size="sm"
-        track={utilization.value != null ? "outlined" : "unavailable"}
-        value={utilization.value}
+        compact
       />
       <strong className="min-w-8 text-right font-semibold tabular-nums">
         {percent(utilization.value)}
@@ -1567,10 +1663,10 @@ function ReplicaIndex({
 }
 
 function fallbackSummary(
-  resources: EndpointResourceStatus | null | undefined,
+  rows: ReturnType<typeof getEndpointResourceSummaryRows>,
   t: (key: string, options?: Record<string, unknown>) => string,
 ) {
-  return getEndpointResourceSummaryRows(resources).map((row) => (
+  return rows.map((row) => (
     <div
       className="grid gap-4 border-b border-[var(--nt-stroke-neutral-trans-2)] px-4 py-2 text-sm last:border-b-0 md:grid-cols-3"
       key={row.product}
@@ -1629,12 +1725,19 @@ export default function EndpointRuntimeResourcesCard({
     });
   const nodes = nodeGroups(devices);
   const identity = { endpointName, workspace, modelName };
-  const requestedCpu = formatToDecimal(requestedResources?.cpu) ?? (
-    <EmptyValue />
+  const resourceUsageSummary = getEndpointResourceUsageSummary(
+    resources,
+    samples,
   );
-  const requestedMemory = formatToDecimal(requestedResources?.memory) ?? (
-    <EmptyValue />
-  );
+  const firstAllocation = devices[0]?.allocations[0];
+  const { color } = chartCategoryMark(firstAllocation?.replicaIndex ?? 0);
+  const usageColors = {
+    fill:
+      firstAllocation && firstAllocation.modelWeightsMiB == null
+        ? color
+        : ownerTone(color, OWNER_WEIGHTS_TONE),
+    track: ownerTone(color, OWNER_SECONDARY_TONE),
+  };
   const summaryRows = getEndpointResourceSummaryRows(resources);
   const allocatedDeviceCount = devices.length;
   const showAggregate = allocatedDeviceCount > 1;
@@ -1642,7 +1745,12 @@ export default function EndpointRuntimeResourcesCard({
     replicaGroups.length > 1 &&
     replicaGroups.some((group) => group.deviceCount > 1 || group.nodeCount > 1);
 
-  if (summaryRows.length === 0 && replicaGroups.length === 0) return null;
+  if (
+    summaryRows.length === 0 &&
+    replicaGroups.length === 0 &&
+    !resourceUsageSummary
+  )
+    return null;
 
   return (
     <TooltipProvider delayDuration={120} skipDelayDuration={200}>
@@ -1654,10 +1762,25 @@ export default function EndpointRuntimeResourcesCard({
         actions={<EndpointRuntimeResourcesSummary resources={resources} />}
       >
         <ObservationStatus status={observationStatus} />
-        {replicaGroups.length === 0 ? (
-          <div data-testid="runtime-resource-summary">
-            {fallbackSummary(resources, t)}
+        {resourceUsageSummary && (
+          <div className="grid gap-4 border-b border-[var(--nt-stroke-neutral-trans-2)] px-5 py-3 sm:grid-cols-2">
+            {(["cpu", "memory"] as const).map((key) => (
+              <ReservedResourceUsage
+                key={key}
+                label={t(CAPACITY_METRIC_LABELS[key].label)}
+                unit={t(CAPACITY_METRIC_LABELS[key].unit)}
+                metric={resourceUsageSummary[key]}
+                colors={usageColors}
+              />
+            ))}
           </div>
+        )}
+        {replicaGroups.length === 0 ? (
+          summaryRows.length > 0 && (
+            <div data-testid="runtime-resource-summary">
+              {fallbackSummary(summaryRows, t)}
+            </div>
+          )
         ) : (
           <>
             {showAggregate && (
@@ -1733,12 +1856,6 @@ export default function EndpointRuntimeResourcesCard({
                     </span>
                     <span className="text-[11px] leading-5 text-muted-foreground">
                       {node.devices[0]?.product}
-                    </span>
-                  </div>
-                  <div className="mb-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-                    <span>
-                      {t("common.fields.cpu")} {requestedCpu} ·{" "}
-                      {t("common.fields.memory")} {requestedMemory} GiB
                     </span>
                   </div>
                   <div

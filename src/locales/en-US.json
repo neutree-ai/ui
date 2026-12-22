@@ -4367,6 +4367,10 @@
 		"sampleTime": "VRAM sampled at",
 		"hardware": "Hardware and connection",
 		"noAssignments": "No visible instance allocations",
+		"resourceStatus": {
+			"not_configured": "Monitoring is not configured.",
+			"unavailable": "Monitoring data is unavailable."
+		},
 		"status": {
 			"no_data": "No recent GPU measurements. Allocation information remains available.",
 			"not_configured": "GPU monitoring query service is not configured.",
