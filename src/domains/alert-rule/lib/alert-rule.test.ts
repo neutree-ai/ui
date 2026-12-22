@@ -1,6 +1,9 @@
 import type { TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
-import type { AlertRule, AlertRuleAlert } from "@/domains/alert-rule/types";
+import {
+  makeAlertRule,
+  makeAlertRuleAlert,
+} from "@/domains/alert-rule/testing/builders";
 import {
   alertScopeText,
   ruleAlertFields,
@@ -11,15 +14,6 @@ import {
 
 const t = ((key: string, values?: object) =>
   values ? `${key}:${JSON.stringify(values)}` : key) as TFunction;
-
-const makeAlert = (
-  overrides: Partial<AlertRuleAlert> = {},
-): AlertRuleAlert => ({
-  alertname: "EndpointUnavailable",
-  severity: "critical",
-  labels: ["workspace", "endpoint"],
-  ...overrides,
-});
 
 describe("ruleIntervalText", () => {
   it.each([
@@ -56,7 +50,7 @@ describe("alertScopeText", () => {
       text: 'alert_rules.scope.perMany:{"head":"a, b","last":"c"}',
     },
   ])("$labels -> $text", ({ labels, text }) => {
-    expect(alertScopeText(makeAlert({ labels }), t)).toBe(text);
+    expect(alertScopeText(makeAlertRuleAlert({ labels }), t)).toBe(text);
   });
 });
 
@@ -72,16 +66,7 @@ describe("rule text", () => {
       ? known[key].replace(/\{\{(\w+)\}\}/g, (_, name) => String(options[name]))
       : options.defaultValue) as TFunction;
 
-  const rule: AlertRule = {
-    name: "endpoint-unavailable",
-    interval_seconds: 60,
-    params: {
-      failure_threshold: 3,
-      timeout_seconds: 30,
-      recheck_interval_seconds: 15,
-    },
-    alerts: [makeAlert()],
-  };
+  const rule = makeAlertRule();
 
   it("fills the conditions with the rule's params", () => {
     const [fire, resolve] = ruleAlertFields.map((f) =>

@@ -17,13 +17,17 @@ const ALL = "_all_";
 
 describe("alert receiver form conversion", () => {
   it("an untouched edit sends the stored spec and metadata back, without a workspace", () => {
-    const stored = makeReceiver();
+    const { spec, metadata, ...rest } = makeReceiver();
     const payload = toAlertReceiverPayload(
-      toAlertReceiverFormValues(stored),
+      toAlertReceiverFormValues({
+        ...rest,
+        spec,
+        metadata: { ...metadata, workspace: "team-a" },
+      }),
       "edit",
     );
-    const { workspace: _workspace, ...metadata } = stored.metadata;
-    expect(payload).toEqual({ metadata, spec: stored.spec });
+    const { workspace: _workspace, ...kept } = metadata;
+    expect(payload).toStrictEqual({ metadata: kept, spec });
   });
 
   it("splits the workspace label into the Workspace select and keeps it out of the free-form labels", () => {
@@ -82,17 +86,6 @@ describe("alert receiver form conversion", () => {
     expect(toAlertReceiverPayload(values, "edit").spec?.webhook).toEqual({
       url: "https://h",
     });
-  });
-
-  it("an edit never sends a workspace in metadata", () => {
-    const stored = makeReceiver();
-    const values = toAlertReceiverFormValues({
-      ...stored,
-      metadata: { ...stored.metadata, workspace: "team-a" },
-    });
-    expect(toAlertReceiverPayload(values, "edit").metadata).not.toHaveProperty(
-      "workspace",
-    );
   });
 
   it.each([

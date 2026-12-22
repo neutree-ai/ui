@@ -1,15 +1,13 @@
 import i18next from "i18next";
 import { describe, expect, it } from "vitest";
+import { twoServerLocales } from "@/foundation/testing/server-locales";
 import {
   addServerLocales,
   preferredServerLocale,
   serverLocaleLabel,
 } from "./server-locales";
 
-const locales = [
-  { code: "en-US", nativeName: "English", messages: { a: { b: "Hello" } } },
-  { code: "xx-YY", nativeName: "Other", messages: { a: { b: "Hi" } } },
-];
+const { locales } = twoServerLocales;
 
 describe("server locales", () => {
   it("adds every language to the server namespace, apart from the UI's keys", async () => {
@@ -20,7 +18,7 @@ describe("server locales", () => {
       resources: { "en-US": { translation: { a: { b: "UI" } } } },
     });
 
-    addServerLocales(i18n, { fallback: "en-US", locales });
+    addServerLocales(i18n, twoServerLocales);
     const key = "a.b";
 
     expect(i18n.t(key, { ns: "server" })).toBe("Hi");

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useAlertRules } from "@/domains/alert-rule/hooks/use-alert-rules";
-import type { AlertRule } from "@/domains/alert-rule/types";
+import { makeAlertRule } from "@/domains/alert-rule/testing/builders";
 import { AlertRulesList } from "./list";
 
 vi.mock("@/domains/alert-rule/hooks/use-alert-rules", () => ({
@@ -12,23 +12,6 @@ vi.mock("@/domains/alert-rule/hooks/use-alert-rules", () => ({
 vi.mock("@/foundation/scene/ListPage", () => ({
   ListPage: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
-
-const RULE: AlertRule = {
-  name: "endpoint-unavailable",
-  interval_seconds: 60,
-  params: {
-    failure_threshold: 3,
-    timeout_seconds: 30,
-    recheck_interval_seconds: 15,
-  },
-  alerts: [
-    {
-      alertname: "EndpointUnavailable",
-      severity: "critical",
-      labels: ["workspace", "endpoint"],
-    },
-  ],
-};
 
 const serve = (state: Partial<ReturnType<typeof useAlertRules>>) =>
   vi.mocked(useAlertRules).mockReturnValue({
@@ -42,7 +25,7 @@ beforeEach(() => serve({}));
 
 describe("AlertRulesList", () => {
   it("lists each rule with the alerts it emits", () => {
-    serve({ rules: [RULE] });
+    serve({ rules: [makeAlertRule()] });
     render(<AlertRulesList />);
 
     const rule = "alert_rules.rules.endpoint-unavailable";
@@ -55,7 +38,7 @@ describe("AlertRulesList", () => {
   });
 
   it("opens the rule's detail with each alert's scope and conditions", () => {
-    serve({ rules: [RULE] });
+    serve({ rules: [makeAlertRule()] });
     render(<AlertRulesList />);
 
     const rule = "alert_rules.rules.endpoint-unavailable";

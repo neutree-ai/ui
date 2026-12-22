@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { type FieldValues, FormProvider, useForm } from "react-hook-form";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { pickOption } from "@/foundation/testing/interactions";
+import { twoServerLocales } from "@/foundation/testing/server-locales";
 
 const state = vi.hoisted(() => ({
   current: { isLoaded: false, locales: [] as object[] },
@@ -30,13 +31,7 @@ const Field = ({
   );
 };
 
-const loaded = {
-  isLoaded: true,
-  locales: [
-    { code: "en-US", nativeName: "English", messages: {} },
-    { code: "xx-YY", nativeName: "Other", messages: {} },
-  ],
-};
+const loaded = { isLoaded: true, locales: twoServerLocales.locales };
 
 beforeEach(() => {
   state.current = { isLoaded: false, locales: [] };

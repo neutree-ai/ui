@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fillField, selectOption } from "@/foundation/testing/interactions";
 import { refineForm } from "@/foundation/testing/refine-form";
 import { renderForm } from "@/foundation/testing/render-form";
+import { twoServerLocales } from "@/foundation/testing/server-locales";
 
 vi.mock("@/foundation/role/WorkspaceField", () => ({
   default: () => <div>workspace</div>,
@@ -20,14 +21,7 @@ const serverLocales = vi.hoisted(() => ({
 vi.mock("@/foundation/server-locale/use-server-locales", () => ({
   useServerLocales: () => serverLocales.current,
 }));
-const LOADED = {
-  isLoaded: true,
-  locales: [
-    { code: "en-US", nativeName: "English", messages: {} },
-    { code: "xx-YY", nativeName: "Other", messages: {} },
-  ],
-  fallback: "en-US",
-};
+const LOADED = { isLoaded: true, ...twoServerLocales };
 
 beforeEach(() => {
   serverLocales.current = { isLoaded: false, locales: [], fallback: "en-US" };
