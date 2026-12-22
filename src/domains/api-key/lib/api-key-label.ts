@@ -1,3 +1,5 @@
+import type { ApiKeySummary } from "@/domains/api-key/types";
+
 /**
  * What an API key shows wherever it is named: usage tables and charts, the
  * access log and its filters. One rule keeps those places consistent.
@@ -43,4 +45,24 @@ export function apiKeyLabelDetails(
     technicalName ? `${technicalLabel}: ${technicalName}` : null,
     description,
   ].filter((line): line is string => Boolean(line));
+}
+
+/** The `ApiKeyLabel` props of a key; a key without a name shows its id. */
+export function apiKeyLabelProps({ id, metadata, spec }: ApiKeySummary) {
+  return {
+    name: metadata?.name || id,
+    displayName: metadata?.display_name,
+    description: spec?.description,
+  };
+}
+
+/** What a search for a key matches: everything its label shows, and its id. */
+export function apiKeySearchTexts({
+  id,
+  metadata,
+  spec,
+}: ApiKeySummary): string[] {
+  return [metadata?.display_name, metadata?.name, spec?.description, id].filter(
+    (text): text is string => Boolean(text),
+  );
 }

@@ -1,18 +1,19 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { type NameOption, TraceNameFilter } from "./TraceNameFilter";
+import { SearchFilter, type SearchFilterOption } from "./SearchFilter";
 
 const NAMES = ["qwen3-chat", "qwen3-embed", "deepseek-ocr"];
-const OPTIONS = NAMES.map((name) => ({ name }));
+const OPTIONS = NAMES.map((value) => ({ value }));
 
 function renderFilter(
   value = "",
-  options: NameOption[] = OPTIONS,
+  options: SearchFilterOption[] = OPTIONS,
   notice?: string,
 ) {
   const onChange = vi.fn();
   render(
-    <TraceNameFilter
+    <SearchFilter
+      allowTyped
       data-testid="name-filter"
       label="Endpoint name"
       allLabel="All endpoints"
@@ -28,7 +29,7 @@ function renderFilter(
 
 function openFilter(
   value = "",
-  options: NameOption[] = OPTIONS,
+  options: SearchFilterOption[] = OPTIONS,
   notice?: string,
 ) {
   const onChange = renderFilter(value, options, notice);
@@ -43,7 +44,7 @@ const namesInList = () =>
 const clickOption = (name: string) =>
   fireEvent.click(within(screen.getByRole("listbox")).getByText(name));
 
-describe("TraceNameFilter", () => {
+describe("SearchFilter", () => {
   it("names the unfiltered state on the closed control", () => {
     renderFilter();
 
@@ -123,8 +124,8 @@ describe("TraceNameFilter", () => {
 
   it("tells apart options that share a name by their tag", () => {
     const { onChange } = openFilter("", [
-      { name: "chat", tag: "endpoint" },
-      { name: "chat", tag: "external-endpoint" },
+      { value: "chat", tag: "endpoint" },
+      { value: "chat", tag: "external-endpoint" },
     ]);
 
     expect(namesInList()).toEqual([
@@ -140,6 +141,62 @@ describe("TraceNameFilter", () => {
     openFilter("", OPTIONS, "Only some values are listed.");
 
     screen.getByText("Only some values are listed.");
+  });
+
+  it("matches the search texts of an option that has them", () => {
+    const { search } = openFilter("", [
+      { value: "id-1", searchTexts: ["Analytics", "Nightly ETL"] },
+      { value: "id-2", searchTexts: ["Billing"] },
+    ]);
+
+    fireEvent.change(search, { target: { value: "nightly" } });
+
+    screen.getByRole("option", { name: "id-1" });
+    expect(screen.queryByRole("option", { name: "id-2" })).toBeNull();
+  });
+
+  it("shows an option's own content in the list and on the closed control", () => {
+    openFilter("id-1", [
+      {
+        value: "id-1",
+        content: "Analytics, nightly",
+        selectedContent: "Analytics",
+      },
+    ]);
+
+    screen.getByRole("option", { name: "Analytics, nightly" });
+    expect(screen.getByTestId("name-filter").textContent).toBe("Analytics");
+  });
+
+  it("says when nothing matches instead of offering the typed text", () => {
+    render(
+      <SearchFilter
+        label="Model"
+        allLabel="All models"
+        searchPlaceholder="Search"
+        emptyLabel="No matching models"
+        options={OPTIONS}
+        value=""
+        onChange={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("combobox", { name: "Model" }));
+    fireEvent.change(screen.getByPlaceholderText("Search"), {
+      target: { value: "llama" },
+    });
+
+    screen.getByText("No matching models");
+    expect(namesInList()).toEqual([]);
+  });
+
+  it("starts from the full list when reopened after a search", () => {
+    const { search } = openFilter();
+    fireEvent.change(search, { target: { value: "qwen3" } });
+    fireEvent.keyDown(search, { key: "Escape" });
+
+    fireEvent.click(screen.getByTestId("name-filter"));
+
+    expect(namesInList()).toEqual(["All endpoints", ...NAMES]);
   });
 
   it("offers a typed name when there are no suggestions", () => {

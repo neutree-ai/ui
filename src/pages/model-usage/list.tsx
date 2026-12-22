@@ -535,7 +535,7 @@ export const ModelUsageList = () => {
         <ModelFilter
           value={model}
           onChange={setModel}
-          options={models.map((m) => m.key)}
+          models={models.map((m) => m.key)}
           data-testid="usage-model-filter"
         />
       </div>

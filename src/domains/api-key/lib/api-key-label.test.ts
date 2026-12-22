@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { apiKeyLabelDetails, apiKeyLabelParts } from "./api-key-label";
+import {
+  apiKeyLabelDetails,
+  apiKeyLabelParts,
+  apiKeyLabelProps,
+  apiKeySearchTexts,
+} from "./api-key-label";
 
 describe("apiKeyLabelParts", () => {
   it("keeps the technical name beside a display name", () => {
@@ -50,5 +55,27 @@ describe("apiKeyLabelDetails", () => {
         "Name",
       ),
     ).toEqual(["apikey-1", "d"]);
+  });
+});
+
+it("labels a key without a name by its id", () => {
+  expect(apiKeyLabelProps({ id: "key-1" }).name).toBe("key-1");
+});
+
+describe("apiKeySearchTexts", () => {
+  it("covers both names, the description and the id", () => {
+    expect(
+      apiKeySearchTexts({
+        id: "key-1",
+        metadata: { name: "analytics", display_name: "Analytics Prod" },
+        spec: { description: "Nightly ETL" },
+      }),
+    ).toEqual(["Analytics Prod", "analytics", "Nightly ETL", "key-1"]);
+  });
+
+  it("leaves out what the key does not have", () => {
+    expect(
+      apiKeySearchTexts({ id: "key-1", metadata: null, spec: null }),
+    ).toEqual(["key-1"]);
   });
 });

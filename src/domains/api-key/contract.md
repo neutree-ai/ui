@@ -56,6 +56,8 @@ date and time by `foundation/token-quota:formatQuotaResetsAt`; a bare date is sh
   display name hides it) and description (null when blank). `ApiKeyLabel` shows them as clipped lines; a clipped line,
   or the inline variant hiding the technical name or description, carries the full text on a tooltip. Filters and
   links keep the key UUID.
+- Search rule: `apiKeySearchTexts` (`lib/api-key-label.ts`): a key is found by display name, technical name,
+  description or UUID. Used by the access log's key filter.
 - Time: `Timestamp`, `MetadataTimestampMeta`; empty values: `EmptyValue`; rates: `rateSummary`.
 - Status badges (`apiKeyStatus`, `lib/api-key-display-list.ts`) read limits.disabled (`apiKeyLimitsDisabled`) independently of lifecycle phase:
   disabled, else quota exceeded (personal list only), else active. Key tables name rows by the label rule

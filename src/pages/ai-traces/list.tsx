@@ -28,6 +28,7 @@ import {
   type TraceWindow,
 } from "@/domains/ai-traces/lib/time-window";
 import { ApiKeyLabel } from "@/domains/api-key/components/ApiKeyLabel";
+import type { ApiKeySummary } from "@/domains/api-key/types";
 import {
   type AITrace,
   type AITraceFilterParams,
@@ -44,12 +45,12 @@ import { formatTokens } from "@/foundation/role/unit";
 import { EmptyState } from "@/foundation/scene/EmptyState";
 import { ListPage } from "@/foundation/scene/ListPage";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
+import { SearchFilter } from "@/foundation/type/SearchFilter";
 import { ApiKeyFilter } from "./components/ApiKeyFilter";
 import { LogForwardingButton } from "./components/LogForwardingButton";
 import { StatusCodeFilter } from "./components/StatusCodeFilter";
 import { TraceDetailDrawer } from "./components/TraceDetailDrawer";
 import { TraceExportButton } from "./components/TraceExportButton";
-import { TraceNameFilter } from "./components/TraceNameFilter";
 import { TraceStatsChart } from "./components/TraceStatsChart";
 import { TraceTimeRangePicker } from "./components/TraceTimeRangePicker";
 import { StatusBadge } from "./status";
@@ -85,11 +86,7 @@ export const AITracesList = () => {
 
   // Workspace's API keys — for both the filter dropdown and id→name resolution
   // in the table cell.
-  const { data: keysData } = useList<{
-    id: string;
-    metadata?: { name?: string; display_name?: string };
-    spec?: { description?: string };
-  }>({
+  const { data: keysData } = useList<ApiKeySummary>({
     resource: "api_keys",
     pagination: { mode: "off" },
     meta: { workspace },
@@ -115,12 +112,16 @@ export const AITracesList = () => {
     enabled: Boolean(workspace),
     retry: false,
   });
-  // Endpoint names are unique only within a type, so each option shows its type.
+  // Records outlive the endpoint or model they name, so both filters also take
+  // a typed name. Endpoint names are unique only within a type, so each option
+  // shows its type.
   const endpointOptions = (filterOptions?.endpoints ?? []).map((endpoint) => ({
-    name: endpoint.name,
+    value: endpoint.name,
     tag: endpoint.type,
   }));
-  const modelOptions = (filterOptions?.models ?? []).map((name) => ({ name }));
+  const modelOptions = (filterOptions?.models ?? []).map((name) => ({
+    value: name,
+  }));
   const truncatedNotice = t("ai_traces.filters.optionsTruncated");
 
   // Scope, window and filters of the current view — the list pages through
@@ -242,7 +243,8 @@ export const AITracesList = () => {
           value={timeWindow}
           onChange={setTimeWindow}
         />
-        <TraceNameFilter
+        <SearchFilter
+          allowTyped
           className="w-[200px]"
           data-testid="endpoint-filter"
           label={t("ai_traces.filters.endpoint")}
@@ -271,7 +273,8 @@ export const AITracesList = () => {
           </SelectContent>
         </Select>
         <StatusCodeFilter value={status} onChange={setStatus} />
-        <TraceNameFilter
+        <SearchFilter
+          allowTyped
           className="w-[200px]"
           data-testid="model-filter"
           label={t("ai_traces.filters.model")}
@@ -282,7 +285,7 @@ export const AITracesList = () => {
           value={model}
           onChange={setModel}
         />
-        <ApiKeyFilter value={apiKeyId} onChange={setApiKeyId} options={keys} />
+        <ApiKeyFilter value={apiKeyId} onChange={setApiKeyId} apiKeys={keys} />
         <Select
           value={finishReason || "all"}
           onValueChange={(v) => setFinishReason(v === "all" ? "" : v)}

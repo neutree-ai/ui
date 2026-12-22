@@ -608,7 +608,7 @@ export const BillingCostList = () => {
         <ModelFilter
           value={model}
           onChange={(v) => updateView({ model: v })}
-          options={modelNames}
+          models={modelNames}
           data-testid="cost-model-filter"
         />
       </div>
