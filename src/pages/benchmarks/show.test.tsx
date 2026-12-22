@@ -92,7 +92,7 @@ describe("BenchmarksShow", () => {
         },
       }),
     );
-    screen.getByText("benchmarks.values.milliseconds:300");
+    screen.getByText("300");
     expect(screen.getAllByTestId("empty-value").length).toBeGreaterThan(0);
   });
 

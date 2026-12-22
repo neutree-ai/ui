@@ -26,6 +26,8 @@ export const benchmarkFormat = (t: TFunction, locale?: string) => {
   return {
     number: (value: number, digits = 0) => number(value, digits),
     duration,
+    /** Milliseconds as a bare number, for a column that names the unit. */
+    ms: (ms: number) => number(ms, ms < 10 ? 1 : 0),
     /** One unit for a whole axis: the unit of its largest value. */
     axisDuration: (ms: number, max: number) =>
       max < 1000

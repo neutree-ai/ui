@@ -4642,7 +4642,9 @@
 			"inputMedian": "Input P50 (tokens)",
 			"outputMedian": "Output P50 (tokens)",
 			"levelRequests": "Requests per level",
-			"levelTimeout": "Timeout per level"
+			"levelTimeout": "Timeout per level",
+			"ttftMs": "TTFT (ms)",
+			"tpotMs": "TPOT (ms)"
 		},
 		"sections": {
 			"levels": "Results",
