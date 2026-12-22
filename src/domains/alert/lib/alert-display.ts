@@ -32,15 +32,12 @@ export const alertWorkspaceLabel = (
 /**
  * The alert's summary or description. Built-in rules store a `reason` and
  * its facts, not text; the server's own text for it (the same its webhooks
- * send) writes it. Other senders may attach the text itself. Until that text
- * is at hand the summary is the alert name, so the list keeps its shape. A
- * resolved alert keeps only its `reason`, so it has no description.
+ * send) writes it, with the alert's labels and annotations as values. Until
+ * that text is at hand the summary is the alert name, so the list keeps its
+ * shape. A resolved alert keeps only its `reason`, so it has no description.
  */
 export const alertText = (
-  alert: Pick<
-    Alert,
-    "alertname" | "annotations" | "labels" | "state" | "workspace"
-  >,
+  alert: Pick<Alert, "alertname" | "annotations" | "labels" | "state">,
   part: "summary" | "description",
   t: TFunction,
 ): string => {
@@ -52,10 +49,8 @@ export const alertText = (
     attached || (part === "summary" ? alertNameText(alert.alertname, t) : "");
   return t(`alert.reason.${annotations.reason}.${part}`, {
     ns: SERVER_NAMESPACE,
-    endpoint: alert.labels?.endpoint ?? "",
-    workspace: alert.workspace ?? "",
-    failures: annotations.failures ?? "",
-    last_error: annotations.last_error ?? "",
+    // Under `replace`, a label named like an i18next option stays a value.
+    replace: { ...alert.labels, ...annotations },
     defaultValue: placeholder,
   });
 };
@@ -101,7 +96,7 @@ export const alertSource = (source: string, t: TFunction): string =>
     ? t("alerts.sources.core", {
         rule: source.slice(CORE_SOURCE_PREFIX.length),
       })
-    : t("alerts.sources.other", { source });
+    : source;
 
 /** The most a count badge spells out; larger counts read `99+`. */
 const MAX_BADGE_COUNT = 99;

@@ -1,12 +1,9 @@
-import { useList, useNavigation } from "@refinedev/core";
+import { useNavigation } from "@refinedev/core";
 import { Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useAlertCount } from "@/domains/alert/hooks/use-alert-count";
 import { formatAlertCount } from "@/domains/alert/lib/alert-display";
-import {
-  ALERTS_QUERY_META,
-  activeAlertFilters,
-} from "@/domains/alert/lib/alert-filters";
-import type { Alert } from "@/domains/alert/types";
+import { activeAlertFilters } from "@/domains/alert/lib/alert-filters";
 import { Link } from "@/foundation/components/Link";
 import { useHasAnyPermission } from "@/foundation/hooks/use-has-permission";
 import {
@@ -14,7 +11,6 @@ import {
   isValidWorkspace,
   useWorkspace,
 } from "@/foundation/hooks/use-workspace";
-import { SUMMARY_POLL_QUERY_OPTIONS } from "@/foundation/lib/constant";
 import { useTranslation } from "@/foundation/lib/i18n";
 
 /** The top bar's alerts button: links to the alert list, with a badge
@@ -25,23 +21,10 @@ export const ActiveAlertsButton = () => {
   const { current } = useWorkspace();
   const workspace = isValidWorkspace(current) ? current : undefined;
   const { allowed } = useHasAnyPermission("alert:read");
-  const { data } = useList<Alert>({
-    resource: "alerts",
-    pagination: { pageSize: 1 },
-    filters: activeAlertFilters(workspace),
-    // Only the total is read.
-    meta: { ...ALERTS_QUERY_META, select: "id" },
-    queryOptions: {
-      ...SUMMARY_POLL_QUERY_OPTIONS,
-      enabled: allowed === true,
-      retry: false,
-    },
-    errorNotification: false,
-  });
+  const count = useAlertCount(activeAlertFilters(workspace), allowed === true);
 
   if (allowed !== true) return null;
 
-  const count = data?.total ?? 0;
   const label = count ? t("alerts.activeCount", { count }) : t("alerts.title");
 
   return (

@@ -72,19 +72,12 @@ describe("alert facts", () => {
     expect(formatAlertDuration(alert, t)).toEqual({ key, values });
   });
 
-  it.each([
-    {
-      source: "core:endpoint-unavailable",
+  it("names the built-in rule of a core source, and shows any other as is", () => {
+    expect(alertSource("core:endpoint-unavailable", t)).toEqual({
       key: "alerts.sources.core",
       values: { rule: "endpoint-unavailable" },
-    },
-    {
-      source: "vmalert",
-      key: "alerts.sources.other",
-      values: { source: "vmalert" },
-    },
-  ])("source $source", ({ source, key, values }) => {
-    expect(alertSource(source, t)).toEqual({ key, values });
+    });
+    expect(alertSource("vmalert", t)).toBe("vmalert");
   });
 });
 
@@ -129,6 +122,13 @@ describe("alert text", () => {
       "Endpoint team-a/chat is unavailable",
     );
     expect(alertText(probeFailed, "description", loaded)).toBe("3 failed: 502");
+  });
+
+  it("reads a label named like an i18next option as a value only", () => {
+    const labels = { ...probeFailed.labels, ns: "kube-system", count: "2" };
+    expect(alertText({ ...probeFailed, labels }, "summary", loaded)).toBe(
+      "Endpoint team-a/chat is unavailable",
+    );
   });
 
   it("shows the alert name as summary and no description until that text is at hand", () => {

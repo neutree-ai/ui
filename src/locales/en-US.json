@@ -4525,8 +4525,7 @@
 			"lessThanMinute": "Less than 1m"
 		},
 		"sources": {
-			"core": "Built-in rule ({{rule}})",
-			"other": "{{source}}"
+			"core": "Built-in rule ({{rule}})"
 		},
 		"detail": {
 			"noSummary": "This alert has no summary.",
@@ -4553,7 +4552,6 @@
 			"rule": "Rule",
 			"alerts": "Alerts",
 			"interval": "Runs",
-			"scope": "Scope",
 			"fireCondition": "Fires When",
 			"resolveCondition": "Resolves When"
 		},

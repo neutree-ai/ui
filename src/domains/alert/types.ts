@@ -1,6 +1,4 @@
-export const ALERT_STATES = ["firing", "stale", "resolved"] as const;
-
-export type AlertState = (typeof ALERT_STATES)[number];
+export type AlertState = "firing" | "stale" | "resolved";
 
 /** A row of `api.alerts`: a fact pushed by a sender, not a Kind. */
 export type Alert = {

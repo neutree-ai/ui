@@ -15,7 +15,7 @@ Refine resource `alerts`: workspaced for its route `/:workspace/alerts` and the 
 |---|---|
 | `fingerprint` | 16 hex digits; one active (firing or stale) row per fingerprint |
 | `workspace` | `labels.workspace`; null for a global alert |
-| `alertname`, `labels`, `annotations` | string maps. Built-in rules store only `reason`, `failures`, `last_error` (no text); `stale_message` is added while stale. Other senders may add `summary` / `description` |
+| `alertname`, `labels`, `annotations` | string maps. The rules store only `reason`, `failures`, `last_error` (no text). The text a webhook carries (`summary`, `description`, `stale_message`) exists only in the outgoing message, not on the alert |
 | `state` | `firing` (sender keeps refreshing), `stale` (refresh stopped, state unknown, never closes by itself), `resolved` (explicit resolve; a later fire creates a new row) |
 | `starts_at`, `ends_at` | while firing `ends_at` is when it goes stale unless refreshed; once resolved, the reported end |
 | `last_received_at`, `stale_at`, `resolved_at` | timestamps |
@@ -38,15 +38,16 @@ Resolved rows are kept 365 days. No acknowledge or silence. Built-in rules: `End
   the empty value). Name and severity live in `foundation/alert/`, shared with the Alert Rules page. Label names appear as translated column and field headers.
 - Summary and description: `alertText(alert, "summary" | "description", t)` translates `annotations.reason` with
   the server's own text, the same the webhooks send: key `alert.reason.<reason>.summary|description` in the
-  `server` namespace (Foundation "Server locales"), with `endpoint`, `workspace` (labels), `failures` and
-  `last_error` (annotations). Without such a key (text not loaded yet, failed to load, or an unknown reason) it falls
-  back to `annotations.summary` / `description`; the summary then falls back to the alert name (`alertNameText`) and
-  the description to nothing. An alert without a `reason` shows only the attached text. A resolved alert has no description: resolving replaces its
-  annotations with `reason` alone. Reasons: `probe_failed`
-  (EndpointUnavailable), `gateway_unreachable` (GatewayUnreachable).
+  `server` namespace (Foundation "Server locales"), with every label and annotation as interpolation values.
+  Without such a key (text not loaded yet, failed to load, or an unknown reason) it falls back to `annotations.summary` / `description`; the summary then falls back to the alert name (`alertNameText`) and
+  the description to nothing. An alert without a `reason` shows only the attached text. A resolved alert has
+  no description: resolving replaces its annotations with `reason` alone. Reasons: `probe_failed` (EndpointUnavailable), `gateway_unreachable` (GatewayUnreachable).
 - Endpoint: `alertEndpoint` links `labels.endpoint` in the alert's workspace (`AlertEndpointLink`).
-- Source: `alertSource` (`alerts.sources.core|other`).
+- Source: `alertSource` (a built-in rule as `alerts.sources.core`, any other source as stored).
 - Detail fields: `alertDetailFields` (`lib/detail-fields.tsx`), shown in `AlertDetailDrawer`.
+- Count: `useAlertCount(filters, enabled)` (`hooks/use-alert-count.ts`): how many alerts match. It selects only `id`,
+  reads only the total and polls with `SUMMARY_POLL_QUERY_OPTIONS` (15 s); 0 while loading, on an error (no
+  notification) and when not enabled. Used by the endpoint page and the top bar.
 
 ## Scenes
 
@@ -70,14 +71,12 @@ Resolved rows are kept 365 days. No acknowledge or silence. Built-in rules: `End
 - Drawer (`foundation/scene/DetailDrawer`): name, state, summary, stale notice (`Alert` warning), description (left out when empty),
   workspace, endpoint, severity, source, started, duration, last reported, the times of the state, fingerprint, source
   link, raw labels, raw annotations.
-- Endpoint show page: `EndpointActiveAlerts` counts the endpoint's active alerts (`endpointAlertFilters`, selects
-  only `id`, polls with `SUMMARY_POLL_QUERY_OPTIONS`, 15 s) and links to the list
-  with `?endpoint=`; renders nothing when there are none or the user cannot read alerts.
+- Endpoint show page: `EndpointActiveAlerts` counts the endpoint's active alerts (`useAlertCount`,
+  `endpointAlertFilters`) and links to the list with `?endpoint=`; renders nothing when there are none or the user cannot read alerts.
 - Top bar (`ActiveAlertsButton`, right side, left of the activity center): a ghost icon button (`Bell`) that links to
   the alert list of the selected workspace (`_all_` when none is selected), which shows the active alerts by default.
-  It counts the active alerts in the list's default scope (`activeAlertFilters`: `stateCrudFilters("active")` and
-  `workspaceCrudFilters` of the selected workspace), selects only `id` and reads only the total, polling with
-  `SUMMARY_POLL_QUERY_OPTIONS` (15 s). With a count above 0 it shows a serious badge with the count, capped as `99+`
+  It counts the active alerts in the list's default scope (`useAlertCount`, `activeAlertFilters`: `stateCrudFilters("active")` and
+  `workspaceCrudFilters` of the selected workspace). With a count above 0 it shows a serious badge with the count, capped as `99+`
   (`formatAlertCount`); with 0, while loading and on an error it shows no badge and no notification. Its accessible
   name (`aria-label`; no tooltip, like the other top-bar icons) is `alerts.activeCount` when there is a count, else `alerts.title`. Without `alert:read`
   (`useHasAnyPermission`, as the route gate) it renders nothing and sends no request.

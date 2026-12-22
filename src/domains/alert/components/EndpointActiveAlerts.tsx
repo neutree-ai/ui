@@ -1,13 +1,9 @@
-import { useList, useNavigation } from "@refinedev/core";
+import { useNavigation } from "@refinedev/core";
 import { BellRing } from "lucide-react";
-import {
-  ALERTS_QUERY_META,
-  endpointAlertFilters,
-} from "@/domains/alert/lib/alert-filters";
+import { useAlertCount } from "@/domains/alert/hooks/use-alert-count";
+import { endpointAlertFilters } from "@/domains/alert/lib/alert-filters";
 import { writeAlertView } from "@/domains/alert/lib/alert-view";
-import type { Alert } from "@/domains/alert/types";
 import { Link } from "@/foundation/components/Link";
-import { SUMMARY_POLL_QUERY_OPTIONS } from "@/foundation/lib/constant";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { cn } from "@/foundation/lib/utils";
 import { STATUS_TONE } from "@/foundation/role/status-tone";
@@ -21,21 +17,10 @@ export function EndpointActiveAlerts({
 }) {
   const { t } = useTranslation();
   const { listUrl } = useNavigation();
-  const { data } = useList<Alert>({
-    resource: "alerts",
-    pagination: { pageSize: 1 },
-    filters: workspace ? endpointAlertFilters(name, workspace) : [],
-    // Only the total is read.
-    meta: { ...ALERTS_QUERY_META, select: "id" },
-    queryOptions: {
-      ...SUMMARY_POLL_QUERY_OPTIONS,
-      enabled: Boolean(workspace),
-      retry: false,
-    },
-    errorNotification: false,
-  });
-
-  const count = data?.total ?? 0;
+  const count = useAlertCount(
+    workspace ? endpointAlertFilters(name, workspace) : [],
+    Boolean(workspace),
+  );
   if (!workspace || !count) return null;
 
   const query = writeAlertView(new URLSearchParams(), { endpoint: name });
