@@ -41,7 +41,8 @@ Resolved rows are kept 365 days. No acknowledge or silence. Built-in rules: `End
   `server` namespace (Foundation "Server locales"), with `endpoint`, `workspace` (labels), `failures` and
   `last_error` (annotations). Without such a key (text not loaded yet, failed to load, or an unknown reason) it falls
   back to `annotations.summary` / `description`; the summary then falls back to the alert name (`alertNameText`) and
-  the description to nothing. An alert without a `reason` shows only the attached text. Reasons: `probe_failed`
+  the description to nothing. An alert without a `reason` shows only the attached text. A resolved alert has no description: resolving replaces its
+  annotations with `reason` alone. Reasons: `probe_failed`
   (EndpointUnavailable), `gateway_unreachable` (GatewayUnreachable).
 - Endpoint: `alertEndpoint` links `labels.endpoint` in the alert's workspace (`AlertEndpointLink`).
 - Source: `alertSource` (`alerts.sources.core|other`).
@@ -66,7 +67,7 @@ Resolved rows are kept 365 days. No acknowledge or silence. Built-in rules: `End
   without a fetch; closing the drawer removes the param (`replace`), so the URL can be shared.
   neutree-core's webhook `generatorURL` is `<console>/<workspace>/alerts?alert=<id>`, with `_all_` as the workspace
   of a global alert. An id that is not found or not readable opens nothing.
-- Drawer (`foundation/scene/DetailDrawer`): name, state, summary, stale notice (`Alert` warning), description,
+- Drawer (`foundation/scene/DetailDrawer`): name, state, summary, stale notice (`Alert` warning), description (left out when empty),
   workspace, endpoint, severity, source, started, duration, last reported, the times of the state, fingerprint, source
   link, raw labels, raw annotations.
 - Endpoint show page: `EndpointActiveAlerts` counts the endpoint's active alerts (`endpointAlertFilters`, selects

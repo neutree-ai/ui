@@ -33,13 +33,18 @@ export const alertWorkspaceLabel = (
  * The alert's summary or description. Built-in rules store a `reason` and
  * its facts, not text; the server's own text for it (the same its webhooks
  * send) writes it. Other senders may attach the text itself. Until that text
- * is at hand the summary is the alert name, so the list keeps its shape.
+ * is at hand the summary is the alert name, so the list keeps its shape. A
+ * resolved alert keeps only its `reason`, so it has no description.
  */
 export const alertText = (
-  alert: Pick<Alert, "alertname" | "annotations" | "labels" | "workspace">,
+  alert: Pick<
+    Alert,
+    "alertname" | "annotations" | "labels" | "state" | "workspace"
+  >,
   part: "summary" | "description",
   t: TFunction,
 ): string => {
+  if (part === "description" && alert.state === "resolved") return "";
   const annotations = alert.annotations ?? {};
   const attached = annotations[part] ?? "";
   if (!annotations.reason) return attached;

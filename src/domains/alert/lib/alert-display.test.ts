@@ -1,5 +1,6 @@
-import type { TFunction } from "i18next";
+import i18next, { type TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
+import { makeAlert } from "@/domains/alert/testing/builders";
 import {
   alertEndpoint,
   alertSource,
@@ -88,34 +89,40 @@ describe("alert facts", () => {
 });
 
 describe("alert text", () => {
-  const known: Record<string, string> = {
-    "server:alert.reason.probe_failed.summary":
-      "Endpoint {{workspace}}/{{endpoint}} is unavailable",
-    "server:alert.reason.probe_failed.description":
-      "{{failures}} failed: {{last_error}}",
-    "alerts.names.EndpointUnavailable": "Endpoint unavailable",
+  // The real i18next, set up like the app's, so interpolation is the real one.
+  const translate = (server: object): TFunction => {
+    const i18n = i18next.createInstance();
+    void i18n.init({
+      lng: "en-US",
+      initAsync: false,
+      interpolation: { escapeValue: false },
+      resources: {
+        "en-US": {
+          translation: {
+            alerts: { names: { EndpointUnavailable: "Endpoint unavailable" } },
+          },
+          server,
+        },
+      },
+    });
+    return i18n.t;
   };
-  const loaded = ((key: string, options: Record<string, unknown> = {}) => {
-    const found = known[options.ns ? `${options.ns}:${key}` : key];
-    return found
-      ? found.replace(/\{\{(\w+)\}\}/g, (_, name) => String(options[name]))
-      : String(options.defaultValue);
-  }) as TFunction;
+  const loaded = translate({
+    alert: {
+      reason: {
+        probe_failed: {
+          summary: "Endpoint {{workspace}}/{{endpoint}} is unavailable",
+          description: "{{failures}} failed: {{last_error}}",
+        },
+      },
+    },
+  });
   // The server's text has not arrived (or failed to).
-  const notLoaded = ((key: string, options: Record<string, unknown> = {}) =>
-    options.ns
-      ? String(options.defaultValue)
-      : (loaded as (key: string, options: object) => string)(
-          key,
-          options,
-        )) as TFunction;
+  const notLoaded = translate({});
 
-  const probeFailed = {
-    alertname: "EndpointUnavailable",
-    workspace: "team-a",
-    labels: { endpoint: "chat" },
+  const probeFailed = makeAlert({
     annotations: { reason: "probe_failed", failures: "3", last_error: "502" },
-  };
+  });
 
   it("writes a built-in alert's text from the server's text for its reason", () => {
     expect(alertText(probeFailed, "summary", loaded)).toBe(
@@ -131,13 +138,22 @@ describe("alert text", () => {
     expect(alertText(probeFailed, "description", notLoaded)).toBe("");
   });
 
+  it("has a summary but no description once resolved, when only the reason is kept", () => {
+    const resolved = makeAlert({
+      state: "resolved",
+      annotations: { reason: "probe_failed" },
+    });
+    expect(alertText(resolved, "summary", loaded)).toBe(
+      "Endpoint team-a/chat is unavailable",
+    );
+    expect(alertText(resolved, "description", loaded)).toBe("");
+  });
+
   it("falls back to attached text, then to the name for a summary", () => {
-    const attached = {
+    const attached = makeAlert({
       alertname: "DiskFull",
-      workspace: null,
-      labels: {},
       annotations: { reason: "disk_full", summary: "Disk is full" },
-    };
+    });
     expect(alertText(attached, "summary", loaded)).toBe("Disk is full");
     expect(alertText(attached, "description", loaded)).toBe("");
     expect(
