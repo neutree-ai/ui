@@ -1,5 +1,5 @@
 import type { Level, LevelError } from "../types";
-import { MIN_P99_SAMPLES, MIN_SUCCESS_RATIO } from "./thresholds";
+import { MIN_SUCCESS_RATIO } from "./thresholds";
 
 export const finishedRequests = ({ succeeded, failed }: Level): number =>
   succeeded + failed;
@@ -13,7 +13,7 @@ export const successRatio = (level: Level): number | null => {
   return finished > 0 ? level.succeeded / finished : null;
 };
 
-export type MeasuredLevel = Level & {
+type MeasuredLevel = Level & {
   output_tokens_per_second: number;
   ttft_ms: NonNullable<Level["ttft_ms"]>;
 };
@@ -22,7 +22,7 @@ export type MeasuredLevel = Level & {
 export const isMeasured = (level: Level): level is MeasuredLevel =>
   level.output_tokens_per_second != null && level.ttft_ms != null;
 
-/** Good enough to count towards the conclusion. */
+/** Good enough to count towards the peak and the turning point. */
 export const countsForConclusion = (level: Level): level is MeasuredLevel =>
   isMeasured(level) &&
   level.state === "completed" &&
@@ -33,9 +33,6 @@ export const hasRun = (level: Level): boolean =>
   level.state === "failed" ||
   level.state === "timed_out" ||
   finishedRequests(level) > 0;
-
-export const hasP99 = ({ succeeded }: Level): boolean =>
-  succeeded >= MIN_P99_SAMPLES;
 
 /** The highest speed among the levels that count; null without one. */
 export const topSpeed = (levels: Level[] | null | undefined): number | null => {

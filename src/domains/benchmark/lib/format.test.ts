@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { benchmarkFormat } from "./format";
 
 const t = ((key: string, values: Record<string, string>) =>
@@ -29,15 +29,4 @@ it.each([
   [0, "0%"],
 ])("share %d -> %s", (ratio, text) => {
   expect(format.share(ratio)).toBe(text);
-});
-
-describe("a sentence", () => {
-  it.each([
-    [4138, "4,100"],
-    [957, "960"],
-    [84.4, "84"],
-    [7.26, "7.3"],
-  ])("says about %d as %s", (speed, text) => {
-    expect(format.sentence({ key: "x", values: { speed } })).toBe(`x:${text}`);
-  });
 });

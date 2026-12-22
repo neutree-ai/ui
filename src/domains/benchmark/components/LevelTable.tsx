@@ -14,17 +14,18 @@ import {
 import { useTranslation } from "@/foundation/lib/i18n";
 import { cn } from "@/foundation/lib/utils";
 import { ErrorDetail } from "@/foundation/scene/ErrorDetail";
+import { InfoHint } from "@/foundation/scene/InfoHint";
 import { Section } from "@/foundation/scene/Section";
 import { useBenchmarkFormat } from "../hooks/use-benchmark-format";
 import {
+  cacheHit,
   errorText,
   finishedRequests,
   levelOutcome,
   successRatio,
 } from "../lib/levels";
-import type { Level, LevelError } from "../types";
+import type { LatencyStats, Level, LevelError } from "../types";
 import { Figure } from "./Figure";
-import { HintedHead } from "./HintedHead";
 
 const TONE = {
   muted: "text-muted-foreground",
@@ -32,56 +33,112 @@ const TONE = {
   serious: "text-[var(--nt-fill-serious-base)]",
 };
 
-/** One row per concurrency, with the medians only. */
+const STATS: [keyof LatencyStats, string][] = [
+  ["mean", "benchmarks.stats.mean"],
+  ["p50", "benchmarks.stats.p50"],
+  ["p90", "benchmarks.stats.p90"],
+  ["p99", "benchmarks.stats.p99"],
+];
+
+// The concurrency stays in view while the table scrolls sideways.
+const STICKY = "sticky left-0 z-10 bg-card";
+const GROUP_START = "border-l border-border";
+
+/** One row per concurrency with every figure of the level. */
 export function LevelTable({ levels }: { levels: Level[] }) {
   const { t } = useTranslation();
   const format = useBenchmarkFormat();
 
   return (
-    <Section
-      title={t("benchmarks.sections.levels")}
-      description={t("benchmarks.table.description")}
-    >
+    <Section title={t("benchmarks.sections.levels")}>
       <div className="rounded-md border border-border">
-        <Table className="min-w-[640px]">
-          <TableHeader>
+        <Table className="whitespace-nowrap">
+          <TableHeader className="bg-muted">
             <TableRow>
-              <TableHead>{t("benchmarks.fields.concurrency")}</TableHead>
-              <HintedHead
-                label={t("benchmarks.fields.speed")}
-                hint={t("benchmarks.hints.speed")}
-              />
-              <HintedHead
-                label={t("benchmarks.fields.wait")}
-                hint={t("benchmarks.hints.wait")}
-              />
-              <HintedHead
-                label={t("benchmarks.fields.interval")}
-                hint={t("benchmarks.hints.interval")}
-              />
-              <HintedHead
-                label={t("benchmarks.fields.success")}
-                hint={t("benchmarks.hints.success")}
-              />
+              <TableHead rowSpan={2} className={cn(STICKY, "bg-muted")}>
+                {t("benchmarks.fields.concurrency")}
+              </TableHead>
+              <TableHead rowSpan={2}>{t("benchmarks.fields.speed")}</TableHead>
+              <TableHead rowSpan={2}>
+                {t("benchmarks.fields.requestsPerSecond")}
+              </TableHead>
+              <TableHead colSpan={4} className={cn(GROUP_START, "text-center")}>
+                TTFT
+              </TableHead>
+              <TableHead colSpan={4} className={cn(GROUP_START, "text-center")}>
+                TPOT
+              </TableHead>
+              <TableHead rowSpan={2} className={GROUP_START}>
+                {t("benchmarks.fields.inputMean")}
+              </TableHead>
+              <TableHead rowSpan={2}>
+                {t("benchmarks.fields.outputMean")}
+              </TableHead>
+              <TableHead rowSpan={2}>
+                <span className="inline-flex items-center gap-1">
+                  {t("benchmarks.fields.cacheHit")}
+                  <InfoHint label={t("benchmarks.hints.cacheHit")} />
+                </span>
+              </TableHead>
+              <TableHead rowSpan={2}>
+                {t("benchmarks.fields.success")}
+              </TableHead>
+            </TableRow>
+            <TableRow>
+              {[0, 1].flatMap((group) =>
+                STATS.map(([key, label], index) => (
+                  <TableHead
+                    key={`${group}-${key}`}
+                    className={cn(index === 0 && GROUP_START)}
+                  >
+                    {t(label)}
+                  </TableHead>
+                )),
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
             {levels.map((level) => (
-              <TableRow key={level.concurrency}>
-                <TableCell className="font-medium tabular-nums">
+              <TableRow key={level.concurrency} className="tabular-nums">
+                <TableCell className={cn(STICKY, "font-medium")}>
                   <Figure value={level.concurrency} format={format.number} />
                 </TableCell>
-                <TableCell className="tabular-nums">
+                <TableCell>
                   <Figure
                     value={level.output_tokens_per_second}
                     format={format.speed}
                   />
                 </TableCell>
-                <TableCell className="tabular-nums">
-                  <Figure value={level.ttft_ms?.p50} format={format.duration} />
+                <TableCell>
+                  <Figure
+                    value={level.requests_per_second}
+                    format={(value) => format.number(value, 2)}
+                  />
                 </TableCell>
-                <TableCell className="tabular-nums">
-                  <Figure value={level.tpot_ms?.p50} format={format.duration} />
+                {[level.ttft_ms, level.tpot_ms].flatMap((stats, group) =>
+                  STATS.map(([key], index) => (
+                    <TableCell
+                      key={`${group}-${key}`}
+                      className={cn(index === 0 && GROUP_START)}
+                    >
+                      <Figure value={stats?.[key]} format={format.duration} />
+                    </TableCell>
+                  )),
+                )}
+                <TableCell className={GROUP_START}>
+                  <Figure
+                    value={level.input_tokens_mean}
+                    format={format.number}
+                  />
+                </TableCell>
+                <TableCell>
+                  <Figure
+                    value={level.output_tokens_mean}
+                    format={format.number}
+                  />
+                </TableCell>
+                <TableCell>
+                  <Figure value={cacheHit(level)} format={format.share} />
                 </TableCell>
                 <TableCell>
                   <Success level={level} />
@@ -102,7 +159,7 @@ const Success = ({ level }: { level: Level }) => {
   const outcome = levelOutcome(level);
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+    <div className="flex items-center gap-x-3">
       <span className="tabular-nums">
         <Figure value={successRatio(level)} format={format.share} />
       </span>
@@ -135,7 +192,10 @@ const ErrorPopover = ({
       <PopoverTrigger className="rounded text-xs text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         {t("benchmarks.table.showError")}
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-96 max-w-[90vw] text-sm">
+      <PopoverContent
+        align="end"
+        className="w-96 max-w-[90vw] whitespace-normal text-sm"
+      >
         <p className="font-medium leading-6">
           {t("benchmarks.table.failedRequests", {
             count: failed,

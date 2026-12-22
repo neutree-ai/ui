@@ -65,34 +65,54 @@ beforeEach(() => {
 });
 
 describe("BenchmarksShow", () => {
-  it("answers first, and keeps the expert figures closed", () => {
+  it("leads with the peak and the turning point", () => {
     show(
       makeBenchmark({
-        status: { phase: "Succeeded", levels: makeLevels(1000, 3000, 3100) },
+        status: {
+          phase: "Succeeded",
+          levels: makeLevels(1000, 3000, 3100, 3200),
+        },
       }),
     );
-    screen.getByText(/^benchmarks\.conclusion\.turning:/);
+    screen.getByText("benchmarks.summary.turningPoint");
     screen.getByText("charts");
-    expect(screen.queryByText("benchmarks.more.p99")).toBeNull();
-
-    open("benchmarks.sections.more");
-    expect(screen.getAllByText("benchmarks.more.p99")).toHaveLength(2);
+    // Peak in the summary; P99 of TTFT and TPOT in one table.
+    expect(screen.getAllByText("benchmarks.stats.p99")).toHaveLength(2);
+    screen.getByText("benchmarks.sections.levels");
   });
 
-  it("does not make up a P99 or a cache hit rate", () => {
+  it("shows a P99 of few samples, and no cache hit rate the engine did not report", () => {
     show(
       makeBenchmark({
         status: {
           phase: "Succeeded",
           levels: [
-            makeLevel({ requests: 20, succeeded: 99, cache_hit_ratio: null }),
+            makeLevel({ requests: 20, succeeded: 20, cache_hit_ratio: null }),
           ],
         },
       }),
     );
-    open("benchmarks.sections.more");
-    expect(screen.getAllByText("benchmarks.more.fewSamples")).toHaveLength(2);
-    screen.getByText("benchmarks.more.notReported");
+    screen.getByText("benchmarks.values.milliseconds:300");
+    expect(screen.getAllByTestId("empty-value").length).toBeGreaterThan(0);
+  });
+
+  it("names the levels that are not counted", () => {
+    show(
+      makeBenchmark({
+        status: {
+          phase: "Succeeded",
+          levels: [
+            ...makeLevels(1000, 2000),
+            makeUnmeasuredLevel({
+              concurrency: 32,
+              state: "failed",
+              failed: 5,
+            }),
+          ],
+        },
+      }),
+    );
+    screen.getByText("benchmarks.summary.excluded:32");
   });
 
   it("explains a failure without a conclusion and keeps the finished levels", () => {
@@ -113,7 +133,7 @@ describe("BenchmarksShow", () => {
     screen.getByText("exit code 137");
     screen.getByRole("button", { name: "benchmarks.create" });
     screen.getByText("benchmarks.sections.levels");
-    expect(screen.queryByText("benchmarks.sections.conclusion")).toBeNull();
+    expect(screen.queryByText("benchmarks.summary.peak")).toBeNull();
   });
 
   it("shows the most frequent error of a level", () => {
@@ -179,9 +199,6 @@ describe("BenchmarksShow", () => {
       expect(screen.queryByRole("link", { name: "sharegpt" }) !== null).toBe(
         link,
       );
-      expect(
-        screen.queryByText("benchmarks.conditions.datasetGone") === null,
-      ).toBe(link);
     },
   );
 

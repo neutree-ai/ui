@@ -42,14 +42,9 @@ const Stage = ({ stage }: { stage: RunStage }) => {
 
   if (stage.stage !== "running")
     return (
-      <div className="min-w-0 space-y-1" role="status">
-        <p className="text-base font-semibold leading-6">
-          {t(`benchmarks.stage.${stage.stage}`)}
-        </p>
-        <p className="text-sm leading-6 text-muted-foreground">
-          {t(`benchmarks.progress.${stage.stage}`)}
-        </p>
-      </div>
+      <p className="min-w-0 text-base font-semibold leading-6" role="status">
+        {t(`benchmarks.stage.${stage.stage}`)}
+      </p>
     );
 
   const { level, number, total } = stage;
@@ -69,9 +64,6 @@ const Stage = ({ stage }: { stage: RunStage }) => {
         aria-label={text}
         className="max-w-xl"
       />
-      <p className="text-sm leading-6 text-muted-foreground">
-        {t("benchmarks.progress.running")}
-      </p>
     </div>
   );
 };

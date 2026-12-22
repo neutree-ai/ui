@@ -1,14 +1,4 @@
 import type { TFunction } from "i18next";
-import type { Sentence, SentenceValues } from "./conclusion";
-
-const round = (value: number, step: number) => Math.round(value / step) * step;
-
-/** Two or three leading digits, for a figure a sentence calls "about". */
-const roughly = (value: number): number => {
-  if (value >= 1000) return round(value, 100);
-  if (value >= 100) return round(value, 10);
-  return value >= 10 ? Math.round(value) : round(value, 0.1);
-};
 
 /** A share in percent, never 0 or 100 unless it is exactly that. */
 const sharePercent = (ratio: number): number => {
@@ -33,29 +23,6 @@ export const benchmarkFormat = (t: TFunction, locale?: string) => {
   const speed = (value: number) => number(value, value < 100 ? 1 : 0);
   const share = (ratio: number) => `${number(sharePercent(ratio), 1)}%`;
 
-  const sentence = ({ key, values }: Sentence) => {
-    const about = (value: number) => number(roughly(value), 1);
-    const formats: Record<keyof SentenceValues, (value: number) => string> = {
-      concurrency: number,
-      speed: about,
-      wait: duration,
-      higher: number,
-      higherWait: duration,
-      finished: number,
-      requests: number,
-      failedRatio: share,
-    };
-    return t(
-      key,
-      Object.fromEntries(
-        Object.entries(values).map(([name, value]) => [
-          name,
-          formats[name as keyof SentenceValues](value),
-        ]),
-      ),
-    );
-  };
-
   return {
     number: (value: number, digits = 0) => number(value, digits),
     duration,
@@ -66,7 +33,6 @@ export const benchmarkFormat = (t: TFunction, locale?: string) => {
         : t("benchmarks.values.seconds", { value: number(ms / 1000, 2) }),
     speed,
     share,
-    sentence,
   };
 };
 
