@@ -11,10 +11,10 @@ const BUILTIN_INTROS: Record<string, string> = {
   "agent-toolcall": "datasets.intro.agentToolcall",
 };
 
-/** What the dataset is and where its text comes from, for the overview. */
-export const datasetIntro = (dataset: Dataset, t: TFunction): string =>
-  isBuiltinDataset(dataset)
-    ? t(BUILTIN_INTROS[dataset.metadata.name] ?? "datasets.intro.builtin")
-    : t("datasets.intro.accessLog", {
-        endpoint: dataset.spec.access_log?.endpoint,
-      });
+/** What a built-in dataset contains; null for any other dataset. */
+export const datasetIntro = (dataset: Dataset, t: TFunction): string | null => {
+  const key = isBuiltinDataset(dataset)
+    ? BUILTIN_INTROS[dataset.metadata.name]
+    : undefined;
+  return key ? t(key) : null;
+};

@@ -11,7 +11,6 @@ import { Loader } from "@/foundation/components/Loader";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { EmptyState } from "@/foundation/scene/EmptyState";
 import { getErrorMessage } from "@/foundation/scene/error-message";
-import { InfoHint } from "@/foundation/scene/InfoHint";
 import { PaginationControls } from "@/foundation/scene/PaginationControls";
 import { Section } from "@/foundation/scene/Section";
 import { FieldValue } from "@/foundation/type/FieldValue";
@@ -46,10 +45,7 @@ export function DatasetRequests({ dataset }: { dataset: Dataset }) {
   const timed = hasSendTime(items);
 
   return (
-    <Section
-      title={t("datasets.sections.requests")}
-      description={t("datasets.requests.description")}
-    >
+    <Section title={t("datasets.sections.requests")}>
       <div className="space-y-4">
         <div className="rounded-md border border-border">
           <Table className="min-w-[960px] table-fixed">
@@ -60,10 +56,7 @@ export function DatasetRequests({ dataset }: { dataset: Dataset }) {
                 </TableHead>
                 {timed && (
                   <TableHead className="w-[150px]">
-                    <HintedLabel
-                      label={t("datasets.requests.sendTime")}
-                      hint={t("datasets.hints.sendTime")}
-                    />
+                    {t("datasets.requests.sendTime")}
                   </TableHead>
                 )}
                 <TableHead className="w-[130px]">
@@ -73,10 +66,7 @@ export function DatasetRequests({ dataset }: { dataset: Dataset }) {
                   {t("datasets.lengths.output")}
                 </TableHead>
                 <TableHead className="w-[160px]">
-                  <HintedLabel
-                    label={t("datasets.requests.sharedPrefix")}
-                    hint={t("datasets.hints.requestSharedPrefix")}
-                  />
+                  {t("datasets.requests.sharedPrefix")}
                 </TableHead>
                 <TableHead>{t("datasets.requests.text")}</TableHead>
               </TableRow>
@@ -143,10 +133,3 @@ export function DatasetRequests({ dataset }: { dataset: Dataset }) {
     </Section>
   );
 }
-
-const HintedLabel = ({ label, hint }: { label: string; hint: string }) => (
-  <span className="inline-flex items-center gap-1">
-    {label}
-    <InfoHint label={hint} />
-  </span>
-);

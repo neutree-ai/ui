@@ -8,8 +8,12 @@ type DatasetPhase =
   | "Cancelled"
   | "Deleted";
 
-type AccessLogSource = {
-  endpoint: string;
+/** Which access-log requests to use; an unset filter matches every request. */
+export type AccessLogSource = {
+  endpoint_type?: string | null;
+  endpoint?: string | null;
+  api_key_id?: string | null;
+  model?: string | null;
   start_time: string;
   end_time: string;
   max_requests?: number | null;

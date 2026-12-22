@@ -1,14 +1,17 @@
-import { useList } from "@refinedev/core";
 import { useForm } from "@refinedev/react-hook-form";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
+import { fetchAITraceFilterOptions } from "@/foundation/ai-traces/ai-traces";
+import { EndpointTypeFilter } from "@/foundation/ai-traces/EndpointTypeFilter";
+import { ApiKeyFilter } from "@/foundation/api-key-reference/ApiKeyFilter";
+import { useApiKeys } from "@/foundation/api-key-reference/use-api-keys";
 import {
   isValidWorkspace,
   useWorkspace,
 } from "@/foundation/hooks/use-workspace";
 import { useTranslation } from "@/foundation/lib/i18n";
-import { FormCombobox } from "@/foundation/role/FormCombobox";
 import { TimeRangePicker } from "@/foundation/role/TimeRangePicker";
 import { RESOURCE_NAME_PATTERN } from "@/foundation/role/validate";
 import WorkspaceField from "@/foundation/role/WorkspaceField";
@@ -16,13 +19,14 @@ import { translateApiErrorOr } from "@/foundation/scene/api-error-code";
 import { isDuplicateNameError } from "@/foundation/scene/error-message";
 import FormCardGrid from "@/foundation/scene/FormCardGrid";
 import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
-import type { Metadata } from "@/foundation/types/basic-types";
+import { SearchFilter } from "@/foundation/type/SearchFilter";
 import { DATASET_CREATE_ERRORS } from "../lib/dataset-errors";
 import {
   type DatasetFormValues,
   emptyDatasetFormValues,
   isValidMaxRequests,
   toDatasetPayload,
+  WORKSPACE_FILTERS,
 } from "../lib/dataset-form";
 import type { Dataset } from "../types";
 
@@ -68,12 +72,24 @@ export const useDatasetForm = () => {
 
   const workspace = form.watch("metadata.workspace");
   const window = form.watch("window");
-  const endpoints = useList<{ metadata: Metadata }>({
-    resource: "endpoints",
-    meta: { workspaced: true, workspace, select: "metadata" },
-    pagination: { mode: "off" },
-    queryOptions: { enabled: isValidWorkspace(workspace) },
+  const endpointType = form.watch("endpoint_type");
+  const scoped = isValidWorkspace(workspace);
+  const keys = useApiKeys(scoped ? workspace : undefined);
+
+  // The access log's own suggestions: the names found in the window's traces.
+  const optionArgs = {
+    workspace,
+    start: window.start,
+    end: window.end,
+    endpoint_type: endpointType || undefined,
+  };
+  const { data: options } = useQuery({
+    queryKey: ["ai-trace-filter-options", optionArgs],
+    queryFn: ({ signal }) => fetchAITraceFilterOptions(optionArgs, signal),
+    enabled: scoped,
+    retry: false,
   });
+  const truncatedNotice = t("ai_traces.filters.optionsTruncated");
 
   return {
     form,
@@ -85,10 +101,6 @@ export const useDatasetForm = () => {
             <AlertDescription>{submitError}</AlertDescription>
           </Alert>
         )}
-        <Alert variant="info">
-          <AlertTitle>{t("datasets.form.noteTitle")}</AlertTitle>
-          <AlertDescription>{t("datasets.form.note")}</AlertDescription>
-        </Alert>
         <FormCardGrid title={t("common.sections.basicInformation")}>
           <FormFieldGroup
             {...form}
@@ -116,8 +128,10 @@ export const useDatasetForm = () => {
               validate: (value: string) =>
                 isValidWorkspace(value) ||
                 t("common.validation.workspaceRequired"),
-              // An endpoint belongs to the workspace it was picked in.
-              onChange: () => form.setValue("endpoint", ""),
+              // These filters name things of the workspace they were picked in.
+              onChange: () => {
+                for (const name of WORKSPACE_FILTERS) form.setValue(name, "");
+              },
             }}
           >
             <WorkspaceField />
@@ -126,28 +140,8 @@ export const useDatasetForm = () => {
         <FormCardGrid title={t("datasets.sections.traffic")}>
           <FormFieldGroup
             {...form}
-            name="endpoint"
-            label={t("datasets.fields.endpoint")}
-            description={t("datasets.form.endpointDescription")}
-            required
-            className="sm:col-span-2"
-            rules={{ required: t("datasets.validation.endpointRequired") }}
-          >
-            <FormCombobox
-              placeholder={t("datasets.form.endpointPlaceholder")}
-              disabled={!isValidWorkspace(workspace)}
-              allowUnselect={false}
-              options={endpoints.data?.data.map(({ metadata }) => ({
-                label: metadata.name,
-                value: metadata.name,
-              }))}
-            />
-          </FormFieldGroup>
-          <FormFieldGroup
-            {...form}
             name="window"
             label={t("datasets.form.timeRange")}
-            description={t("datasets.form.timeRangeDescription")}
             required
             className="sm:col-span-2"
           >
@@ -173,6 +167,66 @@ export const useDatasetForm = () => {
             }}
           >
             <Input type="number" step={1} />
+          </FormFieldGroup>
+          <FormFieldGroup
+            {...form}
+            name="endpoint_type"
+            className="sm:col-span-2"
+            label={t("ai_traces.filters.endpointType")}
+          >
+            <EndpointTypeFilter className="w-full" />
+          </FormFieldGroup>
+          <FormFieldGroup
+            {...form}
+            name="endpoint"
+            className="sm:col-span-2"
+            label={t("ai_traces.filters.endpoint")}
+          >
+            <SearchFilter
+              allowTyped
+              className="w-full"
+              label={t("ai_traces.filters.endpoint")}
+              allLabel={t("ai_traces.filters.allEndpoints")}
+              searchPlaceholder={t("ai_traces.filters.endpointSearch")}
+              disabled={!scoped}
+              // Endpoint names are unique only within a type.
+              options={(options?.endpoints ?? []).map(({ name, type }) => ({
+                value: name,
+                tag: type,
+              }))}
+              notice={
+                options?.endpoints_truncated ? truncatedNotice : undefined
+              }
+            />
+          </FormFieldGroup>
+          <FormFieldGroup
+            {...form}
+            name="model"
+            className="sm:col-span-2"
+            label={t("ai_traces.filters.model")}
+          >
+            <SearchFilter
+              allowTyped
+              className="w-full"
+              label={t("ai_traces.filters.model")}
+              allLabel={t("ai_traces.filters.allModels")}
+              searchPlaceholder={t("ai_traces.filters.modelSearch")}
+              disabled={!scoped}
+              options={(options?.models ?? []).map((value) => ({ value }))}
+              notice={options?.models_truncated ? truncatedNotice : undefined}
+            />
+          </FormFieldGroup>
+          <FormFieldGroup
+            {...form}
+            name="api_key_id"
+            className="sm:col-span-2"
+            label={t("ai_traces.filters.apiKey")}
+          >
+            <ApiKeyFilter
+              className="w-full"
+              apiKeys={keys}
+              disabled={!scoped}
+            />
           </FormFieldGroup>
         </FormCardGrid>
       </>

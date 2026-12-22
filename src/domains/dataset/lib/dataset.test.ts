@@ -1,24 +1,16 @@
-import type { TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
-import {
-  makeBuiltinDataset,
-  makeDataset,
-  makeSummary,
-} from "../testing/builders";
+import { makeBuiltinDataset, makeDataset } from "../testing/builders";
 import {
   canCancelDataset,
   cancelPayload,
-  datasetLabels,
+  endpointResource,
   failureOf,
   histogramBars,
   isUnfinished,
-  prefixNotice,
   shownStatus,
+  sourceKind,
   uniformLength,
 } from "./dataset";
-
-const t = ((key: string, values?: { value: string }) =>
-  values ? `${key}:${values.value}` : key) as TFunction;
 
 describe("isUnfinished", () => {
   it.each([
@@ -68,19 +60,6 @@ describe("cancel", () => {
   });
 });
 
-describe("prefixNotice", () => {
-  it.each([
-    [{}, null],
-    [{ prefix_unknown_requests: 1200 }, "datasets.notices.prefixLow:1,200"],
-    [
-      { shared_prefix_ratio: null, prefix_unknown_requests: 2 },
-      "datasets.notices.prefixUnknown",
-    ],
-  ])("%o -> %s", (summary, expected) => {
-    expect(prefixNotice(makeSummary(summary), t, "en-US")).toBe(expected);
-  });
-});
-
 describe("histogramBars", () => {
   it("reads each bin as the lengths it includes", () => {
     expect(histogramBars({ edges: [1, 2, 4], counts: [5, 6] })).toEqual([
@@ -122,13 +101,19 @@ describe("failureOf", () => {
   });
 });
 
-it("adds the technical name only when a display name hides it", () => {
-  expect(datasetLabels({ name: "a", display_name: "Chat" } as never)).toEqual({
-    label: "Chat",
-    technical: "a",
-  });
-  expect(datasetLabels({ name: "a" } as never)).toEqual({
-    label: "a",
-    technical: null,
-  });
+it.each([
+  ["endpoint", "endpoints"],
+  ["external-endpoint", "external_endpoints"],
+  [undefined, null],
+])("endpointResource(%s) -> %s", (type, resource) => {
+  expect(endpointResource(type)).toBe(resource);
+});
+
+it.each([
+  [{ source_type: "builtin" }, "builtin"],
+  [{ access_log: { endpoint: "chat", api_key_id: "k1" } }, "endpoint"],
+  [{ access_log: { api_key_id: "k1" } }, "apiKey"],
+  [{ access_log: { model: "qwen" } }, "accessLog"],
+] as const)("source of %o -> %s", (spec, kind) => {
+  expect(sourceKind(makeDataset({ spec: spec as never }))).toBe(kind);
 });

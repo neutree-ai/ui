@@ -1,9 +1,16 @@
 import type { TFunction } from "i18next";
+import { ApiKeyLink } from "@/foundation/api-key-reference/ApiKeyLink";
 import { formatTimestamp } from "@/foundation/role/Timestamp";
 import { type DetailField, field } from "@/foundation/scene/detail-field";
+import { DatasetEndpoint } from "../components/DatasetEndpoint";
 import { DatasetSource } from "../components/DatasetSource";
 import { TokenCount } from "../components/TokenCount";
-import type { Dataset, DatasetRequest, LengthStats } from "../types";
+import type {
+  AccessLogSource,
+  Dataset,
+  DatasetRequest,
+  LengthStats,
+} from "../types";
 import { formatOffset } from "./requests";
 
 const SECOND = "YYYY-MM-DD HH:mm:ss";
@@ -27,9 +34,7 @@ const coveredSpan = ({ status }: Dataset, t: TFunction) =>
 
 /** Said when the maximum cut the requested range short. */
 export const truncatedNotice = (dataset: Dataset, t: TFunction) =>
-  dataset.status?.summary?.truncated
-    ? t("datasets.notices.truncated", { span: coveredSpan(dataset, t) })
-    : null;
+  dataset.status?.summary?.truncated ? t("datasets.notices.truncated") : null;
 
 export const datasetHeaderFields: DetailField<Dataset>[] = [
   field("datasets.fields.source", {
@@ -37,11 +42,45 @@ export const datasetHeaderFields: DetailField<Dataset>[] = [
   }),
 ];
 
+/** The chosen filters; one that was left out matches every request. */
+const FILTER_FIELDS: [keyof AccessLogSource, DetailField<Dataset>][] = [
+  [
+    "endpoint_type",
+    field(
+      "ai_traces.filters.endpointType",
+      ({ spec }) => spec.access_log?.endpoint_type,
+    ),
+  ],
+  [
+    "endpoint",
+    field("ai_traces.filters.endpoint", {
+      render: (dataset) => <DatasetEndpoint dataset={dataset} />,
+    }),
+  ],
+  [
+    "model",
+    field("ai_traces.filters.model", ({ spec }) => spec.access_log?.model),
+  ],
+  [
+    "api_key_id",
+    field("ai_traces.filters.apiKey", {
+      render: ({ spec, metadata }) => (
+        <ApiKeyLink
+          id={spec.access_log?.api_key_id}
+          workspace={metadata.workspace}
+        />
+      ),
+    }),
+  ],
+];
+
 /** What the user asked for, known before the dataset is built. */
-export const requestedSourceFields: DetailField<Dataset>[] = [
-  field("datasets.fields.endpoint", {
-    render: (dataset) => <DatasetSource dataset={dataset} />,
-  }),
+export const requestedSourceFields = (
+  dataset: Dataset,
+): DetailField<Dataset>[] => [
+  ...FILTER_FIELDS.filter(([key]) => dataset.spec.access_log?.[key]).map(
+    ([, filter]) => filter,
+  ),
   field(
     "datasets.fields.requestedRange",
     ({ spec }, t) =>
@@ -55,8 +94,10 @@ export const requestedSourceFields: DetailField<Dataset>[] = [
 ];
 
 /** What was asked for and what was found in the access log. */
-export const accessLogSourceFields: DetailField<Dataset>[] = [
-  ...requestedSourceFields,
+export const accessLogSourceFields = (
+  dataset: Dataset,
+): DetailField<Dataset>[] => [
+  ...requestedSourceFields(dataset),
   field(
     "datasets.fields.excludedRequests",
     ({ status }) => status?.summary?.excluded_requests,

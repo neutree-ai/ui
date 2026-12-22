@@ -1,12 +1,5 @@
 import type { CrudSort } from "@refinedev/core";
-import type { TFunction } from "i18next";
-import { displayName } from "@/foundation/role/display-name";
-import type {
-  Dataset,
-  DatasetSummary,
-  LengthHistogram,
-  LengthStats,
-} from "../types";
+import type { Dataset, LengthHistogram, LengthStats } from "../types";
 import { failureTextKey } from "./failure";
 
 export const isBuiltinDataset = (dataset: Pick<Dataset, "spec">): boolean =>
@@ -34,23 +27,29 @@ export const cancelPayload = (dataset: Dataset) => ({
   spec: { ...dataset.spec, cancel: true },
 });
 
-/** What to say about requests that have no prefix information. */
-export const prefixNotice = (
-  summary: DatasetSummary | null | undefined,
-  t: TFunction,
-  locale?: string,
-): string | null => {
-  if (!summary) return null;
-  if (summary.shared_prefix_ratio == null)
-    return t("datasets.notices.prefixUnknown");
-  const count = summary.prefix_unknown_requests;
-  return count > 0
-    ? t("datasets.notices.prefixLow", {
-        count,
-        value: count.toLocaleString(locale),
-      })
-    : null;
+/** The resource an access-log endpoint type names; null when unknown. */
+export const endpointResource = (type: string | null | undefined) =>
+  type === "endpoint"
+    ? "endpoints"
+    : type === "external-endpoint"
+      ? "external_endpoints"
+      : null;
+
+/** What the source column names: the endpoint first, then the API key. */
+export const sourceKind = (
+  dataset: Pick<Dataset, "spec">,
+): "builtin" | "endpoint" | "apiKey" | "accessLog" => {
+  if (isBuiltinDataset(dataset)) return "builtin";
+  const source = dataset.spec.access_log;
+  if (source?.endpoint) return "endpoint";
+  return source?.api_key_id ? "apiKey" : "accessLog";
 };
+
+/** The list searches what it shows: the display name, or the name. */
+export const DATASET_SEARCH_FIELDS = [
+  "metadata->>name",
+  "metadata->>display_name",
+] as const;
 
 /**
  * The list's order: built-in datasets first, then the newest. `id` keeps pages
@@ -92,9 +91,3 @@ export const failureOf = ({ status }: Pick<Dataset, "status">) =>
   status?.phase === "Failed"
     ? { textKey: failureTextKey(status.reason), detail: status.error_message }
     : null;
-
-/** The name to show, and the technical name when it differs. */
-export const datasetLabels = (metadata: Dataset["metadata"]) => {
-  const label = displayName(metadata);
-  return { label, technical: label === metadata.name ? null : metadata.name };
-};

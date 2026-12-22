@@ -9,6 +9,7 @@ import { DatasetSource } from "@/domains/dataset/components/DatasetSource";
 import { SharedPrefix } from "@/domains/dataset/components/SharedPrefix";
 import { TokenCount } from "@/domains/dataset/components/TokenCount";
 import {
+  DATASET_SEARCH_FIELDS,
   datasetSorters,
   isBuiltinDataset,
   shownStatus,
@@ -29,11 +30,11 @@ export const DatasetsList = () => {
 
   return (
     <DatasetCancelProvider>
-      <ListPage hint={t("datasets.hint")}>
+      <ListPage>
         <Table
           enableSorting
           enableFilters
-          searchField="metadata->>name"
+          searchField={DATASET_SEARCH_FIELDS}
           refineCoreProps={{ sorters: { initial: datasetSorters } }}
         >
           <Table.Column
@@ -79,7 +80,7 @@ export const DatasetsList = () => {
             )}
           />
           <Table.Column
-            header={t("datasets.fields.inputMedian")}
+            header={t("datasets.fields.inputP50")}
             accessorKey="status"
             id="input"
             enableHiding
@@ -92,7 +93,7 @@ export const DatasetsList = () => {
             )}
           />
           <Table.Column
-            header={t("datasets.fields.outputMedian")}
+            header={t("datasets.fields.outputP50")}
             accessorKey="status"
             id="output"
             enableHiding

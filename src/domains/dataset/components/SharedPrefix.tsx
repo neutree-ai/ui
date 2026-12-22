@@ -1,17 +1,12 @@
-import { useTranslation } from "@/foundation/lib/i18n";
 import { formatRatio } from "@/foundation/role/unit";
-import { EmptyValue } from "@/foundation/type/EmptyValue";
+import { FieldValue } from "@/foundation/type/FieldValue";
 import type { DatasetSummary } from "../types";
 
-/** The shared prefix ratio; "Unknown" when no request has the information. */
+/** The shared prefix ratio; empty when it cannot be calculated. */
 export function SharedPrefix({
   summary,
 }: {
   summary: DatasetSummary | null | undefined;
 }) {
-  const { t } = useTranslation();
-  if (!summary) return <EmptyValue />;
-  return (
-    formatRatio(summary.shared_prefix_ratio) ?? t("datasets.values.unknown")
-  );
+  return <FieldValue value={formatRatio(summary?.shared_prefix_ratio)} />;
 }

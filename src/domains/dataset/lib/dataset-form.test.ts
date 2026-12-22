@@ -30,6 +30,7 @@ it("ends the default last hour at the moment of submit", () => {
       ...values,
       metadata: { name: "morning", workspace: "default" },
       endpoint: "chat",
+      api_key_id: "k1",
       max_requests: "200",
     }),
   ).toEqual({
@@ -40,6 +41,7 @@ it("ends the default last hour at the moment of submit", () => {
       source_type: "access-log",
       access_log: {
         endpoint: "chat",
+        api_key_id: "k1",
         start_time: "2026-12-01T09:20:00.000Z",
         end_time: "2026-12-01T10:20:00.000Z",
         max_requests: 200,
@@ -47,4 +49,13 @@ it("ends the default last hour at the moment of submit", () => {
       cancel: false,
     },
   });
+});
+
+it("leaves out the filters that are not chosen", () => {
+  const { spec } = toDatasetPayload(emptyDatasetFormValues("default"));
+  expect(Object.keys(spec.access_log).sort()).toEqual([
+    "end_time",
+    "max_requests",
+    "start_time",
+  ]);
 });

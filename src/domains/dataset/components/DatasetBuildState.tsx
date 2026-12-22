@@ -23,7 +23,10 @@ export function DatasetBuildState({ dataset }: { dataset: Dataset }) {
         <Ended failure={failureOf(dataset)} />
       )}
       <Section title={t("datasets.sections.source")}>
-        <DetailFields fields={requestedSourceFields} record={dataset} />
+        <DetailFields
+          fields={requestedSourceFields(dataset)}
+          record={dataset}
+        />
       </Section>
     </div>
   );
@@ -41,18 +44,11 @@ const Progress = ({
     <Section>
       <div className="flex items-start gap-3" role="status">
         <LoadingIcon className="mt-1 shrink-0 text-primary" />
-        <div className="min-w-0 space-y-1">
-          <p className="text-base font-semibold leading-6">
-            {state === "cancelling"
-              ? t("datasets.cancelling.title")
-              : t("datasets.building.title")}
-          </p>
-          <p className="text-sm leading-6 text-muted-foreground">
-            {state === "cancelling"
-              ? t("datasets.cancelling.description")
-              : t("datasets.building.description")}
-          </p>
-        </div>
+        <p className="min-w-0 text-base font-semibold leading-6">
+          {state === "cancelling"
+            ? t("datasets.cancelling.title")
+            : t("datasets.building.title")}
+        </p>
       </div>
       {error && (
         <Alert variant="warning" className="mt-5">
@@ -71,9 +67,7 @@ const Ended = ({ failure }: { failure: ReturnType<typeof failureOf> }) => {
       <AlertTitle>
         {failure ? t("datasets.failure.title") : t("datasets.cancelled.title")}
       </AlertTitle>
-      <AlertDescription>
-        {failure ? t(failure.textKey) : t("datasets.cancelled.description")}
-      </AlertDescription>
+      {failure && <AlertDescription>{t(failure.textKey)}</AlertDescription>}
       {failure?.detail && <ErrorDetail text={failure.detail} />}
       <div className="mt-3">
         <CreateButton variant="outline" size="sm">

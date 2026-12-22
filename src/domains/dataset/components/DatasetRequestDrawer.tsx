@@ -3,7 +3,6 @@ import { Button } from "@/components/ui/button";
 import {
   Sheet,
   SheetContent,
-  SheetDescription,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
@@ -35,6 +34,7 @@ export function DatasetRequestDrawer({
     <Sheet open={request !== null} onOpenChange={(open) => !open && onClose()}>
       <SheetContent
         side="right"
+        aria-describedby={undefined}
         className="flex w-full flex-col sm:w-[720px] sm:max-w-[720px]"
       >
         <SheetHeader>
@@ -44,9 +44,6 @@ export function DatasetRequestDrawer({
                 number: requestNumber(request),
               })}
           </SheetTitle>
-          <SheetDescription>
-            {t("datasets.requests.detailDescription")}
-          </SheetDescription>
         </SheetHeader>
         {request && (
           <>

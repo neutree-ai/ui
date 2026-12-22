@@ -100,8 +100,10 @@ body or sort is sent. `traceListQuery` trims inputs; `traceFilters.clauses` appl
 Labels use `ai_traces.*`; captured names remain untranslated.
 The endpoint, model and API key filters are `foundation/type/SearchFilter` (see `src/foundation/contract.md`).
 Endpoint and model also accept a trimmed typed name (`allowTyped`), since traces outlive what they name.
-`ApiKeyFilter` picks a key by UUID from the workspace's loaded keys; what its search matches is the api-key contract's
-search rule. It takes no free text. A selected UUID that is not listed (deleted key, URL value) stays listed.
+`ApiKeyFilter` (`src/foundation/api-key-reference/`) picks a key by UUID from the workspace's loaded keys; what its
+search matches is the api-key contract's search rule. It takes no free text. A selected UUID that is not listed
+(deleted key, URL value) stays listed. These filters and `EndpointTypeFilter` (`src/foundation/ai-traces/`) are shared
+with the dataset create form.
 `parseStatusCode` accepts three digits from 100 through 599 after trimming; backend exact matching has no range check.
 Suggestions include gateway 499/504. No other client validation. Failed suggestions leave
 free typing available.

@@ -1,4 +1,4 @@
-import { useList, useParsed } from "@refinedev/core";
+import { useParsed } from "@refinedev/core";
 import {
   useInfiniteQuery,
   useQuery,
@@ -22,8 +22,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ApiKeyLabel } from "@/domains/api-key/components/ApiKeyLabel";
-import type { ApiKeySummary } from "@/domains/api-key/types";
 import {
   type AITrace,
   type AITraceFilterParams,
@@ -31,6 +29,10 @@ import {
   fetchAITraces,
   isAITraceForbidden,
 } from "@/foundation/ai-traces/ai-traces";
+import { EndpointTypeFilter } from "@/foundation/ai-traces/EndpointTypeFilter";
+import { ApiKeyFilter } from "@/foundation/api-key-reference/ApiKeyFilter";
+import { ApiKeyLabel } from "@/foundation/api-key-reference/ApiKeyLabel";
+import { useApiKeys } from "@/foundation/api-key-reference/use-api-keys";
 import { Loader } from "@/foundation/components/Loader";
 import { ALL_WORKSPACES } from "@/foundation/hooks/use-workspace";
 import { useTranslation } from "@/foundation/lib/i18n";
@@ -47,7 +49,6 @@ import { EmptyState } from "@/foundation/scene/EmptyState";
 import { ListPage } from "@/foundation/scene/ListPage";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
 import { SearchFilter } from "@/foundation/type/SearchFilter";
-import { ApiKeyFilter } from "./components/ApiKeyFilter";
 import { LogForwardingButton } from "./components/LogForwardingButton";
 import { StatusCodeFilter } from "./components/StatusCodeFilter";
 import { TraceDetailDrawer } from "./components/TraceDetailDrawer";
@@ -86,13 +87,7 @@ export const AITracesList = () => {
 
   // Workspace's API keys — for both the filter dropdown and id→name resolution
   // in the table cell.
-  const { data: keysData } = useList<ApiKeySummary>({
-    resource: "api_keys",
-    pagination: { mode: "off" },
-    meta: { workspace },
-    queryOptions: { enabled: Boolean(workspace) },
-  });
-  const keys = keysData?.data ?? [];
+  const keys = useApiKeys(workspace);
   const keysById = new Map(keys.map((key) => [key.id, key]));
 
   const { start, end } = timeWindow;
@@ -257,21 +252,7 @@ export const AITracesList = () => {
           value={endpointName}
           onChange={setEndpointName}
         />
-        <Select
-          value={endpointType || "all"}
-          onValueChange={(v) => setEndpointType(v === "all" ? "" : v)}
-        >
-          <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder={t("ai_traces.filters.endpointType")} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">
-              {t("ai_traces.filters.allTypes")}
-            </SelectItem>
-            <SelectItem value="endpoint">endpoint</SelectItem>
-            <SelectItem value="external-endpoint">external-endpoint</SelectItem>
-          </SelectContent>
-        </Select>
+        <EndpointTypeFilter value={endpointType} onChange={setEndpointType} />
         <StatusCodeFilter value={status} onChange={setStatus} />
         <SearchFilter
           allowTyped

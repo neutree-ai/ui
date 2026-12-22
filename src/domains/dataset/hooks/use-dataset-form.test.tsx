@@ -1,13 +1,20 @@
 import { act, fireEvent, screen } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
-import { fillField, selectOption } from "@/foundation/testing/interactions";
+import { fillField } from "@/foundation/testing/interactions";
 import { refineForm } from "@/foundation/testing/refine-form";
 import { renderForm } from "@/foundation/testing/render-form";
 
-const useList = vi.hoisted(() => vi.fn());
+const { useList, useQuery } = vi.hoisted(() => ({
+  useList: vi.fn(),
+  useQuery: vi.fn(),
+}));
 vi.mock("@refinedev/core", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@refinedev/core")>()),
   useList,
+}));
+vi.mock("@tanstack/react-query", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-query")>()),
+  useQuery,
 }));
 vi.mock("@/foundation/hooks/use-workspace", () => ({
   useWorkspace: () => ({ current: "default" }),
@@ -35,20 +42,36 @@ const failWith = (error: unknown) =>
 
 beforeEach(() => {
   useList.mockReset();
-  useList.mockReturnValue({
-    data: { data: [{ metadata: { name: "chat", workspace: "default" } }] },
+  useList.mockReturnValue({ data: { data: [{ id: "k1" }] } });
+  useQuery.mockReset();
+  useQuery.mockReturnValue({
+    data: { endpoints: [{ name: "chat", type: "endpoint" }], models: ["qwen"] },
   });
 });
 
-it("submits the picked endpoint and drops it when the workspace changes", async () => {
+const pick = (filter: string, option: string) => {
+  fireEvent.click(screen.getByRole("combobox", { name: filter }));
+  fireEvent.click(screen.getByRole("option", { name: new RegExp(option) }));
+};
+
+it("clears the filters of the workspace when it changes", async () => {
   const { result } = show();
-  selectOption("endpoint", "chat");
-  expect(result.current.form.getValues("endpoint")).toBe("chat");
+  const { setValue, getValues } = result.current.form;
+  pick("ai_traces.filters.endpoint", "chat");
+  pick("ai_traces.filters.model", "qwen");
+  act(() => {
+    setValue("endpoint_type", "endpoint");
+    setValue("api_key_id", "k1");
+  });
+  expect(getValues("endpoint")).toBe("chat");
+  expect(getValues("model")).toBe("qwen");
 
   fireEvent.click(screen.getByRole("button", { name: "other workspace" }));
 
-  expect(result.current.form.getValues("endpoint")).toBe("");
+  expect(getValues(["endpoint", "model", "api_key_id"])).toEqual(["", "", ""]);
+  expect(getValues("endpoint_type")).toBe("endpoint");
   expect(useList.mock.lastCall?.[0].meta.workspace).toBe("other");
+  expect(useQuery.mock.lastCall?.[0].queryKey[1].workspace).toBe("other");
 });
 
 it("refuses a maximum above the limit", async () => {

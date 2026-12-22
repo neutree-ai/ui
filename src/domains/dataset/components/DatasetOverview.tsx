@@ -2,10 +2,9 @@ import type { ReactNode } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { DetailFields } from "@/foundation/scene/DetailFields";
-import { InfoHint } from "@/foundation/scene/InfoHint";
 import { Section } from "@/foundation/scene/Section";
 import { FieldValue } from "@/foundation/type/FieldValue";
-import { isBuiltinDataset, prefixNotice, uniformLength } from "../lib/dataset";
+import { isBuiltinDataset, uniformLength } from "../lib/dataset";
 import {
   accessLogSourceFields,
   lengthFields,
@@ -19,46 +18,29 @@ import { TokenCount } from "./TokenCount";
 
 /** What a ready dataset contains, read from `status.summary` alone. */
 export function DatasetOverview({ dataset }: { dataset: Dataset }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const summary = dataset.status?.summary;
   const truncated = truncatedNotice(dataset, t);
-  const notice = prefixNotice(summary, t, i18n.resolvedLanguage);
+  const intro = datasetIntro(dataset, t);
 
   return (
     <div className="space-y-3">
-      <Section title={t("datasets.sections.about")}>
-        <p className="text-sm leading-6">{datasetIntro(dataset, t)}</p>
-        <div className="mt-5 grid grid-cols-2 gap-5 lg:grid-cols-4">
-          <Figure
-            label={t("datasets.fields.requests")}
-            hint={t("datasets.hints.requests")}
-          >
+      <Section title={t("datasets.sections.summary")}>
+        {intro && <p className="mb-5 text-sm leading-6">{intro}</p>}
+        <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
+          <Figure label={t("datasets.fields.requests")}>
             <FieldValue value={summary?.requests} />
           </Figure>
-          <Figure
-            label={t("datasets.fields.inputMedian")}
-            hint={t("datasets.hints.input")}
-          >
+          <Figure label={t("datasets.fields.inputP50")}>
             <TokenCount value={summary?.input_tokens?.p50} />
           </Figure>
-          <Figure
-            label={t("datasets.fields.outputMedian")}
-            hint={t("datasets.hints.output")}
-          >
+          <Figure label={t("datasets.fields.outputP50")}>
             <TokenCount value={summary?.output_tokens?.p50} />
           </Figure>
-          <Figure
-            label={t("datasets.fields.sharedPrefix")}
-            hint={t("datasets.hints.sharedPrefix")}
-          >
+          <Figure label={t("datasets.fields.sharedPrefix")}>
             <SharedPrefix summary={summary} />
           </Figure>
         </div>
-        {notice && (
-          <Alert variant="warning" className="mt-5">
-            <AlertDescription>{notice}</AlertDescription>
-          </Alert>
-        )}
       </Section>
 
       {!isBuiltinDataset(dataset) && (
@@ -68,20 +50,21 @@ export function DatasetOverview({ dataset }: { dataset: Dataset }) {
               <AlertDescription>{truncated}</AlertDescription>
             </Alert>
           )}
-          <DetailFields fields={accessLogSourceFields} record={dataset} />
+          <DetailFields
+            fields={accessLogSourceFields(dataset)}
+            record={dataset}
+          />
         </Section>
       )}
 
       <div className="grid gap-3 xl:grid-cols-2">
         <LengthSection
           title={t("datasets.lengths.input")}
-          hint={t("datasets.hints.inputChart")}
           stats={summary?.input_tokens}
           histogram={summary?.input_histogram}
         />
         <LengthSection
           title={t("datasets.lengths.output")}
-          hint={t("datasets.hints.outputChart")}
           stats={summary?.output_tokens}
           histogram={summary?.output_histogram}
         />
@@ -92,17 +75,14 @@ export function DatasetOverview({ dataset }: { dataset: Dataset }) {
 
 const Figure = ({
   label,
-  hint,
   children,
 }: {
   label: string;
-  hint: string;
   children: ReactNode;
 }) => (
   <div className="min-w-0">
-    <div className="flex items-center gap-1 text-xs font-medium leading-5 text-muted-foreground">
+    <div className="text-xs font-medium leading-5 text-muted-foreground">
       {label}
-      <InfoHint label={hint} />
     </div>
     <div className="mt-1 text-xl font-semibold tabular-nums text-foreground">
       {children}
@@ -112,12 +92,10 @@ const Figure = ({
 
 const LengthSection = ({
   title,
-  hint,
   stats,
   histogram,
 }: {
   title: string;
-  hint: string;
   stats: LengthStats | undefined;
   histogram: LengthHistogram | undefined;
 }) => {
@@ -137,7 +115,7 @@ const LengthSection = ({
     );
 
   return (
-    <Section title={title} hint={hint}>
+    <Section title={title}>
       <LengthHistogramChart histogram={histogram} label={title} />
       <DetailFields
         fields={lengthFields}
