@@ -153,12 +153,15 @@ export const TrendTooltip = ({
   meta,
   metric = "tokens",
   format,
+  overlapping = false,
 }: {
   active?: boolean;
   payload?: TrendPayload[];
   label?: string;
   meta: Map<string, UsageSeries>;
   metric?: TrendMetric;
+  /** Some series count the same usage as others; see UsageChart. */
+  overlapping?: boolean;
   /** Formats values that are not the metric's, such as amounts. */
   format?: (value: number) => string;
 }) => {
@@ -178,13 +181,7 @@ export const TrendTooltip = ({
   // The day's total, from the day's data: hiding a line in the legend does
   // not change it. A chart with overlapping series names it the platform
   // total and says why it is not the sum of the rows.
-  const point = payload[0]?.payload;
-  const total = point
-    ? dayTotal(point, meta.values())
-    : ordered
-        .filter((p) => !meta.get(String(p.dataKey))?.excludeFromTotal)
-        .reduce((sum, p) => sum + (p.value ?? 0), 0);
-  const overlapping = [...meta.values()].some((s) => s.excludeFromTotal);
+  const total = dayTotal(payload[0]?.payload ?? {}, meta.values());
   return (
     <div className="rounded border bg-popover px-2.5 py-2 text-xs shadow">
       <div className="mb-1 font-medium">{label}</div>
@@ -343,6 +340,7 @@ export const UsageChart = ({
   values,
   controls,
   emptyText,
+  overlapping,
 }: {
   series: UsageSeries[];
   trendData: Array<Record<string, number | string>>;
@@ -370,6 +368,11 @@ export const UsageChart = ({
   /** Further controls beside the chart type. */
   controls?: ReactNode;
   emptyText?: string;
+  /**
+   * Some series count the same usage as others, such as Teams beside
+   * departments: the tooltip then names its total the platform total.
+   */
+  overlapping?: boolean;
 }) => {
   const { t } = useTranslation();
   const meta = useMemo(() => new Map(series.map((s) => [s.key, s])), [series]);
@@ -452,7 +455,12 @@ export const UsageChart = ({
       key="tip"
       cursor={trendCursor(chartType)}
       content={
-        <TrendTooltip meta={meta} metric={metric} format={values?.format} />
+        <TrendTooltip
+          meta={meta}
+          metric={metric}
+          format={values?.format}
+          overlapping={overlapping}
+        />
       }
     />,
     <Legend

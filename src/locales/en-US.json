@@ -4181,13 +4181,6 @@
 			},
 			"requests": "Requests"
 		},
-		"typeTag": {
-			"department": "Department",
-			"team": "Team",
-			"scenario": "Scenario",
-			"application": "Application",
-			"user": "User"
-		},
 		"share": "Share",
 		"scope": {
 			"title": "Scope",

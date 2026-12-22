@@ -353,8 +353,6 @@ const detailWho = () =>
   );
 
 const heading = () => screen.getByRole("heading", { level: 1 }).textContent;
-// The heading's text: the title, the scope's name and its type tag.
-const headingOf = (...parts: string[]) => parts.join("");
 
 const scopeButton = (name: string) =>
   within(screen.getByRole("complementary")).getByRole("button", { name });
@@ -553,7 +551,7 @@ describe("a reader of the whole platform", () => {
 
     expect(groupCalls).toContain('User:{"team":"launch"}');
     expect(heading()).toBe(
-      headingOf("model_usage.title", "Launch", "model_usage.typeTag.scenario"),
+      ["model_usage.title", "Launch", "organization.values.project"].join(""),
     );
   });
 
@@ -562,12 +560,12 @@ describe("a reader of the whole platform", () => {
 
     fireEvent.click(scopeButton("Team A"));
     expect(heading()).toBe(
-      headingOf("model_usage.title", "Team A", "model_usage.typeTag.team"),
+      ["model_usage.title", "Team A", "model_usage.group.kinds.Team"].join(""),
     );
 
     fireEvent.click(scopeButton("R&D"));
     expect(heading()).toBe(
-      headingOf("model_usage.title", "R&D", "model_usage.typeTag.department"),
+      ["model_usage.title", "R&D", "model_usage.group.kinds.OrgUnit"].join(""),
     );
   });
 
@@ -576,7 +574,7 @@ describe("a reader of the whole platform", () => {
 
     expect(summary("total")).toContain("80");
     expect(heading()).toBe(
-      headingOf("model_usage.title", "model_usage.scope.applications"),
+      ["model_usage.title", "model_usage.scope.applications"].join(""),
     );
     expect(tabs()).toEqual([
       "model_usage.tabs.applications",
@@ -620,7 +618,7 @@ describe("a reader of the whole platform", () => {
 
     expect(summary("total")).toContain("50");
     expect(heading()).toBe(
-      headingOf("model_usage.title", "model_usage.scope.unassigned"),
+      ["model_usage.title", "model_usage.scope.unassigned"].join(""),
     );
     expect(tabs()).toEqual([
       "model_usage.tabs.users",

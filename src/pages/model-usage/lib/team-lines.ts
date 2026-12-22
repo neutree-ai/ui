@@ -14,8 +14,26 @@ type Point = Record<string, number | string>;
 type Chart = { series: UsageSeries[]; points: Point[] };
 
 /**
+ * Where the platform's chart shows its Teams and scenarios: as lines beside
+ * the departments, or, in the stacked bars, only as a note that they are left
+ * out. A single day has neither.
+ */
+export const teamChartView = (
+  showTeamChart: boolean,
+  chartType: "line" | "bar",
+  isSingleDay: boolean,
+) => {
+  const shown = showTeamChart && !isSingleDay;
+  return {
+    mixedLines: shown && chartType === "line",
+    barHint: shown && chartType === "bar",
+  };
+};
+
+/**
  * The platform's line chart: its departments, then its Teams and scenarios.
- * They count the same usage twice, so the Teams stay out of the total.
+ * They count the same usage twice, so the Teams stay out of the total;
+ * `overlapping` says whether any Team line was added.
  */
 export function withTeamLines({
   departments,
@@ -34,7 +52,7 @@ export function withTeamLines({
   teamPoints: (series: UsageSeries[]) => Point[];
   isScenario: (key: string) => boolean;
   t: Translate;
-}): Chart {
+}): Chart & { overlapping: boolean } {
   const folded = foldRemainder(
     teams.filter((team) => team.total > 0),
     TEAM_TOP_K,
@@ -43,7 +61,14 @@ export function withTeamLines({
   const chartKey = (key: string) =>
     key === OTHER_SERIES_KEY ? OTHER_TEAMS_SERIES_KEY : `team:${key}`;
   const points = teamPoints(folded);
+  const teamKind = (key: string) =>
+    key === OTHER_SERIES_KEY
+      ? undefined
+      : isScenario(key)
+        ? ("scenario" as const)
+        : ("team" as const);
   return {
+    overlapping: folded.length > 0,
     series: [
       ...departments.series.map((s) =>
         isOtherSeries(s.key) || untagged.includes(s.key)
@@ -53,12 +78,7 @@ export function withTeamLines({
       ...folded.map((s) => ({
         ...s,
         key: chartKey(s.key),
-        kind:
-          s.key === OTHER_SERIES_KEY
-            ? undefined
-            : isScenario(s.key)
-              ? ("scenario" as const)
-              : ("team" as const),
+        kind: teamKind(s.key),
         excludeFromTotal: true,
       })),
     ],

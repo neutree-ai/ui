@@ -58,19 +58,26 @@ describe("TrendTooltip", () => {
   });
 
   it("orders contributors by size, keeps 'other' last, and totals them", () => {
+    const day = {
+      date: "2026-09-07",
+      __other: 5,
+      "key-2": 30,
+      "key-1": 60,
+      "key-unknown": 2,
+    };
     render(
       <TrendTooltip
         meta={meta}
         active
         label="2026-09-07"
         payload={[
-          { dataKey: "__other", value: 5, color: "grey" },
-          { dataKey: "key-2", value: 30, color: "green" },
-          { dataKey: "key-1", value: 60, color: "blue" },
+          { dataKey: "__other", value: 5, color: "grey", payload: day },
+          { dataKey: "key-2", value: 30, color: "green", payload: day },
+          { dataKey: "key-1", value: 60, color: "blue", payload: day },
           // A series recharts reports with no dataKey at all, and one that is
           // not in the metadata map: both have to render as their raw key.
-          { color: "red" },
-          { dataKey: "key-unknown", value: 2, color: "red" },
+          { color: "red", payload: day },
+          { dataKey: "key-unknown", value: 2, color: "red", payload: day },
         ]}
       />,
     );
@@ -86,13 +93,13 @@ describe("TrendTooltip", () => {
       "key-unknown",
       "Other 7 API keys",
     ]);
-    // The footer total covers every listed row: 60 + 30 + 5 + 2 (the entry with
-    // no value contributes nothing).
+    // The footer totals the day over the chart's series: 60 + 30 + 5. A key
+    // outside the chart's series counts toward no total.
     screen.getByText("model_usage.daily.tooltip.total");
     expect(
       screen.queryByText("model_usage.daily.tooltip.overlapNote"),
     ).toBeNull();
-    screen.getByText("97");
+    screen.getByText("95");
   });
 });
 
@@ -111,6 +118,7 @@ describe("TrendTooltip with overlapping series", () => {
     render(
       <TrendTooltip
         meta={overlapMeta}
+        overlapping
         active
         label="2026-11-04"
         payload={[
@@ -122,7 +130,7 @@ describe("TrendTooltip with overlapping series", () => {
     );
 
     within(screen.getByText("Infra").parentElement as HTMLElement).getByText(
-      "model_usage.typeTag.team",
+      "model_usage.group.kinds.Team",
     );
     screen.getByText("180");
     screen.getByText("model_usage.daily.tooltip.platformTotal");
@@ -136,6 +144,7 @@ describe("TrendTooltip with overlapping series", () => {
     render(
       <TrendTooltip
         meta={overlapMeta}
+        overlapping
         active
         label="2026-11-04"
         payload={[

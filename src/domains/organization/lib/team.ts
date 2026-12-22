@@ -21,6 +21,15 @@ const TEAM_KIND_PROJECT = "project";
 export const isProjectTeam = (team: Pick<Team, "metadata">): boolean =>
   team.metadata?.labels?.[TEAM_KIND_LABEL] === TEAM_KIND_PROJECT;
 
+/** Whether the Team of this name is a project; false for an unknown name. */
+export const isProjectTeamName = (
+  teamsByName: ReadonlyMap<string, Pick<Team, "metadata">>,
+  name: string,
+): boolean => {
+  const team = teamsByName.get(name);
+  return !!team && isProjectTeam(team);
+};
+
 export type TeamKindFilter = "all" | "project" | "team";
 
 export const matchesTeamKind = (

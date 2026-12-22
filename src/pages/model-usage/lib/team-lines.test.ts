@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { withTeamLines } from "./team-lines";
+import { teamChartView, withTeamLines } from "./team-lines";
 import {
   dayTotal,
   OTHER_SERIES_KEY,
@@ -63,5 +63,38 @@ it("keeps every Team line, the folded one too, out of the total", () => {
     [OTHER_SERIES_KEY]: 5,
     [OTHER_TEAMS_SERIES_KEY]: 30,
     "team:t0": 70,
+  });
+});
+
+it("says whether Team lines were added", () => {
+  expect(chart().overlapping).toBe(true);
+  expect(
+    withTeamLines({
+      departments: { series: [series("rd", 90)], points: [{ rd: 90 }] },
+      untagged: [],
+      teams: [series("t0", 0)],
+      teamPoints: () => [{}],
+      isScenario: () => false,
+      t: (key) => key,
+    }).overlapping,
+  ).toBe(false);
+});
+
+it("adds Team lines to a multi-day line chart and a hint to its bars", () => {
+  expect(teamChartView(true, "line", false)).toEqual({
+    mixedLines: true,
+    barHint: false,
+  });
+  expect(teamChartView(true, "bar", false)).toEqual({
+    mixedLines: false,
+    barHint: true,
+  });
+  expect(teamChartView(true, "line", true)).toEqual({
+    mixedLines: false,
+    barHint: false,
+  });
+  expect(teamChartView(false, "line", false)).toEqual({
+    mixedLines: false,
+    barHint: false,
   });
 });

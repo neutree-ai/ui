@@ -30,7 +30,10 @@ import {
   trailingCostRange,
   unpricedPricesPath,
 } from "@/domains/billing/lib/cost-query";
-import { isProjectTeam } from "@/domains/organization/lib/team";
+import {
+  isProjectTeam,
+  isProjectTeamName,
+} from "@/domains/organization/lib/team";
 import { isValidWorkspace } from "@/foundation/hooks/use-workspace";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { cn } from "@/foundation/lib/utils";
@@ -64,7 +67,10 @@ import {
   teamCostPoints,
   withIdleMembers,
 } from "@/pages/model-usage/lib/cost-scope";
-import { withTeamLines } from "@/pages/model-usage/lib/team-lines";
+import {
+  teamChartView,
+  withTeamLines,
+} from "@/pages/model-usage/lib/team-lines";
 import {
   type BreakdownLabels,
   breakdownLabelKeys,
@@ -155,8 +161,11 @@ export const BillingCostList = () => {
   // At the platform, the line view adds the Teams and scenarios to the
   // departments, as on the Model Usage page.
   const showTeamChart = scope?.type === "platform" && canReadAllGroups;
-  const mixedLines = showTeamChart && chartType === "line" && !isSingleDay;
-  const barHint = showTeamChart && chartType === "bar" && !isSingleDay;
+  const { mixedLines, barHint } = teamChartView(
+    showTeamChart,
+    chartType,
+    isSingleDay,
+  );
 
   const cost = useScopeCost({
     workspace: concrete ? workspace : undefined,
@@ -237,10 +246,7 @@ export const BillingCostList = () => {
     [cost.teams.data, names, currency],
   );
   const isScenario = useCallback(
-    (key: string) => {
-      const team = teamsByName.get(key);
-      return !!team && isProjectTeam(team);
-    },
+    (key: string) => isProjectTeamName(teamsByName, key),
     [teamsByName],
   );
   const plainTeams = teamEntries.filter((e) => !isScenario(e.key));
@@ -255,7 +261,8 @@ export const BillingCostList = () => {
   const days = useMemo(() => daysIn(range), [range]);
   const chart = useMemo(() => {
     // Departments alone would read as the whole of a mixed chart.
-    if (cost.teamLinesLoading) return { series: [], points: [] };
+    if (cost.teamLinesLoading)
+      return { series: [], points: [], overlapping: false };
     const departments = costChart(
       cost.main.data?.trend ?? [],
       currency,
@@ -263,7 +270,7 @@ export const BillingCostList = () => {
       (key, label) => costEntryName({ key, label }, cost.split, scope, names),
       (n) => t("model_usage.daily.otherGroups", { n }),
     );
-    if (!mixedLines) return departments;
+    if (!mixedLines) return { ...departments, overlapping: false };
     return withTeamLines({
       departments,
       untagged: [NONE_KEY, APPLICATION_KEY],
@@ -422,6 +429,7 @@ export const BillingCostList = () => {
           seriesLabel={seriesKind}
           title={chartTitle}
           hint={barHint ? t("model_usage.trend.barHint") : undefined}
+          overlapping={chart.overlapping}
           chartType={chartType}
           onChartTypeChange={setChartType}
           metric="tokens"

@@ -13,7 +13,10 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { sortUsageDetails } from "@/domains/model-usage/lib/model-usage-display-detail";
-import { isProjectTeam } from "@/domains/organization/lib/team";
+import {
+  isProjectTeam,
+  isProjectTeamName,
+} from "@/domains/organization/lib/team";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { cn } from "@/foundation/lib/utils";
 import {
@@ -39,7 +42,10 @@ import {
   DetailTable,
   UsageTable,
 } from "@/pages/model-usage/components/UsageTables";
-import { withTeamLines } from "@/pages/model-usage/lib/team-lines";
+import {
+  teamChartView,
+  withTeamLines,
+} from "@/pages/model-usage/lib/team-lines";
 import {
   APPLICATIONS_KEY,
   type BreakdownLabels,
@@ -225,7 +231,11 @@ export const ModelUsageList = () => {
   const days = useMemo(() => daysIn(range), [range]);
   // At the platform, the line view adds the Teams and scenarios to the
   // departments. They overlap, so the stacked bars keep to departments.
-  const mixedLines = showTeamChart && chartType === "line" && !isSingleDay;
+  const { mixedLines, barHint } = teamChartView(
+    showTeamChart,
+    chartType,
+    isSingleDay,
+  );
   const chart = useMemo(() => {
     if (!scope) {
       const series = foldRemainder(keyRows, TOP_K, (n) =>
@@ -250,13 +260,14 @@ export const ModelUsageList = () => {
       teams: teamRows,
       teamPoints: (teams) =>
         buildTrend(teamFacts, teams, (r) => r.who.key, metric, days),
-      isScenario: (key) => {
-        const team = teamsByName.get(key);
-        return !!team && isProjectTeam(team);
-      },
+      isScenario: (key) => isProjectTeamName(teamsByName, key),
       t,
     });
-    return { series: mixed.series, trend: mixed.points };
+    return {
+      series: mixed.series,
+      trend: mixed.points,
+      overlapping: mixed.overlapping,
+    };
   }, [
     scope,
     mixedLines,
@@ -277,7 +288,6 @@ export const ModelUsageList = () => {
       ? "model_usage.trend.titleRequestsMixed"
       : "model_usage.trend.titleMixed",
   );
-  const barHint = showTeamChart && chartType === "bar" && !isSingleDay;
 
   const keyTotal = keyRows.reduce((sum, r) => sum + r.total, 0);
   // Usage recorded before per-key attribution, or by keys deleted since, is in
@@ -301,8 +311,7 @@ export const ModelUsageList = () => {
     const teams: OverviewRow[] = [];
     const scenarios: OverviewRow[] = [];
     for (const row of teamRows) {
-      const team = teamsByName.get(row.key);
-      (team && isProjectTeam(team) ? scenarios : teams).push({
+      (isProjectTeamName(teamsByName, row.key) ? scenarios : teams).push({
         ...row,
         target: row.target ?? null,
       });
@@ -376,6 +385,7 @@ export const ModelUsageList = () => {
           onChartTypeChange={setChartType}
           title={mixedLines ? mixedTitle : undefined}
           hint={barHint ? t("model_usage.trend.barHint") : undefined}
+          overlapping={chart.overlapping}
           metric={metric}
           onMetricChange={scope ? setMetric : undefined}
           hidden={hidden}

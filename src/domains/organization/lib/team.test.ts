@@ -3,6 +3,7 @@ import type { Team } from "@/domains/organization/types";
 import {
   isManualTeam,
   isProjectTeam,
+  isProjectTeamName,
   isTeamFormUnchanged,
   liveAssignmentCount,
   manualTeamOptions,
@@ -23,6 +24,16 @@ describe("project label", () => {
     expect(isProjectTeam(team({ [TEAM_KIND_LABEL]: "project" }))).toBe(true);
     expect(isProjectTeam(team({ [TEAM_KIND_LABEL]: "other" }))).toBe(false);
     expect(isProjectTeam(team())).toBe(false);
+  });
+
+  it("tells a project Team by name, and an unknown name is none", () => {
+    const teams = new Map([
+      ["p", team({ [TEAM_KIND_LABEL]: "project" })],
+      ["t", team()],
+    ]);
+    expect(isProjectTeamName(teams, "p")).toBe(true);
+    expect(isProjectTeamName(teams, "t")).toBe(false);
+    expect(isProjectTeamName(teams, "missing")).toBe(false);
   });
 
   it("filters by kind", () => {
