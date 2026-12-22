@@ -99,6 +99,7 @@ body or sort is sent. `traceListQuery` trims inputs; `traceFilters.clauses` appl
 
 Labels use `ai_traces.*`; captured names remain untranslated.
 `TraceNameFilter` accepts trimmed arbitrary names and offers local case-insensitive substring suggestions.
+`ApiKeyFilter` filters loaded workspace API keys locally by case-insensitive substring on `metadata.display_name`, `metadata.name`, `spec.description`, or `id`, without submitting unmatched free text; an unlisted selected `api_key_id` (such as a URL-seeded or deleted key) stays visible in the trigger and at the top of the list so it can be inspected and cleared.
 `parseStatusCode` accepts three digits from 100 through 599 after trimming; backend exact matching has no range check.
 Suggestions include gateway 499/504. No other client validation. Failed suggestions leave
 free typing available.

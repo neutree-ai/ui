@@ -222,10 +222,10 @@
   "src/pages/dashboard/QuickStartDialog.tsx": "342dbfe661601f06ab1ac6bd13b31c7d",
   "src/domains/external-endpoint/components/TestConnectivityButton.tsx": "8e580fedb30e8e802c5060d25a886a99",
   "src/domains/external-endpoint/hooks/use-test-connectivity.ts": "1af0c202e0f10486a1bd7ef7a36f165b",
-  "src/pages/ai-traces/list.tsx": "b3079d3e26b68b3104696e8301bac3e7",
+  "src/pages/ai-traces/list.tsx": "b559a2038c2d9dec1748b1cd08e8aaef",
   "src/pages/ai-traces/components/TraceDetailDrawer.tsx": "57f45fc11ff6f1f996ffff8472fd5035",
   "src/pages/ai-traces/components/TraceStatsChart.tsx": "714284cc3a6cd4e86727d0f62fbaafe9",
-  "src/pages/model-usage/list.tsx": "a1118c204c633f92b466d09952088ff3",
+  "src/pages/model-usage/list.tsx": "142d98808f0bc210ae457e0ca3b44fb1",
   "src/domains/api-key/hooks/use-usage-by-dimension.ts": "8382415b07ff22c5e0fd372976849e38",
   "src/domains/api-key/hooks/use-workspace-usage.ts": "180f77971f87663df6c5c22191d020f6",
   "src/components/ui/calendar.tsx": "02dd213f55b7d4d0c541f991ca231277",
@@ -775,7 +775,7 @@
   "src/domains/billing/hooks/use-cost.ts": "255e1c68185168b998ba526247a7dcd9",
   "src/domains/billing/components/CostAmount.tsx": "7c5a07e74bb8407f37e1d1d5f5d9f9f8",
   "src/domains/billing/components/CostDetail.tsx": "8c263b619225d6bc4ae026716ba478c8",
-  "src/pages/model-usage/cost.tsx": "e6ca802c5c7932b1b1fccfcef2f58677",
+  "src/pages/model-usage/cost.tsx": "124edd3326de0996596facf13e907396",
   "src/pages/model-usage/lib/cost-scope.ts": "32baf1385f92334f3989a4dfe362a26f",
   "src/pages/model-usage/lib/use-day-drill.ts": "0ce97ee8e0cc61d226aa742df86fef09",
   "src/pages/model-usage/lib/use-scope-cost.ts": "e54213ebc234f20b13d50b78f61b067e",
@@ -817,5 +817,8 @@
   "src/domains/model-registry/components/RegistryFailureAlert.tsx": "b418506e99895a936c9c07ac54881650",
   "src/pages/model-usage/lib/team-lines.ts": "ed331000db3dbdd718f28ce80a283bbb",
   "src/pages/model-usage/components/NameWithType.tsx": "e0e7436d83d38bfd717d224eccd77e6d",
-  "src/pages/model-usage/components/ScopeTitle.tsx": "cdb61d14704b605df10a30496aa18764"
+  "src/pages/model-usage/components/ScopeTitle.tsx": "cdb61d14704b605df10a30496aa18764",
+  "src/domains/api-key/lib/api-key-search.ts": "09c9868ab89223398b0b828c355849e9",
+  "src/pages/ai-traces/components/ApiKeyFilter.tsx": "6729255f0ef41b55b2c23c88c07f009a",
+  "src/pages/model-usage/components/ModelFilter.tsx": "f57781fca05a6dc71ffb13033db399da"
 }
