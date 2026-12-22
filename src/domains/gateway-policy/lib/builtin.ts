@@ -33,6 +33,34 @@ const protectedPrefixes = [
 ];
 export const piiTypes: PiiType[] = ["cn_phone", "cn_id_card"];
 
+export function prefixBytes(prefix: string) {
+  return bytes.encode(prefix).length;
+}
+
+export function parseKeywordText(text: string) {
+  return text.split(/\r?\n/).filter((line) => line.length > 0);
+}
+
+export function keywordLineIssue(text: string): {
+  code: "blank" | "tooLong" | "duplicate" | "tooMany";
+  line?: number;
+} | null {
+  const lines = text.split(/\r?\n/);
+  const seen = new Set<string>();
+  let count = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.length === 0) continue;
+    count++;
+    if (!line.trim()) return { code: "blank", line: i + 1 };
+    if (bytes.encode(line).length > 64) return { code: "tooLong", line: i + 1 };
+    if (seen.has(line)) return { code: "duplicate", line: i + 1 };
+    seen.add(line);
+  }
+  if (count > 32) return { code: "tooMany" };
+  return null;
+}
+
 export function newBuiltin(
   builtin: BuiltinItem["builtin"],
   id = "",

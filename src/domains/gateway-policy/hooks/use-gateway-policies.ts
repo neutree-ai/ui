@@ -2,7 +2,7 @@ import { type HttpError, useCustom, useCustomMutation } from "@refinedev/core";
 import { useQueryClient } from "@tanstack/react-query";
 
 import {
-  effectiveGroups,
+  effectiveScopeGroups,
   effectiveScopes,
   findChain,
   policiesUrl,
@@ -112,7 +112,7 @@ export function useEffectivePolicies(target: RouteTarget) {
         (chains.route?.[stage] ?? []).length === count,
     },
   };
-  const groups = effectiveGroups(counts, chains, details);
+  const groups = effectiveScopeGroups(counts, chains, details);
   return {
     groups,
     readWorkspace,

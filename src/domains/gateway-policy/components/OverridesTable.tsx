@@ -9,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { policyCount } from "@/domains/gateway-policy/lib/chain";
 import { overrides, stageCounts } from "@/domains/gateway-policy/lib/policies";
 import type {
   GatewayPolicy,
@@ -25,10 +26,11 @@ export function ChainSummary({
 }) {
   const { t } = useTranslation();
   const counts = stageCounts(chain);
+  const total = policyCount(chain);
   return (
     <span className="break-words text-sm text-muted-foreground">
       {counts.length
-        ? counts
+        ? `${t("gateway_policies.policyCount", { count: total })} · ${counts
             .map(
               ({ stage, count, ids }) =>
                 t(`gateway_policies.stages.${stage}`) +
@@ -36,7 +38,7 @@ export function ChainSummary({
                 count +
                 (showIds ? ` (${ids})` : ""),
             )
-            .join(" · ")
+            .join(" · ")}`
         : t("gateway_policies.empty")}
     </span>
   );
@@ -67,25 +69,30 @@ export function OverridesTable({ rows }: { rows: GatewayPolicy[] }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {matches.map(({ id, workspace, kind, target, chain, link }) => (
-            <TableRow key={id}>
-              <TableCell>
-                <Link className="text-primary hover:underline" to={link}>
-                  {workspace}
-                </Link>
-              </TableCell>
-              <TableCell>
-                <Link className="hover:underline" to={link}>
-                  {kind
-                    ? `${t(`gateway_policies.kind.${kind}`)} / ${target}`
-                    : t("gateway_policies.workspace")}
-                </Link>
-              </TableCell>
-              <TableCell>
-                <ChainSummary chain={chain} />
-              </TableCell>
-            </TableRow>
-          ))}
+          {matches.map(
+            ({ id, workspace, workspaceLink, kind, target, chain, link }) => (
+              <TableRow key={id}>
+                <TableCell>
+                  <Link
+                    className="text-primary hover:underline"
+                    to={workspaceLink}
+                  >
+                    {workspace}
+                  </Link>
+                </TableCell>
+                <TableCell>
+                  <Link className="hover:underline" to={link}>
+                    {kind
+                      ? `${t(`gateway_policies.kind.${kind}`)} / ${target}`
+                      : t("gateway_policies.workspace")}
+                  </Link>
+                </TableCell>
+                <TableCell>
+                  <ChainSummary chain={chain} />
+                </TableCell>
+              </TableRow>
+            ),
+          )}
           {!matches.length && (
             <TableRow>
               <TableCell

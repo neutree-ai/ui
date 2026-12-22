@@ -31,9 +31,17 @@ it.each([false, true])(
                 { scope: "global", count: 2 },
                 { scope: "route", count: 1 },
               ],
+              response: [{ scope: "route", count: 1 }],
+              response_stream: [{ scope: "route", count: 1 }],
             },
           },
         };
+      const guard = {
+        id: "shield",
+        builtin: "content_guardrail",
+        fail_mode: "close",
+        config: { keywords: ["secret"], keyword_action: "deny" },
+      };
       return {
         data: [
           {
@@ -43,14 +51,9 @@ it.each([false, true])(
             target_name: "chat",
             chain: {
               ...emptyChain(),
-              request: [
-                {
-                  id: "shield",
-                  builtin: "system_prompt",
-                  fail_mode: "close",
-                  config: { prefix: "hello" },
-                },
-              ],
+              request: [guard],
+              response: [guard],
+              response_stream: [guard],
             },
           },
         ],
@@ -76,10 +79,13 @@ it.each([false, true])(
         </Refine>
       </MemoryRouter>,
     );
-    await screen.findByText(/gateway_policies.scope.global · 2/);
+    await screen.findByText("gateway_policies.scope.global");
+    await screen.findByText(/gateway_policies\.stages\.request 2/);
     await waitFor(() => expect(permissions).toContain("prod"));
     if (read) {
-      await screen.findByText(/shield/);
+      await screen.findByText("shield");
+      expect(screen.getAllByText("shield")).toHaveLength(1);
+      screen.getByText("gateway_policies.options.both");
       expect(screen.getByRole("link").getAttribute("href")).toBe(
         "/prod/gateway-policies?kind=external-endpoint&name=chat",
       );

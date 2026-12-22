@@ -144,7 +144,6 @@ export function policyCards(chain: PolicyChain) {
           direction,
           isBuiltin: Boolean(item.builtin),
           typeKey: item.builtin ?? ("custom" as const),
-          hasAuditHint: item.builtin === "content_guardrail",
           ...row,
         },
       ];
@@ -169,7 +168,10 @@ export function suggestBuiltinId(
   return `${base}-${n}`;
 }
 
-export function capacityHints(chain: PolicyChain, kind: BuiltinItem["builtin"]) {
+export function capacityHints(
+  chain: PolicyChain,
+  kind: BuiltinItem["builtin"],
+) {
   const targetStages =
     kind === "content_guardrail"
       ? stages.filter((stage) => stage !== "ingress")

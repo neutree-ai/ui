@@ -384,13 +384,13 @@ export function PolicyChainEditor({ scope, chain, editable, title }: Props) {
                 direction,
                 isBuiltin,
                 typeKey,
-                hasAuditHint,
                 failMode,
                 view,
               } = card;
               const timingLabel = direction
                 ? t(`gateway_policies.options.${direction}`)
                 : t(`gateway_policies.stages.${stage}`);
+              const summary = policySummary(item, t, { includeType: false });
               return (
                 <li
                   key={key}
@@ -407,13 +407,8 @@ export function PolicyChainEditor({ scope, chain, editable, title }: Props) {
                         {t(`gateway_policies.options.${failMode}`)}
                       </Badge>
                     </div>
-                    <p className="text-muted-foreground">
-                      {policySummary(item, t)}
-                    </p>
-                    {hasAuditHint && (
-                      <p className="text-xs text-muted-foreground">
-                        {t("gateway_policies.auditHint")}
-                      </p>
+                    {summary && (
+                      <p className="text-muted-foreground">{summary}</p>
                     )}
                     {view && (
                       <p className="break-all text-xs text-muted-foreground">

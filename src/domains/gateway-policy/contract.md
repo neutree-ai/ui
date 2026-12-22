@@ -103,15 +103,21 @@ The editor shows Payload Scope (input) only for request, where both choices are 
 
 ## Scenes and reopen
 
-All workspaces shows global and filterable links to visible workspace and endpoint policies.
+All workspaces shows global and filterable links (by workspace, endpoint, or policy ID) to visible
+workspace and endpoint policies, with workspace links and logical policy counts alongside stage counts.
 A workspace shows an expandable execution-order banner (`Global -> Workspace` or
-`Global -> Workspace -> Endpoint`) clarifying additive stacking with read-only inherited policy
-previews, and edits either workspace or an endpoint selected by kind and name in the URL.
+`Global -> Workspace -> Endpoint`) clarifying additive stacking with read-only logical policy
+previews, and edits either workspace or an endpoint selected from a grouped target picker (endpoints
+with policies sorted first and badged). Switching to Endpoint Policies without a selected target
+shows a guided empty state with quick links to endpoints that already have policies.
 The editor defaults to a flat Policies view (empty state guides users with the 3 built-in policy
 cards plus custom external HTTP callout entry; populated state collapses multi-stage guardrails
-into one logical card) with an advanced Stage Pipeline view for per-stage ordering and capacity
-inspection (stage `x / 4` counts appear only at 3/4 or 4/4). Policy cards preview safe business
-details, including header names and the first line of a system prompt, without showing header values.
+into one logical card without duplicating the policy type prefix) with an advanced Stage Pipeline
+view for per-stage ordering and capacity inspection (stage `x / 4` counts appear only at 3/4 or 4/4).
+In built-in policy forms, core business fields come before Failure Mode, header and prompt byte
+limits show live counters, and Content Guardrail keywords use a multi-line textarea (one per line,
+live `x / 32` count, line-level validation). Policy cards preview safe business details, including
+header names and the first line of a system prompt, without showing header values.
 Adding, editing, or confirming removal saves immediately via PUT/DELETE. Closing a changed form
 requires an explicit discard action. Reordering within a stage in Stage Pipeline view uses a local
 order draft with Save Order / Cancel, and switching away from that draft requires confirmation.
@@ -119,8 +125,9 @@ New built-in policies prefill a readable collision-free ID (e.g. `content-guardr
 
 GET /effective?workspace=…&kind=…&name=… uses endpoint:read or external_endpoint:read
 independently of policy access. Each of the four stages in stages holds an array of
-{scope, count} for nonempty scopes. Both endpoint kinds show counts. Enrich each readable scope in
-stage order with id, type and business summary. Each scope distinguishes Restricted, Loading, Details
-unavailable and loaded states. A failed detail request keeps the `/effective` count visible and offers
-a scope-local retry. Check global and workspace read separately before fetching details. Workspace
-readers get the target management link. No policy writes through endpoint forms.
+{scope, count} for nonempty scopes. Both endpoint kinds group active policies by execution scope
+(Global -> Workspace -> Route), showing deduplicated logical policy cards (id, type, timing,
+business summary, failure mode) when readable and authoritative `/effective` stage counts when
+restricted, loading, errored, or unavailable. A failed detail request keeps the `/effective` count
+visible and offers a scope-local retry. Check global and workspace read separately before fetching
+details. Workspace readers get the target management link. No policy writes through endpoint forms.

@@ -10,7 +10,7 @@ import type {
 } from "@/domains/gateway-policy/types";
 import { builtinPayload } from "./builtin";
 import { calloutPayload } from "./callout";
-import { emptyChain, stages } from "./chain";
+import { emptyChain, policyCards, policyCount, stages } from "./chain";
 
 export const policiesUrl = "/gateway_policies";
 export type RouteTarget = { workspace: string; kind: TargetKind; name: string };
@@ -98,8 +98,9 @@ export function overrides(rows: GatewayPolicy[], filter: string) {
     if (row.scope_type === "global") return [];
     const target = row.scope_type === "route" ? row.target_name : "";
     const kind = row.scope_type === "route" ? row.target_kind : undefined;
+    const ids = stages.flatMap((stage) => row.chain[stage].map((i) => i.id));
     if (
-      ![row.workspace, kind, target].some((v) =>
+      ![row.workspace, kind, target, ...ids].some((v) =>
         v?.toLowerCase().includes(search),
       )
     )
@@ -108,13 +109,41 @@ export function overrides(rows: GatewayPolicy[], filter: string) {
       {
         id: row.id,
         workspace: row.workspace,
+        workspaceLink: policyLink(row.workspace),
         kind,
         target,
         link: policyLink(row.workspace, kind, target),
+        logicalCount: policyCount(row.chain),
         chain: row.chain,
       },
     ];
   });
+}
+
+export function configuredRouteTargets(
+  rows: GatewayPolicy[],
+  workspace: string,
+) {
+  const counts = new Map<string, number>();
+  const items: {
+    kind: TargetKind;
+    name: string;
+    count: number;
+    link: string;
+  }[] = [];
+  for (const row of rows) {
+    if (row.scope_type !== "route" || row.workspace !== workspace) continue;
+    const count = policyCount(row.chain);
+    if (!count) continue;
+    counts.set(`${row.target_kind}/${row.target_name}`, count);
+    items.push({
+      kind: row.target_kind,
+      name: row.target_name,
+      count,
+      link: policyLink(workspace, row.target_kind, row.target_name),
+    });
+  }
+  return { counts, items };
 }
 
 export function stageCounts(chain: PolicyChain) {
@@ -126,9 +155,14 @@ export function stageCounts(chain: PolicyChain) {
   });
 }
 
-export function policySummary(item: IntentItem, t: TFunction) {
-  const title = t(`gateway_policies.types.${item.builtin ?? "custom"}`);
-  const parts = [title];
+export function policySummary(
+  item: IntentItem,
+  t: TFunction,
+  options?: { includeType?: boolean },
+) {
+  const parts: string[] = [];
+  if (options?.includeType !== false)
+    parts.push(t(`gateway_policies.types.${item.builtin ?? "custom"}`));
   if (item.builtin === "header_modifier") {
     parts.push(
       t("gateway_policies.headerCount", { total: item.config.headers.length }),
@@ -143,7 +177,9 @@ export function policySummary(item: IntentItem, t: TFunction) {
     const characters = Array.from(firstLine);
     parts.push(
       t("gateway_policies.promptPreview", {
-        prefix: characters.slice(0, 96).join("") + (characters.length > 96 ? "…" : ""),
+        prefix:
+          characters.slice(0, 96).join("") +
+          (characters.length > 96 ? "…" : ""),
       }),
     );
   }
@@ -192,7 +228,7 @@ export function samePolicyValue(left: unknown, right: unknown): boolean {
     leftKeys.length === rightKeys.length &&
     leftKeys.every(
       (key) =>
-        Object.prototype.hasOwnProperty.call(rightRecord, key) &&
+        Object.hasOwn(rightRecord, key) &&
         samePolicyValue(leftRecord[key], rightRecord[key]),
     )
   );
@@ -256,34 +292,41 @@ export function scopeCountLabel(
   return t("gateway_policies.policyCount", { count: count ?? 0 });
 }
 
-export function effectiveGroups(
+const scopeOrder: PolicyScope["scope_type"][] = [
+  "global",
+  "workspace",
+  "route",
+];
+
+export function effectiveScopeGroups(
   counts: EffectivePolicies["stages"] | undefined,
   chains: Record<PolicyScope["scope_type"], PolicyChain | undefined>,
   details: Record<
     PolicyScope["scope_type"],
-    Omit<ScopeDetailInput, "hasExactItems"> & { isExact: (stage: Stage, count: number) => boolean }
+    Omit<ScopeDetailInput, "hasExactItems"> & {
+      isExact: (stage: Stage, count: number) => boolean;
+    }
   >,
 ) {
-  return stages.flatMap((stage) => {
-    const rows = counts?.[stage].map(({ scope, count }) => {
-      const items = chains[scope]?.[stage];
-      const detail = details[scope];
-      const exactItems = items?.length === count ? items : undefined;
-      return {
-        scope,
-        count,
-        status: scopeDetailStatus({
-          ...detail,
-          hasExactItems: !!exactItems && detail.isExact(stage, count),
-        }),
-        items: exactItems && detail.isExact(stage, count)
-          ? exactItems.map((item) => ({
-              item,
-              failMode: item.fail_mode ?? "close",
-            }))
-          : [],
-      };
+  return scopeOrder.flatMap((scope) => {
+    const stageEntries = stages.flatMap((stage) => {
+      const row = counts?.[stage].find((entry) => entry.scope === scope);
+      return row && row.count > 0 ? [{ stage, count: row.count }] : [];
     });
-    return rows?.length ? [{ stage, rows }] : [];
+    if (!stageEntries.length) return [];
+    const chain = chains[scope];
+    const detail = details[scope];
+    const exact =
+      !!chain &&
+      stageEntries.every(({ stage, count }) => detail.isExact(stage, count));
+    const status = scopeDetailStatus({ ...detail, hasExactItems: exact });
+    return [
+      {
+        scope,
+        status,
+        stageEntries,
+        cards: status === "ready" && chain ? policyCards(chain) : [],
+      },
+    ];
   });
 }

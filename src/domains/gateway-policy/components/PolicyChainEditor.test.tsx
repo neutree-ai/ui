@@ -34,8 +34,9 @@ it("creates a guardrail from the empty-state card with prefilled id and saves im
   fireEvent.click(screen.getByText("gateway_policies.options.both"));
   fireEvent.click(screen.getByText("gateway_policies.fields.keywords"));
   fireEvent.change(screen.getByLabelText("gateway_policies.fields.keyword"), {
-    target: { value: "secret" },
+    target: { value: "secret\nconfidential\n" },
   });
+  screen.getByText("2 / 32");
   screen.getByText("gateway_policies.streamingDeny");
   screen.getByText("gateway_policies.auditHint");
   fireEvent.click(screen.getByText("buttons.save"));

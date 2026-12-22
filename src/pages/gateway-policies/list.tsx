@@ -1,28 +1,30 @@
 import { useList } from "@refinedev/core";
 import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  ChainSummary,
-  OverridesTable,
-} from "@/domains/gateway-policy/components/OverridesTable";
+import { OverridesTable } from "@/domains/gateway-policy/components/OverridesTable";
 import { PolicyChainEditor } from "@/domains/gateway-policy/components/PolicyChainEditor";
 import { useGatewayPolicies } from "@/domains/gateway-policy/hooks/use-gateway-policies";
-import { policyCount } from "@/domains/gateway-policy/lib/chain";
+import { policyCards, policyCount } from "@/domains/gateway-policy/lib/chain";
 import {
+  configuredRouteTargets,
   findChain,
   policyError,
   policyLink,
+  policySummary,
   scopeCountLabel,
   scopeDetailStatus,
   selectedScope,
 } from "@/domains/gateway-policy/lib/policies";
-import type { TargetKind } from "@/domains/gateway-policy/types";
+import type { PolicyChain, TargetKind } from "@/domains/gateway-policy/types";
 import { Loader } from "@/foundation/components/Loader";
 import {
   useHasGlobalPermission,
@@ -61,12 +63,51 @@ function GlobalPolicies() {
   );
 }
 
+function ScopePolicyPreview({ chain }: { chain: PolicyChain }) {
+  const { t } = useTranslation();
+  const cards = policyCards(chain);
+  if (!cards.length) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        {t("gateway_policies.empty")}
+      </p>
+    );
+  }
+  return (
+    <ul className="space-y-1.5 text-sm">
+      {cards.map((card) => {
+        const summary = policySummary(card.item, t, { includeType: false });
+        const timingLabel = card.direction
+          ? t(`gateway_policies.options.${card.direction}`)
+          : t(`gateway_policies.stages.${card.stage}`);
+        return (
+          <li
+            key={card.key}
+            className="flex flex-wrap items-center gap-x-2 gap-y-1"
+          >
+            <Badge variant={card.isBuiltin ? "default" : "outline"}>
+              {t(`gateway_policies.types.${card.typeKey}`)}
+            </Badge>
+            <span className="break-all font-medium">{card.item.id}</span>
+            <Badge variant="secondary">{timingLabel}</Badge>
+            {summary && (
+              <span className="text-muted-foreground">{summary}</span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function TargetSelect({
   workspace,
   target,
+  counts,
 }: {
   workspace: string;
   target?: { kind: TargetKind; name: string };
+  counts: Map<string, number>;
 }) {
   const { t } = useTranslation();
   const [, setParams] = useSearchParams();
@@ -90,15 +131,36 @@ function TargetSelect({
     ...options,
     resource: "external_endpoints",
   });
-  const choices = (kind: TargetKind, rows?: { metadata: { name: string } }[]) =>
-    rows?.map(({ metadata: { name } }) => (
-      <SelectItem
-        key={`${kind}/${name}`}
-        value={new URLSearchParams({ kind, name }).toString()}
-      >
-        {t(`gateway_policies.kind.${kind}`)} / {name}
-      </SelectItem>
-    ));
+  const renderGroup = (
+    kind: TargetKind,
+    rows?: { metadata: { name: string } }[],
+  ) => {
+    if (!rows?.length) return null;
+    const sorted = rows.slice().sort((a, b) => {
+      const aHas = (counts.get(`${kind}/${a.metadata.name}`) ?? 0) > 0 ? 1 : 0;
+      const bHas = (counts.get(`${kind}/${b.metadata.name}`) ?? 0) > 0 ? 1 : 0;
+      return bHas - aHas;
+    });
+    return (
+      <SelectGroup>
+        <SelectLabel>{t(`gateway_policies.kind.${kind}`)}</SelectLabel>
+        {sorted.map(({ metadata: { name } }) => {
+          const count = counts.get(`${kind}/${name}`) ?? 0;
+          return (
+            <SelectItem
+              key={`${kind}/${name}`}
+              value={new URLSearchParams({ kind, name }).toString()}
+            >
+              {name}
+              {count > 0
+                ? ` (${t("gateway_policies.policyCount", { count })})`
+                : ""}
+            </SelectItem>
+          );
+        })}
+      </SelectGroup>
+    );
+  };
   return (
     <Select
       value={target ? new URLSearchParams(target).toString() : ""}
@@ -114,8 +176,8 @@ function TargetSelect({
         </SelectValue>
       </SelectTrigger>
       <SelectContent>
-        {choices("endpoint", endpoints.data?.data)}
-        {choices("external-endpoint", external.data?.data)}
+        {renderGroup("endpoint", endpoints.data?.data)}
+        {renderGroup("external-endpoint", external.data?.data)}
         {endpoints.isLoading || external.isLoading ? (
           <Loader className="size-4" />
         ) : (
@@ -142,10 +204,11 @@ function WorkspacePolicies({ workspace }: { workspace: string }) {
     workspace,
   );
   const inherited = useGatewayPolicies(globalScope, readGlobal === true);
-  const { data, error, isLoading: dataLoading } = useGatewayPolicies(
-    { workspace },
-    readWorkspace === true,
-  );
+  const {
+    data,
+    error,
+    isLoading: dataLoading,
+  } = useGatewayPolicies({ workspace }, readWorkspace === true);
   const { scope, route, target } = selectedScope(workspace, params);
   const globalChain = inherited.data
     ? findChain(inherited.data.data, globalScope)
@@ -193,6 +256,7 @@ function WorkspacePolicies({ workspace }: { workspace: string }) {
   const routeTargetLabel = target
     ? t(`gateway_policies.kind.${target.kind}`)
     : t("gateway_policies.kind.endpoint");
+  const configuredRoutes = configuredRouteTargets(data?.data ?? [], workspace);
   const orderTitle =
     scope?.scope_type === "route"
       ? t("gateway_policies.executionOrderRoute", {
@@ -201,10 +265,15 @@ function WorkspacePolicies({ workspace }: { workspace: string }) {
           route: routeLabel,
           target: routeTargetLabel,
         })
-      : t("gateway_policies.executionOrderWorkspace", {
-          global: globalLabel,
-          workspace: workspaceLabel,
-        });
+      : route
+        ? t("gateway_policies.executionOrderRouteUnselected", {
+            global: globalLabel,
+            workspace: workspaceLabel,
+          })
+        : t("gateway_policies.executionOrderWorkspace", {
+            global: globalLabel,
+            workspace: workspaceLabel,
+          });
   return (
     <>
       <Disclosure
@@ -212,7 +281,7 @@ function WorkspacePolicies({ workspace }: { workspace: string }) {
         summary={t("gateway_policies.executionOrderHint")}
       >
         <div className="space-y-3">
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <div className="flex justify-between text-sm font-medium">
               {t("gateway_policies.inherited")}
               {readGlobal && (
@@ -231,13 +300,13 @@ function WorkspacePolicies({ workspace }: { workspace: string }) {
             ) : inherited.error ? (
               <p role="alert">{policyError(inherited.error, t)}</p>
             ) : globalChain ? (
-              <ChainSummary showIds chain={globalChain} />
+              <ScopePolicyPreview chain={globalChain} />
             ) : (
               <Loader className="size-4" />
             )}
           </div>
-          {scope?.scope_type === "route" && workspaceChain && (
-            <div className="space-y-1 border-t pt-3">
+          {route && workspaceChain && (
+            <div className="space-y-1.5 border-t pt-3">
               <div className="flex justify-between text-sm font-medium">
                 {t("gateway_policies.inheritedWorkspace")}
                 <Link
@@ -247,7 +316,7 @@ function WorkspacePolicies({ workspace }: { workspace: string }) {
                   {t("gateway_policies.view")} →
                 </Link>
               </div>
-              <ChainSummary showIds chain={workspaceChain} />
+              <ScopePolicyPreview chain={workspaceChain} />
             </div>
           )}
         </div>
@@ -264,26 +333,65 @@ function WorkspacePolicies({ workspace }: { workspace: string }) {
             setParams(value === "route" ? { route: "1" } : {})
           }
         />
-        {route && <TargetSelect workspace={workspace} target={target} />}
+        {route && (
+          <TargetSelect
+            workspace={workspace}
+            target={target}
+            counts={configuredRoutes.counts}
+          />
+        )}
       </div>
       {error ? (
         <p role="alert">{policyError(error, t)}</p>
       ) : !data ? (
         <Loader className="size-5" />
+      ) : scope ? (
+        <PolicyChainEditor
+          key={policyLink(workspace, target?.kind, target?.name)}
+          scope={scope}
+          chain={findChain(data.data, scope)}
+          editable={!!write}
+          title={
+            target
+              ? `${t(`gateway_policies.kind.${target.kind}`)} / ${target.name}`
+              : t("gateway_policies.workspaceChain", { workspace })
+          }
+        />
       ) : (
-        scope && (
-          <PolicyChainEditor
-            key={policyLink(workspace, target?.kind, target?.name)}
-            scope={scope}
-            chain={findChain(data.data, scope)}
-            editable={!!write}
-            title={
-              target
-                ? `${t(`gateway_policies.kind.${target.kind}`)} / ${target.name}`
-                : t("gateway_policies.workspaceChain", { workspace })
-            }
-          />
-        )
+        <div className="space-y-3 rounded-md border bg-muted/20 p-5 text-sm">
+          <div className="space-y-1">
+            <h3 className="font-medium">
+              {t("gateway_policies.selectEndpointTitle")}
+            </h3>
+            <p className="text-muted-foreground">
+              {t("gateway_policies.selectEndpointHint")}
+            </p>
+          </div>
+          {configuredRoutes.items.length > 0 && (
+            <div className="space-y-2 border-t pt-3">
+              <p className="text-xs font-medium text-muted-foreground">
+                {t("gateway_policies.configuredEndpoints")}
+              </p>
+              <ul className="space-y-1.5">
+                {configuredRoutes.items.map(({ kind, name, count, link }) => (
+                  <li key={`${kind}/${name}`}>
+                    <Link
+                      className="inline-flex items-center gap-2 text-primary hover:underline"
+                      to={link}
+                    >
+                      <span>
+                        {t(`gateway_policies.kind.${kind}`)} / {name}
+                      </span>
+                      <Badge variant="secondary">
+                        {t("gateway_policies.policyCount", { count })}
+                      </Badge>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
       )}
     </>
   );

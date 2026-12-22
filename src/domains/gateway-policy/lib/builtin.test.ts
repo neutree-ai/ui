@@ -1,6 +1,11 @@
 import { expect, it } from "vitest";
 import type { GuardrailConfig } from "@/domains/gateway-policy/types";
-import { builtinErrors, builtinPayload } from "./builtin";
+import {
+  builtinErrors,
+  builtinPayload,
+  keywordLineIssue,
+  parseKeywordText,
+} from "./builtin";
 
 const base = { id: "Rule-1.v_2", fail_mode: "close" as const };
 const guard = (config: GuardrailConfig) => ({
@@ -78,3 +83,19 @@ it.each(["audit", "deny"] as const)(
     expect(builtinPayload(item)).toEqual(guard(config));
   },
 );
+
+it("parses multi-line keywords and reports line-specific issues", () => {
+  expect(parseKeywordText("alpha\n\nbeta\r\n")).toEqual(["alpha", "beta"]);
+  expect(keywordLineIssue("ok\n  \nnext")).toEqual({ code: "blank", line: 2 });
+  expect(keywordLineIssue(`ok\n${"é".repeat(33)}`)).toEqual({
+    code: "tooLong",
+    line: 2,
+  });
+  expect(keywordLineIssue("dup\nok\ndup")).toEqual({
+    code: "duplicate",
+    line: 3,
+  });
+  expect(
+    keywordLineIssue(Array.from({ length: 33 }, (_, i) => `k${i}`).join("\n")),
+  ).toEqual({ code: "tooMany" });
+});

@@ -15,8 +15,11 @@ import {
   builtinErrors,
   builtinFields,
   builtinPayload,
+  keywordLineIssue,
   newBuiltin,
+  parseKeywordText,
   piiTypes,
+  prefixBytes,
 } from "@/domains/gateway-policy/lib/builtin";
 import {
   availability,
@@ -59,13 +62,11 @@ export function BuiltinPolicySheet({
   const [item, setItem] = useState(
     () => initial ?? newBuiltin(builtin, suggestBuiltinId(chain, builtin)),
   );
-  const [baseline] = useState(() =>
-    initial ?? newBuiltin(builtin, suggestBuiltinId(chain, builtin)),
+  const [baseline] = useState(
+    () => initial ?? newBuiltin(builtin, suggestBuiltinId(chain, builtin)),
   );
   const { available, full } = availability(chain, initial);
-  const initialDirection = initial
-    ? directionOf(chain, initial)
-    : available[0];
+  const initialDirection = initial ? directionOf(chain, initial) : available[0];
   const [direction, setDirection] = useState<Direction>(initialDirection);
   const [submitted, setSubmitted] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
@@ -126,24 +127,14 @@ export function BuiltinPolicySheet({
               />
               {error("id")}
             </label>
-            <div className="space-y-1.5">
-              <p>{field("fail_mode")}</p>
-              <SegmentedControl
-                ariaLabel={field("fail_mode")}
-                value={item.fail_mode}
-                items={[
-                  { value: "close", label: option("close") },
-                  { value: "open", label: option("open") },
-                ]}
-                onValueChange={(fail_mode) => setItem({ ...item, fail_mode })}
-              />
-              <p className="text-xs text-muted-foreground">
-                {t("gateway_policies.failureHint")}
-              </p>
-            </div>
             {modifier && (
               <div className="space-y-2">
-                <p>{field("headers")}</p>
+                <div className="flex items-center justify-between gap-2">
+                  <p>{field("headers")}</p>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {modifier.config.headers.length} / 8
+                  </span>
+                </div>
                 {modifier.config.headers.map((header, i) => {
                   const update = (patch: Partial<typeof header>) =>
                     setItem({
@@ -217,7 +208,20 @@ export function BuiltinPolicySheet({
             )}
             {prompt && (
               <label htmlFor={`${uid}prefix`} className="block space-y-1.5">
-                {field("prefix")}
+                <div className="flex items-center justify-between gap-2">
+                  <span>{field("prefix")}</span>
+                  <span
+                    className={`text-xs tabular-nums ${
+                      prefixBytes(prompt.config.prefix) > 4096
+                        ? "text-destructive"
+                        : "text-muted-foreground"
+                    }`}
+                  >
+                    {t("gateway_policies.prefixBytes", {
+                      count: prefixBytes(prompt.config.prefix),
+                    })}
+                  </span>
+                </div>
                 <Textarea
                   id={`${uid}prefix`}
                   rows={7}
@@ -260,9 +264,25 @@ export function BuiltinPolicySheet({
                   }
                   error={error}
                   direction={direction}
+                  submitted={submitted}
                 />
               </>
             )}
+            <div className="space-y-1.5 border-t pt-4">
+              <p>{field("fail_mode")}</p>
+              <SegmentedControl
+                ariaLabel={field("fail_mode")}
+                value={item.fail_mode}
+                items={[
+                  { value: "close", label: option("close") },
+                  { value: "open", label: option("open") },
+                ]}
+                onValueChange={(fail_mode) => setItem({ ...item, fail_mode })}
+              />
+              <p className="text-xs text-muted-foreground">
+                {t("gateway_policies.failureHint")}
+              </p>
+            </div>
             {submitted && result.error && (
               <p role="alert" className="text-destructive">
                 {t(`gateway_policies.errors.${result.error}`, {
@@ -328,18 +348,25 @@ function GuardrailFields({
   update,
   error,
   direction,
+  submitted,
 }: {
   config: GuardrailConfig;
   update: (patch: GuardrailConfig) => void;
   error: (key: string) => React.ReactNode;
   direction: Direction;
+  submitted: boolean;
 }) {
   const { t } = useTranslation();
   const uid = useId();
   const { keywords, keyword_action, deny_message, pii_types, pii_action } =
     config;
+  const [keywordText, setKeywordText] = useState(() =>
+    (keywords ?? []).join("\n"),
+  );
+  const [keywordTouched, setKeywordTouched] = useState(false);
   const option = (name: string) => t(`gateway_policies.options.${name}`);
   const field = (name: string) => t(`gateway_policies.fields.${name}`);
+  const lineIssue = keywords ? keywordLineIssue(keywordText) : null;
   return (
     <>
       <div className="space-y-3">
@@ -350,57 +377,57 @@ function GuardrailFields({
           <Checkbox
             id={`${uid}keywords`}
             checked={!!keywords}
-            onCheckedChange={(checked) =>
+            onCheckedChange={(checked) => {
+              setKeywordText("");
+              setKeywordTouched(false);
               update(
                 checked
-                  ? { keywords: [""], keyword_action: "deny" }
+                  ? { keywords: [], keyword_action: "deny" }
                   : {
                       keywords: undefined,
                       keyword_action: undefined,
                       deny_message: undefined,
                     },
-              )
-            }
+              );
+            }}
           />
           {field("keywords")}
         </label>
         {keywords && (
           <>
-            {keywords.map((value, i) => (
-              <div key={i} className="flex gap-2">
-                <Textarea
-                  rows={1}
-                  aria-label={field("keyword")}
-                  value={value}
-                  onChange={(e) =>
-                    update({
-                      keywords: keywords.map((k, j) =>
-                        i === j ? e.target.value : k,
-                      ),
-                    })
-                  }
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  disabled={keywords.length === 1}
-                  onClick={() =>
-                    update({ keywords: keywords.filter((_, j) => i !== j) })
-                  }
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span>{t("gateway_policies.lines", { max: 32 })}</span>
+                <span
+                  className={`tabular-nums ${
+                    keywords.length > 32 ? "text-destructive" : ""
+                  }`}
                 >
-                  {t("gateway_policies.remove")}
-                </Button>
+                  {keywords.length} / 32
+                </span>
               </div>
-            ))}
-            {error("keywords")}
-            <Button
-              type="button"
-              variant="outline"
-              disabled={keywords.length >= 32}
-              onClick={() => update({ keywords: [...keywords, ""] })}
-            >
-              {t("gateway_policies.addKeyword")}
-            </Button>
+              <Textarea
+                rows={5}
+                aria-label={field("keyword")}
+                placeholder={t("gateway_policies.keywordLinesPlaceholder")}
+                value={keywordText}
+                onBlur={() => setKeywordTouched(true)}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setKeywordText(next);
+                  update({ keywords: parseKeywordText(next) });
+                }}
+              />
+              {(submitted || keywordTouched) && lineIssue ? (
+                <span role="alert" className="block text-xs text-destructive">
+                  {t(`gateway_policies.keywordLineErrors.${lineIssue.code}`, {
+                    line: lineIssue.line,
+                  })}
+                </span>
+              ) : (
+                error("keywords")
+              )}
+            </div>
             <div>
               <SegmentedControl
                 ariaLabel={field("keyword_action")}
