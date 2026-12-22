@@ -1,9 +1,9 @@
 # Alert Receiver contract
 
 Backend: Go `v1.AlertReceiver` (`api/v1/alert_receiver_types.go`), table `api.alert_receivers` (composite types
-`api.alert_receiver_spec`, `api.alert_receiver_status`, migration `157_alerts`), proxy `/api/v1/alert_receivers`
+`api.alert_receiver_spec`, `api.alert_receiver_status`, migration `158_alerts`), proxy `/api/v1/alert_receivers`
 (`RegisterAlertReceiverRoutes`: GET, POST, PATCH; no DELETE route). No RPCs. Permissions
-`alert_receiver:read|create|update|delete` (`156_alert_permission`; only the built-in admin role has them by default).
+`alert_receiver:read|create|update|delete` (`157_alert_permission`; only the built-in admin role has them by default).
 Refine resource `alert_receivers`: not workspaced, `idColumnName: "metadata->name"`, routes `/alert-receivers`.
 Shared mechanics: `src/foundation/contract.md`.
 

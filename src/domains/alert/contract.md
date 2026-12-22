@@ -1,6 +1,6 @@
 # Alert contract
 
-Backend: table `api.alerts` (migration `157_alerts`), proxy `/api/v1/alerts` (GET only). Written only by the
+Backend: table `api.alerts` (migration `158_alerts`), proxy `/api/v1/alerts` (GET only). Written only by the
 built-in rules in neutree-core through RPC `api.ingest_alerts` (`source = 'core:<rule>'`); there is no external
 write API. Not a Kind: no metadata, spec or status. Permission `alert:read`
 (`has_permission(uid, 'alert:read', workspace)`; a global alert needs a global grant).

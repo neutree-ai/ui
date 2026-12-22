@@ -53,9 +53,7 @@ export const InfoHint = ({
         align="start"
         className={cn(
           "leading-5",
-          children
-              ? "max-w-md space-y-1.5"
-              : "max-w-xs whitespace-pre-line",
+          children ? "max-w-md space-y-1.5" : "max-w-xs whitespace-pre-line",
         )}
       >
         {children ?? label}
