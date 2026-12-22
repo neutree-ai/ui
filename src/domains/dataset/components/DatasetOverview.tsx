@@ -1,15 +1,10 @@
 import type { ReactNode } from "react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { DetailFields } from "@/foundation/scene/DetailFields";
 import { Section } from "@/foundation/scene/Section";
 import { FieldValue } from "@/foundation/type/FieldValue";
 import { isBuiltinDataset, uniformLength } from "../lib/dataset";
-import {
-  accessLogSourceFields,
-  lengthFields,
-  truncatedNotice,
-} from "../lib/detail-fields";
+import { accessLogSourceFields, lengthFields } from "../lib/detail-fields";
 import { datasetIntro } from "../lib/intro";
 import type { Dataset, LengthHistogram, LengthStats } from "../types";
 import { LengthHistogramChart } from "./LengthHistogramChart";
@@ -20,7 +15,6 @@ import { TokenCount } from "./TokenCount";
 export function DatasetOverview({ dataset }: { dataset: Dataset }) {
   const { t } = useTranslation();
   const summary = dataset.status?.summary;
-  const truncated = truncatedNotice(dataset, t);
   const intro = datasetIntro(dataset, t);
 
   return (
@@ -45,11 +39,6 @@ export function DatasetOverview({ dataset }: { dataset: Dataset }) {
 
       {!isBuiltinDataset(dataset) && (
         <Section title={t("datasets.sections.source")}>
-          {truncated && (
-            <Alert variant="info" className="mb-5">
-              <AlertDescription>{truncated}</AlertDescription>
-            </Alert>
-          )}
           <DetailFields
             fields={accessLogSourceFields(dataset)}
             record={dataset}

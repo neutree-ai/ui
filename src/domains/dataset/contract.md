@@ -67,7 +67,8 @@ sees slightly different lengths.
   hit rate. Null reads as the empty value, 0 as 0%.
 - `prefix_unknown_requests`: requests without prefix information. Not shown (from user).
 - `covered_start`, `covered_end`: the time the kept requests really span. `truncated`: reading stopped at
-  `max_requests`, so the most recent part of the range was kept; the source section says the maximum was reached. Absent on built-in datasets.
+  `max_requests`, so the most recent part of the range was kept. No notice says so: requests, maximum and covered
+  time show it (from user). Absent on built-in datasets.
 - `excluded_requests`: benchmark requests that were left out.
 
 ## Preview

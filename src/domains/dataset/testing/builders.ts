@@ -1,7 +1,7 @@
 import type { Dataset, DatasetSummary } from "../types";
 
 /** Two requests with prefix information, drawn from the whole range. */
-export const makeSummary = (
+const makeSummary = (
   overrides: Partial<DatasetSummary> = {},
 ): DatasetSummary => ({
   requests: 2,

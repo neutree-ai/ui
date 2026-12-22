@@ -4539,9 +4539,6 @@
 			"noChart": "No length distribution is available.",
 			"uniform": "Every request has {{value}} tokens."
 		},
-		"notices": {
-			"truncated": "The maximum number of requests was reached."
-		},
 		"building": {
 			"title": "Building",
 			"retrying": "An error occurred. Retrying."

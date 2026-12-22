@@ -1,17 +1,12 @@
-import type { TFunction } from "i18next";
 import { expect, it } from "vitest";
 import { fieldKeys, fieldValue } from "@/foundation/testing/detail-fields";
-import { makeDataset, makeSummary } from "../testing/builders";
+import { makeDataset } from "../testing/builders";
 import type { DatasetRequest } from "../types";
 import {
   accessLogSourceFields,
   requestedSourceFields,
   requestFields,
-  truncatedNotice,
 } from "./detail-fields";
-
-const t = ((key: string, values?: Record<string, unknown>) =>
-  values ? `${key}:${Object.values(values).join(",")}` : key) as TFunction;
 
 const withSource = (filters: object) =>
   makeDataset({
@@ -46,17 +41,6 @@ it.each([
   ],
 ])("lists only the chosen filters of %o", (filters, keys) => {
   expect(fieldKeys(requestedSourceFields(withSource(filters)))).toEqual(keys);
-});
-
-it("says so only when the maximum was reached", () => {
-  const withSummary = (truncated: boolean) =>
-    makeDataset({
-      status: { phase: "Ready", summary: makeSummary({ truncated }) },
-    });
-  expect(truncatedNotice(withSummary(true), t)).toBe(
-    "datasets.notices.truncated",
-  );
-  expect(truncatedNotice(withSummary(false), t)).toBeNull();
 });
 
 it.each([

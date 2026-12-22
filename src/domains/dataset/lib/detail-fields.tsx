@@ -32,10 +32,6 @@ const timeSpan = (
 const coveredSpan = ({ status }: Dataset, t: TFunction) =>
   timeSpan(status?.summary?.covered_start, status?.summary?.covered_end, t);
 
-/** Said when the maximum cut the requested range short. */
-export const truncatedNotice = (dataset: Dataset, t: TFunction) =>
-  dataset.status?.summary?.truncated ? t("datasets.notices.truncated") : null;
-
 export const datasetHeaderFields: DetailField<Dataset>[] = [
   field("datasets.fields.source", {
     render: (dataset) => <DatasetSource dataset={dataset} />,
