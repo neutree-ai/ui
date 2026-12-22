@@ -40,8 +40,10 @@ const STATS: [keyof LatencyStats, string][] = [
   ["p99", "benchmarks.stats.p99"],
 ];
 
-// The concurrency stays in view while the table scrolls sideways.
+// The concurrency and the success rate, with its error, stay in view while
+// the table scrolls sideways.
 const STICKY = "sticky left-0 z-10 bg-card";
+const STICKY_END = "sticky right-0 z-10 bg-card border-l border-border";
 const GROUP_START = "border-l border-border";
 
 /** One row per concurrency with every figure of the level. */
@@ -52,8 +54,9 @@ export function LevelTable({ levels }: { levels: Level[] }) {
   return (
     <Section title={t("benchmarks.sections.levels")}>
       <div className="rounded-md border border-border">
-        <Table className="whitespace-nowrap">
-          <TableHeader className="bg-muted">
+        <Table>
+          {/* Heads may wrap so the figures, not the labels, set the widths. */}
+          <TableHeader className="bg-muted [&_th]:h-auto [&_th]:py-2">
             <TableRow>
               <TableHead rowSpan={2} className={cn(STICKY, "bg-muted")}>
                 {t("benchmarks.fields.concurrency")}
@@ -63,10 +66,10 @@ export function LevelTable({ levels }: { levels: Level[] }) {
                 {t("benchmarks.fields.requestsPerSecond")}
               </TableHead>
               <TableHead colSpan={4} className={cn(GROUP_START, "text-center")}>
-                TTFT
+                {t("benchmarks.fields.ttftMs")}
               </TableHead>
               <TableHead colSpan={4} className={cn(GROUP_START, "text-center")}>
-                TPOT
+                {t("benchmarks.fields.tpotMs")}
               </TableHead>
               <TableHead rowSpan={2} className={GROUP_START}>
                 {t("benchmarks.fields.inputMean")}
@@ -80,7 +83,7 @@ export function LevelTable({ levels }: { levels: Level[] }) {
                   <InfoHint label={t("benchmarks.hints.cacheHit")} />
                 </span>
               </TableHead>
-              <TableHead rowSpan={2}>
+              <TableHead rowSpan={2} className={cn(STICKY_END, "bg-muted")}>
                 {t("benchmarks.fields.success")}
               </TableHead>
             </TableRow>
@@ -99,7 +102,10 @@ export function LevelTable({ levels }: { levels: Level[] }) {
           </TableHeader>
           <TableBody>
             {levels.map((level) => (
-              <TableRow key={level.concurrency} className="tabular-nums">
+              <TableRow
+                key={level.concurrency}
+                className="whitespace-nowrap tabular-nums"
+              >
                 <TableCell className={cn(STICKY, "font-medium")}>
                   <Figure value={level.concurrency} format={format.number} />
                 </TableCell>
@@ -121,7 +127,7 @@ export function LevelTable({ levels }: { levels: Level[] }) {
                       key={`${group}-${key}`}
                       className={cn(index === 0 && GROUP_START)}
                     >
-                      <Figure value={stats?.[key]} format={format.duration} />
+                      <Figure value={stats?.[key]} format={format.ms} />
                     </TableCell>
                   )),
                 )}
@@ -140,7 +146,7 @@ export function LevelTable({ levels }: { levels: Level[] }) {
                 <TableCell>
                   <Figure value={cacheHit(level)} format={format.share} />
                 </TableCell>
-                <TableCell>
+                <TableCell className={STICKY_END}>
                   <Success level={level} />
                 </TableCell>
               </TableRow>

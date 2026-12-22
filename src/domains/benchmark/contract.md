@@ -72,9 +72,10 @@ unlisted reason reads as a generic failure.
 
 Metric fields are written when a level ends, and are null when no request succeeded.
 
-The charts show TTFT P50; the results table shows every figure, P99 included whatever the number of samples. Times
-below 1 second are in milliseconds, others in seconds. A share is never rounded to 0% or 100% unless it is exactly that
-(decided by agent).
+The charts show TTFT P50; the results table shows every figure, P99 included whatever the number of samples. In the
+summary and the charts, times below 1 second are in milliseconds, others in seconds; the table heads TTFT and TPOT
+"(ms)" and its cells are bare milliseconds, one decimal below 10 (from user). A share is never rounded to 0% or 100%
+unless it is exactly that (decided by agent).
 
 ## Summary
 
@@ -106,9 +107,10 @@ the name is plain text.
 - Show, unfinished: progress of the current level with "Cancel", the retried problem if any, then the levels that already
   ended as charts and table. Polled every 3 seconds until the phase is final.
 - Show, `Succeeded`: summary; two charts (output throughput, TTFT P50) over the same evenly spaced concurrencies;
-  "Results", one table: concurrency (fixed while scrolling sideways), output throughput, request throughput, TTFT and
-  TPOT (mean, P50, P90, P99 under a group head), mean input, mean output, cache hit rate, success rate with the level's
-  state and its most frequent error; "Test conditions", closed.
+  "Results", one table: concurrency (fixed on the left while scrolling sideways), output throughput, request
+  throughput, TTFT and TPOT (mean, P50, P90, P99 under a group head with the unit), mean input, mean output, cache
+  hit rate, success rate with the level's state and its most frequent error (fixed on the right, so the error stays
+  reachable when the table scrolls); "Test conditions", closed.
 - Show, `Failed` / `Cancelled`: the reason and the detail (failed only), "New benchmark", then the levels that ran.
   No summary.
 - Charts: a dashed line labelled "Knee point" marks the turning point when there is one. A benchmark of one level has
