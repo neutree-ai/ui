@@ -29,39 +29,34 @@ export function buildGrafanaDashboardUrl({
   hideTimePicker = false,
   kiosk = true,
 }: GrafanaDashboardUrlOptions): string {
-  const url = new URL(
-    `/d/${dashboardConfig.dashboardId}`,
-    dashboardConfig.baseUrl,
-  );
-
-  url.searchParams.append("from", initialFrom);
-  url.searchParams.append("to", initialTo);
+  const params = new URLSearchParams({ from: initialFrom, to: initialTo });
 
   if (initialRefresh) {
-    url.searchParams.append("refresh", initialRefresh);
+    params.append("refresh", initialRefresh);
   }
 
   if (dashboardConfig.orgId) {
-    url.searchParams.append("orgId", dashboardConfig.orgId.toString());
+    params.append("orgId", dashboardConfig.orgId.toString());
   }
 
   const theme =
     dashboardConfig.theme || (resolvedTheme === "dark" ? "dark" : "light");
-  url.searchParams.append("theme", theme);
+  params.append("theme", theme);
 
   if (dashboardConfig.timezone) {
-    url.searchParams.append("timezone", dashboardConfig.timezone);
+    params.append("timezone", dashboardConfig.timezone);
   }
 
   if (dashboardConfig.variables) {
     for (const [key, value] of Object.entries(dashboardConfig.variables)) {
       for (const item of Array.isArray(value) ? value : [value]) {
-        url.searchParams.append(`var-${key}`, item);
+        params.append(`var-${key}`, item);
       }
     }
   }
 
-  let result = kiosk ? `${url.toString()}&kiosk` : url.toString();
+  let result = `${dashboardConfig.baseUrl}/d/${dashboardConfig.dashboardId}?${params}`;
+  if (kiosk) result += "&kiosk";
   if (hideVariables) {
     result += "&_dash.hideVariables=true";
   }

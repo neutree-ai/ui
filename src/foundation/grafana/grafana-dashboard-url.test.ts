@@ -6,7 +6,7 @@ import {
 
 const baseConfig: GrafanaDashboardUrlOptions = {
   dashboardConfig: {
-    baseUrl: "https://grafana.example.com",
+    baseUrl: "/api/v1/grafana",
     dashboardId: "abc123",
   },
 };
@@ -15,7 +15,7 @@ describe("buildGrafanaDashboardUrl", () => {
   it("builds basic URL with defaults", () => {
     const url = buildGrafanaDashboardUrl(baseConfig);
 
-    expect(url).toContain("/d/abc123");
+    expect(url.split("?")[0]).toBe("/api/v1/grafana/d/abc123");
     expect(url).toContain("from=now-1h");
     expect(url).toContain("to=now");
     expect(url).toContain("refresh=30s");

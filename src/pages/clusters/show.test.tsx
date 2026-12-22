@@ -277,12 +277,12 @@ describe("ClustersShow", () => {
   });
 
   it("scopes the Router iframe to the current record and hides routing on SSH", () => {
-    systemCapabilities.grafanaUrl = "http://grafana";
+    systemCapabilities.grafanaUrl = "/api/v1/grafana";
     showCluster();
     const view = render(<ClustersShow />);
     const iframeUrl = (id: string) =>
       new URL(
-        screen.getByTitle(`Grafana Dashboard ${id}`).getAttribute("src")!,
+        screen.getByTitle<HTMLIFrameElement>(`Grafana Dashboard ${id}`).src,
       );
     expect(
       iframeUrl("neutree-cluster-overview-embed").searchParams.get(
