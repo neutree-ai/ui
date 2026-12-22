@@ -119,7 +119,12 @@ departments in `readable_usage_org_unit_ids`. The Usage page lists only the depa
 
 - List (`list.tsx:ModelUsageList`): summary, trend, model distribution and overview/breakdown/Team/key/detail tabs.
   The Platform also has an applications tab that lists each application, which opens that application's usage.
-  Platform defaults to overview; others use their first allowed tab. Headings distinguish Teams/scenarios. Detail shows
+  Platform defaults to overview; others use their first allowed tab. The heading is the page title, a divider,
+  then the scope's name with a grey type tag (`components/ScopeTitle.tsx`; the tag reuses `model_usage.group.kinds.*`
+  and, for a scenario, `organization.values.project`); the platform shows the title alone, and All applications and
+  No department have no tag. Series of the mixed chart carry their
+  type as `kind`, shown as the same tag after the name in the legend and tooltip; lists already grouped by type
+  show the name only. Detail shows
   date, identity, endpoint/model, requests and tokens; scopes with a key tab can switch to key detail. Detail grouping
   stays local; switching resets its page. No writes or export. A link opens the Cost page on the same scope,
   range and model; scope access (`lib/use-usage-scopes.ts`) and heading (`lib/use-scope-heading.ts`) are shared with it.
@@ -152,7 +157,10 @@ by-user/key/detail tabs, each user opening on their unassigned usage.
 - Folding/trends: `lib/usage-series.ts`, tests beside it. `daysIn` fills every selected date with zero-valued gaps;
   with a selected range, trend points cover exactly those days and rows outside it are dropped.
   Platform multiline trends add five Teams/scenarios plus a separate Other; these overlap departments and are excluded
-  from tooltip totals. Department/key series retain eight plus Other. Bars exclude the overlapping Team family.
+  from tooltip totals (`lib/team-lines.ts:withTeamLines`, shared with the Cost page). The tooltip total is the day's
+  sum over every counted series, hidden in the legend or not (`lib/usage-series.ts:dayTotal`); on the mixed chart it
+  is the "Platform total", with a note that dimensions overlap: the page passes `overlapping` when Team lines were
+  added (`teamChartView` picks lines or the bar hint). Department/key series retain eight plus Other. Bars exclude the overlapping Team family.
 - Totals sum users/applications once; department totals exclude applications. Key coverage can be shorter (`136`).
 
 ## Error mapping

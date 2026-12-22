@@ -13,7 +13,10 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { sortUsageDetails } from "@/domains/model-usage/lib/model-usage-display-detail";
-import { isProjectTeam } from "@/domains/organization/lib/team";
+import {
+  isProjectTeam,
+  isProjectTeamName,
+} from "@/domains/organization/lib/team";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { cn } from "@/foundation/lib/utils";
 import {
@@ -25,6 +28,7 @@ import { ListPage } from "@/foundation/scene/ListPage";
 import { SegmentedControl } from "@/foundation/type/SegmentedControl";
 import { ScopeBreadcrumb } from "@/pages/model-usage/components/ScopeBreadcrumb";
 import { ScopeLayout } from "@/pages/model-usage/components/ScopeLayout";
+import { ScopeTitle } from "@/pages/model-usage/components/ScopeTitle";
 import { UsageChart } from "@/pages/model-usage/components/UsageChart";
 import {
   ModelShare,
@@ -39,6 +43,10 @@ import {
   UsageTable,
 } from "@/pages/model-usage/components/UsageTables";
 import {
+  teamChartView,
+  withTeamLines,
+} from "@/pages/model-usage/lib/team-lines";
+import {
   APPLICATIONS_KEY,
   type BreakdownLabels,
   breakdownLabelKeys,
@@ -51,8 +59,6 @@ import {
   buildTrend,
   daysIn,
   foldRemainder,
-  OTHER_SERIES_KEY,
-  OTHER_TEAMS_SERIES_KEY,
   type TrendMetric,
 } from "@/pages/model-usage/lib/usage-series";
 import {
@@ -72,7 +78,6 @@ const DEFAULT_RANGE_DAYS = 30;
 // It bounds the tooltip row count: at 8 the tooltip is ~200px inside the 240px
 // chart card, and every extra series pushes it closer to spilling out.
 const TOP_K = 8;
-const TEAM_TOP_K = 5;
 // The model filter's "every model" value.
 const ALL_MODELS = "__all__";
 
@@ -162,7 +167,7 @@ export const ModelUsageList = () => {
   const breakdownLabels = useMemo<BreakdownLabels>(
     () => ({
       unassigned: t("model_usage.scope.unassigned"),
-      applications: t("model_usage.scope.applicationsNoDepartment"),
+      applications: t("model_usage.scope.applications"),
       application: t("model_usage.group.kinds.ServiceAccount"),
     }),
     [t],
@@ -226,7 +231,11 @@ export const ModelUsageList = () => {
   const days = useMemo(() => daysIn(range), [range]);
   // At the platform, the line view adds the Teams and scenarios to the
   // departments. They overlap, so the stacked bars keep to departments.
-  const mixedLines = showTeamChart && chartType === "line" && !isSingleDay;
+  const { mixedLines, barHint } = teamChartView(
+    showTeamChart,
+    chartType,
+    isSingleDay,
+  );
   const chart = useMemo(() => {
     if (!scope) {
       const series = foldRemainder(keyRows, TOP_K, (n) =>
@@ -238,68 +247,26 @@ export const ModelUsageList = () => {
       };
     }
     // Members without usage have nothing to draw.
-    const base = breakdownSeries
-      .filter((s) => s.total > 0)
-      .map((s) =>
-        mixedLines && s.key !== UNASSIGNED_KEY && s.key !== APPLICATIONS_KEY
-          ? {
-              ...s,
-              name: `${s.name}${t("model_usage.trend.departmentSuffix")}`,
-            }
-          : s,
-      );
+    const base = breakdownSeries.filter((s) => s.total > 0);
     const series = foldRemainder(base, TOP_K, (n) =>
       t("model_usage.daily.otherGroups", { n }),
     );
     const trend = buildTrend(breakdown, series, (r) => r.entry, metric, days);
     if (!mixedLines) return { series, trend };
 
-    const teamSeries = foldRemainder(
-      teamRows
-        .filter((row) => row.total > 0)
-        .map((row) => {
-          const team = teamsByName.get(row.key);
-          const suffix =
-            team && isProjectTeam(team)
-              ? t("model_usage.trend.scenarioSuffix")
-              : t("model_usage.trend.teamSuffix");
-          return {
-            ...row,
-            key: `team:${row.key}`,
-            name: `${row.name}${suffix}`,
-          };
-        }),
-      TEAM_TOP_K,
-      (n) => t("model_usage.trend.otherTeams", { n }),
-    ).map((s) => ({
-      ...s,
-      key: s.key === OTHER_SERIES_KEY ? OTHER_TEAMS_SERIES_KEY : s.key,
-      excludeFromTotal: true,
-    }));
-    const teamTrend = buildTrend(
-      teamFacts,
-      teamSeries.map((s) =>
-        s.key === OTHER_TEAMS_SERIES_KEY ? { ...s, key: OTHER_SERIES_KEY } : s,
-      ),
-      (r) => `team:${r.who.key}`,
-      metric,
-      days,
-    );
-    // Both trends cover the same days, so the points line up by index.
+    const mixed = withTeamLines({
+      departments: { series, points: trend },
+      untagged: [UNASSIGNED_KEY, APPLICATIONS_KEY],
+      teams: teamRows,
+      teamPoints: (teams) =>
+        buildTrend(teamFacts, teams, (r) => r.who.key, metric, days),
+      isScenario: (key) => isProjectTeamName(teamsByName, key),
+      t,
+    });
     return {
-      series: [...series, ...teamSeries],
-      trend: trend.map((point, i) => {
-        const {
-          date: _date,
-          [OTHER_SERIES_KEY]: other,
-          ...rest
-        } = teamTrend[i];
-        return {
-          ...point,
-          ...rest,
-          ...(other === undefined ? {} : { [OTHER_TEAMS_SERIES_KEY]: other }),
-        };
-      }),
+      series: mixed.series,
+      trend: mixed.points,
+      overlapping: mixed.overlapping,
     };
   }, [
     scope,
@@ -321,7 +288,6 @@ export const ModelUsageList = () => {
       ? "model_usage.trend.titleRequestsMixed"
       : "model_usage.trend.titleMixed",
   );
-  const barHint = showTeamChart && chartType === "bar" && !isSingleDay;
 
   const keyTotal = keyRows.reduce((sum, r) => sum + r.total, 0);
   // Usage recorded before per-key attribution, or by keys deleted since, is in
@@ -345,8 +311,7 @@ export const ModelUsageList = () => {
     const teams: OverviewRow[] = [];
     const scenarios: OverviewRow[] = [];
     for (const row of teamRows) {
-      const team = teamsByName.get(row.key);
-      (team && isProjectTeam(team) ? scenarios : teams).push({
+      (isProjectTeamName(teamsByName, row.key) ? scenarios : teams).push({
         ...row,
         target: row.target ?? null,
       });
@@ -420,6 +385,7 @@ export const ModelUsageList = () => {
           onChartTypeChange={setChartType}
           title={mixedLines ? mixedTitle : undefined}
           hint={barHint ? t("model_usage.trend.barHint") : undefined}
+          overlapping={chart.overlapping}
           metric={metric}
           onMetricChange={scope ? setMetric : undefined}
           hidden={hidden}
@@ -549,7 +515,7 @@ export const ModelUsageList = () => {
 
   return (
     <ListPage
-      title={heading}
+      title={<ScopeTitle heading={heading} />}
       canCreate={false}
       breadcrumb={false}
       extra={

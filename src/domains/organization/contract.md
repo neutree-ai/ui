@@ -56,7 +56,7 @@ mark missing directory objects Inactive rather than deleting them.
   Unreadable groups use trimmed caller fallback or name. Tests: `components/GroupLabels.test.tsx`.
 - `lib/org-tree.ts` owns readable ancestry, source grouping, local search/order and Active-first picker order;
   tests beside it. Only explicit Inactive is inactive; `InactiveBadge` supplies its label.
-- `teamSource`, `isManualTeam`, `isProjectTeam`, `teamScope`: `lib/team.ts`; tests beside it.
+- `teamSource`, `isManualTeam`, `isProjectTeam`, `isProjectTeamName`, `teamScope`: `lib/team.ts`; tests beside it.
   `TeamSourceLabel` uses the source name or Manual. Project means label `neutree.ai/team-kind: project`.
 - `MemberTable`: user, email, optional department/source, time and injected quota; display-name order,
   missing values `EmptyValue`, relative `Timestamp`. Rows, cells and sources: `lib/organization-display-members.ts`.

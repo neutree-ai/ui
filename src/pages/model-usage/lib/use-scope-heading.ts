@@ -1,12 +1,24 @@
 import { useMemo } from "react";
 import type { OrgTreeNode } from "@/domains/organization/lib/org-tree";
-import { isProjectTeam } from "@/domains/organization/lib/team";
+import { isProjectTeamName } from "@/domains/organization/lib/team";
 import type { Team } from "@/domains/organization/types";
 import { useTranslation } from "@/foundation/lib/i18n";
 import {
   scopeTrail,
   type UsageScope,
 } from "@/pages/model-usage/lib/usage-scope";
+import type { NameKind } from "@/pages/model-usage/lib/usage-series";
+
+/**
+ * What the page heading shows: the page title, then the scope's name and its
+ * type. The platform has no name; the entries that are no department have no
+ * type.
+ */
+export type ScopeHeading = {
+  title: string;
+  name?: string;
+  kind?: NameKind;
+};
 
 /**
  * The page heading and breadcrumb of a scope. The heading names what the page
@@ -42,35 +54,35 @@ export function useScopeHeading(
     [scope, canReadAllGroups, nodesByName, nodesById, t],
   );
 
-  const heading = useMemo(() => {
-    if (!scope || scope.type === "platform") return title;
-    const named = (kind: string, name: string) =>
-      t(`model_usage.heading.${kind}`, { title, name });
-    switch (scope.type) {
-      case "applications":
-        return named(
-          "applications",
-          t("model_usage.scope.applicationsNoDepartment"),
-        );
-      case "unassigned":
-        return named("unassigned", t("model_usage.scope.unassigned"));
-      case "orgUnit":
-        return named(
-          "department",
-          nodesByName.get(scope.name)?.label ?? scope.name,
-        );
-      case "team": {
-        const team = teamsByName.get(scope.name);
-        return named(
-          team && isProjectTeam(team) ? "scenario" : "team",
-          scope.label,
-        );
+  const heading = useMemo((): ScopeHeading => {
+    const named = (): Omit<ScopeHeading, "title"> => {
+      switch (scope?.type) {
+        case undefined:
+        case "platform":
+          return {};
+        case "applications":
+          return { name: t("model_usage.scope.applications") };
+        case "unassigned":
+          return { name: t("model_usage.scope.unassigned") };
+        case "orgUnit":
+          return {
+            name: nodesByName.get(scope.name)?.label ?? scope.name,
+            kind: "department",
+          };
+        case "team":
+          return {
+            name: scope.label,
+            kind: isProjectTeamName(teamsByName, scope.name)
+              ? "scenario"
+              : "team",
+          };
+        case "user":
+          return { name: scope.label, kind: "user" };
+        case "application":
+          return { name: scope.label, kind: "application" };
       }
-      case "user":
-        return named("user", scope.label);
-      case "application":
-        return named("application", scope.label);
-    }
+    };
+    return { title, ...named() };
   }, [scope, title, nodesByName, teamsByName, t]);
 
   return { trail, heading };

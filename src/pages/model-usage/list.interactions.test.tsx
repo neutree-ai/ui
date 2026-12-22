@@ -70,8 +70,10 @@ vi.mock("recharts", () => {
     CartesianGrid: passthrough,
     Cell: passthrough,
     Legend: () => null,
-    Line: ({ name }: { name?: string }) => (
-      <span data-testid="trend-line">{name}</span>
+    Line: ({ name, dataKey }: { name?: string; dataKey?: string }) => (
+      <span data-testid="trend-line" data-key={dataKey}>
+        {name}
+      </span>
     ),
     LineChart: Chart,
     ResponsiveContainer: passthrough,
@@ -477,7 +479,7 @@ describe("a reader of the whole platform", () => {
     ).toContain("9.4%");
     expect(
       departments.queryByRole("button", {
-        name: /model_usage.scope.applicationsNoDepartment/,
+        name: /model_usage.scope.applications/,
       }),
     ).toBeNull();
     // The scenario is in its own block, not among the Teams.
@@ -504,18 +506,16 @@ describe("a reader of the whole platform", () => {
     const lines = screen
       .getAllByTestId("trend-line")
       .map((line) => line.textContent);
-    // A department is tagged, the two synthetic entries are not.
-    expect(lines).toContain("R&Dmodel_usage.trend.departmentSuffix");
-    expect(lines).toContain("model_usage.scope.applicationsNoDepartment");
-    expect(lines).toContain("team-a-namemodel_usage.trend.teamSuffix");
-    expect(lines).toContain("launch-namemodel_usage.trend.scenarioSuffix");
+    // Names carry no type; the legend and tooltip tag it.
+    expect(lines).toContain("R&D");
+    expect(lines).toContain("model_usage.scope.applications");
+    expect(lines).toContain("team-a-name");
+    expect(lines).toContain("launch-name");
     // 8 Teams and scenarios: five get a line, three fold into one.
     expect(
-      lines.filter(
-        (l) =>
-          l?.includes("trend.teamSuffix") ||
-          l?.includes("trend.scenarioSuffix"),
-      ),
+      screen
+        .getAllByTestId("trend-line")
+        .filter((line) => line.dataset.key?.startsWith("team:")),
     ).toHaveLength(5);
     expect(lines).toContain("model_usage.trend.otherTeams(3)");
   });
@@ -535,7 +535,7 @@ describe("a reader of the whole platform", () => {
       screen
         .getAllByTestId("trend-bar")
         .map((bar) => bar.textContent)
-        .some((name) => name?.includes("teamSuffix")),
+        .some((name) => name?.includes("team-a-name")),
     ).toBe(false);
   });
 
@@ -551,7 +551,7 @@ describe("a reader of the whole platform", () => {
 
     expect(groupCalls).toContain('User:{"team":"launch"}');
     expect(heading()).toBe(
-      "model_usage.heading.scenario(model_usage.title,Launch)",
+      ["model_usage.title", "Launch", "organization.values.project"].join(""),
     );
   });
 
@@ -560,12 +560,12 @@ describe("a reader of the whole platform", () => {
 
     fireEvent.click(scopeButton("Team A"));
     expect(heading()).toBe(
-      "model_usage.heading.team(model_usage.title,Team A)",
+      ["model_usage.title", "Team A", "model_usage.group.kinds.Team"].join(""),
     );
 
     fireEvent.click(scopeButton("R&D"));
     expect(heading()).toBe(
-      "model_usage.heading.department(model_usage.title,R&D)",
+      ["model_usage.title", "R&D", "model_usage.group.kinds.OrgUnit"].join(""),
     );
   });
 
@@ -574,7 +574,7 @@ describe("a reader of the whole platform", () => {
 
     expect(summary("total")).toContain("80");
     expect(heading()).toBe(
-      "model_usage.heading.applications(model_usage.title,model_usage.scope.applicationsNoDepartment)",
+      ["model_usage.title", "model_usage.scope.applications"].join(""),
     );
     expect(tabs()).toEqual([
       "model_usage.tabs.applications",
@@ -618,7 +618,7 @@ describe("a reader of the whole platform", () => {
 
     expect(summary("total")).toContain("50");
     expect(heading()).toBe(
-      "model_usage.heading.unassigned(model_usage.title,model_usage.scope.unassigned)",
+      ["model_usage.title", "model_usage.scope.unassigned"].join(""),
     );
     expect(tabs()).toEqual([
       "model_usage.tabs.users",

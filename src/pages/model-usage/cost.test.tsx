@@ -57,7 +57,11 @@ const summary = (url: string) => {
             : query.get("direct") === "true"
               ? [row("user:u2", "Bo")]
               : [row("unit:rnd", "R&D"), row("_none", ""), row("_app", "")]
-        : [];
+        : dimension === "team"
+          ? [row("infra", "Infra"), row("_none", "")]
+          : [];
+  // 20 Teams outrank the usage in no Team, so the server folds it.
+  const trendKeys = dimension === "team" ? ["infra", "_other"] : ["unit:rnd"];
   return makeCostSummary({
     total: makeCostTotals({
       amounts: { CNY: "10.00000000", USD: "1.00000000" },
@@ -66,7 +70,19 @@ const summary = (url: string) => {
       ledger_rows: 3,
     }),
     rows,
-    trend: [],
+    trend: query.has("top")
+      ? [
+          {
+            currency: "CNY",
+            series: trendKeys.map((key) => ({
+              key,
+              label: key,
+              amount: "10",
+              days: { "2026-11-02": "10" },
+            })),
+          },
+        ]
+      : [],
   });
 };
 
@@ -96,7 +112,11 @@ vi.mock("recharts", () => {
     CartesianGrid: passthrough,
     Cell: passthrough,
     Legend: () => null,
-    Line: passthrough,
+    Line: ({ name, dataKey }: { name?: string; dataKey?: string }) => (
+      <span data-testid="trend-line" data-key={dataKey}>
+        {name}
+      </span>
+    ),
     LineChart: passthrough,
     ResponsiveContainer: passthrough,
     Tooltip: () => null,
@@ -211,7 +231,7 @@ it("leaves the applications out of the platform's departments", async () => {
   await within(table).findByRole("button", { name: /R&D/ });
   within(table).getByRole("button", { name: /model_usage.scope.unassigned/ });
   expect(
-    within(table).queryByText(/model_usage.scope.applicationsNoDepartment/),
+    within(table).queryByText(/model_usage.scope.applications/),
   ).toBeNull();
 });
 
@@ -219,9 +239,7 @@ it("leaves the applications out of the overview's departments", async () => {
   renderPage();
   const card = await screen.findByTestId("usage-overview-departments");
   await within(card).findByRole("button", { name: /R&D/ });
-  expect(
-    within(card).queryByText(/model_usage.scope.applicationsNoDepartment/),
-  ).toBeNull();
+  expect(within(card).queryByText(/model_usage.scope.applications/)).toBeNull();
 });
 
 it("drills from a department down to one user and their daily detail", async () => {
@@ -312,4 +330,40 @@ it("shows a readable message for a failed query, not the server hint", async () 
   renderPage();
   await screen.findByText("billing_cost.errors.queryFailed:");
   expect(screen.queryByText(/Retry later/)).toBeNull();
+});
+
+it("opens on the line chart, with the Teams at the platform", async () => {
+  renderPage("?tab=breakdown");
+  await asked(`${BASE}&dimension=team&top=20`);
+  await asked(`${BASE}&dimension=date&within_dim=team&within_key=_none`);
+  screen.getByText("billing_cost.chart.titleMixed:CNY");
+  await waitFor(() =>
+    expect(
+      screen
+        .getAllByTestId("trend-line")
+        .map((line) => [line.dataset.key, line.textContent]),
+    ).toEqual([
+      ["unit:rnd", "R&D"],
+      ["team:infra", "Infra"],
+    ]),
+  );
+
+  fireEvent.click(
+    screen.getByRole("button", { name: "model_usage.chart.bar" }),
+  );
+  screen.getByText("model_usage.trend.barHint");
+});
+
+it("shares one Team query between the overview and the line chart", async () => {
+  renderPage();
+  await asked(`${BASE}&dimension=team&top=20`);
+  await screen.findByText("Infra", { selector: "[data-testid=trend-line]" });
+  expect(api.urls.filter((u) => u.includes("dimension=team"))).toHaveLength(1);
+});
+
+it("keeps a department's line chart to its own series", async () => {
+  renderPage("?department=rnd");
+  await screen.findByTestId("trend-line");
+  screen.getByText(/^billing_cost.chart.title:/);
+  expect(api.urls.some((u) => u.includes("dimension=team"))).toBe(false);
 });

@@ -21,7 +21,18 @@ export type UsageSeries = {
   hiddenCount?: number;
   // Overlaps another series on the same chart, so a total must not add it.
   excludeFromTotal?: boolean;
+  // What the name is, shown as a tag beside it where series of several types
+  // share a chart.
+  kind?: NameKind;
 };
+
+/** The types a scope or series name can be tagged with. */
+export type NameKind =
+  | "department"
+  | "team"
+  | "scenario"
+  | "application"
+  | "user";
 
 // The synthetic series that carries every series outside the top K. It has one
 // definition because the chart, the tooltip and the tests all branch on it.
@@ -42,6 +53,23 @@ type UsageRow = Pick<
   ApiUsageRecord,
   "usage" | "prompt_tokens" | "completion_tokens"
 > & { requests?: number };
+
+/**
+ * A day's total over every series that counts toward it, shown or hidden:
+ * hiding a line in the legend does not change what the day used.
+ */
+export const dayTotal = (
+  point: Readonly<Record<string, unknown>>,
+  series: Iterable<UsageSeries>,
+) => {
+  let total = 0;
+  for (const s of series) {
+    if (s.excludeFromTotal) continue;
+    const value = Number(point[s.key] ?? 0);
+    if (Number.isFinite(value)) total += value;
+  }
+  return total;
+};
 
 /** `part` as a percentage of `whole`; 0 when there is nothing to share. */
 export const shareOf = (part: number, whole: number) =>

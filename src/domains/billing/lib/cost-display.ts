@@ -25,7 +25,7 @@ export const costKeyLabel = (
 ): string => {
   if (key === NONE_KEY) return t("billing_cost.keys.none");
   if (key === APPLICATION_KEY) {
-    return t("model_usage.scope.applicationsNoDepartment");
+    return t("model_usage.scope.applications");
   }
   if (label) return label;
   if (dim !== "consumer" && dim !== "breakdown") {

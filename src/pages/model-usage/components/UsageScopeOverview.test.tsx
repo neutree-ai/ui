@@ -45,7 +45,7 @@ describe("UsageScopeOverview departments", () => {
     // Applications used 99.7% of the platform, the users under no
     // department 0.3%.
     const breakdown = [
-      row(APPLICATIONS_KEY, "Applications (no department)", 997),
+      row(APPLICATIONS_KEY, "Applications", 997),
       row(UNASSIGNED_KEY, "No department", 3),
     ];
     renderOverview(departmentEntries(breakdown), 1000);
@@ -53,7 +53,7 @@ describe("UsageScopeOverview departments", () => {
     const card = screen.getByTestId("usage-overview-departments");
     within(card).getByText("No department");
     within(card).getByText("0.3%");
-    expect(within(card).queryByText("Applications (no department)")).toBeNull();
+    expect(within(card).queryByText("Applications")).toBeNull();
     expect(within(card).queryByText("100.0%")).toBeNull();
   });
 });

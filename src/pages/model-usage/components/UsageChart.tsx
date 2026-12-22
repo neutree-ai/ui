@@ -30,7 +30,9 @@ import {
 import { formatTokens } from "@/foundation/role/unit";
 import { EmptyState } from "@/foundation/scene/EmptyState";
 import { SegmentedControl } from "@/foundation/type/SegmentedControl";
+import { NameWithType } from "@/pages/model-usage/components/NameWithType";
 import {
+  dayTotal,
   isOtherSeries,
   OTHER_SERIES_KEY,
   type TrendMetric,
@@ -139,6 +141,11 @@ type TooltipPayload = {
   payload?: DayCategory;
 };
 
+/** A trend series at the hovered day, which is `payload`. */
+type TrendPayload = Omit<TooltipPayload, "payload"> & {
+  payload?: Readonly<Record<string, unknown>>;
+};
+
 export const TrendTooltip = ({
   active,
   payload,
@@ -146,12 +153,15 @@ export const TrendTooltip = ({
   meta,
   metric = "tokens",
   format,
+  overlapping = false,
 }: {
   active?: boolean;
-  payload?: TooltipPayload[];
+  payload?: TrendPayload[];
   label?: string;
   meta: Map<string, UsageSeries>;
   metric?: TrendMetric;
+  /** Some series count the same usage as others; see UsageChart. */
+  overlapping?: boolean;
   /** Formats values that are not the metric's, such as amounts. */
   format?: (value: number) => string;
 }) => {
@@ -168,50 +178,63 @@ export const TrendTooltip = ({
       .sort((a, b) => (b.value ?? 0) - (a.value ?? 0)),
     ...rows.filter((p) => isOtherSeries(String(p.dataKey))),
   ];
-  const counted = ordered.filter(
-    (p) => !meta.get(String(p.dataKey))?.excludeFromTotal,
-  );
-  const total = counted.reduce((sum, p) => sum + (p.value ?? 0), 0);
-  const partial = counted.length < ordered.length;
+  // The day's total, from the day's data: hiding a line in the legend does
+  // not change it. A chart with overlapping series names it the platform
+  // total and says why it is not the sum of the rows.
+  const total = dayTotal(payload[0]?.payload ?? {}, meta.values());
   return (
-    <div className="rounded border bg-popover px-2 py-1 text-xs shadow">
-      <div className="font-medium mb-1">{label}</div>
+    <div className="rounded border bg-popover px-2.5 py-2 text-xs shadow">
+      <div className="mb-1 font-medium">{label}</div>
       {ordered.map((p) => {
         const key = String(p.dataKey);
         const series = meta.get(key);
+        const name = series?.name ?? key;
         return (
-          <div
-            key={key}
-            className="flex items-center gap-1.5 text-muted-foreground"
-          >
+          <div key={key} className="flex items-center gap-1.5 leading-5">
             <span
               className="inline-block size-2 shrink-0 rounded-sm"
               style={{ backgroundColor: p.color }}
             />
             {/* Single line per series: a second line per row doubles the
                 tooltip height and pushes it out of the chart card. */}
-            <span className="max-w-[180px] truncate text-foreground">
-              {series?.name ?? key}
-              {series?.description ? (
-                <span className="text-muted-foreground">
-                  {" "}
-                  · {series.description}
-                </span>
-              ) : null}
+            <NameWithType
+              className="max-w-[220px]"
+              kind={series?.kind}
+              name={
+                <>
+                  {name}
+                  {series?.description ? (
+                    <span className="text-muted-foreground">
+                      {" "}
+                      · {series.description}
+                    </span>
+                  ) : null}
+                </>
+              }
+            />
+            <span className="ml-auto pl-[18px] font-mono">
+              {show(p.value ?? 0)}
             </span>
-            <span className="ml-auto font-mono">{show(p.value ?? 0)}</span>
           </div>
         );
       })}
-      <div className="mt-1 flex border-t pt-1">
-        <span>
-          {t(
-            partial
-              ? "model_usage.daily.tooltip.totalDepartments"
-              : "model_usage.daily.tooltip.total",
-          )}
-        </span>
-        <span className="ml-auto font-mono">{show(total)}</span>
+      <div className="mt-1 border-t pt-1">
+        <div className="flex font-medium">
+          <span>
+            {t(
+              overlapping
+                ? "model_usage.daily.tooltip.platformTotal"
+                : "model_usage.daily.tooltip.total",
+            )}
+          </span>
+          <span className="ml-auto pl-[18px] font-mono">{show(total)}</span>
+        </div>
+        {overlapping ? (
+          // As wide as the rows above, never wider: the note wraps instead.
+          <p className="w-0 min-w-full text-[10px] leading-4 text-muted-foreground">
+            {t("model_usage.daily.tooltip.overlapNote")}
+          </p>
+        ) : null}
       </div>
     </div>
   );
@@ -317,6 +340,7 @@ export const UsageChart = ({
   values,
   controls,
   emptyText,
+  overlapping,
 }: {
   series: UsageSeries[];
   trendData: Array<Record<string, number | string>>;
@@ -344,6 +368,11 @@ export const UsageChart = ({
   /** Further controls beside the chart type. */
   controls?: ReactNode;
   emptyText?: string;
+  /**
+   * Some series count the same usage as others, such as Teams beside
+   * departments: the tooltip then names its total the platform total.
+   */
+  overlapping?: boolean;
 }) => {
   const { t } = useTranslation();
   const meta = useMemo(() => new Map(series.map((s) => [s.key, s])), [series]);
@@ -426,7 +455,12 @@ export const UsageChart = ({
       key="tip"
       cursor={trendCursor(chartType)}
       content={
-        <TrendTooltip meta={meta} metric={metric} format={values?.format} />
+        <TrendTooltip
+          meta={meta}
+          metric={metric}
+          format={values?.format}
+          overlapping={overlapping}
+        />
       }
     />,
     <Legend
@@ -438,24 +472,32 @@ export const UsageChart = ({
         const seriesMeta = meta.get(key);
         const name = seriesMeta?.name ?? key;
         const description = seriesMeta?.description;
-        // Capped and clipped so a long description cannot push the other
-        // entries aside; the full text stays on the native title.
+        // Only the mark carries the series colour; the name reads as text.
+        // Capped and clipped so a long name cannot push the other entries
+        // aside; the type tag stays whole and the full text is on the title.
         return (
           <span
-            className="inline-block max-w-[240px] truncate align-middle leading-tight"
-            title={description ? `${name} - ${description}` : name}
             style={{
               cursor: "pointer",
               opacity: hidden.has(key) ? 0.35 : 1,
             }}
           >
-            {name}
-            {description ? (
-              <span className="ml-1 text-[10px] font-normal">
-                {/* empty-value-ok: text separator before a description */}-{" "}
-                {description}
-              </span>
-            ) : null}
+            <NameWithType
+              className="max-w-[240px] align-middle leading-tight text-foreground"
+              kind={seriesMeta?.kind}
+              title={description ? `${name} - ${description}` : name}
+              name={
+                <>
+                  {name}
+                  {description ? (
+                    <span className="ml-1 text-[10px] font-normal">
+                      {/* empty-value-ok: text separator before a description */}
+                      - {description}
+                    </span>
+                  ) : null}
+                </>
+              }
+            />
           </span>
         );
       }}
