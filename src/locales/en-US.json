@@ -3003,7 +3003,7 @@
 		},
 		"chart": {
 			"title": "Daily cost by {{kind}} ({{currency}})",
-			"titleMixed": "Daily cost by department, Team and scenario ({{currency}})",
+			"titleMixed": "Daily cost ({{currency}})",
 			"titleDay": "Cost by {{kind}} on a single day ({{currency}})",
 			"currency": "Currency",
 			"empty": "There is no priced cost in the selected range."
@@ -4142,7 +4142,8 @@
 				"prompt": "Prompt",
 				"completion": "Completion",
 				"total": "Total",
-				"totalDepartments": "Total (departments)"
+				"platformTotal": "Platform total",
+				"overlapNote": "Dimensions can overlap; the total counts each usage once."
 			},
 			"otherKeys": "Other {{n}} API keys",
 			"otherGroups": "Other {{n}}",
@@ -4150,7 +4151,7 @@
 			"titleRequestsByGroup": "Daily requests by {{kind}}",
 			"titleDayByGroup": "Tokens by {{kind}} · single day",
 			"otherAxisLabel": "Other {{n}} (total)",
-			"clickHint": "Click a day to scope the page to that day",
+			"clickHint": "Click a day to see that day's details.",
 			"backToPreset": "Back to last {{days}} days",
 			"backToRange": "Back to {{range}}"
 		},
@@ -4180,6 +4181,13 @@
 			},
 			"requests": "Requests"
 		},
+		"typeTag": {
+			"department": "Department",
+			"team": "Team",
+			"scenario": "Scenario",
+			"application": "Application",
+			"user": "User"
+		},
 		"share": "Share",
 		"scope": {
 			"title": "Scope",
@@ -4188,7 +4196,7 @@
 			"hint": "Departments follow the organization structure, and a user belongs to at most one. Teams are groups across departments, and a user can be in several.\n\nUsage is counted separately by department and by Team, so the same usage can appear in both. The platform total counts it once.\n\nUsage counts toward the department and Teams the user was in at the time. A department includes its sub-departments. Applications count toward their Team and belong to no department.",
 			"teams": "Teams",
 			"visible": "All usage you can see",
-			"applications": "Applications",
+			"applications": "All applications",
 			"scenarios": "Scenarios",
 			"empty": "No departments or teams yet. Create them to view usage by department or team.",
 			"goToOrganization": "Go to Organization",
@@ -4205,25 +4213,11 @@
 			"noPrevious": "No usage in the previous period",
 			"activity": "{{users}} active users · {{applications}} applications"
 		},
-		"heading": {
-			"team": "{{title}} · Team · {{name}}",
-			"scenario": "{{title}} · Scenario · {{name}}",
-			"department": "{{title}} · Department · {{name}}",
-			"applications": "{{title}} · {{name}}",
-			"unassigned": "{{title}} · {{name}}",
-			"application": "{{title}} · Application · {{name}}",
-			"user": "{{title}} · User · {{name}}"
-		},
 		"trend": {
-			"seriesName": {
-				"department": "Department · {{name}}",
-				"team": "Team · {{name}}",
-				"scenario": "Scenario · {{name}}"
-			},
 			"otherTeams": "Other {{n}} Teams and scenarios",
 			"barHint": "Bars show departments only; Teams and scenarios overlap departments, so stacking them would double count.",
-			"titleMixed": "Daily tokens by department, Team and scenario",
-			"titleRequestsMixed": "Daily requests by department, Team and scenario"
+			"titleMixed": "Daily tokens",
+			"titleRequestsMixed": "Daily requests"
 		},
 		"overview": {
 			"departments": "Departments",

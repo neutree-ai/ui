@@ -48,25 +48,17 @@ export function withTeamLines({
       ...departments.series.map((s) =>
         isOtherSeries(s.key) || untagged.includes(s.key)
           ? s
-          : {
-              ...s,
-              name: t("model_usage.trend.seriesName.department", {
-                name: s.name,
-              }),
-            },
+          : { ...s, kind: "department" as const },
       ),
       ...folded.map((s) => ({
         ...s,
         key: chartKey(s.key),
-        name:
+        kind:
           s.key === OTHER_SERIES_KEY
-            ? s.name
-            : t(
-                isScenario(s.key)
-                  ? "model_usage.trend.seriesName.scenario"
-                  : "model_usage.trend.seriesName.team",
-                { name: s.name },
-              ),
+            ? undefined
+            : isScenario(s.key)
+              ? ("scenario" as const)
+              : ("team" as const),
         excludeFromTotal: true,
       })),
     ],

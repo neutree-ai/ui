@@ -5,6 +5,7 @@ import {
   buildTrend,
   changeOf,
   daysIn,
+  dayTotal,
   foldRemainder,
   OTHER_SERIES_KEY,
   orderSeries,
@@ -240,5 +241,31 @@ describe("changeOf", () => {
     expect(changeOf(150, 100)).toBe(50);
     expect(changeOf(50, 100)).toBe(-50);
     expect(changeOf(50, 0)).toBeNull();
+  });
+});
+
+describe("dayTotal", () => {
+  const line = (key: string, excludeFromTotal = false) => ({
+    key,
+    name: key,
+    description: null,
+    prompt: 0,
+    completion: 0,
+    total: 0,
+    excludeFromTotal,
+  });
+
+  it("adds every counted series of the day and skips the overlapping ones", () => {
+    const point = { date: "2026-12-04", rd: 12, sales: 5, "team:a": 9 };
+    // The day's total does not depend on which lines the legend shows.
+    expect(
+      dayTotal(point, [line("rd"), line("sales"), line("team:a", true)]),
+    ).toBe(17);
+  });
+
+  it("counts a series without a value that day as zero", () => {
+    expect(
+      dayTotal({ date: "2026-12-04", rd: 3 }, [line("rd"), line("ops")]),
+    ).toBe(3);
   });
 });

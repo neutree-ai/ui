@@ -70,8 +70,10 @@ vi.mock("recharts", () => {
     CartesianGrid: passthrough,
     Cell: passthrough,
     Legend: () => null,
-    Line: ({ name }: { name?: string }) => (
-      <span data-testid="trend-line">{name}</span>
+    Line: ({ name, dataKey }: { name?: string; dataKey?: string }) => (
+      <span data-testid="trend-line" data-key={dataKey}>
+        {name}
+      </span>
     ),
     LineChart: Chart,
     ResponsiveContainer: passthrough,
@@ -351,6 +353,8 @@ const detailWho = () =>
   );
 
 const heading = () => screen.getByRole("heading", { level: 1 }).textContent;
+// The heading's text: the title, the scope's name and its type tag.
+const headingOf = (...parts: string[]) => parts.join("");
 
 const scopeButton = (name: string) =>
   within(screen.getByRole("complementary")).getByRole("button", { name });
@@ -504,20 +508,16 @@ describe("a reader of the whole platform", () => {
     const lines = screen
       .getAllByTestId("trend-line")
       .map((line) => line.textContent);
-    // A department is tagged, the two synthetic entries are not.
-    expect(lines).toContain("model_usage.trend.seriesName.department(R&D)");
+    // Names carry no type; the legend and tooltip tag it.
+    expect(lines).toContain("R&D");
     expect(lines).toContain("model_usage.scope.applications");
-    expect(lines).toContain("model_usage.trend.seriesName.team(team-a-name)");
-    expect(lines).toContain(
-      "model_usage.trend.seriesName.scenario(launch-name)",
-    );
+    expect(lines).toContain("team-a-name");
+    expect(lines).toContain("launch-name");
     // 8 Teams and scenarios: five get a line, three fold into one.
     expect(
-      lines.filter(
-        (l) =>
-          l?.includes("trend.seriesName.team") ||
-          l?.includes("trend.seriesName.scenario"),
-      ),
+      screen
+        .getAllByTestId("trend-line")
+        .filter((line) => line.dataset.key?.startsWith("team:")),
     ).toHaveLength(5);
     expect(lines).toContain("model_usage.trend.otherTeams(3)");
   });
@@ -537,7 +537,7 @@ describe("a reader of the whole platform", () => {
       screen
         .getAllByTestId("trend-bar")
         .map((bar) => bar.textContent)
-        .some((name) => name?.includes("seriesName.team")),
+        .some((name) => name?.includes("team-a-name")),
     ).toBe(false);
   });
 
@@ -553,7 +553,7 @@ describe("a reader of the whole platform", () => {
 
     expect(groupCalls).toContain('User:{"team":"launch"}');
     expect(heading()).toBe(
-      "model_usage.heading.scenario(model_usage.title,Launch)",
+      headingOf("model_usage.title", "Launch", "model_usage.typeTag.scenario"),
     );
   });
 
@@ -562,12 +562,12 @@ describe("a reader of the whole platform", () => {
 
     fireEvent.click(scopeButton("Team A"));
     expect(heading()).toBe(
-      "model_usage.heading.team(model_usage.title,Team A)",
+      headingOf("model_usage.title", "Team A", "model_usage.typeTag.team"),
     );
 
     fireEvent.click(scopeButton("R&D"));
     expect(heading()).toBe(
-      "model_usage.heading.department(model_usage.title,R&D)",
+      headingOf("model_usage.title", "R&D", "model_usage.typeTag.department"),
     );
   });
 
@@ -576,7 +576,7 @@ describe("a reader of the whole platform", () => {
 
     expect(summary("total")).toContain("80");
     expect(heading()).toBe(
-      "model_usage.heading.applications(model_usage.title,model_usage.scope.applications)",
+      headingOf("model_usage.title", "model_usage.scope.applications"),
     );
     expect(tabs()).toEqual([
       "model_usage.tabs.applications",
@@ -620,7 +620,7 @@ describe("a reader of the whole platform", () => {
 
     expect(summary("total")).toContain("50");
     expect(heading()).toBe(
-      "model_usage.heading.unassigned(model_usage.title,model_usage.scope.unassigned)",
+      headingOf("model_usage.title", "model_usage.scope.unassigned"),
     );
     expect(tabs()).toEqual([
       "model_usage.tabs.users",

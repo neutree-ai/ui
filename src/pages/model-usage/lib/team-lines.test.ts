@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { withTeamLines } from "./team-lines";
 import {
+  dayTotal,
   OTHER_SERIES_KEY,
   OTHER_TEAMS_SERIES_KEY,
   type UsageSeries,
@@ -37,30 +38,26 @@ const chart = () =>
       },
     ],
     isScenario: (key) => key === "t1",
-    t: (key, options) =>
-      `${key.split(".").pop()}:${options?.name ?? options?.n}`,
+    t: (key, options) => `${key.split(".").pop()}:${options?.n}`,
   });
 
-it("names the type of departments, Teams and scenarios, and folds the smaller Teams", () => {
-  expect(chart().series.map((s) => s.name)).toEqual([
-    "department:RD",
-    "NONE",
-    OTHER_SERIES_KEY.toUpperCase(),
-    "team:T0",
-    "scenario:T1",
-    "team:T2",
-    "team:T3",
-    "team:T4",
-    "otherTeams:2",
+it("tags departments, Teams and scenarios with their type, and folds the smaller Teams", () => {
+  expect(chart().series.map((s) => [s.name, s.kind])).toEqual([
+    ["RD", "department"],
+    ["NONE", undefined],
+    [OTHER_SERIES_KEY.toUpperCase(), undefined],
+    ["T0", "team"],
+    ["T1", "scenario"],
+    ["T2", "team"],
+    ["T3", "team"],
+    ["T4", "team"],
+    ["otherTeams:2", undefined],
   ]);
 });
 
 it("keeps every Team line, the folded one too, out of the total", () => {
   const { series: lines, points } = chart();
-  const total = lines
-    .filter((s) => !s.excludeFromTotal)
-    .reduce((sum, s) => sum + Number(points[0][s.key]), 0);
-  expect(total).toBe(100);
+  expect(dayTotal(points[0], lines)).toBe(100);
   // The two folds are separate lines.
   expect(points[0]).toMatchObject({
     [OTHER_SERIES_KEY]: 5,

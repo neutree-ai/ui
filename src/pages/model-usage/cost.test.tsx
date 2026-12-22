@@ -112,8 +112,10 @@ vi.mock("recharts", () => {
     CartesianGrid: passthrough,
     Cell: passthrough,
     Legend: () => null,
-    Line: ({ name }: { name?: string }) => (
-      <span data-testid="trend-line">{name}</span>
+    Line: ({ name, dataKey }: { name?: string; dataKey?: string }) => (
+      <span data-testid="trend-line" data-key={dataKey}>
+        {name}
+      </span>
     ),
     LineChart: passthrough,
     ResponsiveContainer: passthrough,
@@ -337,10 +339,12 @@ it("opens on the line chart, with the Teams at the platform", async () => {
   screen.getByText("billing_cost.chart.titleMixed:CNY");
   await waitFor(() =>
     expect(
-      screen.getAllByTestId("trend-line").map((line) => line.textContent),
+      screen
+        .getAllByTestId("trend-line")
+        .map((line) => [line.dataset.key, line.textContent]),
     ).toEqual([
-      "model_usage.trend.seriesName.department:R&D",
-      "model_usage.trend.seriesName.team:Infra",
+      ["unit:rnd", "R&D"],
+      ["team:infra", "Infra"],
     ]),
   );
 
@@ -353,7 +357,7 @@ it("opens on the line chart, with the Teams at the platform", async () => {
 it("shares one Team query between the overview and the line chart", async () => {
   renderPage();
   await asked(`${BASE}&dimension=team&top=20`);
-  await screen.findByText(/model_usage.trend.seriesName.team/);
+  await screen.findByText("Infra", { selector: "[data-testid=trend-line]" });
   expect(api.urls.filter((u) => u.includes("dimension=team"))).toHaveLength(1);
 });
 

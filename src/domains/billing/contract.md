@@ -128,7 +128,8 @@ pages show the same scopes to the same caller and link to each other with scope,
 - The chart opens on lines, as on Model Usage.
 - The platform's multi-day line chart adds Teams and scenarios to the departments, for a global
   `workspace:usage-read` only, as Model Usage does (`pages/model-usage/lib/team-lines.ts:withTeamLines`): five lines
-  plus one Other, left out of the tooltip total. Bars show departments only, with a hint. The Team summary at the
+  plus one Other, left out of the tooltip total, which does not change when lines are hidden. Names carry a type
+  tag; the chart is titled "Daily cost (currency)". Bars show departments only, with a hint. The Team summary at the
   platform always asks `top=20` (the server's maximum), so the tabs and the chart share one query; it runs only for
   the Team and overview tabs or that line chart.
 - Usage in no Team (`_none`) has no Team line. The Other name, count and total come from the summary's rows, which

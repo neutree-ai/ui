@@ -89,33 +89,64 @@ describe("TrendTooltip", () => {
     // The footer total covers every listed row: 60 + 30 + 5 + 2 (the entry with
     // no value contributes nothing).
     screen.getByText("model_usage.daily.tooltip.total");
+    expect(
+      screen.queryByText("model_usage.daily.tooltip.overlapNote"),
+    ).toBeNull();
     screen.getByText("97");
   });
 });
 
 describe("TrendTooltip with overlapping series", () => {
-  it("lists a series flagged as overlapping but leaves it out of the total", () => {
-    const overlapMeta = new Map([
-      ["dept", series("dept", "Dept")],
-      ["team:t", { ...series("team:t", "Team"), excludeFromTotal: true }],
-    ]);
+  const overlapMeta = new Map<string, UsageSeries>([
+    ["dept", { ...series("dept", "Dept"), kind: "department" }],
+    ["ops", { ...series("ops", "Ops"), kind: "department" }],
+    [
+      "team:t",
+      { ...series("team:t", "Infra"), kind: "team", excludeFromTotal: true },
+    ],
+  ]);
+  const day = { date: "2026-11-04", dept: 495, ops: 5, "team:t": 180 };
+
+  it("tags each name with its type and names the total the platform's", () => {
     render(
       <TrendTooltip
         meta={overlapMeta}
         active
         label="2026-11-04"
         payload={[
-          { dataKey: "dept", value: 495, color: "blue" },
-          { dataKey: "team:t", value: 180, color: "green" },
+          { dataKey: "dept", value: 495, color: "blue", payload: day },
+          { dataKey: "ops", value: 5, color: "red", payload: day },
+          { dataKey: "team:t", value: 180, color: "green", payload: day },
         ]}
       />,
     );
 
-    screen.getByText("Team");
+    within(screen.getByText("Infra").parentElement as HTMLElement).getByText(
+      "model_usage.typeTag.team",
+    );
     screen.getByText("180");
-    screen.getByText("model_usage.daily.tooltip.totalDepartments");
-    screen.getAllByText("495");
-    expect(screen.queryByText("675")).toBeNull();
+    screen.getByText("model_usage.daily.tooltip.platformTotal");
+    screen.getByText("model_usage.daily.tooltip.overlapNote");
+    screen.getByText("500");
+    expect(screen.queryByText("680")).toBeNull();
+  });
+
+  it("keeps the total of the day when a line is hidden in the legend", () => {
+    // Recharts leaves hidden lines out of the payload; "ops" is hidden.
+    render(
+      <TrendTooltip
+        meta={overlapMeta}
+        active
+        label="2026-11-04"
+        payload={[
+          { dataKey: "dept", value: 495, color: "blue", payload: day },
+          { dataKey: "team:t", value: 180, color: "green", payload: day },
+        ]}
+      />,
+    );
+
+    expect(screen.queryByText("Ops")).toBeNull();
+    screen.getByText("500");
   });
 });
 

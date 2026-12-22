@@ -25,6 +25,7 @@ import { ListPage } from "@/foundation/scene/ListPage";
 import { SegmentedControl } from "@/foundation/type/SegmentedControl";
 import { ScopeBreadcrumb } from "@/pages/model-usage/components/ScopeBreadcrumb";
 import { ScopeLayout } from "@/pages/model-usage/components/ScopeLayout";
+import { ScopeTitle } from "@/pages/model-usage/components/ScopeTitle";
 import { UsageChart } from "@/pages/model-usage/components/UsageChart";
 import {
   ModelShare,
@@ -504,7 +505,7 @@ export const ModelUsageList = () => {
 
   return (
     <ListPage
-      title={heading}
+      title={<ScopeTitle heading={heading} />}
       canCreate={false}
       breadcrumb={false}
       extra={
