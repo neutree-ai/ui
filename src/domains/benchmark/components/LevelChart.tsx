@@ -110,7 +110,7 @@ export function LevelChart({
   );
 }
 
-/** Hollow for a level that does not count; recharts passes the position. */
+/** A level with a result; recharts passes the position. */
 const LevelDot = ({
   cx,
   cy,
@@ -127,6 +127,6 @@ const LevelDot = ({
       r={4.5}
       stroke={CHART_BRAND}
       strokeWidth={2}
-      fill={payload.hollow ? "hsl(var(--card))" : CHART_BRAND}
+      fill={CHART_BRAND}
     />
   );

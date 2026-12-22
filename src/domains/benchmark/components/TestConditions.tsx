@@ -20,7 +20,6 @@ export function TestConditions({ benchmark }: { benchmark: Benchmark }) {
   return (
     <Disclosure
       title={t("benchmarks.sections.conditions")}
-      summary={t("benchmarks.conditions.summary")}
       contentClassName="space-y-6 bg-card"
       className="bg-card"
     >
@@ -50,7 +49,6 @@ const DatasetOpener = ({
   benchmark: Benchmark;
   snapshot: DatasetSnapshot;
 }) => {
-  const { t } = useTranslation();
   const available = useSnapshotDataset(benchmark);
   const name = datasetLabel(benchmark);
 
@@ -68,11 +66,6 @@ const DatasetOpener = ({
         </ShowButton>
       ) : (
         <span className="font-medium">{name}</span>
-      )}
-      {available === false && (
-        <p className="text-muted-foreground">
-          {t("benchmarks.conditions.datasetGone")}
-        </p>
       )}
     </div>
   );

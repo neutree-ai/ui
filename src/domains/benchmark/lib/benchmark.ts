@@ -85,7 +85,6 @@ export const resultParts = (benchmark: Benchmark) => {
     // An unfinished benchmark shows its first level as progress only.
     table: isUnfinished(benchmark) ? measured : levels.some(hasRun),
     charts: measured && levels.length > 1,
-    metrics: measured,
   };
 };
 

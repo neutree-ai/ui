@@ -17,7 +17,6 @@ import {
 import { topSpeed } from "@/domains/benchmark/lib/levels";
 import type { Benchmark } from "@/domains/benchmark/types";
 import { useTranslation } from "@/foundation/lib/i18n";
-import { CreateButton } from "@/foundation/scene/CreateButton";
 import { ListPage } from "@/foundation/scene/ListPage";
 import { useMetadataColumns } from "@/foundation/scene/metadata-columns";
 import { Table } from "@/foundation/scene/Table";
@@ -30,18 +29,13 @@ export const BenchmarksList = () => {
 
   return (
     <BenchmarkCancelProvider>
-      <ListPage hint={t("benchmarks.hint")}>
+      <ListPage>
         <Table
           enableSorting
           enableFilters
           searchField="metadata->>name"
           refineCoreProps={{ sorters: { initial: benchmarkSorters } }}
-          emptyText={
-            <div className="mx-auto max-w-xl space-y-4 whitespace-normal py-8 text-sm leading-6">
-              <p>{t("benchmarks.empty")}</p>
-              <CreateButton size="sm">{t("benchmarks.create")}</CreateButton>
-            </div>
-          }
+          emptyText={t("benchmarks.empty")}
         >
           {metadataColumns.name}
           {metadataColumns.workspace}

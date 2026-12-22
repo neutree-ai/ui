@@ -1,7 +1,6 @@
 import { useNavigation } from "@refinedev/core";
 import { useForm } from "@refinedev/react-hook-form";
 import { useEffect, useState } from "react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import {
   isValidWorkspace,
@@ -111,15 +110,11 @@ export const useBenchmarkForm = () => {
         {submitError != null && (
           <CreateFailure error={submitError} workspace={workspace} />
         )}
-        <Alert variant="info">
-          <AlertDescription>{t("benchmarks.form.note")}</AlertDescription>
-        </Alert>
         <FormCardGrid title={t("common.sections.basicInformation")}>
           <FormFieldGroup
             {...form}
             name="metadata.name"
             label={t("common.fields.name")}
-            description={t("benchmarks.form.nameDescription")}
             required
             className="sm:col-span-2"
             rules={{
@@ -160,7 +155,7 @@ export const useBenchmarkForm = () => {
             description={
               usable?.length === 0
                 ? t("benchmarks.form.noEndpoint")
-                : t("benchmarks.form.endpointDescription")
+                : t("benchmarks.form.endpointNote")
             }
             required
             className="sm:col-span-2"
@@ -181,7 +176,7 @@ export const useBenchmarkForm = () => {
             description={
               datasets?.length === 0
                 ? t("benchmarks.form.noDataset")
-                : t("benchmarks.form.datasetDescription")
+                : undefined
             }
             required
             className="sm:col-span-2"
@@ -225,7 +220,6 @@ export const useBenchmarkForm = () => {
           </FormFieldGroup>
           <Disclosure
             title={t("benchmarks.form.advanced")}
-            summary={t("benchmarks.form.advancedSummary")}
             className="sm:col-span-4"
             contentClassName="space-y-5"
             // An invalid value must stay in sight.
