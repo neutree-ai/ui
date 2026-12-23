@@ -104,7 +104,7 @@
   "src/foundation/components/AppBreadcrumbs.tsx": "e772adfcf4378047e6bdd545044e342e",
   "src/foundation/components/AppSidebar.tsx": "29d7f3a224ff7189a0935fb46bf6e41f",
   "src/foundation/components/BaseLayout.tsx": "64ddc4474cb6be136156ab722644c460",
-  "src/foundation/components/DefaultLayout.tsx": "c88ad7584df5bea355e97e84cd61c009",
+  "src/foundation/components/DefaultLayout.tsx": "cfca8174507ac2bcbce11a40e69aa37d",
   "src/foundation/components/Link.tsx": "274ab18e160e72304ff04329e14e15e9",
   "src/foundation/components/Loader.tsx": "c79f9710029a86a58fd583de991a879f",
   "src/foundation/components/Logo.tsx": "7041a1d3b8aa6785d7f5690847e1937f",
