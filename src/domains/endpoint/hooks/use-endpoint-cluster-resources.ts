@@ -3,6 +3,8 @@ import {
   cachePoolResources,
   findBestNodeForAccelerator,
   parseClusterResources,
+  placementInventory,
+  schedulingResources,
 } from "@/domains/endpoint/lib/cluster-resources";
 import {
   findEndpointCluster,
@@ -30,8 +32,8 @@ export function useEndpointClusterResources({
   t,
 }: UseEndpointClusterResourcesProps) {
   const selectedCluster = findEndpointCluster(clustersData, currentCluster);
-  const schedulingResourceInfo = useMemo(() => {
-    const info = selectedCluster?.status?.resource_info;
+  const inventory = useMemo(() => {
+    const info = placementInventory(selectedCluster);
     const cache = endpointZCacheOptions(selectedCluster);
     if (!cacheEnabled || !cache?.enabled || !info) return info;
     const names = new Set(cache.target_nodes ?? []);
@@ -47,6 +49,10 @@ export function useEndpointClusterResources({
       available: cachePoolResources(nodes, "available"),
     };
   }, [selectedCluster, cacheEnabled]);
+  const schedulingResourceInfo = useMemo(
+    () => schedulingResources(inventory),
+    [inventory],
+  );
 
   const { summary: clusterResources, acceleratorOptions } = useMemo(() => {
     return parseClusterResources(schedulingResourceInfo, (type) =>
@@ -83,6 +89,7 @@ export function useEndpointClusterResources({
 
   return {
     selectedCluster,
+    inventory,
     schedulingResourceInfo,
     clusterResources,
     acceleratorOptions,

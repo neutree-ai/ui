@@ -40,10 +40,12 @@ import {
   reading,
 } from "@/foundation/accelerator/accelerator-observations";
 import { productPeakTflops } from "@/foundation/accelerator/accelerator-tflops";
+import { gpuSchedulingState } from "@/foundation/accelerator/device-resource-utils";
 import {
   CopyUuidButton,
   GpuDetailsSheet,
 } from "@/foundation/accelerator/GpuObservationCard";
+import { GpuSchedulingStatus } from "@/foundation/accelerator/GpuSchedulingStatus";
 import {
   l0Pattern,
   OWNER_SECONDARY_TONE,
@@ -65,6 +67,7 @@ import { Section } from "@/foundation/scene/Section";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
 import type {
   ClusterResourceInfo,
+  DeviceResource,
   EndpointResourceStatus,
 } from "@/foundation/types/resource-types";
 import type { ResourceSpec } from "@/foundation/types/serving-types";
@@ -1292,7 +1295,7 @@ function AllocationCompositionLegend({
 function GpuResourceCard({
   device,
   index,
-  healthy,
+  clusterDevice,
   showProduct,
   clusterResourceInfo,
   identity,
@@ -1313,7 +1316,7 @@ function GpuResourceCard({
 }: {
   device: EndpointGpuResourceGroup;
   index: number;
-  healthy: boolean | undefined;
+  clusterDevice?: DeviceResource;
   showProduct: boolean;
   clusterResourceInfo?: ClusterResourceInfo | null;
   identity: Identity;
@@ -1338,6 +1341,7 @@ function GpuResourceCard({
     setDetailsOpenState(open);
     onDetailsOpenChange?.(open);
   };
+  const healthy = clusterDevice?.health;
   const physicalMiB = device.physicalMemoryMiB;
   const reservedMiB = device.allocations.reduce(
     (sum, allocation) => sum + allocation.memoryMiB,
@@ -1396,6 +1400,7 @@ function GpuResourceCard({
     allocatedMiB,
     coreUnits: allocatedCoreUnits || requestedCorePerCard,
     healthy,
+    schedulingState: gpuSchedulingState(clusterDevice?.usable),
     peakFP16TFLOPS: productPeakTflops(clusterResourceInfo, device.product),
   };
   const detailsSamples = deviceSamples?.length
@@ -1448,6 +1453,7 @@ function GpuResourceCard({
                 )}
               </span>
             )}
+            <GpuSchedulingStatus state={observedGpu.schedulingState} />
             <CopyUuidButton index={index} size="sm" uuid={device.uuid} />
           </div>
           {showProduct && (
@@ -1876,7 +1882,7 @@ export default function EndpointRuntimeResourcesCard({
                           activeReplicaKey={activeReplicaKey}
                           clusterResourceInfo={clusterResourceInfo}
                           device={device}
-                          healthy={clusterDevice?.health}
+                          clusterDevice={clusterDevice}
                           identity={identity}
                           index={device.order ?? deviceIndex + 1}
                           key={device.key}

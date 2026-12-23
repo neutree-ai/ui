@@ -5,7 +5,7 @@ import {
   CircleCheck,
   Copy,
 } from "lucide-react";
-import { Fragment, useRef, useState } from "react";
+import { Fragment, type ReactNode, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import {
@@ -48,6 +48,7 @@ import {
   visibleHardwareFields,
 } from "@/foundation/accelerator/accelerator-observations";
 import { peakTflops } from "@/foundation/accelerator/accelerator-tflops";
+import { GpuSchedulingStatus } from "@/foundation/accelerator/GpuSchedulingStatus";
 import { buildPoolUsage } from "@/foundation/accelerator/gpu-device-resources";
 import {
   l0Pattern,
@@ -76,6 +77,8 @@ type GpuObservationVariant = "inventory" | "allocation";
 export type GpuObservationDisplay = "table" | "cards";
 
 type Props = {
+  schedulingAction?: ReactNode;
+  showActions?: boolean;
   device: ObservedGpu;
   samples: AcceleratorSample[];
   allocations: GpuAllocation[];
@@ -92,6 +95,16 @@ type Props = {
 
 const INVENTORY_GRID =
   "grid min-w-[1000px] grid-cols-[minmax(96px,max-content)_80px_minmax(260px,1.7fr)_minmax(128px,max-content)_minmax(150px,1fr)_minmax(150px,1fr)] items-center gap-3 px-4";
+const SCHEDULING_GRID =
+  "grid min-w-[1060px] grid-cols-[minmax(96px,max-content)_72px_84px_minmax(260px,1.7fr)_minmax(128px,max-content)_minmax(150px,1fr)_minmax(150px,1fr)] items-center gap-3 px-4";
+const inventoryGrid = (showScheduling: boolean, showActions: boolean) =>
+  cn(
+    showScheduling ? SCHEDULING_GRID : INVENTORY_GRID,
+    showActions && "min-w-[1060px] grid-flow-col auto-cols-[120px] gap-2 px-3",
+    showActions &&
+      showScheduling &&
+      "grid-cols-[minmax(80px,max-content)_66px_78px_minmax(236px,1.65fr)_124px_minmax(120px,1fr)_minmax(144px,1fr)]",
+  );
 const ALLOCATION_GRID =
   "grid min-w-[644px] grid-cols-[minmax(150px,1.1fr)_minmax(230px,1.9fr)_120px_90px] items-center gap-3 px-4";
 const GPU_BAR_TRACK_CLASS =
@@ -110,8 +123,12 @@ function MemoryValue({
 
 export function GpuObservationTableHeader({
   variant = "allocation",
+  showScheduling = false,
+  showActions = false,
 }: {
   variant?: GpuObservationVariant;
+  showScheduling?: boolean;
+  showActions?: boolean;
 }) {
   const { t } = useTranslation();
   const labels =
@@ -119,10 +136,12 @@ export function GpuObservationTableHeader({
       ? [
           t("clusters.fields.gpuNumber"),
           t("clusters.fields.health"),
+          ...(showScheduling ? [t("clusters.cordon.scheduling")] : []),
           t("observations.vramAllocation"),
           t("observations.actualVramUsage"),
           t("observations.computeShare"),
           t("observations.deviceUtilization"),
+          ...(showActions ? [t("table.actions")] : []),
         ]
       : [
           t("observations.deviceAndHealth"),
@@ -134,7 +153,9 @@ export function GpuObservationTableHeader({
   return (
     <div
       className={cn(
-        variant === "inventory" ? INVENTORY_GRID : ALLOCATION_GRID,
+        variant === "inventory"
+          ? inventoryGrid(showScheduling, showActions)
+          : ALLOCATION_GRID,
         "border-b border-[var(--nt-stroke-neutral-trans-2)] bg-[var(--nt-fill-neutral-trans-2)] py-2 text-[11px] font-medium uppercase leading-4 tracking-wide text-muted-foreground",
       )}
     >
@@ -143,7 +164,10 @@ export function GpuObservationTableHeader({
           key={`${label}:${index}`}
           className={cn(
             "min-w-0 truncate",
-            variant === "inventory" && index === 3 && "text-right",
+            variant === "inventory" &&
+              (index === (showScheduling ? 4 : 3) ||
+                (showActions && index === labels.length - 1)) &&
+              "text-right",
           )}
         >
           {label}
@@ -1421,6 +1445,7 @@ export function GpuDetailsSheet({
           </SheetTitle>
           <SheetDescription className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
             <DeviceHealth device={device} />
+            <GpuSchedulingStatus state={device.schedulingState} />
             <span className="break-all">{device.node}</span>
             <span aria-hidden className="text-muted-foreground">
               ·
@@ -2122,6 +2147,8 @@ export function CopyUuidButton({
 }
 
 export function GpuObservationCard({
+  schedulingAction,
+  showActions = false,
   device,
   samples,
   allocations,
@@ -2138,6 +2165,18 @@ export function GpuObservationCard({
   // The sheet derives its own readings, hardware and per-Endpoint rows, so it
   // mounts on first open instead of doing that work for every closed card.
   const [sheetMounted, setSheetMounted] = useState(false);
+  const scheduling = device.schedulingState && (
+    <span
+      className={cn(
+        "text-xs",
+        device.schedulingState === "blocked"
+          ? "text-amber-700 dark:text-amber-400"
+          : "text-muted-foreground",
+      )}
+    >
+      {t(`clusters.cordon.${device.schedulingState}`)}
+    </span>
+  );
   const setOpen = (next: boolean) => {
     if (next) setSheetMounted(true);
     setOpenState(next);
@@ -2194,7 +2233,11 @@ export function GpuObservationCard({
               </div>
               {showProduct && <DeviceProduct device={device} />}
             </div>
-            <DeviceHealth device={device} />
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <DeviceHealth device={device} />
+              {scheduling}
+              {schedulingAction}
+            </div>
           </div>
           <div className="mt-3 space-y-2.5">
             <div>
@@ -2235,7 +2278,9 @@ export function GpuObservationCard({
           variant === "inventory" ? "gpu-inventory-row" : "gpu-allocation-row"
         }
         className={cn(
-          variant === "inventory" ? INVENTORY_GRID : ALLOCATION_GRID,
+          variant === "inventory"
+            ? inventoryGrid(!!device.schedulingState, showActions)
+            : ALLOCATION_GRID,
           "relative cursor-pointer border-b border-[var(--nt-stroke-neutral-trans-2)] bg-[var(--nt-fill-neutral-opaque-1)] py-1.5 transition-colors last:border-b-0 hover:bg-[var(--nt-fill-neutral-trans-2)]",
           device.healthy === false &&
             "bg-[var(--nt-fill-neutral-trans-3)] text-[var(--nt-text-neutral-tertiary)]",
@@ -2259,6 +2304,7 @@ export function GpuObservationCard({
         {variant === "inventory" ? (
           <>
             <DeviceHealth device={device} />
+            {scheduling}
             <div className="flex min-w-0 items-center gap-3">
               <div className="min-w-0 flex-1">
                 <InventoryAllocationBar
@@ -2287,6 +2333,9 @@ export function GpuObservationCard({
               reading={readings.utilization}
               showLabel={false}
             />
+            {showActions && (
+              <div className="text-right">{schedulingAction}</div>
+            )}
           </>
         ) : (
           <>

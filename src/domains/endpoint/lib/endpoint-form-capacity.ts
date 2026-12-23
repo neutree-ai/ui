@@ -47,7 +47,10 @@ export const acceleratorChoiceValue = (accelerator: Accelerator) =>
     : "";
 
 /** What the selected cluster offers the request form. */
-export function endpointFormCluster(cluster: EndpointClusterRef | undefined) {
+export function endpointFormCluster(
+  cluster: EndpointClusterRef | undefined,
+  candidates = cluster?.status?.resource_info?.node_resources,
+) {
   const type = cluster?.spec?.type;
   const supported =
     cluster?.status?.accelerator_virtualization?.supported_resources;
@@ -71,8 +74,8 @@ export function endpointFormCluster(cluster: EndpointClusterRef | undefined) {
       supported,
       VGPU_VIRTUALIZATION_CORE_PERCENT_RESOURCE_KEY,
     ),
-    nodeCount: nodeResources
-      ? Object.keys(nodeResources).length
+    nodeCount: candidates
+      ? Object.keys(candidates).length
       : (cluster?.status?.ready_nodes ?? null),
     hasNodeSnapshot: Boolean(
       nodeResources && Object.keys(nodeResources).length > 0,

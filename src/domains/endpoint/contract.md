@@ -140,6 +140,15 @@ multiple devices or nodes.
 Current token throughput uses the latest trend row. Axes use the response bounds.
 `performanceTrendsHandler` returns rolling series and a summary evaluated at the selected end. Custom ranges span up to 30 days.
 
+The form keeps cordoned nodes visible in the resource panel. It excludes nodes requested through
+`spec.nodes[].disable` or reporting `unschedulable: true` from new placement, including cache pools and
+resource credits when editing. An empty candidate set from a known inventory yields zero capacity.
+The form excludes devices listed under `spec.nodes[].cordon_devices` while HAMi is applying the policy.
+It also excludes devices still reporting `usable: false` after a restore request. Existing replica allocations stay visible.
+Deployment GPU cards keep scheduling permission separate from request fit. A disabled GPU with no
+allocation does not show an allocated label. Runtime GPU cards and their details show the cluster's
+reported scheduling policy independently of hardware health.
+
 Shared placement/observations: `src/foundation/contract.md`, “Accelerator resources”. The form's request rules live in
 `lib/endpoint-form-capacity.ts`: `endpointFormCluster` (cluster type, vGPU support, node count),
 `endpointEditCredit`, `endpointRequestCapacity` (allocation mode, card figures, verdicts, input ceilings),

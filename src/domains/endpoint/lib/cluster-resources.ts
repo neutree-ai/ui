@@ -1,3 +1,4 @@
+import type { EndpointClusterRef } from "@/domains/endpoint/types";
 import {
   countFullCardAvailableDevicesByProduct,
   countPhysicalDevicesByProduct,
@@ -8,6 +9,50 @@ import type {
   NodeResourceStatus,
   ResourceInfo,
 } from "@/foundation/types/resource-types";
+
+export function placementInventory(cluster?: EndpointClusterRef) {
+  const info = cluster?.status?.resource_info;
+  if (!info?.node_resources || !cluster?.spec.nodes?.length) return info;
+  const nodes = { ...info.node_resources };
+  for (const policy of cluster.spec.nodes) {
+    const node = nodes[policy.name];
+    if (!node) continue;
+    const blocked = new Set(policy.cordon_devices);
+    nodes[policy.name] = {
+      ...node,
+      unschedulable: policy.disable || node.unschedulable,
+      devices: node.devices?.map((device) =>
+        blocked.has(device.uuid) ? { ...device, usable: false } : device,
+      ),
+    };
+  }
+  return { ...info, node_resources: nodes };
+}
+
+export function nodeExcluded(node?: NodeResourceStatus) {
+  return node?.unschedulable === true;
+}
+
+export function schedulingResources(
+  info: ClusterResourceInfo | null | undefined,
+) {
+  if (
+    !info?.node_resources ||
+    !Object.values(info.node_resources).some(nodeExcluded)
+  )
+    return info;
+  const nodes = Object.fromEntries(
+    Object.entries(info.node_resources).filter(
+      ([, node]) => !nodeExcluded(node),
+    ),
+  );
+  return {
+    ...info,
+    node_resources: nodes,
+    allocatable: cachePoolResources(nodes, "allocatable"),
+    available: cachePoolResources(nodes, "available"),
+  };
+}
 
 type ClusterResourceSummary = {
   cpu: { available: number; total: number };

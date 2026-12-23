@@ -291,6 +291,7 @@ describe("EndpointRuntimeResourcesCard", () => {
               uuid: "GPU-t4-01",
               product: "Tesla-T4",
               health: true,
+              usable: false,
             },
           ],
         },
@@ -306,11 +307,15 @@ describe("EndpointRuntimeResourcesCard", () => {
 
     screen.getByText("clusters.options.healthy");
     const card = screen.getByTestId("runtime-gpu-card");
+    within(card).getByText("clusters.cordon.disabledStatus");
     within(card).getByRole("button", {
       name: "observations.detailsForGpu:1",
     });
     fireEvent.pointerDown(card, { button: 0 });
     expect(screen.getByRole("dialog").textContent).toContain("GPU-t4-01");
+    within(screen.getByRole("dialog")).getByText(
+      "clusters.cordon.disabledStatus",
+    );
   });
 
   it("keeps allocation data visible when the GPU is unhealthy", () => {
