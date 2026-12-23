@@ -26,7 +26,18 @@ export function BenchmarkSummary({ summary }: { summary: Summary }) {
           label={t("benchmarks.summary.turningPoint")}
           hint={t("benchmarks.hints.turningPoint")}
         >
-          <Figure value={summary.turningPoint} format={format.number} />
+          {/* "≥" when the highest level was still gaining throughput. */}
+          <Figure
+            value={summary.turningPoint ?? summary.risingUntil}
+            format={(value) =>
+              t(
+                summary.turningPoint === null
+                  ? "benchmarks.values.concurrencyAtLeast"
+                  : "benchmarks.values.concurrency",
+                { value: format.number(value) },
+              )
+            }
+          />
         </Headline>
         <Headline label={t("benchmarks.summary.turningTtft")}>
           <Figure value={summary.turningTtft} format={format.duration} />

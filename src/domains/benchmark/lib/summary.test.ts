@@ -19,20 +19,24 @@ const timedOut = (concurrency: number): Level =>
 
 describe("the turning point", () => {
   it.each([
-    { name: "exactly 90%", speeds: [900, 1000], turningPoint: 1 },
-    { name: "just below 90%", speeds: [899, 1000], turningPoint: null },
-    { name: "speed falls", speeds: [500, 1000, 700], turningPoint: 8 },
-    { name: "no difference", speeds: [1000, 1000, 1000], turningPoint: 1 },
-    { name: "still rising", speeds: [1000, 2000, 3000], turningPoint: null },
-    { name: "one level", speeds: [1000], turningPoint: null },
-  ])("$name -> $turningPoint", ({ speeds, turningPoint }) => {
-    expect(summarize(makeLevels(...speeds)).turningPoint).toBe(turningPoint);
+    { name: "exactly 90%", speeds: [900, 1000], at: 1, above: null },
+    { name: "just below 90%", speeds: [899, 1000], at: null, above: 8 },
+    { name: "speed falls", speeds: [500, 1000, 700], at: 8, above: null },
+    { name: "no difference", speeds: [1000, 1000, 1000], at: 1, above: null },
+    { name: "still rising", speeds: [1000, 2000, 3000], at: null, above: 32 },
+    { name: "one level", speeds: [1000], at: null, above: null },
+  ])("$name -> at $at, at or above $above", ({ speeds, at, above }) => {
+    expect(summarize(makeLevels(...speeds))).toMatchObject({
+      turningPoint: at,
+      risingUntil: above,
+    });
   });
 
   it("gives the peak and the TTFT P50 at the turning point", () => {
     expect(summarize(makeLevels(1000, 3000, 3800, 4000))).toEqual({
       peak: 4000,
       turningPoint: 32,
+      risingUntil: null,
       turningTtft: 300,
       excluded: [],
     });
@@ -43,15 +47,21 @@ describe("the turning point", () => {
     expect(result).toMatchObject({ peak: 1050, turningPoint: 1 });
   });
 
-  it("has none when a higher level went wrong", () => {
+  it("lies at or above the highest level that counts when a higher one went wrong", () => {
     const result = summarize([...makeLevels(1000, 2000), timedOut(64)]);
-    expect(result).toMatchObject({ peak: 2000, turningPoint: null });
+    expect(result).toMatchObject({
+      peak: 2000,
+      turningPoint: null,
+      risingUntil: 8,
+      turningTtft: null,
+    });
   });
 
   it("has no figures when no level counts", () => {
     expect(summarize([timedOut(1)])).toEqual({
       peak: null,
       turningPoint: null,
+      risingUntil: null,
       turningTtft: null,
       excluded: [1],
     });
