@@ -37,7 +37,12 @@ export function BenchmarkResults({ benchmark }: { benchmark: Benchmark }) {
           turningPoint={summary?.turningPoint ?? null}
         />
       )}
-      {table && <LevelTable levels={levels} />}
+      {table && (
+        <LevelTable
+          levels={levels}
+          turningPoint={summary?.turningPoint ?? null}
+        />
+      )}
       <TestConditions benchmark={benchmark} />
     </>
   );

@@ -28,6 +28,16 @@ export const countsForConclusion = (level: Level): level is MeasuredLevel =>
   level.state === "completed" &&
   (successRatio(level) ?? 0) >= MIN_SUCCESS_RATIO;
 
+/** The level the summary names as the turning point. */
+export const isTurningLevel = (
+  level: Level,
+  turningPoint: number | null,
+): boolean => level.concurrency === turningPoint;
+
+/** Completed with too many failed requests to count. */
+export const hasTooManyFailures = (level: Level): boolean =>
+  level.state === "completed" && (successRatio(level) ?? 1) < MIN_SUCCESS_RATIO;
+
 /** Ran at least in part, so it has a row worth showing. */
 export const hasRun = (level: Level): boolean =>
   level.state === "failed" ||

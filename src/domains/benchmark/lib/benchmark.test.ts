@@ -8,7 +8,7 @@ import {
 } from "../testing/builders";
 import type { Level } from "../types";
 import { datasetLabel, resultParts, runStage, statusText } from "./benchmark";
-import { levelOutcome, topSpeed } from "./levels";
+import { hasTooManyFailures, levelOutcome, topSpeed } from "./levels";
 
 const t = ((key: string, values?: { number: number; total: number }) =>
   values ? `${key}:${values.number}/${values.total}` : key) as TFunction;
@@ -109,6 +109,25 @@ it("takes the highest speed from the levels that count only", () => {
   expect(topSpeed([timedOut])).toBeNull();
   expect(topSpeed(null)).toBeNull();
 });
+
+it.each([
+  {
+    name: "99% succeeded",
+    level: { succeeded: 99, failed: 1 },
+    flagged: false,
+  },
+  { name: "98% succeeded", level: { succeeded: 98, failed: 2 }, flagged: true },
+  {
+    name: "timed out",
+    level: { state: "timed_out" as const, succeeded: 50, failed: 50 },
+    flagged: false,
+  },
+])(
+  "flags a completed level with too many failures: $name -> $flagged",
+  ({ level, flagged }) => {
+    expect(hasTooManyFailures(makeLevel(level))).toBe(flagged);
+  },
+);
 
 it("tells a level that was cut short from one that never ran", () => {
   const outcome = (succeeded: number) =>
