@@ -83,7 +83,11 @@ export const TimeRangePicker = forwardRef<
           {label}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-auto p-0">
+      <PopoverContent
+        align="start"
+        collisionPadding={8}
+        className="max-h-[--radix-popover-content-available-height] w-auto overflow-y-auto p-0"
+      >
         {/* Mounted only while open, so each visit starts from the committed window. */}
         <TimeRangePanel key={commits} value={value} onCommit={commit} />
       </PopoverContent>
@@ -132,56 +136,63 @@ function TimeRangePanel({
   };
 
   return (
-    <>
-      <div className="flex max-w-[280px] flex-wrap gap-1 border-b p-2">
+    // The quick picks sit beside the calendar, which keeps the panel low enough
+    // to fit above or below its trigger in a short window.
+    <div className="flex flex-col sm:flex-row">
+      <div className="flex max-w-[280px] flex-wrap gap-1 border-b p-2 sm:flex-col sm:flex-nowrap sm:border-b-0 sm:border-r">
         {TIME_PRESETS.map((preset) => (
           <Button
             key={presetLabel(t, preset)}
             type="button"
             variant="ghost"
             size="sm"
-            className="h-7 px-2 text-xs"
+            className="h-7 px-2 text-xs sm:justify-start"
             onClick={() => onCommit(presetWindow(preset))}
           >
             {presetLabel(t, preset)}
           </Button>
         ))}
       </div>
-      <Calendar
-        mode="range"
-        defaultMonth={selected.from}
-        selected={selected}
-        onSelect={(_r: RdpRange | undefined, day: Date) => pickDay(day)}
-      />
-      <form className="flex items-end gap-2 border-t p-2" onSubmit={applyTimes}>
-        {(["start", "end"] as const).map((edge) => (
-          <div key={edge} className="grid gap-1">
-            <Label
-              htmlFor={`${timeId}-${edge}`}
-              className="text-xs text-muted-foreground"
-            >
-              {timeLabels[edge]}
-            </Label>
-            <Input
-              id={`${timeId}-${edge}`}
-              type="time"
-              step={60}
-              required
-              className="w-[104px]"
-              value={times[edge]}
-              onChange={(e) => setTimes({ ...times, [edge]: e.target.value })}
-            />
-          </div>
-        ))}
-        <Button
-          type="submit"
-          size="sm"
-          className="h-8"
-          disabled={!times.start || !times.end || anchorDay !== null}
+      <div>
+        <Calendar
+          mode="range"
+          defaultMonth={selected.from}
+          selected={selected}
+          onSelect={(_r: RdpRange | undefined, day: Date) => pickDay(day)}
+        />
+        <form
+          className="flex items-end gap-2 border-t p-2"
+          onSubmit={applyTimes}
         >
-          {t("common.timeRange.apply")}
-        </Button>
-      </form>
-    </>
+          {(["start", "end"] as const).map((edge) => (
+            <div key={edge} className="grid gap-1">
+              <Label
+                htmlFor={`${timeId}-${edge}`}
+                className="text-xs text-muted-foreground"
+              >
+                {timeLabels[edge]}
+              </Label>
+              <Input
+                id={`${timeId}-${edge}`}
+                type="time"
+                step={60}
+                required
+                className="w-[104px]"
+                value={times[edge]}
+                onChange={(e) => setTimes({ ...times, [edge]: e.target.value })}
+              />
+            </div>
+          ))}
+          <Button
+            type="submit"
+            size="sm"
+            className="h-8"
+            disabled={!times.start || !times.end || anchorDay !== null}
+          >
+            {t("common.timeRange.apply")}
+          </Button>
+        </form>
+      </div>
+    </div>
   );
 }
