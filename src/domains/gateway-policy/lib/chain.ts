@@ -11,7 +11,6 @@ export const stages: Stage[] = [
   "response",
   "response_stream",
 ];
-export const stageCapacity = 4;
 export const directions = ["input", "output", "both"] as const;
 export type Direction = (typeof directions)[number];
 const targets: Record<Direction, Stage[]> = {
@@ -41,19 +40,6 @@ export function directionOf(chain: PolicyChain, item: BuiltinItem): Direction {
       : "output";
 }
 
-export function availability(chain: PolicyChain, initial?: BuiltinItem) {
-  const occupied = initial ? placements(chain, initial) : [];
-  const full = stages.filter(
-    (stage) =>
-      chain[stage].length >= stageCapacity &&
-      !occupied.some((p) => p.stage === stage),
-  );
-  const available = directions.filter((direction) =>
-    targets[direction].every((stage) => !full.includes(stage)),
-  );
-  return { full, available };
-}
-
 export function placeBuiltin(
   chain: PolicyChain,
   item: BuiltinItem,
@@ -72,8 +58,6 @@ export function placeBuiltin(
     );
     if (required.includes(stage)) {
       if (collision) return { error: "collision", stage } as const;
-      if (index === undefined && entries.length >= stageCapacity)
-        return { error: "full", stage } as const;
       next[stage] = entries.slice();
       next[stage][index ?? entries.length] = item;
     } else {
@@ -166,17 +150,4 @@ export function suggestBuiltinId(
   let n = 1;
   while (used.has(`${base}-${n}`)) n++;
   return `${base}-${n}`;
-}
-
-export function capacityHints(
-  chain: PolicyChain,
-  kind: BuiltinItem["builtin"],
-) {
-  const targetStages =
-    kind === "content_guardrail"
-      ? stages.filter((stage) => stage !== "ingress")
-      : (["request"] as const);
-  return targetStages
-    .filter((stage) => chain[stage].length >= stageCapacity - 1)
-    .map((stage) => ({ stage, count: chain[stage].length }));
 }

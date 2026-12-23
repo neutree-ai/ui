@@ -113,7 +113,7 @@ shows a guided empty state with quick links to endpoints that already have polic
 The editor defaults to a flat Policies view (empty state guides users with the 3 built-in policy
 cards plus custom external HTTP callout entry; populated state collapses multi-stage guardrails
 into one logical card without duplicating the policy type prefix) with an advanced Stage Pipeline
-view for per-stage ordering and capacity inspection (stage `x / 4` counts appear only at 3/4 or 4/4).
+view for per-stage ordering inspection.
 In built-in policy forms, core business fields come before Failure Mode, header and prompt byte
 limits show live counters, and Content Guardrail keywords use a multi-line textarea (one per line,
 live `x / 32` count, line-level validation). Policy cards preview safe business details, including

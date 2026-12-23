@@ -11,13 +11,10 @@ import {
 } from "@/components/ui/sheet";
 import { useSavePolicies } from "@/domains/gateway-policy/hooks/use-gateway-policies";
 import {
-  availability,
-  capacityHints,
   movePolicy,
   policyCards,
   policyRow,
   removePolicy,
-  stageCapacity,
   stages,
 } from "@/domains/gateway-policy/lib/chain";
 import {
@@ -63,7 +60,6 @@ function PolicyPicker({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const { full, available } = availability(chain);
   return (
     <Sheet
       open
@@ -91,7 +87,6 @@ function PolicyPicker({
                   key={stage}
                   variant="outline"
                   className="h-auto w-full items-start justify-between whitespace-normal p-3 text-left"
-                  disabled={full.includes(stage)}
                   onClick={() => select({ stage, index: chain[stage].length })}
                 >
                   <span className="space-y-0.5">
@@ -102,55 +97,23 @@ function PolicyPicker({
                       {t(`gateway_policies.hints.${stage}`)}
                     </span>
                   </span>
-                  {chain[stage].length >= stageCapacity - 1 && (
-                    <span className="ml-2 shrink-0 text-xs text-muted-foreground tabular-nums">
-                      {chain[stage].length} / {stageCapacity}
-                    </span>
-                  )}
                 </Button>
               ))
-            : [...builtinKinds, "custom" as const].map((kind) => {
-                const disabled =
-                  kind === "custom"
-                    ? full.length === stages.length
-                    : kind === "content_guardrail"
-                      ? !available.length
-                      : full.includes("request");
-                return (
-                  <Button
-                    key={kind}
-                    variant="outline"
-                    className="h-auto w-full flex-col items-start whitespace-normal p-4 text-left"
-                    disabled={disabled}
-                    onClick={() =>
-                      select(kind === "custom" ? "custom" : { builtin: kind })
-                    }
-                  >
-                    {t(`gateway_policies.types.${kind}`)}
-                    <span className="font-normal text-muted-foreground">
-                      {t(`gateway_policies.descriptions.${kind}`)}
-                    </span>
-                    {kind !== "custom" &&
-                      capacityHints(chain, kind).map(({ stage, count }) => (
-                        <span
-                          key={stage}
-                          className="text-xs text-muted-foreground"
-                        >
-                          {t("gateway_policies.capacityHint", {
-                            stage: t(`gateway_policies.stages.${stage}`),
-                            count,
-                            capacity: stageCapacity,
-                          })}
-                        </span>
-                      ))}
-                    {disabled && (
-                      <span className="text-xs text-muted-foreground">
-                        {t("gateway_policies.unavailable")}
-                      </span>
-                    )}
-                  </Button>
-                );
-              })}
+            : [...builtinKinds, "custom" as const].map((kind) => (
+                <Button
+                  key={kind}
+                  variant="outline"
+                  className="h-auto w-full flex-col items-start whitespace-normal p-4 text-left"
+                  onClick={() =>
+                    select(kind === "custom" ? "custom" : { builtin: kind })
+                  }
+                >
+                  {t(`gateway_policies.types.${kind}`)}
+                  <span className="font-normal text-muted-foreground">
+                    {t(`gateway_policies.descriptions.${kind}`)}
+                  </span>
+                </Button>
+              ))}
         </div>
         {custom && (
           <Button variant="outline" onClick={() => select("picker")}>
@@ -453,7 +416,6 @@ export function PolicyChainEditor({ scope, chain, editable, title }: Props) {
         <div className="space-y-3">
           {stages.map((stage) => {
             const items = current[stage];
-            const showQuota = items.length >= stageCapacity - 1;
             return (
               <Fragment key={stage}>
                 {stage === "response" && (
@@ -463,16 +425,7 @@ export function PolicyChainEditor({ scope, chain, editable, title }: Props) {
                 )}
                 <Disclosure
                   defaultOpen
-                  title={
-                    <>
-                      {t(`gateway_policies.stages.${stage}`)}
-                      {showQuota && (
-                        <span className="ml-2 text-muted-foreground tabular-nums">
-                          {items.length} / {stageCapacity}
-                        </span>
-                      )}
-                    </>
-                  }
+                  title={t(`gateway_policies.stages.${stage}`)}
                   summary={t(`gateway_policies.hints.${stage}`)}
                 >
                   {!items.length && (

@@ -22,7 +22,6 @@ import {
   prefixBytes,
 } from "@/domains/gateway-policy/lib/builtin";
 import {
-  availability,
   type Direction,
   directionOf,
   directions,
@@ -65,8 +64,9 @@ export function BuiltinPolicySheet({
   const [baseline] = useState(
     () => initial ?? newBuiltin(builtin, suggestBuiltinId(chain, builtin)),
   );
-  const { available, full } = availability(chain, initial);
-  const initialDirection = initial ? directionOf(chain, initial) : available[0];
+  const initialDirection = initial
+    ? directionOf(chain, initial)
+    : directions[0];
   const [direction, setDirection] = useState<Direction>(initialDirection);
   const [submitted, setSubmitted] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
@@ -242,20 +242,10 @@ export function BuiltinPolicySheet({
                     items={directions.map((value) => ({
                       value,
                       label: option(value),
-                      disabled: !available.includes(value),
                     }))}
                     value={direction}
                     onValueChange={setDirection}
                   />
-                  {full
-                    .filter((stage) => stage !== "ingress")
-                    .map((stage) => (
-                      <p key={stage} className="text-xs text-muted-foreground">
-                        {t("gateway_policies.errors.full", {
-                          stage: t(`gateway_policies.stages.${stage}`),
-                        })}
-                      </p>
-                    ))}
                 </div>
                 <GuardrailFields
                   config={guard.config}

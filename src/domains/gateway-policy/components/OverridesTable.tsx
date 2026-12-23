@@ -17,7 +17,7 @@ import type {
 } from "@/domains/gateway-policy/types";
 import { useTranslation } from "@/foundation/lib/i18n";
 
-export function ChainSummary({
+function ChainSummary({
   chain,
   showIds = false,
 }: {

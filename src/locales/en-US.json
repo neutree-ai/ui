@@ -3818,7 +3818,6 @@
 			"denyMessage": "Enter a message of up to 512 bytes.",
 			"pii": "Select at least one type of sensitive information.",
 			"detection": "Enable keyword or sensitive information detection.",
-			"full": "{{stage}} is full (4/4).",
 			"identity": "A policy with this name and type already exists in {{stage}}. Edit its inspection direction instead.",
 			"collision": "This name is already in use in {{stage}}."
 		},
@@ -3827,7 +3826,6 @@
 		"chooseStage": "Choose the stage where this callout runs.",
 		"chooseType": "Choose a policy for this scope.",
 		"back": "Back",
-		"unavailable": "No space in the required stages.",
 		"linked": "{{position}}. {{id}} · Content Guardrail · Linked",
 		"position": "{{stage}} #{{position}}",
 		"timeout": "{{ms}} ms",
@@ -3883,7 +3881,6 @@
 			"ready": ""
 		},
 		"retryDetails": "Retry",
-		"capacityHint": "{{stage}} {{count}}/{{capacity}}",
 		"discardPrompt": "Discard your unsaved changes?",
 		"discardOrderPrompt": "Discard the unsaved stage order?",
 		"discardChanges": "Discard changes",

@@ -252,7 +252,7 @@ export function effectiveScopes(counts?: EffectivePolicies["stages"]) {
   );
 }
 
-export type ScopeDetailStatus =
+type ScopeDetailStatus =
   | "ready"
   | "loading"
   | "restricted"

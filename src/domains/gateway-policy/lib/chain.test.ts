@@ -68,19 +68,15 @@ it.each([
     chain: { ...emptyChain(), response_stream: [call("safe")] },
     error: "collision",
   },
-  {
-    chain: { ...emptyChain(), response_stream: ["1", "2", "3", "4"].map(call) },
-    error: "full",
-  },
 ])("rejects $error without adding half the output pair", ({ chain, error }) => {
   expect(placeBuiltin(chain, guard, "output").error).toBe(error);
   expect(chain.response).toEqual([]);
 });
 
-it("edits at capacity and leaves a same-name custom callout in another stage alone", () => {
+it("allows more than four items in a stage and leaves a same-name custom callout in another stage alone", () => {
   const chain = {
     ...emptyChain(),
-    request: [guard, call("a"), call("b"), call("c")],
+    request: [guard, call("a"), call("b"), call("c"), call("d")],
     response: [call("safe")],
   };
   expect(placeBuiltin(chain, guard, "input", guard).chain).toEqual(chain);
