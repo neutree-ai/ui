@@ -24,6 +24,18 @@ export const mergePoolTotals = (
 export const getDeviceOrder = (order: number | null | undefined) =>
   typeof order === "number" && Number.isFinite(order) ? order : null;
 
+export type GpuSchedulingState = "allowed" | "blocked" | "applying" | "unknown";
+
+export function gpuSchedulingState(
+  usable: boolean | null | undefined,
+  requested?: boolean,
+): GpuSchedulingState | undefined {
+  if (usable == null) return requested == null ? undefined : "unknown";
+  const blocked = !usable;
+  if (requested != null && blocked !== requested) return "applying";
+  return blocked ? "blocked" : "allowed";
+}
+
 /** Sort devices by order (nulls last), then by uuid. */
 export const compareDevicesByOrderThenUuid = (
   first: { order?: number | null; uuid: string },

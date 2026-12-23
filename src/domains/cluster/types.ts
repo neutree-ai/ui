@@ -1,5 +1,8 @@
 import type { BaseStatus, Metadata } from "@/foundation/types/basic-types";
-import type { ClusterResourceInfo } from "@/foundation/types/resource-types";
+import type {
+  ClusterNodeSpec,
+  ClusterResourceInfo,
+} from "@/foundation/types/resource-types";
 
 type Provider = {
   type: string;
@@ -87,6 +90,7 @@ export type Cluster = {
 };
 
 export type ClusterSpec = {
+  nodes?: ClusterNodeSpec[] | null;
   cache?: ClusterCacheSpec;
   /**
    * The type of the cluster.
@@ -110,6 +114,10 @@ type NodeProvisionStatus =
   (typeof NodeProvisionStatus)[keyof typeof NodeProvisionStatus];
 
 export type ClusterStatus = BaseStatus<ClusterPhase> & {
+  accelerator_virtualization?: {
+    supported_resources?: string[];
+    cordon_error?: string;
+  } | null;
   cache?: ClusterCacheStatus;
   image: string | null;
   dashboard_url: string | null;

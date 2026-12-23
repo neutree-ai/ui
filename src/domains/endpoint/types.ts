@@ -2,6 +2,7 @@ import type { ModelRegistryVisibility } from "@/foundation/model-reference/model
 import type { RecipeFeature } from "@/foundation/recipe/types";
 import type { BaseStatus, Metadata } from "@/foundation/types/basic-types";
 import type {
+  ClusterNodeSpec,
   ClusterResourceInfo,
   EndpointResourceStatus,
 } from "@/foundation/types/resource-types";
@@ -78,6 +79,7 @@ export type Endpoint = {
 export type EndpointClusterRef = {
   metadata: Metadata;
   spec: {
+    nodes?: ClusterNodeSpec[] | null;
     type: string;
     /** The image registry this cluster pulls workload images from. */
     image_registry?: string;

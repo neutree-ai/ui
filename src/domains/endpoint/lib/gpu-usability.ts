@@ -66,7 +66,7 @@ export const isDeviceUsableForRequest = (
     return row.healthy && row.matchesSelectedAccelerator && row.fullFree;
   }
 
-  if (!row.healthy || !row.matchesSelectedAccelerator) {
+  if (!row.healthy || row.usable === false || !row.matchesSelectedAccelerator) {
     return false;
   }
 
@@ -92,6 +92,7 @@ export const isDeviceUsableForRequest = (
   const schedulingDevice = schedulingNodeStatus?.devices?.find(
     (device) => device.uuid === row.uuid && device.product === row.product,
   );
+  if (schedulingDevice?.usable === false) return false;
   const availableMemory = getDeviceResourceValue(
     schedulingDevice,
     "memory_mib",
