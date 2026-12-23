@@ -5,8 +5,7 @@ slow down. It sends the requests of a dataset, one level (a concurrency) after a
 
 Backend: table `api.benchmarks`, resource route `/api/v1/benchmarks` (GET, POST, PATCH). A controller runs it with a job
 that the UI never shows. Refine resource `benchmarks`: workspaced, `idColumnName: "metadata->name"`, unique on
-`(workspace, name)`. Shared mechanics: `src/foundation/contract.md`. The backend is not merged yet; every fact below is
-from the API design unless tagged.
+`(workspace, name)`. Shared mechanics: `src/foundation/contract.md`.
 
 ## Type
 
@@ -26,7 +25,7 @@ edit.
 | `spec.cancel` | bool | false | user | only false to true, 10385 |
 | `status.phase` | see Phases | absent until the controller runs | server | |
 | `status.reason` / `.error_message` | string / null | absent | server | while unfinished, the message is a problem that is retried |
-| `status.start_time` / `.completion_time` | timestamp | absent | server | not shown (decided by agent) |
+| `status.start_time` / `.completion_time` | timestamp | absent | server | not shown |
 | `status.target` / `.dataset` | object | absent until Running | server | snapshots taken at the start; see Snapshots |
 | `status.levels[]` | array | absent until Running | server | progress and result, one per `spec.levels` |
 | `status.job_id` | | | server | never shown, so not in the UI type |
@@ -36,7 +35,7 @@ The API has no default `levels`. The form always sends `requests`, because it sh
 ## Phases
 
 `Pending` -> `Running` (job created, queueing and preparation included) -> `Succeeded` / `Failed` / `Cancelled`; the
-last three are final. `Deleted` belongs to soft delete. An absent phase reads as `Pending` (decided by agent). Tones:
+last three are final. `Deleted` belongs to soft delete. An absent phase reads as `Pending`. Tones:
 Pending notice, Running outstanding, Succeeded positive, Failed serious, Cancelled and Deleted neutral
 (`lib/phases.ts`).
 
@@ -67,15 +66,15 @@ unlisted reason reads as a generic failure.
 - `cache_hit_ratio`: 0 to 1, null when the engine does not report it; null shows the empty value, and the column's
   tooltip says what it means.
 - `skipped_too_long`: dataset rows left out because they exceed the model's length. The same for every level, so it is
-  said once (decided by agent: the largest value).
+  said once: the largest value.
 - `error`: the most frequent failure, `{status, message, count}`, or null.
 
 Metric fields are written when a level ends, and are null when no request succeeded.
 
 The charts show TTFT P50; the results table shows every figure, P99 included whatever the number of samples. In the
 summary and the charts, times below 1 second are in milliseconds, others in seconds; the table heads TTFT and TPOT
-"(ms)" and its cells are bare milliseconds, one decimal below 10 (from user). A share is never rounded to 0% or 100%
-unless it is exactly that (decided by agent).
+"(ms)" and its cells are bare milliseconds, one decimal below 10. A share is never rounded to 0% or 100%
+unless it is exactly that.
 
 ## Summary
 
@@ -86,7 +85,7 @@ when it is `completed` and at least 99% of its requests succeeded.
 - Turning point (on screen "Knee point"): the lowest concurrency that reaches 90% of the peak, shown as
   "Concurrency N". When that is the highest level that counts, throughput was still rising there (or a higher level
   went wrong), so the turning point lies at or above it: the figure reads "Concurrency ≥ N" (`risingUntil`). With no
-  or one level that counts the figure is the empty value (from user: the 90% rule; decided by agent: "≥").
+  or one level that counts the figure is the empty value.
 - TTFT P50 at the turning point; the empty value unless a turning point was found.
 
 When a level that ran timed out, failed completely or had more than 1% failed requests, one line lists its
@@ -95,7 +94,7 @@ concurrency. The summary is shown for `Succeeded` only and is never stored.
 ## Snapshots
 
 `target`: `cluster`, `model`, `model_version`, `served_model`, `engine`, `engine_version`, `engine_args` (object),
-`replicas` (number), `resources` (same shape as Endpoint `spec.resources`; decided by agent, see Gaps).
+`replicas` (number), `resources` (same shape as Endpoint `spec.resources`; see Gaps).
 `dataset`: `id`, `name`, `display_name`, `source_type`, `content_sha256`, `summary` (Dataset `status.summary` without the
 histograms). The dataset is linked only when a dataset of that name still has the same `content_sha256`; otherwise
 the name is plain text.
@@ -114,33 +113,33 @@ the name is plain text.
   the right, so the error stays reachable when the table scrolls); "Test conditions", closed. Figures are
   right-aligned. The row of the turning point is tinted and tagged "Knee point"; output throughput and TTFT P50, the
   two figures the summary is read from, are set heavier. The success rate of a completed level below 99% is in the
-  notice tone (decided by agent).
+  notice tone.
 - Show, `Failed` / `Cancelled`: the reason and the detail (failed only), "Create Benchmark", then the levels that ran.
   No summary.
 - Charts: a dashed line labelled "Knee point" marks the turning point when there is one. A benchmark of one level has
-  no charts: a single point says less than the table (decided by agent).
+  no charts: a single point says less than the table.
 - Tooltips: only on the turning point (the rule, and what "≥" means) and the cache hit rate.
 - Create: name, workspace, endpoint (with the note that the benchmark uses its compute), dataset, concurrencies;
   "Advanced settings" (closed): requests per level and timeout per level. Field notes give the limits only. The
   number of requests of all levels is shown at all times. Success opens the new benchmark.
 - Cancel: as for Dataset, a PATCH of the whole `spec` with `cancel: true` (`foundation/scene/ResourceCancel.tsx`).
-- Delete: shared soft delete, without the force option (decided by agent).
-- YAML import and export: not offered (decided by agent).
+- Delete: shared soft delete, without the force option.
+- YAML import and export: not offered.
 
 ## Create form
 
 - Endpoint options: phase `Running` and a text generation model (task `text-generation`, or empty as the gateway reads
   it). Dataset options: phase `Ready`, with the number of requests and the median lengths.
-- The name follows the endpoint (`<endpoint>-<MMDD-HHmm>`) until the user changes it (decided by agent).
+- The name follows the endpoint (`<endpoint>-<MMDD-HHmm>`) until the user changes it.
 - `requests` of a level follows its concurrency until the user enters a number; clearing the number restores the
-  default. Concurrencies may be entered in any order and are sent sorted (decided by agent); duplicates are refused.
-- The time limit is entered in minutes, 1 to 240, and sent in seconds (decided by agent).
+  default. Concurrencies may be entered in any order and are sent sorted; duplicates are refused.
+- The time limit is entered in minutes, 1 to 240, and sent in seconds.
 
 ## Permissions
 
 `benchmark:read`, `benchmark:create`, `benchmark:update` (cancel), `benchmark:delete`. Creating also needs
 `endpoint:read`, `dataset:read` and the right to call the endpoint's model. The role editor names them and selects none
-of them for the user (from user).
+of them for the user.
 
 ## Error mapping
 
