@@ -4672,7 +4672,8 @@
 			"speed": "{{value}} tokens/s",
 			"concurrency": "Concurrency {{value}}",
 			"listGap": "; ",
-			"levelRequests": "concurrency {{concurrency}}: {{requests}}"
+			"levelRequests": "concurrency {{concurrency}}: {{requests}}",
+			"concurrencyAtLeast": "Concurrency ≥ {{value}}"
 		},
 		"stage": {
 			"level": "Level {{number}}/{{total}}",
@@ -4708,7 +4709,7 @@
 			"load": "Requests sent"
 		},
 		"hints": {
-			"turningPoint": "The lowest concurrency at which output throughput reaches 90% of its peak.",
+			"turningPoint": "The lowest concurrency at which output throughput reaches 90% of its peak; beyond it, throughput barely grows. \"≥\" means that throughput was still growing at the highest concurrency tested.",
 			"cacheHit": "\"-\" means the engine does not report this metric."
 		},
 		"notices": {
