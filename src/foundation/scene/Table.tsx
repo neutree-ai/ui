@@ -739,7 +739,7 @@ export function Table<
                       const columnDef = header.column
                         .columnDef as CustomColumnDef<TData>;
                       return (
-                        <TableHead key={header.id}>
+                        <TableHead key={header.id} className="break-keep">
                           <div className="inline-flex flex-row items-center gap-x-2.5">
                             {header.isPlaceholder
                               ? null
@@ -793,7 +793,12 @@ export function Table<
                     }
                   >
                     {row.getVisibleCells().map((cell: Cell<TData, unknown>) => (
-                      <TableCell key={cell.id} className="text-nowrap">
+                      // Text that may wrap anywhere elsewhere would let the
+                      // column shrink to one character here.
+                      <TableCell
+                        key={cell.id}
+                        className="text-nowrap [&_*]:[overflow-wrap:normal]"
+                      >
                         {flexRender(
                           cell.column.columnDef.cell,
                           cell.getContext(),
