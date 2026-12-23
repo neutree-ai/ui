@@ -16,6 +16,8 @@ import {
   upstreamPhases,
 } from "@/domains/external-endpoint/lib/phases";
 import type { ExternalEndpoint } from "@/domains/external-endpoint/types";
+import { EffectivePoliciesCard } from "@/domains/gateway-policy/components/EffectivePoliciesCard";
+import { policyTarget } from "@/domains/gateway-policy/lib/policies";
 import { Loader } from "@/foundation/components/Loader";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { resolveExternalModelSource } from "@/foundation/model-reference/model-source";
@@ -56,6 +58,7 @@ export const ExternalEndpointsShow = () => {
 
   const view = externalEndpointShowView(record);
 
+  const target = policyTarget(record.metadata, "external-endpoint");
   return (
     <ShowPage record={record} showCurrentBreadcrumb={false}>
       <Tabs
@@ -122,6 +125,7 @@ export const ExternalEndpointsShow = () => {
               each one keeping ShowPage.Section's own 20px content padding and
               card radius instead of restating them tighter here. */}
           <div className="space-y-3">
+            {target && <EffectivePoliciesCard {...target} />}
             {view.routes.length ? (
               <ShowPage.Section
                 title={t("external_endpoints.sections.virtualModels")}

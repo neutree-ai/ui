@@ -31,6 +31,7 @@ No masked fields or secret writes; bodies return as stored.
 | `finish_reason` | string | optional | captured response value |
 | `request_body`, `response_body` | strings | optional; detail only in UI | `traceStore.Get`; chunk reassembly |
 | `body_truncated`, `body_incomplete` | booleans | optional; false | absent from UI type; deviation 1 |
+| `policy` | optional object | omitted without execution data | #841 logs.AITrace, #834 callout/plugin.go |
 
 `traceStore.baseQuery` excludes internal records; `Get` selects the newest scoped request id without a window.
 `reassembleBodies` returns a prefix with body_incomplete for lost chunks; body_truncated marks ingestion truncation.
@@ -64,6 +65,9 @@ No masked fields or secret writes; bodies return as stored.
   No offset, total or client sort. `traceStore.List` always sorts `_time` descending.
 - Show (`TraceDetailDrawer`): row metadata plus lazily fetched bodies by the row's actual workspace/request id,
   including from All workspaces. Links use technical identities; no standalone show route.
+  Policy execution badges use each scoped-id#stage entry's policy_id, stage and outcome
+  (allow, deny, error_open, error_close), degraded, first_revision, last_revision and
+  revision_changed. audit_tags is a separate map of scoped ID to string pairs, shared across stages.
 - Stats (`TraceStatsChart`): unfiltered only, same workspace/start/end as the list. `statsWindow` expands to UTC days,
   caps at 90 buckets and counts through the following midnight.
 - Suggestions: `fetchAITraceFilterOptions` / `handleAITraceFilterOptions` apply workspace/start/end/endpoint_type only;

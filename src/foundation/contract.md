@@ -153,7 +153,7 @@ here, named after the data rather than after a file kind. `yarn ddu:check` reads
 directory it does not name; a module only one kind uses belongs in that kind's domain.
 
 - `accelerator/` — accelerator observations, device allocation and placement capacity (see Accelerator resources).
-- `ai-traces/` — AI gateway trace rows and their queries (AI Traces, API Key).
+- `ai-traces/` — AI gateway trace rows (including optional policy execution data) and their queries (AI Traces, API Key).
 - `cache-version/` — cache runtime versions and the engine versions each supports (Cluster, Endpoint).
 - `endpoint-phase/` — endpoint status phases and their tones (Endpoint, Cluster, External Endpoint, model pickers).
 - `grafana/` — Grafana dashboard configuration, URLs and embeds (Dashboard, Cluster, Endpoint, External Endpoint).
@@ -203,6 +203,8 @@ Only list routes copy URL selection into storage. Loading is returned separately
 These are query/form decisions, not API authorization: `api.validate_metadata_workspace` (`004_required_fields`)
 checks required text, DNS-style format and length on attached resource triggers, and resource policies call
 `api.has_permission` (`001_rbac`, later policy migrations). The selection neither creates a Workspace nor grants access.
+Menu entries and PermissionGate with a concrete workspace check required permissions with
+has_permission in that workspace. Unscoped gates use has_permission_in_any_scope.
 
 ## Accelerator resources
 
@@ -227,3 +229,10 @@ labels are in the endpoint contract. Where `deviceReadings` falls back to the En
 Endpoints report more memory), the figure is the busiest replica (`allocationFallbackReadings`) under the device label.
 Tests:
 `foundation/accelerator/accelerator-observations.test.ts`, `foundation/accelerator/GpuObservationCard.test.tsx`.
+
+## Effective gateway policies
+
+Endpoint and External Endpoint details use the same route target (workspace, kind, name).
+Target read grants effective counts per stage in global, workspace, route order. Enrich global
+only with global gateway_policy:read, workspace and route only with that workspace's grant.
+Policy details and editing rules live in the Gateway Policy contract.
