@@ -75,6 +75,19 @@ const renderPanel = (props: Partial<Omit<PanelProps, "t">> = {}) =>
 const openClusterDetails = () =>
   fireEvent.click(screen.getByTestId("endpoint-cluster-details-toggle"));
 
+it("displays pending device policies without counting idle devices as available", () => {
+  renderPanel({
+    resourceInfo: cluster({
+      worker: node([makeGpuDevice("GPU-free", FULL_T4, { usable: true })]),
+    }),
+    policies: [{ name: "worker", cordon_devices: ["GPU-free"] }],
+  });
+  screen.getByText("clusters.cordon.applying");
+  screen.getByText("clusters.options.usableForRequest 0");
+  expect(screen.queryByText("clusters.cordon.disabledStatus")).toBeNull();
+  expect(screen.queryByText("clusters.options.allocated")).toBeNull();
+});
+
 it("keeps idle GPUs visible on a cordoned node without counting them as available or allocated", () => {
   renderPanel({
     resourceInfo: cluster({

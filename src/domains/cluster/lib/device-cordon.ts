@@ -4,7 +4,10 @@ import {
   compareDevicesByOrderThenUuid,
   gpuSchedulingState,
 } from "@/foundation/accelerator/device-resource-utils";
-import type { DeviceResource } from "@/foundation/types/resource-types";
+import type {
+  DeviceResource,
+  NodeResourceStatus,
+} from "@/foundation/types/resource-types";
 import { isKubernetesCluster } from "./cluster-type";
 import { observedGpuFromDevice } from "./observed-gpu";
 
@@ -32,20 +35,17 @@ export function nodeScheduling(cluster: Cluster, name: string) {
   const requested = nodePolicy(cluster, name)?.disable === true;
   const info = cluster.status?.resource_info;
   const node = info?.node_resources?.[name];
-  const error =
-    info?.node_cordon_errors?.[name] || info?.node_cordon_errors?.["*"];
   const availability = cordonAvailability(cluster);
   const editable =
     availability !== "hidden" &&
     (requested ||
-      (!error &&
-        node?.unschedulable === false &&
+      (node?.unschedulable === false &&
         (availability === "enabled" || availability === "disabled")));
   return {
     requested,
     editable,
     state: gpuSchedulingState(
-      error || node?.unschedulable == null ? undefined : !node.unschedulable,
+      node?.unschedulable == null ? undefined : !node.unschedulable,
       requested,
     ),
     excluded: requested || node?.unschedulable === true,
@@ -84,10 +84,16 @@ export function deviceCordon(
   device: DeviceResource,
   requested: string[],
   choices: string[],
+  node?: NodeResourceStatus,
 ) {
   const selected = requested.includes(device.uuid);
+  const supported =
+    !node ||
+    selected ||
+    device.usable != null ||
+    node.allocatable?.accelerator_groups?.nvidia_gpu;
   return {
-    state: gpuSchedulingState(device.usable, selected),
+    state: supported ? gpuSchedulingState(device.usable, selected) : undefined,
     restore: selected,
     editable: choices.includes(device.uuid),
   };

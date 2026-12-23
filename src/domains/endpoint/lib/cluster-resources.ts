@@ -1,4 +1,5 @@
 import type { EndpointClusterRef } from "@/domains/endpoint/types";
+import { gpuSchedulingState } from "@/foundation/accelerator/device-resource-utils";
 import {
   countFullCardAvailableDevicesByProduct,
   countPhysicalDevicesByProduct,
@@ -10,14 +11,16 @@ import type {
   ResourceInfo,
 } from "@/foundation/types/resource-types";
 
-export function placementInventory(cluster?: EndpointClusterRef) {
-  const info = cluster?.status?.resource_info;
+export function placementInventory(
+  cluster?: EndpointClusterRef,
+  info = cluster?.status?.resource_info,
+) {
   if (!info?.node_resources || !cluster?.spec.nodes?.length) return info;
   const nodes = { ...info.node_resources };
   for (const policy of cluster.spec.nodes) {
     const node = nodes[policy.name];
     if (!node) continue;
-    const blocked = new Set(policy.cordon_devices);
+    const blocked = new Set(policy.cordon_devices ?? []);
     nodes[policy.name] = {
       ...node,
       unschedulable: policy.disable || node.unschedulable,
@@ -29,8 +32,32 @@ export function placementInventory(cluster?: EndpointClusterRef) {
   return { ...info, node_resources: nodes };
 }
 
-export function nodeExcluded(node?: NodeResourceStatus) {
-  return node?.unschedulable === true;
+export function deviceSchedulingState(
+  policies: EndpointClusterRef["spec"]["nodes"],
+  nodeName: string,
+  uuid: string,
+  usable: boolean | null | undefined,
+) {
+  const requested =
+    policies
+      ?.find((policy) => policy.name === nodeName)
+      ?.cordon_devices?.includes(uuid) ?? false;
+  return gpuSchedulingState(
+    usable,
+    policies == null || (usable == null && !requested) ? undefined : requested,
+  );
+}
+
+export function nodePlacement(
+  node: NodeResourceStatus | undefined,
+  name: string,
+  policies: EndpointClusterRef["spec"]["nodes"],
+) {
+  const policy = policies?.find((item) => item.name === name);
+  return {
+    excluded: node?.unschedulable === true || policy?.disable === true,
+    blocked: new Set(policy?.cordon_devices ?? []),
+  };
 }
 
 export function schedulingResources(
@@ -38,12 +65,12 @@ export function schedulingResources(
 ) {
   if (
     !info?.node_resources ||
-    !Object.values(info.node_resources).some(nodeExcluded)
+    !Object.values(info.node_resources).some((node) => node.unschedulable)
   )
     return info;
   const nodes = Object.fromEntries(
     Object.entries(info.node_resources).filter(
-      ([, node]) => !nodeExcluded(node),
+      ([, node]) => !node.unschedulable,
     ),
   );
   return {

@@ -143,8 +143,6 @@ export const NodeResourcesTable = ({
   const hasGpus = Object.values(nodeResources).some(
     (node) => node.devices?.length,
   );
-  const cordonError = cluster?.status?.accelerator_virtualization?.cordon_error;
-  const nodeErrors = cluster?.status?.resource_info?.node_cordon_errors;
   const showNodeScheduling = availability !== "hidden";
   const nodes = Object.entries(nodeResources)
     .sort(
@@ -197,20 +195,6 @@ export const NodeResourcesTable = ({
           {t(`clusters.cordon.${availability}`)}
         </p>
       )}
-      {showCordon && cordonError && (
-        <p role="alert" className="mb-3 break-words text-sm text-destructive">
-          {cordonError}
-        </p>
-      )}
-      {Object.entries(nodeErrors ?? {}).map(([name, message]) => (
-        <p
-          key={name}
-          role="alert"
-          className="mb-3 break-words text-sm text-destructive"
-        >
-          {name === "*" ? message : `${name} · ${message}`}
-        </p>
-      ))}
       {target && (
         <SchedulingEditor target={target} onClose={() => setTarget(null)} />
       )}
@@ -294,7 +278,12 @@ export const NodeResourcesTable = ({
             const showProduct = mixesDeviceProducts(sortedDevices);
             const requested = cluster ? cordonSelection(cluster, nodeName) : [];
             const gpuRows = sortedDevices.map((device, index) => {
-              const cordon = deviceCordon(device, requested, choices);
+              const cordon = deviceCordon(
+                device,
+                requested,
+                choices,
+                nodeStatus,
+              );
               return (
                 <GpuObservationCard
                   key={device.uuid}

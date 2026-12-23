@@ -17,8 +17,10 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { nodeExcluded } from "@/domains/endpoint/lib/cluster-resources";
-import { gpuSchedulingState } from "@/foundation/accelerator/device-resource-utils";
+import {
+  deviceSchedulingState,
+  nodePlacement,
+} from "@/domains/endpoint/lib/cluster-resources";
 import { GpuSchedulingStatus } from "@/foundation/accelerator/GpuSchedulingStatus";
 import {
   buildGpuCardResourceRows,
@@ -41,6 +43,7 @@ import { Disclosure } from "@/foundation/scene/Disclosure";
 import { EmptyState } from "@/foundation/scene/EmptyState";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
 import type {
+  ClusterNodeSpec,
   ClusterResourceInfo,
   NodeResourceStatus,
 } from "@/foundation/types/resource-types";
@@ -61,6 +64,7 @@ type SelectedAccelerator = {
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 type EndpointClusterGpuResourcesPanelProps = {
+  policies?: ClusterNodeSpec[];
   resourceInfo: ClusterResourceInfo | null | undefined;
   schedulingNodeResources?: ClusterResourceInfo["node_resources"];
   currentCluster?: string | null;
@@ -474,7 +478,10 @@ function GpuDeviceCard({
   const { Icon, statusClassName } = GPU_AVAILABILITY[availability];
   const showAvailability =
     availability !== "allocated" ||
-    (!row.nodeExcluded && row.usable !== false) ||
+    (!row.nodeExcluded &&
+      row.usable !== false &&
+      row.schedulingState !== "applying" &&
+      row.schedulingState !== "unknown") ||
     hasPositiveMetric(row.memory.used) ||
     hasPositiveMetric(row.core.used);
   // Allocation and usability answer different questions. An allocated card can
@@ -539,7 +546,7 @@ function GpuDeviceCard({
         ) : (
           productLabel
         )}
-        <GpuSchedulingStatus state={gpuSchedulingState(row.usable)} />
+        <GpuSchedulingStatus state={row.schedulingState} />
       </div>
       <div className="grid gap-2.5">
         <GpuMeterRow
@@ -667,6 +674,7 @@ function EndpointClusterResourceSummary({
 }
 
 type UsableGpuDeviceRow = GpuDeviceResourceRow & {
+  schedulingState: ReturnType<typeof deviceSchedulingState>;
   fitsRequest: boolean;
   nodeExcluded: boolean;
 };
@@ -679,6 +687,7 @@ const groupNodesWithGpuRows = (
     | null
     | undefined,
   request: EndpointResourceRequestContext | undefined,
+  policies?: ClusterNodeSpec[],
 ) => {
   const groups = new Map<string, GpuDeviceResourceRow[]>();
   for (const row of rows) {
@@ -703,20 +712,29 @@ const groupNodesWithGpuRows = (
 
   return nodeNames.map((nodeName) => {
     const nodeStatus = nodeResources?.[nodeName];
+    const { excluded, blocked } = nodePlacement(nodeStatus, nodeName, policies);
     const schedulingNodeStatus =
       schedulingNodeResources?.[nodeName] ?? nodeStatus;
     const nodeRows: UsableGpuDeviceRow[] = (groups.get(nodeName) ?? []).map(
       (row) => ({
         ...row,
-        nodeExcluded: nodeExcluded(nodeStatus),
+        schedulingState: deviceSchedulingState(
+          policies,
+          nodeName,
+          row.uuid,
+          row.usable,
+        ),
+        nodeExcluded: excluded,
         fitsRequest:
-          !nodeExcluded(nodeStatus) &&
+          !excluded &&
+          !blocked.has(row.uuid) &&
           isDeviceUsableForRequest(row, request, schedulingNodeStatus),
       }),
     );
 
     return {
       nodeName,
+      excluded,
       rows: nodeRows,
       usableCount: nodeRows.filter((row) => row.fitsRequest).length,
       cpuSummary: summarizeResourcePool(nodeStatus, "cpu"),
@@ -728,6 +746,7 @@ const groupNodesWithGpuRows = (
 };
 
 function EndpointNodeResources({
+  policies,
   nodeResources,
   schedulingNodeResources,
   selectedAccelerator,
@@ -735,6 +754,7 @@ function EndpointNodeResources({
   request,
   t,
 }: {
+  policies?: ClusterNodeSpec[];
   nodeResources: ClusterResourceInfo["node_resources"];
   schedulingNodeResources?: ClusterResourceInfo["node_resources"];
   selectedAccelerator?: SelectedAccelerator | null;
@@ -748,6 +768,7 @@ function EndpointNodeResources({
   if (!showDetailedGpuDevices) {
     return (
       <EndpointNodeResourceSummaries
+        policies={policies}
         nodeResources={nodeResources}
         selectedAccelerator={selectedAccelerator}
         showGpuResources={hasGpuResources}
@@ -758,6 +779,7 @@ function EndpointNodeResources({
 
   return (
     <EndpointVirtualizedNodeGpuResources
+      policies={policies}
       nodeResources={nodeResources}
       schedulingNodeResources={schedulingNodeResources}
       selectedAccelerator={selectedAccelerator}
@@ -768,11 +790,13 @@ function EndpointNodeResources({
 }
 
 function EndpointNodeResourceSummaries({
+  policies,
   nodeResources,
   selectedAccelerator,
   showGpuResources,
   t,
 }: {
+  policies?: ClusterNodeSpec[];
   nodeResources: ClusterResourceInfo["node_resources"];
   selectedAccelerator?: SelectedAccelerator | null;
   showGpuResources: boolean;
@@ -839,7 +863,11 @@ function EndpointNodeResourceSummaries({
                 >
                   {group.nodeName}
                 </div>
-                {nodeExcluded(nodeResources?.[group.nodeName]) && (
+                {nodePlacement(
+                  nodeResources?.[group.nodeName],
+                  group.nodeName,
+                  policies,
+                ).excluded && (
                   <Badge variant="outline">
                     {t("clusters.cordon.nodeExcluded")}
                   </Badge>
@@ -860,12 +888,14 @@ function EndpointNodeResourceSummaries({
 }
 
 function EndpointVirtualizedNodeGpuResources({
+  policies,
   nodeResources,
   schedulingNodeResources,
   selectedAccelerator,
   request,
   t,
 }: {
+  policies?: ClusterNodeSpec[];
   nodeResources: ClusterResourceInfo["node_resources"];
   schedulingNodeResources?: ClusterResourceInfo["node_resources"];
   selectedAccelerator?: SelectedAccelerator | null;
@@ -889,8 +919,9 @@ function EndpointVirtualizedNodeGpuResources({
         nodeResources,
         schedulingNodeResources,
         request,
+        policies,
       ),
-    [nodeResources, request, rows, schedulingNodeResources],
+    [nodeResources, request, rows, schedulingNodeResources, policies],
   );
 
   if (nodeGroups.length === 0) {
@@ -963,7 +994,7 @@ function EndpointVirtualizedNodeGpuResources({
                 >
                   {group.nodeName}
                 </div>
-                {nodeExcluded(nodeResources?.[group.nodeName]) && (
+                {group.excluded && (
                   <Badge variant="outline">
                     {t("clusters.cordon.nodeExcluded")}
                   </Badge>
@@ -1038,6 +1069,7 @@ function EndpointVirtualizedNodeGpuResources({
 }
 
 export function EndpointClusterGpuResourcesPanel({
+  policies,
   resourceInfo,
   schedulingNodeResources,
   currentCluster,
@@ -1095,11 +1127,6 @@ export function EndpointClusterGpuResourcesPanel({
         onToggleDetails={() => setClusterDetailsOpen((open) => !open)}
         t={t}
       />
-      {resourceInfo.node_cordon_errors?.["*"] && (
-        <p role="alert" className="text-sm text-destructive">
-          {resourceInfo.node_cordon_errors["*"]}
-        </p>
-      )}
       {clusterDetailsOpen && (
         <EndpointClusterGpuResourcesInlineContent
           resourceInfo={resourceInfo}
@@ -1113,6 +1140,7 @@ export function EndpointClusterGpuResourcesPanel({
       )}
       <div className={cn("min-h-0", clusterDetailsOpen && "mt-4")}>
         <EndpointNodeResources
+          policies={policies}
           nodeResources={resourceInfo.node_resources}
           schedulingNodeResources={schedulingNodeResources}
           selectedAccelerator={selectedAccelerator}

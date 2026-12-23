@@ -14,11 +14,30 @@ import type {
 } from "@/foundation/types/resource-types";
 import {
   cachePoolResources,
+  deviceSchedulingState,
   findBestNodeForAccelerator,
   parseClusterResources,
   placementInventory,
   schedulingResources,
 } from "./cluster-resources";
+
+it.each([
+  [true, true, "applying"],
+  [true, false, "blocked"],
+  [false, false, "applying"],
+  [false, true, "allowed"],
+  [true, null, "unknown"],
+] as const)(
+  "compares requested %s with observed usability %s",
+  (requested, usable, expected) => {
+    const nodes = requested
+      ? [{ name: "worker", cordon_devices: ["GPU-a"] }]
+      : [];
+    expect(deviceSchedulingState(nodes, "worker", "GPU-a", usable)).toBe(
+      expected,
+    );
+  },
+);
 
 it("excludes pending cordons from new placement without changing physical inventory", () => {
   const card = makeGpuDevice("GPU-a", FULL_T4, { usable: true });
