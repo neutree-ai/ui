@@ -76,14 +76,14 @@ Spec and permissions are nullable (`001_rbac`); UI types require both.
 ## Permission coverage
 
 All `api.permission_action` definitions were compared with `types.ts:ALL_PERMISSIONS`:
-95 backend values with the dataset ones, whose migration is not merged yet, 85 UI choices, no UI-only values; ten missing values below.
+95 backend values, 85 UI choices, no UI-only values; ten missing values below.
 Full coverage: initial CRUD (`001_rbac`), catalog (`006`), system admin (`008`), profiles (`033`),
 model operations (`042`), external endpoints (`052`), traces (`060`), workspace usage (`064`), identity sources (`104`),
 organization reads/assignment (`119`), tenancy permissions (`130`), billing (`144`, `billing:manage`, group
 label `permissions.resources.billing`; selecting it adds workspace read), alerts (`157_alert_permission`: `alert:read`,
 `alert_receiver:read|create|update|delete`; receivers are global, so their writes add no workspace read) and datasets
 (`dataset:*`). Creating a dataset also needs endpoint trace-read; its label says so, but no rule selects a sensitive
-permission (from user).
+permission.
 Partial coverage is listed below.
 
 | enum migration | backend values missing from picker |
