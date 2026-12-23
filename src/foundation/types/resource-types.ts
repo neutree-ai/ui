@@ -96,6 +96,7 @@ type DeviceResourcePool = {
 
 export type DeviceResource = {
   uuid: string;
+  usable?: boolean | null;
   order?: number | null;
   product: string;
   health: boolean;
@@ -103,9 +104,16 @@ export type DeviceResource = {
   available?: DeviceResourcePool | null;
 };
 
+export type ClusterNodeSpec = {
+  name: string;
+  disable?: boolean;
+  cordon_devices: string[];
+};
+
 export type NodeResourceStatus = ResourceStatus & {
   ready?: boolean | null;
   control_plane?: boolean | null;
+  unschedulable?: boolean | null;
   devices?: DeviceResource[] | null;
 };
 
@@ -115,6 +123,7 @@ export type NodeResourceStatus = ResourceStatus & {
  * This follows Kubernetes Node Status pattern for consistency and clarity.
  */
 export type ClusterResourceInfo = ResourceStatus & {
+  node_cordon_errors?: Record<string, string> | null;
   accelerator_metadata?: Record<
     AcceleratorType,
     { products?: Record<AcceleratorProduct, AcceleratorProductMetadata> | null }

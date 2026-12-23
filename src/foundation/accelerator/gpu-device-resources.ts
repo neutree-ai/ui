@@ -77,6 +77,7 @@ export type GpuDeviceResourceRow = {
   gpuNumber: number;
   product: string;
   healthy: boolean;
+  usable?: boolean | null;
   fullFree: boolean;
   matchesSelectedAccelerator: boolean;
   memory: DevicePoolUsage;
@@ -261,6 +262,9 @@ const sumDevicePoolsByProduct = (
   return result;
 };
 
+const canSchedule = (device: DeviceResource) =>
+  device.health && device.usable !== false;
+
 const hasFullCardAvailabilitySignals = (device: DeviceResource) =>
   Number.isFinite(device.allocatable?.memory_mib) &&
   Number.isFinite(device.available?.memory_mib) &&
@@ -271,7 +275,7 @@ export const isDeviceAvailableForFullCardAllocation = (
   device: DeviceResource,
 ) =>
   Boolean(
-    device.health &&
+    canSchedule(device) &&
       hasFullCardAvailabilitySignals(device) &&
       isAtLeastWithTolerance(
         Number(device.available?.memory_mib),
@@ -580,7 +584,7 @@ const getDeviceFractionalGpuSlotCapacity = (
   );
 
   if (
-    !device.health ||
+    !canSchedule(device) ||
     availableCoreUnits == null ||
     requiredCoreUnits == null
   ) {
@@ -601,7 +605,7 @@ const canDeviceSatisfyVgpuRequest = (
   const availableMemoryMiB = toFiniteNumber(device.available?.memory_mib) ?? 0;
   const availableCoreUnits = toFiniteNumber(device.available?.core_units) ?? 0;
 
-  if (!device.health || memoryMiBPerCard <= 0) {
+  if (!canSchedule(device) || memoryMiBPerCard <= 0) {
     return false;
   }
 
@@ -1304,7 +1308,7 @@ const buildPlacementSnapshot = (
 
     const devices: PlacementDeviceState[] = [];
     for (const [deviceIndex, device] of (nodeStatus.devices ?? []).entries()) {
-      if (!device.health) continue;
+      if (!canSchedule(device)) continue;
 
       const acceleratorType = getProductAcceleratorType(
         nodeStatus.allocatable,
@@ -1715,7 +1719,7 @@ export function sumMatchingDeviceAvailableResources(
 
   for (const nodeStatus of Object.values(nodeResources ?? {})) {
     for (const device of nodeStatus.devices ?? []) {
-      if (!device.health) continue;
+      if (!canSchedule(device)) continue;
       const acceleratorType = getProductAcceleratorType(
         nodeStatus.allocatable,
         device.product,
@@ -1927,6 +1931,7 @@ export function buildGpuDeviceResourceRows(
             gpuNumber: deviceOrder ?? index + 1,
             product: device.product,
             healthy: device.health,
+            usable: device.usable,
             fullFree: isDeviceAvailableForFullCardAllocation(device),
             matchesSelectedAccelerator: false,
             memory: buildPoolUsage(
@@ -1977,7 +1982,7 @@ export function calculateVgpuCardCapacity(
 
   for (const nodeStatus of Object.values(nodeResources)) {
     for (const device of nodeStatus.devices ?? []) {
-      if (!device.health) {
+      if (!canSchedule(device)) {
         continue;
       }
 
@@ -2046,7 +2051,7 @@ export function calculateVgpuMemoryBoundaryMiB(
 
   for (const nodeStatus of Object.values(nodeResources)) {
     for (const device of nodeStatus.devices ?? []) {
-      if (!device.health) continue;
+      if (!canSchedule(device)) continue;
 
       const acceleratorType = getProductAcceleratorType(
         nodeStatus.allocatable,

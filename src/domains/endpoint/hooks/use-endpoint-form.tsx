@@ -534,6 +534,7 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
 
   const {
     selectedCluster,
+    inventory,
     schedulingResourceInfo,
     clusterResources,
     acceleratorOptions,
@@ -556,7 +557,10 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
     cacheStatusLoading: clusters.query.isFetching,
   });
   kvCacheUnavailableRef.current = kvCacheAvailability.unavailableReason;
-  const clusterFacts = endpointFormCluster(selectedCluster);
+  const clusterFacts = endpointFormCluster(
+    selectedCluster,
+    schedulingResourceInfo?.node_resources,
+  );
   const {
     clusterType,
     hasCapacityEvidence: hasClusterCapacityEvidence,
@@ -1126,10 +1130,14 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
 
   const clusterGpuResourcesPanel = (
     <EndpointClusterGpuResourcesPanel
-      resourceInfo={schedulingResourceInfo}
+      resourceInfo={inventory}
       schedulingNodeResources={reusableNodeResources}
       currentCluster={currentCluster}
-      nodeCount={selectedClusterNodeCount}
+      nodeCount={
+        inventory?.node_resources
+          ? Object.keys(inventory.node_resources).length
+          : selectedClusterNodeCount
+      }
       selectedAccelerator={selectedAccelerator}
       virtualizationEnabled={isSelectedClusterVgpuEnabled}
       request={capacity.panelRequest}

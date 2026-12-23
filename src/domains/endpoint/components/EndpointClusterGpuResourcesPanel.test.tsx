@@ -75,6 +75,19 @@ const renderPanel = (props: Partial<Omit<PanelProps, "t">> = {}) =>
 const openClusterDetails = () =>
   fireEvent.click(screen.getByTestId("endpoint-cluster-details-toggle"));
 
+it("keeps idle GPUs visible on a cordoned node without counting them as available or allocated", () => {
+  renderPanel({
+    resourceInfo: cluster({
+      worker: { ...node([makeGpuDevice("GPU-free")]), unschedulable: true },
+    }),
+    schedulingNodeResources: {},
+  });
+  screen.getByText("clusters.cordon.nodeExcluded");
+  screen.getByText("clusters.options.usableForRequest 0");
+  screen.getByTestId("endpoint-gpu-device-card");
+  expect(screen.queryByText("clusters.options.allocated")).toBeNull();
+});
+
 const deviceCard = (gpuNumber: number) => {
   const card = screen
     .getAllByTestId("endpoint-gpu-device-card")
@@ -203,6 +216,9 @@ describe("EndpointClusterGpuResourcesPanel", () => {
     });
 
     deviceCard(1).getByText("clusters.options.usableForRequest");
+    expect(
+      deviceCard(1).queryByText("clusters.cordon.enabledStatus"),
+    ).toBeNull();
     deviceCard(2).getByText("clusters.options.allocated");
     deviceCard(3).getByText("clusters.options.unhealthy");
     expect(screen.queryByRole("img")).toBeNull();
@@ -224,6 +240,30 @@ describe("EndpointClusterGpuResourcesPanel", () => {
         "empty-value",
       ).length,
     ).toBeGreaterThan(0);
+  });
+
+  it("distinguishes scheduling policy from health, occupancy and request fit", () => {
+    renderPanel({
+      resourceInfo: cluster({
+        "node-a": node([
+          makeGpuDevice("a-disabled", FULL_T4, { usable: false }),
+          makeGpuDevice("b-busy", HALF_T4, { usable: true }),
+          makeGpuDevice("c-unhealthy", FULL_T4, {
+            usable: false,
+            health: false,
+          }),
+        ]),
+      }),
+      request: makeResourceRequest("full", { gpuPerReplica: 1 }),
+    });
+
+    deviceCard(1).getByText("clusters.cordon.disabledStatus");
+    expect(deviceCard(1).queryByText("clusters.options.allocated")).toBeNull();
+    deviceCard(2).getByText("clusters.cordon.enabledStatus");
+    deviceCard(2).getByText("clusters.options.allocated");
+    deviceCard(3).getByText("clusters.options.unhealthy");
+    deviceCard(3).getByText("clusters.cordon.disabledStatus");
+    usableBadge(0);
   });
 
   it("keeps the Allocated label on a partly used card that fits the request", () => {

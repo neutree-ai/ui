@@ -17,6 +17,9 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { nodeExcluded } from "@/domains/endpoint/lib/cluster-resources";
+import { gpuSchedulingState } from "@/foundation/accelerator/device-resource-utils";
+import { GpuSchedulingStatus } from "@/foundation/accelerator/GpuSchedulingStatus";
 import {
   buildGpuCardResourceRows,
   buildGpuDeviceResourceRows,
@@ -459,7 +462,7 @@ function GpuDeviceCard({
       ref={productRef}
       tabIndex={productTruncated ? 0 : undefined}
       className={cn(
-        "mt-1 block min-w-0 truncate text-xs leading-4 text-muted-foreground",
+        "block min-w-0 truncate text-xs leading-4 text-muted-foreground",
         productTruncated &&
           "focus-visible:outline-none focus-visible:[box-shadow:var(--nt-outline-active-focus)]",
       )}
@@ -467,8 +470,13 @@ function GpuDeviceCard({
       {row.product || <EmptyValue />}
     </span>
   );
-  const availability = getGpuAvailability(row, row.usable);
+  const availability = getGpuAvailability(row, row.fitsRequest);
   const { Icon, statusClassName } = GPU_AVAILABILITY[availability];
+  const showAvailability =
+    availability !== "allocated" ||
+    (!row.nodeExcluded && row.usable !== false) ||
+    hasPositiveMetric(row.memory.used) ||
+    hasPositiveMetric(row.core.used);
   // Allocation and usability answer different questions. An allocated card can
   // still have enough free capacity for this request: keep its "Allocated"
   // label, but use the positive usable styling so placement remains obvious.
@@ -487,7 +495,7 @@ function GpuDeviceCard({
         availability === "other-type" && "opacity-50",
       )}
     >
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <div className="flex min-w-0 items-center gap-1">
           <span className="whitespace-nowrap text-sm font-semibold leading-5">
             {t("clusters.fields.gpuNumber")} {row.gpuNumber}
@@ -505,29 +513,34 @@ function GpuDeviceCard({
             <span className="sr-only">{t("clusters.actions.copyUuid")}</span>
           </Button>
         </div>
-        <span
-          className={cn(
-            "inline-flex items-center gap-1 text-[11px] font-medium",
-            statusClassName,
-          )}
-        >
-          <Icon className="size-3.5" aria-hidden="true" />
-          {statusText}
-        </span>
+        {showAvailability && (
+          <span
+            className={cn(
+              "inline-flex items-center gap-1 text-[11px] font-medium",
+              statusClassName,
+            )}
+          >
+            <Icon className="size-3.5" aria-hidden="true" />
+            {statusText}
+          </span>
+        )}
       </div>
       {/* Match the endpoint detail card: the product is a compact line under
           the device title. A clipped name stays reachable by hover and focus,
           while a name that fits adds no extra focus target or tooltip. */}
-      {productTruncated ? (
-        <Tooltip>
-          <TooltipTrigger asChild>{productLabel}</TooltipTrigger>
-          <TooltipContent className="max-w-md break-all">
-            {row.product || <EmptyValue />}
-          </TooltipContent>
-        </Tooltip>
-      ) : (
-        productLabel
-      )}
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        {productTruncated ? (
+          <Tooltip>
+            <TooltipTrigger asChild>{productLabel}</TooltipTrigger>
+            <TooltipContent className="max-w-md break-all">
+              {row.product || <EmptyValue />}
+            </TooltipContent>
+          </Tooltip>
+        ) : (
+          productLabel
+        )}
+        <GpuSchedulingStatus state={gpuSchedulingState(row.usable)} />
+      </div>
       <div className="grid gap-2.5">
         <GpuMeterRow
           label={t("clusters.fields.memoryUsage")}
@@ -653,7 +666,10 @@ function EndpointClusterResourceSummary({
   );
 }
 
-type UsableGpuDeviceRow = GpuDeviceResourceRow & { usable: boolean };
+type UsableGpuDeviceRow = GpuDeviceResourceRow & {
+  fitsRequest: boolean;
+  nodeExcluded: boolean;
+};
 
 const groupNodesWithGpuRows = (
   rows: GpuDeviceResourceRow[],
@@ -692,14 +708,17 @@ const groupNodesWithGpuRows = (
     const nodeRows: UsableGpuDeviceRow[] = (groups.get(nodeName) ?? []).map(
       (row) => ({
         ...row,
-        usable: isDeviceUsableForRequest(row, request, schedulingNodeStatus),
+        nodeExcluded: nodeExcluded(nodeStatus),
+        fitsRequest:
+          !nodeExcluded(nodeStatus) &&
+          isDeviceUsableForRequest(row, request, schedulingNodeStatus),
       }),
     );
 
     return {
       nodeName,
       rows: nodeRows,
-      usableCount: nodeRows.filter((row) => row.usable).length,
+      usableCount: nodeRows.filter((row) => row.fitsRequest).length,
       cpuSummary: summarizeResourcePool(nodeStatus, "cpu"),
       memorySummary: summarizeResourcePool(nodeStatus, "memory"),
       gpuMemory: summarizeRows(nodeRows, "memory"),
@@ -820,6 +839,11 @@ function EndpointNodeResourceSummaries({
                 >
                   {group.nodeName}
                 </div>
+                {nodeExcluded(nodeResources?.[group.nodeName]) && (
+                  <Badge variant="outline">
+                    {t("clusters.cordon.nodeExcluded")}
+                  </Badge>
+                )}
               </div>
               <ResourceMetricGrid
                 items={items}
@@ -939,6 +963,11 @@ function EndpointVirtualizedNodeGpuResources({
                 >
                   {group.nodeName}
                 </div>
+                {nodeExcluded(nodeResources?.[group.nodeName]) && (
+                  <Badge variant="outline">
+                    {t("clusters.cordon.nodeExcluded")}
+                  </Badge>
+                )}
                 {group.rows.length > 0 && (
                   <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                     <Badge variant="outline" className="font-normal">
@@ -1066,6 +1095,11 @@ export function EndpointClusterGpuResourcesPanel({
         onToggleDetails={() => setClusterDetailsOpen((open) => !open)}
         t={t}
       />
+      {resourceInfo.node_cordon_errors?.["*"] && (
+        <p role="alert" className="text-sm text-destructive">
+          {resourceInfo.node_cordon_errors["*"]}
+        </p>
+      )}
       {clusterDetailsOpen && (
         <EndpointClusterGpuResourcesInlineContent
           resourceInfo={resourceInfo}
