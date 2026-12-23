@@ -219,9 +219,9 @@ describe("AITracesList endpoint and model filters", () => {
 
     expect(optionsOf("endpoint-filter")).toEqual([
       "ai_traces.filters.allEndpoints",
-      "cloud-gatewayexternal-endpoint",
-      "qwen3-chatendpoint",
-      "qwen3-chatexternal-endpoint",
+      "cloud-gatewayai_traces.endpointTypes.externalEndpoint",
+      "qwen3-chatai_traces.endpointTypes.endpoint",
+      "qwen3-chatai_traces.endpointTypes.externalEndpoint",
     ]);
   });
 
@@ -252,7 +252,11 @@ describe("AITracesList endpoint and model filters", () => {
       .find((node) => node.textContent === "ai_traces.filters.allTypes");
     if (!typeTrigger) throw new Error("endpoint type filter not found");
     fireEvent.click(typeTrigger);
-    fireEvent.click(screen.getByRole("option", { name: "external-endpoint" }));
+    fireEvent.click(
+      screen.getByRole("option", {
+        name: "ai_traces.endpointTypes.externalEndpoint",
+      }),
+    );
 
     const query = lastOptionsQuery();
     expect(query.queryKey[1]).toMatchObject({
@@ -270,7 +274,9 @@ describe("AITracesList endpoint and model filters", () => {
 
     fireEvent.click(screen.getByTestId("endpoint-filter"));
     fireEvent.click(
-      screen.getByRole("option", { name: "qwen3-chatexternal-endpoint" }),
+      screen.getByRole("option", {
+        name: "qwen3-chatai_traces.endpointTypes.externalEndpoint",
+      }),
     );
 
     expect(lastQueryArgs()).toMatchObject({ endpoint_name: "qwen3-chat" });
@@ -282,7 +288,9 @@ describe("AITracesList endpoint and model filters", () => {
 
     fireEvent.click(screen.getByTestId("endpoint-filter"));
     fireEvent.click(
-      screen.getByRole("option", { name: "cloud-gatewayexternal-endpoint" }),
+      screen.getByRole("option", {
+        name: "cloud-gatewayai_traces.endpointTypes.externalEndpoint",
+      }),
     );
     fireEvent.click(screen.getByTestId("model-filter"));
     fireEvent.click(screen.getByRole("option", { name: "gpt-5" }));

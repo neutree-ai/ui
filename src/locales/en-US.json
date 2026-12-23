@@ -4038,6 +4038,10 @@
 			"target": "Upstream target",
 			"upstream": "Upstream",
 			"upstreamModel": "Upstream model"
+		},
+		"endpointTypes": {
+			"endpoint": "Endpoint",
+			"externalEndpoint": "External endpoint"
 		}
 	},
 	"permissions": {
@@ -4490,7 +4494,7 @@
 	"datasets": {
 		"datasets": "dataset",
 		"title": "Datasets",
-		"create": "New Dataset",
+		"create": "Create Dataset",
 		"tabs": {
 			"overview": "Overview",
 			"requests": "Requests"
@@ -4519,7 +4523,9 @@
 		"values": {
 			"tokens": "{{value}} tokens",
 			"requests": "{{value}} requests",
-			"timeSpan": "{{start}} to {{end}}"
+			"timeSpan": "{{start}} to {{end}}",
+			"tokens_one": "{{value}} token",
+			"requests_one": "{{value}} request"
 		},
 		"intro": {
 			"fixed1k128": "Fixed length: 1,024 input tokens, 128 output tokens.",
@@ -4594,8 +4600,8 @@
 			"createFailed": "The dataset could not be created.",
 			"nameTaken": "This workspace already has a dataset with this name. Use another name.",
 			"invalidSpec": "The time range or the maximum number of requests is not valid. The start must be before the end, and the maximum must be from 1 to 5,000.",
-			"traceReadRequired": "You do not have permission to read the access log of this workspace. Ask an administrator for the permission \"Endpoints: Access Log Read\".",
-			"createForbidden": "You do not have permission to create datasets in this workspace. Ask an administrator for the permission \"Datasets: Create\"."
+			"traceReadRequired": "You do not have permission to read the access log of this workspace. Ask an administrator for the permission \"Endpoints:Access Log Read\".",
+			"createForbidden": "You do not have permission to create datasets in this workspace. Ask an administrator for the permission \"Datasets:Create\"."
 		},
 		"cancelling": {
 			"title": "Cancelling"

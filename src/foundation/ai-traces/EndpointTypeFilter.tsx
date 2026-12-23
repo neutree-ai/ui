@@ -8,9 +8,7 @@ import {
 } from "@/components/ui/select";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { cn } from "@/foundation/lib/utils";
-
-/** The `endpoint_type` values the access log records. */
-const ENDPOINT_TYPES = ["endpoint", "external-endpoint"] as const;
+import { ENDPOINT_TYPES, endpointTypeLabel } from "./endpoint-type";
 
 type Props = {
   /** "" means all types. */
@@ -41,7 +39,7 @@ export const EndpointTypeFilter = forwardRef<HTMLButtonElement, Props>(
           <SelectItem value="all">{t("ai_traces.filters.allTypes")}</SelectItem>
           {ENDPOINT_TYPES.map((type) => (
             <SelectItem key={type} value={type}>
-              {type}
+              {endpointTypeLabel(type, t)}
             </SelectItem>
           ))}
         </SelectContent>

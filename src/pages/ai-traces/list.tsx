@@ -30,6 +30,10 @@ import {
   isAITraceForbidden,
 } from "@/foundation/ai-traces/ai-traces";
 import { EndpointTypeFilter } from "@/foundation/ai-traces/EndpointTypeFilter";
+import {
+  endpointNameOptions,
+  endpointTypeLabel,
+} from "@/foundation/ai-traces/endpoint-type";
 import { ApiKeyFilter } from "@/foundation/api-key-reference/ApiKeyFilter";
 import { ApiKeyLabel } from "@/foundation/api-key-reference/ApiKeyLabel";
 import { useApiKeys } from "@/foundation/api-key-reference/use-api-keys";
@@ -107,13 +111,9 @@ export const AITracesList = () => {
     enabled: Boolean(workspace),
     retry: false,
   });
+  const endpointOptions = endpointNameOptions(filterOptions?.endpoints, t);
   // Records outlive the endpoint or model they name, so both filters also take
-  // a typed name. Endpoint names are unique only within a type, so each option
-  // shows its type.
-  const endpointOptions = (filterOptions?.endpoints ?? []).map((endpoint) => ({
-    value: endpoint.name,
-    tag: endpoint.type,
-  }));
+  // a typed name.
   const modelOptions = (filterOptions?.models ?? []).map((name) => ({
     value: name,
   }));
@@ -372,7 +372,7 @@ export const AITracesList = () => {
                     {row.endpoint_name || <EmptyValue />}
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    {row.endpoint_type || ""}
+                    {endpointTypeLabel(row.endpoint_type, t)}
                   </div>
                 </TableCell>
                 <TableCell className="text-sm">

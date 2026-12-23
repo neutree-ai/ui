@@ -26,6 +26,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { type AITrace, fetchAITrace } from "@/foundation/ai-traces/ai-traces";
+import { endpointTypeLabel } from "@/foundation/ai-traces/endpoint-type";
 import { ApiKeyLink } from "@/foundation/api-key-reference/ApiKeyLink";
 import { Loader } from "@/foundation/components/Loader";
 import { useTranslation } from "@/foundation/lib/i18n";
@@ -827,6 +828,7 @@ const EndpointLink = ({
   type?: string;
   workspace?: string;
 }) => {
+  const { t } = useTranslation();
   if (!name) return <EmptyValue />;
   if (!workspace) return <span>{name}</span>;
   const resource =
@@ -843,7 +845,9 @@ const EndpointLink = ({
         {name}
       </ShowButton>
       {type ? (
-        <span className="text-xs text-muted-foreground ml-2">({type})</span>
+        <span className="text-xs text-muted-foreground ml-2">
+          ({endpointTypeLabel(type, t)})
+        </span>
       ) : null}
     </span>
   );

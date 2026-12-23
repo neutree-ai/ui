@@ -1,4 +1,5 @@
 import type { TFunction } from "i18next";
+import { endpointTypeLabel } from "@/foundation/ai-traces/endpoint-type";
 import { ApiKeyLink } from "@/foundation/api-key-reference/ApiKeyLink";
 import { formatTimestamp } from "@/foundation/role/Timestamp";
 import { type DetailField, field } from "@/foundation/scene/detail-field";
@@ -42,9 +43,8 @@ export const datasetHeaderFields: DetailField<Dataset>[] = [
 const FILTER_FIELDS: [keyof AccessLogSource, DetailField<Dataset>][] = [
   [
     "endpoint_type",
-    field(
-      "ai_traces.filters.endpointType",
-      ({ spec }) => spec.access_log?.endpoint_type,
+    field("ai_traces.filters.endpointType", ({ spec }, t) =>
+      endpointTypeLabel(spec.access_log?.endpoint_type, t),
     ),
   ],
   [

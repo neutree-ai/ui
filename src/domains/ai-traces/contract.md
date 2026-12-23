@@ -46,6 +46,8 @@ No masked fields or secret writes; bodies return as stored.
 - HTTP status: `status.tsx:StatusBadge`, `statusDescription`, `statusShortLabel`; tests in `status.test.ts`.
   Zero shows `EmptyValue`; other codes remain numeric.
 - Empty strings and missing counts use `EmptyValue` (`-`); missing endpoint type is blank. Stream shows On or Off.
+- An endpoint type reads as the kind's name, "Endpoint" or "External endpoint", in the filter, the endpoint
+  suggestions, the table and the drawer (`src/foundation/ai-traces/endpoint-type.ts`); an unknown type as recorded.
 - App: `userAgentToApp` maps known SDKs/clients, otherwise leading token or first 24 characters.
 - Keys: `ApiKeyLabel`, display name with technical name and description under it, or technical name alone; the filter
   lists the same label and shows the name alone when closed; unresolved list keys show empty, drawer retains UUID.

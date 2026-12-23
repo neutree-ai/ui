@@ -5,6 +5,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { fetchAITraceFilterOptions } from "@/foundation/ai-traces/ai-traces";
 import { EndpointTypeFilter } from "@/foundation/ai-traces/EndpointTypeFilter";
+import { endpointNameOptions } from "@/foundation/ai-traces/endpoint-type";
 import { ApiKeyFilter } from "@/foundation/api-key-reference/ApiKeyFilter";
 import { useApiKeys } from "@/foundation/api-key-reference/use-api-keys";
 import {
@@ -189,11 +190,7 @@ export const useDatasetForm = () => {
               allLabel={t("ai_traces.filters.allEndpoints")}
               searchPlaceholder={t("ai_traces.filters.endpointSearch")}
               disabled={!scoped}
-              // Endpoint names are unique only within a type.
-              options={(options?.endpoints ?? []).map(({ name, type }) => ({
-                value: name,
-                tag: type,
-              }))}
+              options={endpointNameOptions(options?.endpoints, t)}
               notice={
                 options?.endpoints_truncated ? truncatedNotice : undefined
               }

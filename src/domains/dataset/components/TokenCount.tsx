@@ -5,7 +5,9 @@ import { EmptyValue } from "@/foundation/type/EmptyValue";
 export function TokenCount({ value }: { value: number | null | undefined }) {
   const { t, i18n } = useTranslation();
   if (value == null) return <EmptyValue />;
+  const count = Math.round(value);
   return t("datasets.values.tokens", {
-    value: Math.round(value).toLocaleString(i18n.resolvedLanguage),
+    count,
+    value: count.toLocaleString(i18n.resolvedLanguage),
   });
 }
