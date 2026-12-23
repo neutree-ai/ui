@@ -321,7 +321,12 @@ check. Tests:
 `foundation/accelerator/gpu-device-resources.test.ts`; callers retain their own validation policy.
 
 `actualUsageMarkerState` hides zero/negative actual VRAM, marks known reservation excess serious and otherwise uses the
-neutral marker. Missing readings stay empty; zero remains a numeric reading. The GPU details sheet labels the live
+neutral marker. Missing readings stay empty; zero remains a numeric reading. The card's VRAM bar shows one actual tick at
+a time: the device's, on the physical scale. Hovering or focusing an Endpoint segment moves it into that segment, on the
+reservation's scale, only while the Endpoint has a reading that fits its reservation (equal fits); otherwise the
+device's tick stays. The details sheet's bar always keeps the device's tick, and the expanded Endpoint row shows its own
+usage. Usage past a reservation (`reservationOverage`) is drawn in the tooltip and that row on a scale as wide as the
+usage: the reservation's composition, then the excess in serious stripes. The GPU details sheet labels the live
 reading as actual usage (observed VRAM / physical) and keeps the allocation reading (allocated / physical) separate.
 `GpuObservationCard` and the details sheet label utilization as the device's; the Endpoint card's replica-scoped
 labels are in the endpoint contract. Where `deviceReadings` falls back to the Endpoint readings (no device gauge, or the
