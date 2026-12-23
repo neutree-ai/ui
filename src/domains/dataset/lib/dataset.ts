@@ -62,10 +62,10 @@ export const datasetSorters: CrudSort[] = [
   { field: "id", order: "desc" },
 ];
 
-/** The one length every request has; null when lengths differ. */
-export const uniformLength = (
+/** Every request has the same length, so there is no distribution to show. */
+export const isUniformLength = (
   stats: LengthStats | null | undefined,
-): number | null => (stats && stats.mean === stats.max ? stats.max : null);
+): boolean => stats != null && stats.mean === stats.max;
 
 /** Lengths from `from` to `to`, both included. */
 export type HistogramBar = { from: number; to: number; count: number };

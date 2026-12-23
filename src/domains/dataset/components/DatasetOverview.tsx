@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "@/foundation/lib/i18n";
+import { cn } from "@/foundation/lib/utils";
 import { DetailFields } from "@/foundation/scene/DetailFields";
 import { Section } from "@/foundation/scene/Section";
 import { FieldValue } from "@/foundation/type/FieldValue";
-import { isBuiltinDataset, uniformLength } from "../lib/dataset";
+import { isBuiltinDataset, isUniformLength } from "../lib/dataset";
 import { accessLogSourceFields, lengthFields } from "../lib/detail-fields";
 import { datasetIntro } from "../lib/intro";
-import type { Dataset, LengthHistogram, LengthStats } from "../types";
+import type { Dataset } from "../types";
 import { LengthHistogramChart } from "./LengthHistogramChart";
 import { SharedPrefix } from "./SharedPrefix";
 import { TokenCount } from "./TokenCount";
@@ -16,6 +17,21 @@ export function DatasetOverview({ dataset }: { dataset: Dataset }) {
   const { t } = useTranslation();
   const summary = dataset.status?.summary;
   const intro = datasetIntro(dataset, t);
+  const lengths = [
+    {
+      title: t("datasets.lengths.input"),
+      median: t("datasets.fields.inputP50"),
+      stats: summary?.input_tokens,
+      histogram: summary?.input_histogram,
+    },
+    {
+      title: t("datasets.lengths.output"),
+      median: t("datasets.fields.outputP50"),
+      stats: summary?.output_tokens,
+      histogram: summary?.output_histogram,
+    },
+  ].map((length) => ({ ...length, uniform: isUniformLength(length.stats) }));
+  const charts = lengths.filter(({ uniform }) => !uniform);
 
   return (
     <div className="space-y-3">
@@ -25,12 +41,12 @@ export function DatasetOverview({ dataset }: { dataset: Dataset }) {
           <Figure label={t("datasets.fields.requests")}>
             <FieldValue value={summary?.requests} />
           </Figure>
-          <Figure label={t("datasets.fields.inputP50")}>
-            <TokenCount value={summary?.input_tokens?.p50} />
-          </Figure>
-          <Figure label={t("datasets.fields.outputP50")}>
-            <TokenCount value={summary?.output_tokens?.p50} />
-          </Figure>
+          {lengths.map(({ title, median, stats, uniform }) => (
+            // One length for every request is that length, not a median.
+            <Figure key={title} label={uniform ? title : median}>
+              <TokenCount value={stats?.p50} />
+            </Figure>
+          ))}
           <Figure label={t("datasets.fields.sharedPrefix")}>
             <SharedPrefix summary={summary} />
           </Figure>
@@ -46,18 +62,22 @@ export function DatasetOverview({ dataset }: { dataset: Dataset }) {
         </Section>
       )}
 
-      <div className="grid gap-3 xl:grid-cols-2">
-        <LengthSection
-          title={t("datasets.lengths.input")}
-          stats={summary?.input_tokens}
-          histogram={summary?.input_histogram}
-        />
-        <LengthSection
-          title={t("datasets.lengths.output")}
-          stats={summary?.output_tokens}
-          histogram={summary?.output_histogram}
-        />
-      </div>
+      {charts.length > 0 && (
+        <div
+          className={cn("grid gap-3", charts.length > 1 && "xl:grid-cols-2")}
+        >
+          {charts.map(({ title, stats, histogram }) => (
+            <Section key={title} title={title}>
+              <LengthHistogramChart histogram={histogram} label={title} />
+              <DetailFields
+                fields={lengthFields}
+                record={stats}
+                className="mt-5 grid-cols-2"
+              />
+            </Section>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -78,39 +98,3 @@ const Figure = ({
     </div>
   </div>
 );
-
-const LengthSection = ({
-  title,
-  stats,
-  histogram,
-}: {
-  title: string;
-  stats: LengthStats | undefined;
-  histogram: LengthHistogram | undefined;
-}) => {
-  const { t, i18n } = useTranslation();
-  const uniform = uniformLength(stats);
-
-  // One bar says less than a sentence when every request has the same length.
-  if (uniform !== null)
-    return (
-      <Section title={title}>
-        <p className="text-sm leading-6">
-          {t("datasets.lengths.uniform", {
-            value: uniform.toLocaleString(i18n.resolvedLanguage),
-          })}
-        </p>
-      </Section>
-    );
-
-  return (
-    <Section title={title}>
-      <LengthHistogramChart histogram={histogram} label={title} />
-      <DetailFields
-        fields={lengthFields}
-        record={stats}
-        className="mt-5 grid-cols-2"
-      />
-    </Section>
-  );
-};

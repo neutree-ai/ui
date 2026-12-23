@@ -18,7 +18,6 @@ import { useDatasetRequests } from "../hooks/use-dataset-requests";
 import { formatOffset, hasSendTime, requestNumber } from "../lib/requests";
 import type { Dataset, DatasetRequest } from "../types";
 import { DatasetRequestDrawer } from "./DatasetRequestDrawer";
-import { TokenCount } from "./TokenCount";
 
 const DEFAULT_PAGE_SIZE = 20;
 
@@ -51,24 +50,26 @@ export function DatasetRequests({ dataset }: { dataset: Dataset }) {
           <Table className="min-w-[960px] table-fixed">
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[90px]">
+                <TableHead className="w-[72px] text-right">
                   {t("datasets.requests.number")}
                 </TableHead>
                 {timed && (
-                  <TableHead className="w-[150px]">
+                  <TableHead className="w-[140px] pl-6">
                     {t("datasets.requests.sendTime")}
                   </TableHead>
                 )}
-                <TableHead className="w-[130px]">
-                  {t("datasets.lengths.input")}
+                <TableHead className="w-[150px] text-right">
+                  {t("datasets.requests.inputTokens")}
                 </TableHead>
-                <TableHead className="w-[130px]">
-                  {t("datasets.lengths.output")}
+                <TableHead className="w-[150px] text-right">
+                  {t("datasets.requests.outputTokens")}
                 </TableHead>
-                <TableHead className="w-[160px]">
-                  {t("datasets.requests.sharedPrefix")}
+                <TableHead className="w-[170px] text-right">
+                  {t("datasets.requests.sharedPrefixTokens")}
                 </TableHead>
-                <TableHead>{t("datasets.requests.text")}</TableHead>
+                <TableHead className="pl-6">
+                  {t("datasets.requests.text")}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -78,24 +79,24 @@ export function DatasetRequests({ dataset }: { dataset: Dataset }) {
                   className="cursor-pointer"
                   onClick={() => setSelected(item)}
                 >
-                  <TableCell className="tabular-nums">
+                  <TableCell className="text-right tabular-nums">
                     <FieldValue value={requestNumber(item)} />
                   </TableCell>
                   {timed && (
-                    <TableCell className="whitespace-nowrap tabular-nums">
+                    <TableCell className="whitespace-nowrap pl-6 tabular-nums">
                       <FieldValue value={formatOffset(item.timestamp_ms)} />
                     </TableCell>
                   )}
-                  <TableCell className="whitespace-nowrap tabular-nums">
-                    <TokenCount value={item.input_tokens} />
+                  <TableCell className="whitespace-nowrap text-right tabular-nums">
+                    <FieldValue value={item.input_tokens} />
                   </TableCell>
-                  <TableCell className="whitespace-nowrap tabular-nums">
-                    <TokenCount value={item.output_tokens} />
+                  <TableCell className="whitespace-nowrap text-right tabular-nums">
+                    <FieldValue value={item.output_tokens} />
                   </TableCell>
-                  <TableCell className="whitespace-nowrap tabular-nums">
-                    <TokenCount value={item.shared_prefix_tokens} />
+                  <TableCell className="whitespace-nowrap text-right tabular-nums">
+                    <FieldValue value={item.shared_prefix_tokens} />
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="pl-6">
                     {/* The row's click target for the keyboard. */}
                     <button
                       type="button"

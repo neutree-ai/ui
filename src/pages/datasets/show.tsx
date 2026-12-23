@@ -104,7 +104,14 @@ const ReadyTabs = ({ dataset }: { dataset: Dataset }) => {
       <TabsContent value="overview" className="mt-0 pt-4">
         <DatasetOverview dataset={dataset} />
       </TabsContent>
-      <TabsContent value="requests" className="mt-0 pt-4">
+      {/* Stays mounted: its first page is read at once, and the page and the
+          open request survive a visit to the overview. */}
+      <TabsContent
+        value="requests"
+        forceMount
+        hidden={tab !== "requests"}
+        className="mt-0 pt-4"
+      >
         <DatasetRequests dataset={dataset} />
       </TabsContent>
     </Tabs>

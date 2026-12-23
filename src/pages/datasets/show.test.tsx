@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -70,9 +70,12 @@ beforeEach(() => {
 describe("DatasetsShow", () => {
   it("opens a ready dataset on its overview, or on the tab in the URL", () => {
     show(makeDataset());
-    screen.getByText("overview");
-    show(makeDataset(), "/?tab=requests");
+    // The requests are mounted too, so that they are already read, but hidden.
+    expect(screen.getByRole("tabpanel").textContent).toBe("overview");
     screen.getByText("requests");
+    cleanup();
+    show(makeDataset(), "/?tab=requests");
+    expect(screen.getByRole("tabpanel").textContent).toBe("requests");
   });
 
   it("explains a failure and offers a new dataset", () => {

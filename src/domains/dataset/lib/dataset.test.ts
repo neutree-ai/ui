@@ -7,9 +7,9 @@ import {
   failureOf,
   histogramBars,
   isUnfinished,
+  isUniformLength,
   shownStatus,
   sourceKind,
-  uniformLength,
 } from "./dataset";
 
 describe("isUnfinished", () => {
@@ -77,11 +77,11 @@ describe("histogramBars", () => {
 });
 
 it.each([
-  [{ mean: 128, p50: 128, p90: 128, max: 128 }, 128],
-  [{ mean: 127.9, p50: 128, p90: 128, max: 128 }, null],
-  [undefined, null],
-])("uniformLength(%o) -> %s", (stats, expected) => {
-  expect(uniformLength(stats)).toBe(expected);
+  [{ mean: 128, p50: 128, p90: 128, max: 128 }, true],
+  [{ mean: 127.9, p50: 128, p90: 128, max: 128 }, false],
+  [undefined, false],
+])("isUniformLength(%o) -> %s", (stats, expected) => {
+  expect(isUniformLength(stats)).toBe(expected);
 });
 
 describe("failureOf", () => {

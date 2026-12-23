@@ -61,7 +61,8 @@ sees slightly different lengths.
   for the list and the headline.
 - `input_histogram`, `output_histogram`: `{edges, counts}`, logarithmic bins. Bin i counts lengths in
   `[edges[i], edges[i+1])`, so there is one more edge than counts; anything else is not drawn. When every
-  request has the same length (mean equals max), a sentence replaces the chart.
+  request has the same length (mean equals max), there is no chart for it and the headline figure reads "Input length"
+  or "Output length" instead of the P50 (decided by agent).
 - `shared_prefix_ratio`: 0 to 1, or null when no request has prefix information. The part of all input that already
   appeared at the beginning of an earlier request. It is an upper bound for a cache of unlimited size, not a measured
   hit rate. Null reads as the empty value, 0 as 0%.
@@ -83,7 +84,8 @@ Item: `index` (0-based), `timestamp_ms` (milliseconds from the first request, or
 `output_tokens`, `shared_prefix_tokens` (null without prefix information), `text_preview` (first 200 characters). A
 request is sent as one user message. Text can be very long.
 
-The request number on screen is `index + 1` (decided by agent). The send time column is left out when no request of the
+The request number on screen is `index + 1` (decided by agent). The table heads name the unit ("(tokens)") and the
+cells are bare numbers; the drawer shows each length with its unit. The send time column is left out when no request of the
 page has one (decided by agent): three of the built-in datasets and the conversations have none.
 
 ## Scenes
@@ -102,10 +104,13 @@ and facts that change how far a result can be trusted.
   text of its own. No page hint.
 - Show: header with status and source. While unfinished: the state ("Building" or "Cancelling"), the retried problem
   if any, and the requested source, polled every 3 seconds until the phase is final. Failed: reason sentence, detail,
-  "New dataset". Cancelled: the state and "New dataset". Ready: tabs Overview and Requests (`?tab=requests`).
+  "Create Dataset". Cancelled: the state and "Create Dataset". Ready: tabs Overview and Requests (`?tab=requests`).
+  The requests stay mounted behind the overview, so their first page is read when the page opens and the page number
+  survives a tab switch.
 - Source fields: the chosen filters only (endpoint type, endpoint, model, API key), then time range and maximum; when
   ready also excluded benchmark requests and covered time. The endpoint links to its kind when the type is chosen,
-  otherwise it is plain text: names are unique only within a type. A deleted API key shows its id, as the access
+  otherwise it is plain text: names are unique only within a type. The type reads as the kind's name ("Endpoint",
+  "External endpoint"; `foundation/ai-traces/endpoint-type.ts`), as on the access-log page. A deleted API key shows its id, as the access
   log's drawer does.
 - Overview: for a built-in dataset one sentence of fact (`lib/intro.ts`), none for others; four headline figures;
   the source; two length charts.
