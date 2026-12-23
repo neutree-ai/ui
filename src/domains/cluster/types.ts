@@ -116,7 +116,6 @@ type NodeProvisionStatus =
 export type ClusterStatus = BaseStatus<ClusterPhase> & {
   accelerator_virtualization?: {
     supported_resources?: string[];
-    cordon_error?: string;
   } | null;
   cache?: ClusterCacheStatus;
   image: string | null;

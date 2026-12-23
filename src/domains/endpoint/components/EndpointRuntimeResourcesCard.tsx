@@ -8,6 +8,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { deviceSchedulingState } from "@/domains/endpoint/lib/cluster-resources";
 import {
   clusterDeviceOf,
   requestedCorePercent,
@@ -40,7 +41,6 @@ import {
   reading,
 } from "@/foundation/accelerator/accelerator-observations";
 import { productPeakTflops } from "@/foundation/accelerator/accelerator-tflops";
-import { gpuSchedulingState } from "@/foundation/accelerator/device-resource-utils";
 import {
   CopyUuidButton,
   GpuDetailsSheet,
@@ -66,6 +66,7 @@ import { formatMiBAsGiB, formatMiBAsGiBValue } from "@/foundation/role/unit";
 import { Section } from "@/foundation/scene/Section";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
 import type {
+  ClusterNodeSpec,
   ClusterResourceInfo,
   DeviceResource,
   EndpointResourceStatus,
@@ -73,6 +74,7 @@ import type {
 import type { ResourceSpec } from "@/foundation/types/serving-types";
 
 type Props = {
+  policies?: ClusterNodeSpec[];
   resources: EndpointResourceStatus | null | undefined;
   requestedResources?: ResourceSpec | null;
   clusterResourceInfo?: ClusterResourceInfo | null;
@@ -1293,6 +1295,7 @@ function AllocationCompositionLegend({
 }
 
 function GpuResourceCard({
+  policies,
   device,
   index,
   clusterDevice,
@@ -1314,6 +1317,7 @@ function GpuResourceCard({
   onDeviceObservationRetry,
   onDetailsOpenChange,
 }: {
+  policies?: ClusterNodeSpec[];
   device: EndpointGpuResourceGroup;
   index: number;
   clusterDevice?: DeviceResource;
@@ -1400,7 +1404,12 @@ function GpuResourceCard({
     allocatedMiB,
     coreUnits: allocatedCoreUnits || requestedCorePerCard,
     healthy,
-    schedulingState: gpuSchedulingState(clusterDevice?.usable),
+    schedulingState: deviceSchedulingState(
+      policies,
+      device.nodeId,
+      device.uuid,
+      clusterDevice?.usable,
+    ),
     peakFP16TFLOPS: productPeakTflops(clusterResourceInfo, device.product),
   };
   const detailsSamples = deviceSamples?.length
@@ -1689,6 +1698,7 @@ function fallbackSummary(
 }
 
 export default function EndpointRuntimeResourcesCard({
+  policies,
   resources,
   requestedResources,
   clusterResourceInfo,
@@ -1879,6 +1889,7 @@ export default function EndpointRuntimeResourcesCard({
                       );
                       return (
                         <GpuResourceCard
+                          policies={policies}
                           activeReplicaKey={activeReplicaKey}
                           clusterResourceInfo={clusterResourceInfo}
                           device={device}

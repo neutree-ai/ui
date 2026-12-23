@@ -33,7 +33,7 @@ export function useEndpointClusterResources({
 }: UseEndpointClusterResourcesProps) {
   const selectedCluster = findEndpointCluster(clustersData, currentCluster);
   const inventory = useMemo(() => {
-    const info = placementInventory(selectedCluster);
+    const info = selectedCluster?.status?.resource_info;
     const cache = endpointZCacheOptions(selectedCluster);
     if (!cacheEnabled || !cache?.enabled || !info) return info;
     const names = new Set(cache.target_nodes ?? []);
@@ -50,8 +50,8 @@ export function useEndpointClusterResources({
     };
   }, [selectedCluster, cacheEnabled]);
   const schedulingResourceInfo = useMemo(
-    () => schedulingResources(inventory),
-    [inventory],
+    () => schedulingResources(placementInventory(selectedCluster, inventory)),
+    [inventory, selectedCluster],
   );
 
   const { summary: clusterResources, acceleratorOptions } = useMemo(() => {

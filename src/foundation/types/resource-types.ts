@@ -107,7 +107,7 @@ export type DeviceResource = {
 export type ClusterNodeSpec = {
   name: string;
   disable?: boolean;
-  cordon_devices: string[];
+  cordon_devices?: string[] | null;
 };
 
 export type NodeResourceStatus = ResourceStatus & {
@@ -123,7 +123,6 @@ export type NodeResourceStatus = ResourceStatus & {
  * This follows Kubernetes Node Status pattern for consistency and clarity.
  */
 export type ClusterResourceInfo = ResourceStatus & {
-  node_cordon_errors?: Record<string, string> | null;
   accelerator_metadata?: Record<
     AcceleratorType,
     { products?: Record<AcceleratorProduct, AcceleratorProductMetadata> | null }
