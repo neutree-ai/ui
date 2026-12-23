@@ -147,7 +147,9 @@ The form excludes devices listed under `spec.nodes[].cordon_devices` while HAMi 
 It also excludes devices still reporting `usable: false` after a restore request. Existing replica allocations stay visible.
 Deployment GPU cards keep scheduling permission separate from request fit. A disabled GPU with no
 allocation does not show an allocated label. Runtime GPU cards and their details show the cluster's
-reported scheduling policy independently of hardware health.
+reported scheduling policy independently of hardware health. The form and runtime cards compare
+an observed `usable` flag with the requested policy. They show `Applying` during a mismatch.
+Only placement calculations overlay pending restrictions on the observed resource data.
 
 Shared placement/observations: `src/foundation/contract.md`, “Accelerator resources”. The form's request rules live in
 `lib/endpoint-form-capacity.ts`: `endpointFormCluster` (cluster type, vGPU support, node count),
