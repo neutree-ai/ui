@@ -42,6 +42,7 @@ import {
   type ObservedGpu,
   percentOf,
   reading,
+  reservationOverage,
   sampleAge,
   splitGpuEndpointAllocations,
   visibleHardwareFields,
@@ -251,6 +252,51 @@ function DeviceHealth({ device }: { device: ObservedGpu }) {
   );
 }
 
+/** One Endpoint's usage past its reservation, on a scale as wide as the usage:
+ * the reservation's composition first, then the excess.
+ */
+function EndpointOverageScale({
+  allocation,
+  color,
+  reservedPct,
+  className,
+}: {
+  allocation: EndpointGpuAllocation;
+  color: string;
+  reservedPct: number;
+  className?: string;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      data-testid="endpoint-overage-scale"
+      className={cn("flex h-1.5 overflow-hidden rounded-full", className)}
+    >
+      <div
+        className="relative h-full"
+        style={{
+          width: `${reservedPct}%`,
+          backgroundColor: ownerTone(color, OWNER_SECONDARY_TONE),
+        }}
+      >
+        <EndpointSegmentPattern
+          allocation={allocation}
+          color={color}
+          markerUsedMiB={null}
+        />
+      </div>
+      {/* The minimum keeps a small excess on a large reservation visible. */}
+      <span
+        className="h-full min-w-1.5 flex-1"
+        style={{
+          backgroundImage:
+            "repeating-linear-gradient(-45deg, var(--nt-fill-serious-base) 0 2px, var(--nt-fill-serious-light) 2px 5px)",
+        }}
+      />
+    </div>
+  );
+}
+
 function EndpointAllocationTooltip({
   allocation,
   color,
@@ -266,9 +312,8 @@ function EndpointAllocationTooltip({
     actualUsedMiB != null && allocation.memoryMiB > 0
       ? (actualUsedMiB / allocation.memoryMiB) * 100
       : null;
-  const overageMemory = formatMiBAsGiB(
-    (actualUsedMiB ?? 0) - allocation.memoryMiB,
-  );
+  const overage = reservationOverage(actualUsedMiB, allocation.memoryMiB);
+  const overageMemory = overage && formatMiBAsGiB(overage.overageMiB);
   const hasComposition = allocation.modelWeightsMiB != null;
   const metric = (
     label: string,
@@ -363,11 +408,15 @@ function EndpointAllocationTooltip({
       <div className="mt-2.5 border-t border-[var(--nt-stroke-neutral-trans-2)] pt-2.5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-1.5">
-            <span
-              data-testid="actual-marker-legend"
-              aria-hidden="true"
-              className="h-3 w-0.5 shrink-0 rounded-full bg-[var(--nt-text-neutral-super)] [box-shadow:0_0_0_1px_var(--nt-fill-neutral-opaque-1)]"
-            />
+            {/* The tick names the one in this Endpoint's segment; without it
+                the bar's only tick is the device's. */}
+            {actualUsedMiB != null && !overage && (
+              <span
+                data-testid="actual-marker-legend"
+                aria-hidden="true"
+                className="h-3 w-0.5 shrink-0 rounded-full bg-[var(--nt-text-neutral-super)] [box-shadow:0_0_0_1px_var(--nt-fill-neutral-opaque-1)]"
+              />
+            )}
             <span className="whitespace-nowrap text-[10px] leading-4 text-muted-foreground">
               {t("observations.actualVramUsage")}
             </span>
@@ -376,10 +425,18 @@ function EndpointAllocationTooltip({
             <MemoryValue mib={actualUsedMiB} />
           </strong>
         </div>
+        {overage && (
+          <EndpointOverageScale
+            allocation={allocation}
+            color={color}
+            reservedPct={overage.reservedPct}
+            className="mt-2"
+          />
+        )}
         <p className="mt-1 text-right text-[10px] leading-4 text-muted-foreground">
           {actualPercent == null
             ? t("observations.noMeasurement")
-            : actualPercent > 100 && overageMemory != null
+            : overageMemory != null
               ? t("observations.usedAndExceedsReserved", {
                   percent: Math.round(actualPercent),
                   memory: overageMemory,
@@ -396,21 +453,23 @@ function EndpointAllocationTooltip({
 function EndpointSegmentPattern({
   allocation,
   color,
-  actualUsedMiB,
+  markerUsedMiB,
 }: {
   allocation: EndpointGpuAllocation;
   color: string;
-  actualUsedMiB: number | null;
+  /** Usage to mark on the reservation's scale; null draws composition only. */
+  markerUsedMiB: number | null;
 }) {
   const {
     known: hasComposition,
     weightsPct,
     kvPct,
     otherPct: remainingPct,
-    actualPct,
-  } = allocationComposition(allocation, actualUsedMiB);
-  const actualExceedsReserved =
-    actualUsedMiB != null && actualUsedMiB > allocation.memoryMiB;
+  } = allocationComposition(allocation);
+  const actualPct =
+    markerUsedMiB == null
+      ? null
+      : percentOf(markerUsedMiB, allocation.memoryMiB);
 
   return (
     <>
@@ -484,13 +543,8 @@ function EndpointSegmentPattern({
       {actualPct != null && (
         <span
           data-testid="endpoint-segment-actual-marker"
-          className="pointer-events-none absolute inset-y-px z-10 w-0.5 -translate-x-1/2 rounded-full [box-shadow:0_0_0_1px_var(--nt-fill-neutral-opaque-1)]"
-          style={{
-            left: `${actualPct}%`,
-            backgroundColor: actualExceedsReserved
-              ? "var(--nt-fill-serious-base)"
-              : "var(--nt-text-neutral-super)",
-          }}
+          className="pointer-events-none absolute inset-y-px z-10 w-0.5 -translate-x-1/2 rounded-full bg-[var(--nt-text-neutral-super)] [box-shadow:0_0_0_1px_var(--nt-fill-neutral-opaque-1)]"
+          style={{ left: `${actualPct}%` }}
         />
       )}
     </>
@@ -606,8 +660,33 @@ function InventoryAllocationBar({
     device.allocatedMiB ??
     visible.reduce((sum, allocation) => sum + allocation.memoryMiB, 0) +
       hiddenMemoryMiB;
+  // One actual tick at a time: the focused Endpoint's segment carries it while
+  // its usage fits the reservation, otherwise the device's tick stays. In the
+  // sheet the expanded Endpoint row owns the local scale instead.
+  const focusedAllocation =
+    mode === "preview"
+      ? visible.find(
+          (allocation) => allocationKey(allocation) === activeAllocation,
+        )
+      : undefined;
+  const focusedUsedMiB = focusedAllocation
+    ? endpointAllocationUsedMiB(
+        samples,
+        focusedAllocation,
+        allocations.length,
+        cardUsedMiB,
+      )
+    : null;
+  const focusedMarkerMiB =
+    focusedAllocation &&
+    !reservationOverage(focusedUsedMiB, focusedAllocation.memoryMiB)
+      ? focusedUsedMiB
+      : null;
   const actualMarker =
-    cardUsedMiB != null && total != null && total > 0 ? (
+    focusedMarkerMiB == null &&
+    cardUsedMiB != null &&
+    total != null &&
+    total > 0 ? (
       <GpuActualUsageMarker
         allocatedMiB={reserved}
         totalMiB={total}
@@ -749,7 +828,7 @@ function InventoryAllocationBar({
                 <EndpointSegmentPattern
                   allocation={allocation}
                   color={color}
-                  actualUsedMiB={actualUsedMiB}
+                  markerUsedMiB={focusedMarkerMiB}
                 />
               )}
               {isSelected && mode === "select" && (
@@ -840,7 +919,7 @@ function InventoryAllocationBar({
             </HoverCardContent>
           </HoverCard>
         )}
-        {activeAllocation == null && actualMarker}
+        {actualMarker}
       </div>
     </div>
   );
@@ -1712,18 +1791,12 @@ export function GpuDetailsSheet({
                                 actualPercent == null
                                   ? null
                                   : Math.min(100, actualPercent);
-                              const exceedsReserved =
-                                actualPercent != null && actualPercent > 100;
-                              const overageMiB =
-                                actualTotal != null
-                                  ? Math.max(
-                                      0,
-                                      actualTotal - allocation.memoryMiB,
-                                    )
-                                  : null;
-                              const overageMemory = exceedsReserved
-                                ? formatMiBAsGiB(overageMiB)
-                                : null;
+                              const overage = reservationOverage(
+                                actualTotal,
+                                allocation.memoryMiB,
+                              );
+                              const overageMemory =
+                                overage && formatMiBAsGiB(overage.overageMiB);
                               const weights = allocation.modelWeightsMiB;
                               const kv = allocation.kvCacheCapacityMiB;
                               const hasComposition = weights != null;
@@ -1765,7 +1838,7 @@ export function GpuDetailsSheet({
                                     <span
                                       className={cn(
                                         "text-[11px] whitespace-nowrap tabular-nums",
-                                        exceedsReserved
+                                        overage
                                           ? "text-[var(--nt-text-colorful-serious)]"
                                           : "text-muted-foreground",
                                       )}
@@ -1785,76 +1858,84 @@ export function GpuDetailsSheet({
                                         : t("observations.noMeasurement")}
                                     </span>
                                   </div>
-                                  <div
-                                    className={cn("h-2.5", GPU_BAR_TRACK_CLASS)}
-                                  >
-                                    <div className="absolute inset-0 flex overflow-hidden rounded-full">
-                                      {hasComposition ? (
-                                        <>
-                                          {weights > 0 && (
-                                            <span
-                                              className="h-full"
-                                              style={{
-                                                width: `${pct(weights)}%`,
-                                                backgroundColor: ownerTone(
-                                                  mark.color,
-                                                  OWNER_WEIGHTS_TONE,
-                                                ),
-                                              }}
-                                            />
-                                          )}
-                                          {kv != null && kv > 0 && (
-                                            <span
-                                              className="h-full"
-                                              style={{
-                                                width: `${pct(kv)}%`,
-                                                backgroundColor:
-                                                  "var(--nt-fill-neutral-white)",
-                                                backgroundImage: l0Pattern(
-                                                  mark.color,
-                                                ),
-                                              }}
-                                            />
-                                          )}
-                                          {other != null && other > 0 && (
-                                            <span
-                                              className="h-full"
-                                              style={{
-                                                width: `${pct(other)}%`,
-                                                backgroundColor: ownerTone(
-                                                  mark.color,
-                                                  OWNER_SECONDARY_TONE,
-                                                ),
-                                              }}
-                                            />
-                                          )}
-                                        </>
-                                      ) : (
-                                        <span
-                                          className="h-full rounded-full"
-                                          data-testid="expanded-endpoint-usage-bar"
-                                          style={{
-                                            width: `${fillPercent ?? 0}%`,
-                                            backgroundColor: exceedsReserved
-                                              ? "var(--nt-fill-serious-base)"
-                                              : mark.color,
-                                          }}
-                                        />
+                                  {overage ? (
+                                    <EndpointOverageScale
+                                      allocation={allocation}
+                                      color={mark.color}
+                                      reservedPct={overage.reservedPct}
+                                      className="h-2.5"
+                                    />
+                                  ) : (
+                                    <div
+                                      className={cn(
+                                        "h-2.5",
+                                        GPU_BAR_TRACK_CLASS,
                                       )}
+                                    >
+                                      <div className="absolute inset-0 flex overflow-hidden rounded-full">
+                                        {hasComposition ? (
+                                          <>
+                                            {weights > 0 && (
+                                              <span
+                                                className="h-full"
+                                                style={{
+                                                  width: `${pct(weights)}%`,
+                                                  backgroundColor: ownerTone(
+                                                    mark.color,
+                                                    OWNER_WEIGHTS_TONE,
+                                                  ),
+                                                }}
+                                              />
+                                            )}
+                                            {kv != null && kv > 0 && (
+                                              <span
+                                                className="h-full"
+                                                style={{
+                                                  width: `${pct(kv)}%`,
+                                                  backgroundColor:
+                                                    "var(--nt-fill-neutral-white)",
+                                                  backgroundImage: l0Pattern(
+                                                    mark.color,
+                                                  ),
+                                                }}
+                                              />
+                                            )}
+                                            {other != null && other > 0 && (
+                                              <span
+                                                className="h-full"
+                                                style={{
+                                                  width: `${pct(other)}%`,
+                                                  backgroundColor: ownerTone(
+                                                    mark.color,
+                                                    OWNER_SECONDARY_TONE,
+                                                  ),
+                                                }}
+                                              />
+                                            )}
+                                          </>
+                                        ) : (
+                                          <span
+                                            className="h-full rounded-full"
+                                            data-testid="expanded-endpoint-usage-bar"
+                                            style={{
+                                              width: `${fillPercent ?? 0}%`,
+                                              backgroundColor: mark.color,
+                                            }}
+                                          />
+                                        )}
+                                      </div>
+                                      {hasComposition &&
+                                        fillPercent != null && (
+                                          <span
+                                            data-testid="expanded-endpoint-actual-marker"
+                                            className="pointer-events-none absolute inset-y-px z-10 w-0.5 -translate-x-1/2 rounded-full bg-[var(--nt-text-neutral-super)] [box-shadow:0_0_0_1px_var(--nt-fill-neutral-opaque-1)]"
+                                            style={{
+                                              left: `${fillPercent}%`,
+                                            }}
+                                          />
+                                        )}
                                     </div>
-                                    {hasComposition && fillPercent != null && (
-                                      <span
-                                        data-testid="expanded-endpoint-actual-marker"
-                                        className="pointer-events-none absolute inset-y-px z-10 w-0.5 -translate-x-1/2 rounded-full [box-shadow:0_0_0_1px_var(--nt-fill-neutral-opaque-1)]"
-                                        style={{
-                                          left: `${fillPercent}%`,
-                                          backgroundColor: exceedsReserved
-                                            ? "var(--nt-fill-serious-base)"
-                                            : "var(--nt-text-neutral-super)",
-                                        }}
-                                      />
-                                    )}
-                                  </div>
+                                  )}
                                   {hasComposition && (
                                     <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[11px] text-muted-foreground">
                                       <span className="flex items-center gap-1.5">
