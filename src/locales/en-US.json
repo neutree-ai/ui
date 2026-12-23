@@ -4621,7 +4621,7 @@
 	"benchmarks": {
 		"benchmarks": "benchmark",
 		"title": "Benchmarks",
-		"create": "New Benchmark",
+		"create": "Create Benchmark",
 		"empty": "No benchmarks yet.",
 		"fields": {
 			"endpoint": "Endpoint",
@@ -4630,8 +4630,6 @@
 			"topSpeed": "Peak throughput",
 			"speed": "Output throughput (tokens/s)",
 			"requestsPerSecond": "Request throughput (req/s)",
-			"inputMean": "Mean input (tokens)",
-			"outputMean": "Mean output (tokens)",
 			"cacheHit": "Cache hit rate",
 			"success": "Success rate",
 			"servedModel": "Served model name",
@@ -4644,7 +4642,10 @@
 			"levelRequests": "Requests per level",
 			"levelTimeout": "Timeout per level",
 			"ttftMs": "TTFT (ms)",
-			"tpotMs": "TPOT (ms)"
+			"tpotMs": "TPOT (ms)",
+			"tokensMean": "Mean length (tokens)",
+			"input": "Input",
+			"output": "Output"
 		},
 		"sections": {
 			"levels": "Results",
@@ -4782,7 +4783,7 @@
 			"alreadyRunning": "This endpoint is already being benchmarked. Wait until that benchmark ends, then try again.",
 			"alreadyRunningNamed": "The benchmark {{name}} is running on this endpoint. Wait until it ends or cancel it, then try again.",
 			"openRunning": "View {{name}}",
-			"createForbidden": "You do not have permission to create benchmarks in this workspace. Ask an administrator for the permission \"Benchmarks: Create\"."
+			"createForbidden": "You do not have permission to create benchmarks in this workspace. Ask an administrator for the permission \"Benchmarks:Create\"."
 		}
 	},
 	"alerting": {

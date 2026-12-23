@@ -83,10 +83,11 @@ unless it is exactly that (decided by agent).
 when it is `completed` and at least 99% of its requests succeeded.
 
 - Peak throughput: the highest output throughput among the levels that count (also the list column).
-- Turning point (on screen "Knee point"): the lowest concurrency that reaches 90% of the peak. There is none when no
-  or one level counts, or when it is the highest level that counts (throughput may still be rising, or a higher level
-  went wrong); then it and the next figure show the empty value.
-- TTFT P50 at the turning point.
+- Turning point (on screen "Knee point"): the lowest concurrency that reaches 90% of the peak, shown as
+  "Concurrency N". When that is the highest level that counts, throughput was still rising there (or a higher level
+  went wrong), so the turning point lies at or above it: the figure reads "Concurrency ≥ N" (`risingUntil`). With no
+  or one level that counts the figure is the empty value (from user: the 90% rule; decided by agent: "≥").
+- TTFT P50 at the turning point; the empty value unless a turning point was found.
 
 When a level that ran timed out, failed completely or had more than 1% failed requests, one line lists its
 concurrency. The summary is shown for `Succeeded` only and is never stored.
@@ -108,14 +109,17 @@ the name is plain text.
   ended as charts and table. Polled every 3 seconds until the phase is final.
 - Show, `Succeeded`: summary; two charts (output throughput, TTFT P50) over the same evenly spaced concurrencies;
   "Results", one table: concurrency (fixed on the left while scrolling sideways), output throughput, request
-  throughput, TTFT and TPOT (mean, P50, P90, P99 under a group head with the unit), mean input, mean output, cache
-  hit rate, success rate with the level's state and its most frequent error (fixed on the right, so the error stays
-  reachable when the table scrolls); "Test conditions", closed.
-- Show, `Failed` / `Cancelled`: the reason and the detail (failed only), "New benchmark", then the levels that ran.
+  throughput, TTFT and TPOT (mean, P50, P90, P99 under a group head with the unit), mean input and output under
+  "Mean length (tokens)", cache hit rate, success rate with the level's state and its most frequent error (fixed on
+  the right, so the error stays reachable when the table scrolls); "Test conditions", closed. Figures are
+  right-aligned. The row of the turning point is tinted and tagged "Knee point"; output throughput and TTFT P50, the
+  two figures the summary is read from, are set heavier. The success rate of a completed level below 99% is in the
+  notice tone (decided by agent).
+- Show, `Failed` / `Cancelled`: the reason and the detail (failed only), "Create Benchmark", then the levels that ran.
   No summary.
 - Charts: a dashed line labelled "Knee point" marks the turning point when there is one. A benchmark of one level has
   no charts: a single point says less than the table (decided by agent).
-- Tooltips: only on the turning point and the cache hit rate.
+- Tooltips: only on the turning point (the rule, and what "≥" means) and the cache hit rate.
 - Create: name, workspace, endpoint (with the note that the benchmark uses its compute), dataset, concurrencies;
   "Advanced settings" (closed): requests per level and timeout per level. Field notes give the limits only. The
   number of requests of all levels is shown at all times. Success opens the new benchmark.

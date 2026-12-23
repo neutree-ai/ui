@@ -74,11 +74,27 @@ describe("BenchmarksShow", () => {
         },
       }),
     );
-    screen.getByText("benchmarks.summary.turningPoint");
+    // The turning point is a headline figure and marks its row of the table.
+    screen.getByText("benchmarks.values.concurrency:8");
+    const marked = screen
+      .getAllByRole("row")
+      .filter((row) =>
+        row.textContent?.includes("benchmarks.summary.turningPoint"),
+      );
+    expect(marked.map((row) => row.textContent?.slice(0, 1))).toEqual(["8"]);
     screen.getByText("charts");
     // Peak in the summary; P99 of TTFT and TPOT in one table.
     expect(screen.getAllByText("benchmarks.stats.p99")).toHaveLength(2);
     screen.getByText("benchmarks.sections.levels");
+  });
+
+  it("says at or above which concurrency the turning point lies when throughput still rises", () => {
+    show(makeBenchmark());
+    screen.getByText("benchmarks.values.concurrencyAtLeast:8");
+    // No row is the turning point: only the headline label names it.
+    expect(screen.getAllByText("benchmarks.summary.turningPoint")).toHaveLength(
+      1,
+    );
   });
 
   it("shows a P99 of few samples, and no cache hit rate the engine did not report", () => {
