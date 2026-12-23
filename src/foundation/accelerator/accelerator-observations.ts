@@ -466,44 +466,19 @@ export function actualUsageMarkerState(
     : "within-reserved";
 }
 
-/** Where an Endpoint's actual tick can safely be drawn. A tick within its
- * reservation stays in that Endpoint's segment; overflow has no valid
- * in-segment position and moves to the tooltip's local scale instead.
+/** How far measured memory runs past a reservation, and the share of that
+ * usage the reservation covers. Null when usage fits (equal still fits), or
+ * when either side is unknown.
  */
-export function endpointUsageMarkerScope(
+export function reservationOverage(
   usedMiB: number | null,
-  allocatedMiB: number,
-): "segment" | "physical" | "hidden" {
-  if (usedMiB == null) return "hidden";
-  return usedMiB > allocatedMiB ? "physical" : "segment";
-}
-
-type ActualUsageMarkerPresentation = {
-  positionPct: number;
-  state: "within-reserved" | "over-reserved";
-};
-
-/** Position the physical tick from device readings. A hovered allocation may
- * change how the tick reads, but never where it sits on the physical scale.
- */
-export function actualUsageMarkerPresentation({
-  usedMiB,
-  totalMiB,
-  allocatedMiB,
-}: {
-  usedMiB: number | null;
-  totalMiB: number | null;
-  allocatedMiB: number | null;
-}): ActualUsageMarkerPresentation | null {
-  if (usedMiB == null || usedMiB <= 0 || totalMiB == null || totalMiB <= 0) {
+  reservedMiB: number,
+): { overageMiB: number; reservedPct: number } | null {
+  if (usedMiB == null || reservedMiB <= 0 || usedMiB <= reservedMiB)
     return null;
-  }
-
-  const state = actualUsageMarkerState(usedMiB, allocatedMiB);
-
   return {
-    positionPct: percentOf(usedMiB, totalMiB),
-    state: state === "over-reserved" ? state : "within-reserved",
+    overageMiB: usedMiB - reservedMiB,
+    reservedPct: percentOf(reservedMiB, usedMiB),
   };
 }
 

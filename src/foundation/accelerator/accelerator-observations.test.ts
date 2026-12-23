@@ -6,7 +6,6 @@ import {
   allocationFallbackReadings,
   deviceReadings,
   endpointAllocationUsedMiB,
-  endpointUsageMarkerScope,
   type GpuAllocation,
   gpuAllocations,
   groupGpuAllocationsByEndpoint,
@@ -17,6 +16,7 @@ import {
   reading,
   replicaSummary,
   replicaUsage,
+  reservationOverage,
   sampleAge,
   splitGpuEndpointAllocations,
   visibleHardwareFields,
@@ -260,14 +260,15 @@ it.each([
 });
 
 it.each([
-  { used: null, allocated: 10, expected: "hidden" },
-  { used: 8, allocated: 10, expected: "segment" },
-  { used: 10, allocated: 10, expected: "segment" },
-  { used: 11, allocated: 10, expected: "physical" },
+  { used: null, reserved: 10, expected: null },
+  { used: 8, reserved: 10, expected: null },
+  { used: 10, reserved: 10, expected: null },
+  { used: 12.5, reserved: 10, expected: { overageMiB: 2.5, reservedPct: 80 } },
+  { used: 5, reserved: 0, expected: null },
 ])(
-  "Endpoint usage marker for $used / $allocated -> $expected",
-  ({ used, allocated, expected }) => {
-    expect(endpointUsageMarkerScope(used, allocated)).toBe(expected);
+  "reservationOverage of $used used / $reserved reserved",
+  ({ used, reserved, expected }) => {
+    expect(reservationOverage(used, reserved)).toEqual(expected);
   },
 );
 

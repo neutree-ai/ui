@@ -29,7 +29,6 @@ import {
 import { extraHardwareFields } from "@/foundation/accelerator/accelerator-extra-info";
 import {
   type AcceleratorSample,
-  actualUsageMarkerPresentation,
   actualUsageMarkerState,
   allocationComposition,
   allocationKey,
@@ -38,12 +37,12 @@ import {
   type EndpointGpuAllocation,
   endpointAllocationUsedMiB,
   endpointHref,
-  endpointUsageMarkerScope,
   type GpuAllocation,
   hardwareValue,
   type ObservedGpu,
   percentOf,
   reading,
+  reservationOverage,
   sampleAge,
   splitGpuEndpointAllocations,
   visibleHardwareFields,
@@ -253,81 +252,43 @@ function DeviceHealth({ device }: { device: ObservedGpu }) {
   );
 }
 
+/** One Endpoint's usage past its reservation, on a scale as wide as the usage:
+ * the reservation's composition first, then the excess.
+ */
 function EndpointOverageScale({
   allocation,
   color,
-  actualUsedMiB,
+  reservedPct,
   className,
 }: {
   allocation: EndpointGpuAllocation;
   color: string;
-  actualUsedMiB: number;
+  reservedPct: number;
   className?: string;
 }) {
-  const composition = allocationComposition(allocation);
-  const scaleMiB = Math.max(allocation.memoryMiB, actualUsedMiB);
-  if (scaleMiB <= 0) return null;
-
-  const reservedPct = percentOf(allocation.memoryMiB, scaleMiB);
-  const weightsPct = (composition.weightsPct / 100) * reservedPct;
-  const kvPct = (composition.kvPct / 100) * reservedPct;
-  const otherPct = Math.max(0, reservedPct - weightsPct - kvPct);
-
   return (
     <div
       aria-hidden="true"
       data-testid="endpoint-overage-scale"
-      className={cn(
-        "relative h-1.5 rounded-full bg-[var(--nt-fill-neutral-opaque-3)]",
-        className,
-      )}
+      className={cn("flex h-1.5 overflow-hidden rounded-full", className)}
     >
-      {composition.known ? (
-        <>
-          {weightsPct > 0 && (
-            <span
-              className="absolute inset-y-0 left-0 rounded-l-full"
-              style={{
-                width: `${weightsPct}%`,
-                backgroundColor: ownerTone(color, OWNER_WEIGHTS_TONE),
-              }}
-            />
-          )}
-          {kvPct > 0 && (
-            <span
-              className="absolute inset-y-0"
-              style={{
-                left: `${weightsPct}%`,
-                width: `${kvPct}%`,
-                backgroundColor: "var(--nt-fill-neutral-white)",
-                backgroundImage: l0Pattern(color),
-              }}
-            />
-          )}
-          {otherPct > 0 && (
-            <span
-              className="absolute inset-y-0"
-              style={{
-                left: `${weightsPct + kvPct}%`,
-                width: `${otherPct}%`,
-                backgroundColor: ownerTone(color, OWNER_SECONDARY_TONE),
-              }}
-            />
-          )}
-        </>
-      ) : (
-        <span
-          className="absolute inset-y-0 left-0 rounded-l-full"
-          style={{
-            width: `${reservedPct}%`,
-            backgroundColor: ownerTone(color, OWNER_SECONDARY_TONE),
-          }}
-        />
-      )}
-      <span
-        className="absolute inset-y-0 right-0 rounded-r-full"
+      <div
+        className="relative h-full"
         style={{
-          left: `${reservedPct}%`,
+          width: `${reservedPct}%`,
+          backgroundColor: ownerTone(color, OWNER_SECONDARY_TONE),
+        }}
+      >
+        <EndpointSegmentPattern
+          allocation={allocation}
+          color={color}
+          markerUsedMiB={null}
+        />
+      </div>
+      {/* The minimum keeps a small excess on a large reservation visible. */}
+      <span
+        className="h-full min-w-1.5 flex-1"
+        style={{
           backgroundImage:
             "repeating-linear-gradient(-45deg, var(--nt-fill-serious-base) 0 2px, var(--nt-fill-serious-light) 2px 5px)",
         }}
@@ -351,9 +312,8 @@ function EndpointAllocationTooltip({
     actualUsedMiB != null && allocation.memoryMiB > 0
       ? (actualUsedMiB / allocation.memoryMiB) * 100
       : null;
-  const overageMemory = formatMiBAsGiB(
-    (actualUsedMiB ?? 0) - allocation.memoryMiB,
-  );
+  const overage = reservationOverage(actualUsedMiB, allocation.memoryMiB);
+  const overageMemory = overage && formatMiBAsGiB(overage.overageMiB);
   const hasComposition = allocation.modelWeightsMiB != null;
   const metric = (
     label: string,
@@ -448,11 +408,15 @@ function EndpointAllocationTooltip({
       <div className="mt-2.5 border-t border-[var(--nt-stroke-neutral-trans-2)] pt-2.5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-1.5">
-            <span
-              data-testid="actual-marker-legend"
-              aria-hidden="true"
-              className="h-3 w-0.5 shrink-0 rounded-full bg-[var(--nt-text-neutral-super)] [box-shadow:0_0_0_1px_var(--nt-fill-neutral-opaque-1)]"
-            />
+            {/* The tick names the one in this Endpoint's segment; without it
+                the bar's only tick is the device's. */}
+            {actualUsedMiB != null && !overage && (
+              <span
+                data-testid="actual-marker-legend"
+                aria-hidden="true"
+                className="h-3 w-0.5 shrink-0 rounded-full bg-[var(--nt-text-neutral-super)] [box-shadow:0_0_0_1px_var(--nt-fill-neutral-opaque-1)]"
+              />
+            )}
             <span className="whitespace-nowrap text-[10px] leading-4 text-muted-foreground">
               {t("observations.actualVramUsage")}
             </span>
@@ -461,18 +425,18 @@ function EndpointAllocationTooltip({
             <MemoryValue mib={actualUsedMiB} />
           </strong>
         </div>
-        {actualUsedMiB != null && actualUsedMiB > allocation.memoryMiB && (
+        {overage && (
           <EndpointOverageScale
             allocation={allocation}
             color={color}
-            actualUsedMiB={actualUsedMiB}
+            reservedPct={overage.reservedPct}
             className="mt-2"
           />
         )}
         <p className="mt-1 text-right text-[10px] leading-4 text-muted-foreground">
           {actualPercent == null
             ? t("observations.noMeasurement")
-            : actualPercent > 100 && overageMemory != null
+            : overageMemory != null
               ? t("observations.usedAndExceedsReserved", {
                   percent: Math.round(actualPercent),
                   memory: overageMemory,
@@ -489,11 +453,12 @@ function EndpointAllocationTooltip({
 function EndpointSegmentPattern({
   allocation,
   color,
-  actualUsedMiB,
+  markerUsedMiB,
 }: {
   allocation: EndpointGpuAllocation;
   color: string;
-  actualUsedMiB: number | null;
+  /** Usage to mark on the reservation's scale; null draws composition only. */
+  markerUsedMiB: number | null;
 }) {
   const {
     known: hasComposition,
@@ -501,14 +466,10 @@ function EndpointSegmentPattern({
     kvPct,
     otherPct: remainingPct,
   } = allocationComposition(allocation);
-  const markerScope = endpointUsageMarkerScope(
-    actualUsedMiB,
-    allocation.memoryMiB,
-  );
   const actualPct =
-    markerScope === "segment" && actualUsedMiB != null
-      ? percentOf(actualUsedMiB, allocation.memoryMiB)
-      : null;
+    markerUsedMiB == null
+      ? null
+      : percentOf(markerUsedMiB, allocation.memoryMiB);
 
   return (
     <>
@@ -560,7 +521,7 @@ function EndpointSegmentPattern({
           )}
         </>
       )}
-      {!hasComposition && markerScope === "segment" && actualPct != null && (
+      {!hasComposition && actualPct != null && (
         <>
           <span
             data-testid="endpoint-segment-unused-fill"
@@ -579,7 +540,7 @@ function EndpointSegmentPattern({
           />
         </>
       )}
-      {markerScope === "segment" && actualPct != null && (
+      {actualPct != null && (
         <span
           data-testid="endpoint-segment-actual-marker"
           className="pointer-events-none absolute inset-y-px z-10 w-0.5 -translate-x-1/2 rounded-full bg-[var(--nt-text-neutral-super)] [box-shadow:0_0_0_1px_var(--nt-fill-neutral-opaque-1)]"
@@ -599,10 +560,17 @@ const ACTUAL_USAGE_MARKER_CLASS =
   "w-0.5 rounded-full [box-shadow:0_0_0_1px_var(--nt-fill-neutral-opaque-1)]";
 
 function GpuActualUsageMarker({
-  presentation,
+  usedMiB,
+  allocatedMiB,
+  totalMiB,
 }: {
-  presentation: NonNullable<ReturnType<typeof actualUsageMarkerPresentation>>;
+  usedMiB: number;
+  allocatedMiB: number | null;
+  totalMiB: number;
 }) {
+  const state = actualUsageMarkerState(usedMiB, allocatedMiB);
+  if (state === "hidden") return null;
+
   return (
     <span
       aria-hidden="true"
@@ -612,8 +580,8 @@ function GpuActualUsageMarker({
         ACTUAL_USAGE_MARKER_CLASS,
       )}
       style={{
-        left: `${presentation.positionPct}%`,
-        backgroundColor: ACTUAL_USAGE_MARKER_COLOR[presentation.state],
+        left: `${percentOf(usedMiB, totalMiB)}%`,
+        backgroundColor: ACTUAL_USAGE_MARKER_COLOR[state],
       }}
     />
   );
@@ -692,36 +660,38 @@ function InventoryAllocationBar({
     device.allocatedMiB ??
     visible.reduce((sum, allocation) => sum + allocation.memoryMiB, 0) +
       hiddenMemoryMiB;
+  // One actual tick at a time: the focused Endpoint's segment carries it while
+  // its usage fits the reservation, otherwise the device's tick stays. In the
+  // sheet the expanded Endpoint row owns the local scale instead.
   const focusedAllocation =
-    activeAllocation == null
-      ? null
-      : (visible.find(
+    mode === "preview"
+      ? visible.find(
           (allocation) => allocationKey(allocation) === activeAllocation,
-        ) ?? null);
-  const focusedUsedMiB =
-    focusedAllocation == null
-      ? null
-      : endpointAllocationUsedMiB(
-          samples,
-          focusedAllocation,
-          allocations.length,
-          cardUsedMiB,
-        );
-  const showPhysicalMarker =
-    mode === "select" ||
-    focusedAllocation == null ||
-    endpointUsageMarkerScope(focusedUsedMiB, focusedAllocation.memoryMiB) ===
-      "physical";
-  const markerPresentation = showPhysicalMarker
-    ? actualUsageMarkerPresentation({
-        usedMiB: cardUsedMiB,
-        totalMiB: total,
-        allocatedMiB: reserved,
-      })
+        )
+      : undefined;
+  const focusedUsedMiB = focusedAllocation
+    ? endpointAllocationUsedMiB(
+        samples,
+        focusedAllocation,
+        allocations.length,
+        cardUsedMiB,
+      )
     : null;
+  const focusedMarkerMiB =
+    focusedAllocation &&
+    !reservationOverage(focusedUsedMiB, focusedAllocation.memoryMiB)
+      ? focusedUsedMiB
+      : null;
   const actualMarker =
-    markerPresentation != null ? (
-      <GpuActualUsageMarker presentation={markerPresentation} />
+    focusedMarkerMiB == null &&
+    cardUsedMiB != null &&
+    total != null &&
+    total > 0 ? (
+      <GpuActualUsageMarker
+        allocatedMiB={reserved}
+        totalMiB={total}
+        usedMiB={cardUsedMiB}
+      />
     ) : null;
   const actualLegend =
     cardUsedMiB != null ? (
@@ -858,10 +828,7 @@ function InventoryAllocationBar({
                 <EndpointSegmentPattern
                   allocation={allocation}
                   color={color}
-                  // In the sheet, the expanded Endpoint row owns the local
-                  // actual scale. The shared card track only shows composition
-                  // so it never carries two different actual markers.
-                  actualUsedMiB={mode === "select" ? null : actualUsedMiB}
+                  markerUsedMiB={focusedMarkerMiB}
                 />
               )}
               {isSelected && mode === "select" && (
@@ -1824,18 +1791,12 @@ export function GpuDetailsSheet({
                                 actualPercent == null
                                   ? null
                                   : Math.min(100, actualPercent);
-                              const exceedsReserved =
-                                actualPercent != null && actualPercent > 100;
-                              const overageMiB =
-                                actualTotal != null
-                                  ? Math.max(
-                                      0,
-                                      actualTotal - allocation.memoryMiB,
-                                    )
-                                  : null;
-                              const overageMemory = exceedsReserved
-                                ? formatMiBAsGiB(overageMiB)
-                                : null;
+                              const overage = reservationOverage(
+                                actualTotal,
+                                allocation.memoryMiB,
+                              );
+                              const overageMemory =
+                                overage && formatMiBAsGiB(overage.overageMiB);
                               const weights = allocation.modelWeightsMiB;
                               const kv = allocation.kvCacheCapacityMiB;
                               const hasComposition = weights != null;
@@ -1877,7 +1838,7 @@ export function GpuDetailsSheet({
                                     <span
                                       className={cn(
                                         "text-[11px] whitespace-nowrap tabular-nums",
-                                        exceedsReserved
+                                        overage
                                           ? "text-[var(--nt-text-colorful-serious)]"
                                           : "text-muted-foreground",
                                       )}
@@ -1897,11 +1858,11 @@ export function GpuDetailsSheet({
                                         : t("observations.noMeasurement")}
                                     </span>
                                   </div>
-                                  {exceedsReserved && actualTotal != null ? (
+                                  {overage ? (
                                     <EndpointOverageScale
                                       allocation={allocation}
                                       color={mark.color}
-                                      actualUsedMiB={actualTotal}
+                                      reservedPct={overage.reservedPct}
                                       className="h-2.5"
                                     />
                                   ) : (
