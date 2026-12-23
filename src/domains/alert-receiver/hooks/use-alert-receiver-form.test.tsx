@@ -163,7 +163,7 @@ describe("useAlertReceiverForm", () => {
       }
     ).refineCoreProps;
 
-    act(() => onMutationError({ code: "10343", message: "bad secret" }));
+    act(() => onMutationError({ code: "10377", message: "bad secret" }));
     act(() => onMutationError({ code: "10367", message: "bad locale" }));
 
     await waitFor(() =>

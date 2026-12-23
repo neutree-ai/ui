@@ -197,7 +197,7 @@ describe("alert receiver validation", () => {
   );
 
   it.each([
-    { error: { code: "10343" }, field: "spec.webhook.secret" },
+    { error: { code: "10377" }, field: "spec.webhook.secret" },
     { error: { code: "10367" }, field: "spec.locale" },
     { error: { code: "10368" }, field: "spec.locale" },
     { error: { code: "10365" }, field: "spec.webhook.ca_cert" },

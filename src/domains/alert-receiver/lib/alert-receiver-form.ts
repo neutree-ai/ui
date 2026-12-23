@@ -156,7 +156,7 @@ export function generateWebhookSecret(): string {
   return SECRET_PREFIX + btoa(String.fromCharCode(...bytes));
 }
 
-/** Blank (no signing, or keep on edit), or `whsec_` and a base64 key (code 10343). Returns the message key. */
+/** Blank (no signing, or keep on edit), or `whsec_` and a base64 key (code 10377). Returns the message key. */
 export function validateWebhookSecret(value: string): string | undefined {
   const secret = value.trim();
   if (!secret) return undefined;
@@ -178,7 +178,7 @@ export function validateMatchLabels(
 }
 
 /**
- * An http(s) URL with a host, as the API requires (codes 10340 and 10341).
+ * An http(s) URL with a host, as the API requires (codes 10374 and 10375).
  * Returns the message key of the problem.
  */
 export function validateWebhookUrl(url: string): string | undefined {
@@ -222,23 +222,23 @@ const ALERT_RECEIVER_ERRORS: Record<
   string,
   { field: string; message: string }
 > = {
-  "10340": {
+  "10374": {
     field: "spec.webhook.url",
     message: "alert_receivers.validation.urlRequired",
   },
-  "10341": {
+  "10375": {
     field: "spec.webhook.url",
     message: "alert_receivers.validation.urlScheme",
   },
-  "10342": {
+  "10376": {
     field: "spec.webhook.timeout_seconds",
     message: "alert_receivers.validation.timeoutRange",
   },
-  "10343": {
+  "10377": {
     field: "spec.webhook.secret",
     message: "alert_receivers.validation.secretFormat",
   },
-  "10344": {
+  "10378": {
     field: "spec.match_labels",
     message: "alert_receivers.validation.matchLabelsInvalid",
   },

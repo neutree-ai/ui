@@ -26,12 +26,12 @@ UI type `types.ts`; form type `AlertReceiverFormValues` (`lib/alert-receiver-for
 | `spec.type` | `webhook` | always `webhook`, not shown | no | no | 10339 |
 | `spec.enabled` | bool | no; form `true` | no | yes (switch) | `coalesce(enabled, true)` |
 | `spec.locale` | string (BCP 47) | yes; preselected (see Roles) | no | yes (select) | 10368 missing or not a language tag (trigger); 10367 not a server locale (proxy). The language of the summary, description and stale text the webhooks carry; a locale the server later drops is sent in `en-US` |
-| `spec.webhook.url` | string | yes | no | yes | 10340 blank, 10341 not `^https?://[^/?#]+` |
-| `spec.webhook.secret` | string | no | yes (`api:"-"`) | write-only | 10343 not `whsec_` + base64 key; the decoded key signs `webhook-signature` |
-| `spec.webhook.timeout_seconds` | int | no; absent (10) | no | yes | 10342: integer 1..60 |
+| `spec.webhook.url` | string | yes | no | yes | 10374 blank, 10375 not `^https?://[^/?#]+` |
+| `spec.webhook.secret` | string | no | yes (`api:"-"`) | write-only | 10377 not `whsec_` + base64 key; the decoded key signs `webhook-signature` |
+| `spec.webhook.timeout_seconds` | int | no; absent (10) | no | yes | 10376: integer 1..60 |
 | `spec.webhook.ca_cert` | string (PEM) | no; `""` (absent) | no | yes | 10365 not PEM certificates (proxy and trigger); trusted in addition to the system roots |
 | `spec.webhook.insecure_skip_verify` | bool | no; `false` (absent) | no | yes | 10366 not a boolean |
-| `spec.match_labels` | `Record<string,string>` or null | no; null (every alert) | no | yes | 10344 not a string map |
+| `spec.match_labels` | `Record<string,string>` or null | no; null (every alert) | no | yes | 10378 not a string map |
 | `spec.match_labels.workspace` | string | no; absent (all workspaces and global alerts) | no | yes (Workspace select) | as above |
 | `status.phase` | Pending / Ready / Disabled / Failed / Deleted | server | no | no | controller |
 | `status.{error_message,last_transition_time}` | string / timestamp | server | no | no | controller |
@@ -96,11 +96,11 @@ notification provider also toasts the server message. A taken name is recognised
 
 | code | field | message key |
 |---|---|---|
-| 10340 | `spec.webhook.url` | `alert_receivers.validation.urlRequired` |
-| 10341 | `spec.webhook.url` | `alert_receivers.validation.urlScheme` |
-| 10342 | `spec.webhook.timeout_seconds` | `alert_receivers.validation.timeoutRange` |
-| 10343 | `spec.webhook.secret` | `alert_receivers.validation.secretFormat` |
-| 10344 | `spec.match_labels` | `alert_receivers.validation.matchLabelsInvalid` |
+| 10374 | `spec.webhook.url` | `alert_receivers.validation.urlRequired` |
+| 10375 | `spec.webhook.url` | `alert_receivers.validation.urlScheme` |
+| 10376 | `spec.webhook.timeout_seconds` | `alert_receivers.validation.timeoutRange` |
+| 10377 | `spec.webhook.secret` | `alert_receivers.validation.secretFormat` |
+| 10378 | `spec.match_labels` | `alert_receivers.validation.matchLabelsInvalid` |
 | 10365 | `spec.webhook.ca_cert` | `common.tls.pemInvalid` |
 | 10367 | `spec.locale` | `alert_receivers.validation.localeUnavailable` |
 | 10368 | `spec.locale` | `alert_receivers.validation.localeRequired` |
