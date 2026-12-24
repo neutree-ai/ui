@@ -679,7 +679,9 @@ export function Table<
     const previous = appliedPermanent.current;
     if (JSON.stringify(previous) === JSON.stringify(permanent)) return;
     appliedPermanent.current = permanent;
-    applyFilters(userFilters(table.refineCore.filters, previous), "replace");
+    // From the current state, not this render's: a search may have been applied since.
+    table.refineCore.setFilters((current) => userFilters(current, previous));
+    table.setPageIndex(0);
   }, [permanent]);
 
   const tableOptions = useMemo<TableOptionsResolved<TData>>(
