@@ -194,6 +194,18 @@ describe("Table filters", () => {
     await waitFor(() => expect(lastQuery()?.filters).toEqual([nameX]));
   });
 
+  it("does not restore a dropped permanent filter with a search typed before the drop", async () => {
+    const { rerender } = renderTable();
+    await screen.findByText("n1");
+
+    search("x");
+    rerender([]);
+
+    await waitFor(() => expect(lastQuery()?.filters).toEqual([nameX]));
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    expect(lastQuery()?.filters).toEqual([nameX]);
+  });
+
   it.each([
     {
       change: "permanent filter",

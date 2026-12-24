@@ -12,16 +12,17 @@ export function TableSearch({ onSearch }: TableSearchProps) {
   const { t } = useTranslation();
   const [value, setValue] = useState("");
   const debounceRef = useRef<ReturnType<typeof setTimeout>>();
+  // The timer calls the latest onSearch: the one of the render where the user
+  // typed would apply the filters of that render.
+  const onSearchRef = useRef(onSearch);
+  onSearchRef.current = onSearch;
 
-  const handleChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const v = e.target.value;
-      setValue(v);
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-      debounceRef.current = setTimeout(() => onSearch(v), 300);
-    },
-    [onSearch],
-  );
+  const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const v = e.target.value;
+    setValue(v);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => onSearchRef.current(v), 300);
+  }, []);
 
   useEffect(() => {
     return () => {
