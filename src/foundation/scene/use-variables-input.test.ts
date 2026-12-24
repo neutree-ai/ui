@@ -1,6 +1,11 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { type Schema, useVariablesInput } from "./use-variables-input";
+import {
+  DUPLICATE_KEY_ERROR,
+  INCOMPLETE_ROW_ERROR,
+  type Schema,
+  useVariablesInput,
+} from "./use-variables-input";
 
 const fillEditingRow = (
   result: { current: ReturnType<typeof useVariablesInput> },
@@ -582,4 +587,39 @@ describe("useVariablesInput", () => {
       vi.useRealTimers();
     });
   });
+});
+
+describe("useVariablesInput with strict rows", () => {
+  it.each([
+    {
+      key: " env ",
+      value: "prod",
+      final: false,
+      saved: { team: "a", env: "prod" },
+    },
+    { key: "env", value: "", final: false, error: undefined },
+    { key: "env", value: " ", final: true, error: INCOMPLETE_ROW_ERROR },
+    { key: "", value: "prod", final: true, error: INCOMPLETE_ROW_ERROR },
+    { key: "", value: "", final: true, error: undefined },
+    { key: " team", value: "b", final: false, error: DUPLICATE_KEY_ERROR },
+  ])(
+    "row '$key'='$value', final $final",
+    ({ key, value, final, saved, error }) => {
+      const onChange = vi.fn();
+      const { result } = renderHook(() =>
+        useVariablesInput({ value: { team: "a" }, onChange, strict: true }),
+      );
+      const rowId = result.current.editingRows[0].id;
+      fillEditingRow(result, rowId, key, value);
+
+      let ok = false;
+      act(() => {
+        ok = result.current.saveEditingRows([rowId], { final });
+      });
+
+      expect(onChange.mock.lastCall?.[0]).toEqual(saved);
+      expect(result.current.editingRowErrors[rowId]).toBe(error);
+      expect(ok).toBe(error === undefined);
+    },
+  );
 });

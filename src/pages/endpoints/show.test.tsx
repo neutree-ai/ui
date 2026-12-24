@@ -46,6 +46,10 @@ vi.mock("@refinedev/core", () => ({
   useShow: useShowMock,
 }));
 
+vi.mock("@/domains/alert/components/EndpointActiveAlerts", () => ({
+  EndpointActiveAlerts: () => null,
+}));
+
 vi.mock("@/components/ui/tabs", () => ({
   Tabs: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   TabsContent: ({ children, value }: { children: ReactNode; value: string }) =>

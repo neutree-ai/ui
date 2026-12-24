@@ -100,6 +100,20 @@ serve them); log sinks are not in the exportable set. Tests: `use-yaml-import.te
 therefore disappear. Model Catalog also seeds its editor through this serializer (see its contract).
 Tests: `foundation/scene/yaml-transform.test.ts`.
 
+## Table filters
+
+`foundation/scene/Table.tsx` keeps its column definitions while the columns keep their shape (ids, accessors, flags,
+string headers); function headers, cells and filters render the page's latest props. Refine's `useTable` drops every
+filter that does not come from a column whenever the definitions change, so this is what keeps the search box
+(`searchField`, `contains`) and a page's `filters` controls through a re-render. Refine also keeps a copy of the first
+`refineCoreProps.filters.permanent`; when the page passes a different permanent list, the table replaces its filters
+with the user's own (`userFilters`, `foundation/scene/permanent-filters.ts`), so a dropped permanent filter stops
+narrowing. A new search, filter or permanent list returns to the first page; queries keep the previous rows until the
+new ones arrive (`keepPreviousData`), so a filter change does not swap the rows for the loading row. The page's empty
+text shows only while no user filter narrows the list. Rows carry `rowTestId` and `data-row-key` (`rowKey`, else
+`metadata.name`). `loading` keeps the loading row while a page waits for data besides the list (Alerts: the server
+text), so the rows do not render twice. Tests: `foundation/scene/Table.test.tsx`, `foundation/scene/permanent-filters.test.ts`.
+
 ## Table batch delete
 
 `foundation/scene/Table.tsx` sets `enableRowSelection: enableBatchDelete`, a table-wide flag.
@@ -113,7 +127,7 @@ A kind declares its status phases once, in `domains/<kind>/lib/phases.ts`:
 `phases(prefix, { Phase: tone }, { fallback, lowercase }?)` (`foundation/role/phases.ts`) names the label prefix
 (`<prefix>.<phase>`, or the lowercased phase with `lowercase`) and the tone each phase reads as. `check-i18n-keys`
 verifies every listed phase's label. `foundation/role/PhaseStatus` renders a status with its table: `BaseStatus`
-draws the chip, the error message and last transition time on hover, and `EmptyValue` for an absent phase. A phase
+draws the chip, the error message and last transition time on hover (a status with neither has no tooltip), and `EmptyValue` for an absent phase. A phase
 missing from the table takes `fallback`, or no tone when unset. With `hideWhenAbsent` an absent phase renders nothing:
 the cluster, endpoint and external endpoint show headers use it, so the identity line carries no lone dash before the
 controller reports a phase.
@@ -203,6 +217,8 @@ directory it does not name; a module only one kind uses belongs in that kind's d
 
 - `accelerator/` — accelerator observations, device allocation and placement capacity (see Accelerator resources).
 - `ai-traces/` — AI gateway trace rows and their queries (AI Traces, API Key).
+- `alert/` — how an alert's name and severity read: `alertNameText`, `alertSeverityPhases`, `AlertSeverityBadge`
+  (Alert, Alert Rule).
 - `cache-version/` — cache runtime versions and the engine versions each supports (Cluster, Endpoint).
 - `endpoint-phase/` — endpoint status phases and their tones (Endpoint, Cluster, External Endpoint, model pickers).
 - `grafana/` — Grafana dashboard configuration, URLs and embeds (Dashboard, Cluster, Endpoint, External Endpoint).
@@ -215,9 +231,38 @@ directory it does not name; a module only one kind uses belongs in that kind's d
   models, model source, and the option groups and badge that show them; its registry error body (reasons,
   `references`, `problems`) is shared by the model routes and the inbox routes.
 - `oem-config/` — the OEM branding record (OEM Config, login, app shell).
+- `server-locale/` — the languages the server writes text in, with their messages (Alert, Alert Receiver); see
+  Server locales.
 - `recipe/` — model catalog recipes: types, composition, VRAM estimate (Model Catalog, Endpoint).
 - `service-account/` — application (ServiceAccount) error codes (Service Account, API Key).
 - `token-quota/` — token quota amounts, units and periods (see Token quotas).
+
+## Server locales
+
+Text the server also sends elsewhere (webhook summaries today) has one source: the server's catalog,
+`GET /api/v1/locales` (any signed-in user; `{fallback, locales: [{code, nativeName, messages}]}`, sorted by code;
+ETag with `Cache-Control: no-cache`). The UI ships no copy of it and names no language: the list is whatever the
+server build registers.
+
+- `useServerLocales()` (`server-locale/use-server-locales.ts`) reads it with `useCustom` once per page load:
+  `staleTime: Infinity` (the browser revalidates by ETag on reload), endless background retries with the library's
+  backoff, no error notification. `ServerLocalesPrefetch` mounts it in the signed-in shell (`DefaultLayout`), so it
+  loads alongside the first page's own requests and stays cached.
+- On success every locale's `messages` is added to the i18next namespace `server` (`SERVER_NAMESPACE`,
+  `addServerLocales`), so the server's keys never clash with the UI's `translation` keys. `t(key, { ns: "server" })`
+  follows the UI language; a language the server lacks falls back to `en-US` (i18next `fallbackLng`). All languages
+  arrive at once, so a language switch needs no request.
+- The hook returns `locales` (empty until the first answer), `isWaiting` (true until the first answer or first
+  failure; a page joins it to its own loading state) and `isLoaded`.
+- `preferredServerLocale(locales, uiLanguage, fallback)`: the UI language when the server has it, else the fallback.
+  `usePreselectServerLocale(form, name, enabled)` writes it into a blank form field once the list arrives, with
+  `setValue` (the form does not count as changed); a chosen value is kept.
+  `serverLocaleLabel(locales, code)`: the locale's `nativeName`, else the code.
+- `ServerLocaleSelect` (form): options `nativeName` / `code` from the hook; a stored code the server no longer has is
+  kept as an option labelled with the code. Disabled, with the shared `loading` text, until the list arrives.
+  `ServerLocaleName` (detail): `serverLocaleLabel` through `FieldValue`.
+- Tests: `server-locale/server-locales.test.ts`, `server-locale/use-server-locales.test.tsx`,
+  `server-locale/ServerLocaleSelect.test.tsx`.
 
 ## Token quotas
 
@@ -240,7 +285,7 @@ Resource list invalidation and extra invalidation are caller options. Tests: `sc
 `foundation/hooks/use-workspace.ts` serves workspaced resource lists and forms. `useWorkspaceOptions` reads
 `workspaces`, name ascending, 100 rows per request; search uses `metadata->>name` contains on the server.
 `useWorkspaceSearch` debounces searches and labels options with technical names. `WorkspaceField` retains a selected
-option absent from the search results. Tests: `use-workspace.test.ts`, `WorkspaceField.test.tsx`.
+option absent from the search results; `allOption` lists "all workspaces" (`ALL_WORKSPACES`) first. Tests: `use-workspace.test.ts`, `WorkspaceField.test.tsx`.
 
 `useWorkspace` prefers the URL workspace, including a name absent from the returned rows. Without a URL it accepts
 the `__workspace__` local-storage preference only if present in the first options page, otherwise `_all_`.
@@ -253,6 +298,14 @@ Only list routes copy URL selection into storage. Loading is returned separately
 These are query/form decisions, not API authorization: `api.validate_metadata_workspace` (`004_required_fields`)
 checks required text, DNS-style format and length on attached resource triggers, and resource policies call
 `api.has_permission` (`001_rbac`, later policy migrations). The selection neither creates a Workspace nor grants access.
+
+## Menu and route permissions
+
+A resource whose meta names `requiredPermission` is listed in the menu only for a user holding it, and its route is
+wrapped in `PermissionGate` with the same permission. Both ask `has_permission_in_any_scope` (`useHasAnyPermission`):
+a global, OrgUnit-scoped or Team-scoped grant counts; a workspace-scoped grant does not. With `globalPermission: true`
+in the meta and `PermissionGate global`, only a global grant counts (`useHasGlobalPermission`), for a page whose API
+checks exactly that. These gates decide what the UI offers; the server checks every request.
 
 ## Accelerator resources
 

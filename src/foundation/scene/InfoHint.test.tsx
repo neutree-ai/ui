@@ -95,4 +95,35 @@ describe("InfoHint", () => {
       "Why this matters.",
     );
   });
+
+  it("names the button by its label and shows longer content in the tooltip", () => {
+    render(
+      <>
+        <input aria-label="Before" />
+        <Section
+          title="Webhook"
+          hint={
+            <InfoHint label="What a request contains">
+              <p>Each request is a POST.</p>
+            </InfoHint>
+          }
+        >
+          body
+        </Section>
+      </>,
+    );
+
+    const before = screen.getByLabelText("Before");
+    const hint = screen.getByRole("button", {
+      name: "What a request contains",
+    });
+    act(() => before.focus());
+    fireEvent.keyDown(before, { key: "Tab" });
+    act(() => hint.focus());
+    fireEvent.keyUp(hint, { key: "Tab" });
+
+    expect(screen.getByRole("tooltip").textContent).toContain(
+      "Each request is a POST.",
+    );
+  });
 });

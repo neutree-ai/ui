@@ -84,4 +84,16 @@ describe("WorkspaceField", () => {
     // Matched as an option, not just as the trigger's label.
     screen.getByRole("option", { name: "ws-elsewhere" });
   });
+
+  it("offers all workspaces first and keeps it as the value when asked", () => {
+    render(<WorkspaceField allOption value="_all_" />);
+    openField();
+
+    const listed = screen.getAllByRole("option").map((o) => o.textContent);
+    expect(listed).toEqual([
+      "workspaces.options.allWorkspaces",
+      "ws-alpha",
+      "ws-beta",
+    ]);
+  });
 });

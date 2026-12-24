@@ -11,7 +11,10 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { useHasAnyPermission } from "@/foundation/hooks/use-has-permission";
+import {
+  useHasAnyPermission,
+  useHasGlobalPermission,
+} from "@/foundation/hooks/use-has-permission";
 import { useWorkspace } from "@/foundation/hooks/use-workspace";
 import {
   buildMenuItemPaths,
@@ -39,15 +42,21 @@ type AppSidebarMenuItemProps = {
   state: "collapsed" | "expanded";
 };
 
+// Any one listed permission lists the entry, e.g. a Team admin on the organization.
+const requiredPermission = (item: TreeMenuItem) =>
+  item.meta?.requiredPermission as string | string[] | undefined;
+
 // A resource whose meta names a requiredPermission is listed only for users
 // holding it (and not while that is still being checked, to avoid a flash).
+// With `globalPermission` only a global grant counts.
 function AppSidebarMenuItem(props: AppSidebarMenuItemProps) {
-  // Any one listed permission lists the entry, e.g. a Team admin on the organization.
-  const requiredPermission = props.item.meta?.requiredPermission as
-    | string
-    | string[]
-    | undefined;
-  const { allowed } = useHasAnyPermission(requiredPermission);
+  const permission = requiredPermission(props.item);
+  const global = props.item.meta?.globalPermission === true;
+  const inAnyScope = useHasAnyPermission(global ? undefined : permission);
+  const globally = useHasGlobalPermission(
+    global ? (permission as string) : undefined,
+  );
+  const { allowed } = global ? globally : inAnyScope;
   if (!allowed) {
     return null;
   }
@@ -112,6 +121,36 @@ function AppSidebarMenuLink({ item, state }: AppSidebarMenuItemProps) {
   );
 }
 
+// Any one of the entries' permissions, when every entry names one; an entry
+// open to everyone keeps its group open too.
+const groupPermissions = (items: TreeMenuItem[]) => {
+  const permissions = items.map(requiredPermission);
+  return permissions.every((permission) => permission !== undefined)
+    ? [...new Set(permissions.flat())]
+    : undefined;
+};
+
+// Gated by its entries, so its label never stands over an empty list.
+function AppSidebarGroup({ item, state }: AppSidebarMenuItemProps) {
+  const children = item.children.filter((i) => !i.meta?.hide);
+  const { allowed } = useHasAnyPermission(groupPermissions(children));
+  if (!allowed) {
+    return null;
+  }
+  return (
+    <SidebarGroup>
+      <SidebarGroupLabel>{item.meta?.title ?? item.name}</SidebarGroupLabel>
+      <SidebarGroupContent>
+        <SidebarMenu>
+          {children.map((childItem, key) => (
+            <AppSidebarMenuItem key={key} item={childItem} state={state} />
+          ))}
+        </SidebarMenu>
+      </SidebarGroupContent>
+    </SidebarGroup>
+  );
+}
+
 type AppSidebarProps = {
   logo?: {
     collapsed?: React.ReactElement | React.ReactNode;
@@ -137,28 +176,7 @@ export function AppSidebar({ logo }: AppSidebarProps) {
             .filter((i) => !i.meta?.hide)
             .map((item, key) => {
               if (item.children.length) {
-                return (
-                  <SidebarGroup key={key}>
-                    <SidebarGroupLabel>
-                      {item.meta?.title ?? item.name}
-                    </SidebarGroupLabel>
-                    <SidebarGroupContent>
-                      <SidebarMenu>
-                        {item.children
-                          .filter((i) => !i.meta?.hide)
-                          .map((childItem, key) => {
-                            return (
-                              <AppSidebarMenuItem
-                                key={key}
-                                item={childItem}
-                                state={state}
-                              />
-                            );
-                          })}
-                      </SidebarMenu>
-                    </SidebarGroupContent>
-                  </SidebarGroup>
-                );
+                return <AppSidebarGroup key={key} item={item} state={state} />;
               }
 
               return (

@@ -23,7 +23,6 @@ import {
   isHttpUrl,
   isLdapsUrl,
   isLdapUrl,
-  isPemBundleOrEmpty,
   isValidIdentitySourceName,
   isValidPageSize,
   isValidSyncInterval,
@@ -36,6 +35,7 @@ import type { IdentitySource } from "@/domains/identity-source/types";
 import { REST_URL } from "@/foundation/lib/api";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { FormSelect } from "@/foundation/role/FormSelect";
+import { isPemBundleOrEmpty } from "@/foundation/role/validate";
 import { getErrorMessage } from "@/foundation/scene/error-message";
 import FormCardGrid from "@/foundation/scene/FormCardGrid";
 import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";

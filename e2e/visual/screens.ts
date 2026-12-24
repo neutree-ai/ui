@@ -1,3 +1,4 @@
+import { onCallReceiver } from "../../src/domains/alert-receiver/testing/visual-fixtures";
 import {
   apiKeyListRpc,
   blankDescriptionApiKey,
@@ -885,4 +886,99 @@ export const screens: Screen[] = [
       ready,
     }),
   ),
+  {
+    id: "alert-rules",
+    route: "/alert-rules",
+    data: {
+      custom: {
+        "alert-rules": [
+          {
+            name: "endpoint-unavailable",
+            interval_seconds: 60,
+            params: { failure_threshold: 3, timeout_seconds: 30 },
+            alerts: [
+              {
+                alertname: "EndpointUnavailable",
+                severity: "critical",
+                labels: ["workspace", "endpoint"],
+              },
+              {
+                alertname: "GatewayUnreachable",
+                severity: "critical",
+                labels: [],
+              },
+            ],
+          },
+        ],
+      },
+    },
+    ready: "Endpoint Unavailable",
+  },
+  {
+    id: "alert-receiver-show",
+    route: `/alert-receivers/show/${onCallReceiver.metadata.name}`,
+    data: record("alert_receivers", onCallReceiver),
+    ready: "On-call team",
+  },
+  {
+    id: "alert-receiver-create",
+    route: "/alert-receivers/create",
+    data: { tables: { alert_receivers: [] } },
+    ready: "Signing Secret",
+  },
+  {
+    id: "alerts",
+    route: `/${VISUAL_WORKSPACE}/alerts`,
+    data: {
+      tables: {
+        alerts: [
+          {
+            id: 1,
+            fingerprint: "a1b2c3d4e5f60718",
+            workspace: "default",
+            alertname: "EndpointUnavailable",
+            labels: {
+              workspace: "default",
+              endpoint: "glm-ep",
+              severity: "critical",
+            },
+            annotations: {
+              reason: "probe_failed",
+              failures: "3",
+              last_error: "upstream returned 502",
+            },
+            state: "firing",
+            starts_at: "2026-01-01T00:00:00Z",
+            ends_at: "2026-01-01T01:00:00Z",
+            last_received_at: "2026-01-01T00:30:00Z",
+            stale_at: null,
+            resolved_at: null,
+            generator_url: "",
+            source: "core:endpoint-unavailable",
+          },
+          {
+            id: 2,
+            fingerprint: "b1b2c3d4e5f60718",
+            workspace: null,
+            alertname: "GatewayUnreachable",
+            labels: { severity: "critical" },
+            annotations: {
+              reason: "gateway_unreachable",
+              failures: "3",
+              last_error: "connection refused",
+            },
+            state: "firing",
+            starts_at: "2026-01-01T00:00:00Z",
+            ends_at: "2026-01-01T01:00:00Z",
+            last_received_at: "2026-01-01T00:30:00Z",
+            stale_at: null,
+            resolved_at: null,
+            generator_url: "",
+            source: "core:endpoint-unavailable",
+          },
+        ],
+      },
+    },
+    ready: "Endpoint Unavailable",
+  },
 ];

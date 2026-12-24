@@ -43,32 +43,38 @@ export default function BaseStatus({
     return <EmptyValue />;
   }
 
+  const chip = (
+    <span className="inline-flex items-center gap-1">
+      <span
+        className={cn(
+          "whitespace-nowrap px-2 py-1 text-xs font-semibold rounded-lg",
+          className,
+        )}
+      >
+        {translatedPhase}
+      </span>
+      {error_message && (
+        <div
+          onClick={copyErrorMessage}
+          className="p-1 rounded hover:bg-muted transition-colors cursor-pointer"
+        >
+          {copied ? (
+            <Check className="h-3 w-3 text-green-600" />
+          ) : (
+            <Copy className="h-3 w-3 text-muted-foreground" />
+          )}
+        </div>
+      )}
+    </span>
+  );
+
+  // A phase with no error and no transition time has nothing to show on hover;
+  // a tooltip around it would open as an empty bubble.
+  if (!error_message && !last_transition_time) return chip;
+
   return (
     <Tooltip>
-      <TooltipTrigger>
-        <span className="inline-flex items-center gap-1">
-          <span
-            className={cn(
-              "whitespace-nowrap px-2 py-1 text-xs font-semibold rounded-lg",
-              className,
-            )}
-          >
-            {translatedPhase}
-          </span>
-          {error_message && (
-            <div
-              onClick={copyErrorMessage}
-              className="p-1 rounded hover:bg-muted transition-colors cursor-pointer"
-            >
-              {copied ? (
-                <Check className="h-3 w-3 text-green-600" />
-              ) : (
-                <Copy className="h-3 w-3 text-muted-foreground" />
-              )}
-            </div>
-          )}
-        </span>
-      </TooltipTrigger>
+      <TooltipTrigger>{chip}</TooltipTrigger>
       <TooltipContent className="max-w-lg">
         <div className="gap-2 flex flex-col">
           {error_message && (

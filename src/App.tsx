@@ -10,6 +10,7 @@ import routerProvider, {
   NavigateToResource,
 } from "@refinedev/react-router";
 import { HashRouter, Outlet, Route, Routes } from "react-router-dom";
+import { ActiveAlertsButton } from "@/domains/alert/components/ActiveAlertsButton";
 import { UnfinishedUploadsActivity } from "@/domains/model-registry/components/UnfinishedUploadsActivity";
 import { ActivityCenter } from "@/foundation/components/ActivityCenter";
 import { BaseLayout } from "@/foundation/components/BaseLayout";
@@ -24,6 +25,7 @@ import "./variables.css";
 import {
   Activity,
   BarChart3,
+  BellRing,
   BookOpen,
   Cpu,
   Database,
@@ -34,6 +36,7 @@ import {
   Layers,
   LayoutDashboard,
   LayoutTemplate,
+  ListChecks,
   Network,
   Receipt,
   ScrollText,
@@ -43,6 +46,7 @@ import {
   Tag,
   User,
   UserCheck,
+  Webhook,
 } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { Loader } from "@/foundation/components/Loader";
@@ -66,6 +70,35 @@ const SsoCallbackPage = lazy(() =>
   })),
 );
 const Dashboard = lazy(() => import("./pages/dashboard/Dashboard"));
+
+const AlertsList = lazy(() =>
+  import("./pages/alerts/list").then((m) => ({ default: m.AlertsList })),
+);
+const AlertRulesList = lazy(() =>
+  import("./pages/alert-rules/list").then((m) => ({
+    default: m.AlertRulesList,
+  })),
+);
+const AlertReceiversList = lazy(() =>
+  import("./pages/alert-receivers/list").then((m) => ({
+    default: m.AlertReceiversList,
+  })),
+);
+const AlertReceiversShow = lazy(() =>
+  import("./pages/alert-receivers/show").then((m) => ({
+    default: m.AlertReceiversShow,
+  })),
+);
+const AlertReceiversEdit = lazy(() =>
+  import("./pages/alert-receivers/edit").then((m) => ({
+    default: m.AlertReceiversEdit,
+  })),
+);
+const AlertReceiversCreate = lazy(() =>
+  import("./pages/alert-receivers/create").then((m) => ({
+    default: m.AlertReceiversCreate,
+  })),
+);
 
 const AITracesList = lazy(() =>
   import("./pages/ai-traces/list").then((m) => ({ default: m.AITracesList })),
@@ -480,6 +513,46 @@ export const resources: ResourceProps[] = [
     },
   },
   {
+    name: "alerting",
+  },
+  {
+    name: "alerts",
+    list: "/:workspace/alerts",
+    meta: {
+      icon: <BellRing />,
+      workspaced: true,
+      parent: "alerting",
+      requiredPermission: "alert:read",
+    },
+  },
+  {
+    name: "alert_rules",
+    // Built into neutree-core, so the same in every workspace.
+    list: "/alert-rules",
+    meta: {
+      icon: <ListChecks />,
+      parent: "alerting",
+      // The API checks the grant globally.
+      requiredPermission: "alert:read",
+      globalPermission: true,
+    },
+  },
+  {
+    name: "alert_receivers",
+    // Global, like log sinks: a receiver picks workspaces by its match labels.
+    list: "/alert-receivers",
+    create: "/alert-receivers/create",
+    edit: "/alert-receivers/edit/:id",
+    show: "/alert-receivers/show/:id",
+    meta: {
+      icon: <Webhook />,
+      idColumnName: "metadata->name",
+      parent: "alerting",
+      requiredPermission: "alert_receiver:read",
+      globalPermission: true,
+    },
+  },
+  {
     name: "access_control",
   },
   {
@@ -664,6 +737,7 @@ function App({ i18nProvider }: { i18nProvider: I18nProvider }) {
                               <YamlExportButton />
                             </div>
                             <UnfinishedUploadsActivity />
+                            <ActiveAlertsButton />
                             <ActivityCenter />
                             <ModeToggle />
                             <UserDropdown />
@@ -781,6 +855,39 @@ function App({ i18nProvider }: { i18nProvider: I18nProvider }) {
                 </Route>
                 <Route path="/:workspace/billing/cost">
                   <Route index element={<BillingCostList />} />
+                </Route>
+                <Route
+                  path="/:workspace/alerts"
+                  element={
+                    <PermissionGate permission="alert:read">
+                      <Outlet />
+                    </PermissionGate>
+                  }
+                >
+                  <Route index element={<AlertsList />} />
+                </Route>
+                <Route
+                  path="/alert-rules"
+                  element={
+                    <PermissionGate permission="alert:read" global>
+                      <Outlet />
+                    </PermissionGate>
+                  }
+                >
+                  <Route index element={<AlertRulesList />} />
+                </Route>
+                <Route
+                  path="/alert-receivers"
+                  element={
+                    <PermissionGate permission="alert_receiver:read" global>
+                      <Outlet />
+                    </PermissionGate>
+                  }
+                >
+                  <Route index element={<AlertReceiversList />} />
+                  <Route path="show/:id" element={<AlertReceiversShow />} />
+                  <Route path="edit/:id" element={<AlertReceiversEdit />} />
+                  <Route path="create" element={<AlertReceiversCreate />} />
                 </Route>
                 <Route
                   path="/organization"

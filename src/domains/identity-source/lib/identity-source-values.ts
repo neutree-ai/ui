@@ -21,8 +21,6 @@ const OIDC_CALLBACK_PATH = "/auth/oidc/callback";
 export const DEFAULT_SYNC_INTERVAL_SECONDS = 3600;
 const MIN_SYNC_INTERVAL_SECONDS = 60;
 
-const PEM_CERTIFICATE_MARKER = "-----BEGIN CERTIFICATE-----";
-
 export const isValidIdentitySourceName = (name: string): boolean =>
   IDENTITY_SOURCE_NAME_PATTERN.test(name);
 
@@ -64,10 +62,6 @@ export const scopesIncludeOpenid = (scopes: string[]): boolean => {
   const cleaned = cleanList(scopes);
   return cleaned.length === 0 || cleaned.includes(OIDC_SCOPE_OPENID);
 };
-
-/** Empty is fine (system trust store); otherwise it must hold a PEM certificate. */
-export const isPemBundleOrEmpty = (value: string | null | undefined): boolean =>
-  !value?.trim() || value.includes(PEM_CERTIFICATE_MARKER);
 
 const isBlank = (value: unknown): boolean =>
   value === "" || value === null || value === undefined;

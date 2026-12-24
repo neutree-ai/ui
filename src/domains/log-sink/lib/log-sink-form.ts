@@ -9,6 +9,7 @@ import {
   type S3SinkSpec,
   type VictoriaLogsSinkSpec,
 } from "@/domains/log-sink/types";
+import { isBlankOrWholeNumber, parseHttpUrl } from "@/foundation/role/validate";
 
 const GIB = 1024 ** 3;
 const MIN_BUFFER_BYTES = 268435488;
@@ -253,18 +254,6 @@ export function toLogSinkPayload(
 
 type UrlError = "required" | "invalid" | "scheme" | "host" | "queryOrFragment";
 
-/** An http(s) URL with a host, or why the value is not one. */
-function parseHttpUrl(value: string): URL | "scheme" | "invalid" | "host" {
-  if (!/^https?:\/\//i.test(value)) return "scheme";
-  let parsed: URL;
-  try {
-    parsed = new URL(value);
-  } catch {
-    return "invalid";
-  }
-  return parsed.host ? parsed : "host";
-}
-
 export function validateSinkUrl(url: string): UrlError | undefined {
   const value = url.trim();
   if (!value) return "required";
@@ -301,10 +290,10 @@ export function validateKeyPrefix(prefix: string): KeyPrefixError | undefined {
 }
 
 export function validateFlushInterval(value: string): "invalid" | undefined {
-  if (!value.trim()) return undefined;
-  if (validateTimeoutSeconds(value)) return "invalid";
-  const seconds = Number(value.trim());
-  return seconds >= 1 && seconds <= S3_MAX_FLUSH_INTERVAL_SECONDS
+  return isBlankOrWholeNumber(value, {
+    min: 1,
+    max: S3_MAX_FLUSH_INTERVAL_SECONDS,
+  })
     ? undefined
     : "invalid";
 }
@@ -318,9 +307,7 @@ export function validateBufferGib(gib: string): "invalid" | "min" | undefined {
 }
 
 export function validateTimeoutSeconds(value: string): "invalid" | undefined {
-  const trimmed = value.trim();
-  if (!trimmed) return undefined;
-  return /^\d+$/.test(trimmed) ? undefined : "invalid";
+  return isBlankOrWholeNumber(value) ? undefined : "invalid";
 }
 
 type ExtraFieldKeyError = "required" | "invalidChars" | "duplicate";

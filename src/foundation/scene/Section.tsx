@@ -1,7 +1,7 @@
 import type { HTMLAttributes, PropsWithChildren, ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/foundation/lib/utils";
-import { InfoHint } from "@/foundation/scene/InfoHint";
+import { HeadingWithHint } from "@/foundation/scene/InfoHint";
 
 /**
  * The one heading treatment for a section of a detail page. Kept module-private
@@ -39,8 +39,11 @@ export const Section = ({
   title?: ReactNode;
   /** Visible text under the title: data such as a source or a path. */
   description?: ReactNode;
-  /** An explanation of the section, behind a `?` beside the title. */
-  hint?: string;
+  /**
+   * An explanation of the section, behind a `?` beside the title: its text,
+   * or an `InfoHint` whose tooltip needs more than text.
+   */
+  hint?: ReactNode;
   actions?: ReactNode;
   className?: string;
   contentClassName?: string;
@@ -64,10 +67,11 @@ export const Section = ({
         >
           <div className="min-w-0">
             {title && (
-              <div className="flex items-center gap-1">
-                <h2 className={sectionTitleClassName}>{title}</h2>
-                {hint && <InfoHint label={hint} />}
-              </div>
+              <HeadingWithHint
+                title={title}
+                hint={hint}
+                className={sectionTitleClassName}
+              />
             )}
             {description && (
               <p className={sectionDescriptionClassName}>{description}</p>

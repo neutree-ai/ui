@@ -31,6 +31,26 @@ export const INVALID_JSON_ERROR = "components.variablesInput.invalidJsonValue";
 export const INVALID_PATTERN_ERROR =
   "components.variablesInput.invalidPatternValue";
 
+export const INCOMPLETE_ROW_ERROR = "components.variablesInput.incompleteRow";
+export const DUPLICATE_KEY_ERROR = "components.variablesInput.duplicateKey";
+
+/**
+ * Why a strict draft row cannot be saved: half filled (reported only when
+ * `final`, so a row being typed is left alone) or a key already in `taken`.
+ * An empty row has no error and is ignored.
+ */
+export const strictDraftRowError = (
+  row: Pick<EditingRow, "key" | "value">,
+  taken: (key: string) => boolean,
+  final: boolean,
+): string | undefined => {
+  const key = row.key.trim();
+  const hasValue = row.value.trim() !== "";
+  if (!key && !hasValue) return undefined;
+  if (!key || !hasValue) return final ? INCOMPLETE_ROW_ERROR : undefined;
+  return taken(key) ? DUPLICATE_KEY_ERROR : undefined;
+};
+
 let nextEditingRowId = 0;
 
 const createEditingRow = (): EditingRow => ({
@@ -88,12 +108,15 @@ interface UseVariablesInputProps {
   value?: Record<string, unknown>;
   onChange?: (value: Record<string, unknown>) => void;
   schema?: Schema;
+  /** Trim keys and refuse a half-filled or repeated row instead of dropping it. */
+  strict?: boolean;
 }
 
 export function useVariablesInput({
   value = {},
   onChange = () => {},
   schema = {},
+  strict = false,
 }: UseVariablesInputProps) {
   const [editingRows, setEditingRows] = useState<EditingRow[]>(() => [
     createEditingRow(),
@@ -186,7 +209,11 @@ export function useVariablesInput({
     return rawValue;
   };
 
-  const saveEditingRows = (ids: string[]): boolean => {
+  /** Saves the rows that are ready; `final` (submitting) also reports the unfinished ones. */
+  const saveEditingRows = (
+    ids: string[],
+    { final = false }: { final?: boolean } = {},
+  ): boolean => {
     const rowsById = new Map(
       editingRowsRef.current.map((row) => [row.id, row]),
     );
@@ -196,9 +223,22 @@ export function useVariablesInput({
     let changed = false;
 
     for (const id of ids) {
-      const row = rowsById.get(id);
+      const found = rowsById.get(id);
+      if (!found) continue;
+      const row = strict ? { ...found, key: found.key.trim() } : found;
+      if (strict) {
+        const error = strictDraftRowError(
+          row,
+          (key) => Object.hasOwn(nextValue, key),
+          final,
+        );
+        if (error) {
+          nextErrors[id] = error;
+          continue;
+        }
+      }
       // Don't save if key or value is empty
-      if (!row || !row.key.trim() || !row.value.trim()) continue;
+      if (!row.key.trim() || !row.value.trim()) continue;
 
       // Check if key already exists, including keys saved earlier in this batch.
       if (Object.hasOwn(nextValue, row.key)) continue;

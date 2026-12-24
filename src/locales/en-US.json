@@ -1,6 +1,18 @@
 {
 	"nativeName": "English",
 	"common": {
+		"placeholders": {
+			"selectLanguage": "Select a language"
+		},
+		"tls": {
+			"insecureSkipVerify": "Skip TLS verification",
+			"insecureSkipVerifyHint": "Skipping verification makes the connection vulnerable to interception. Use it only for testing.",
+			"caCert": "CA Certificate (PEM)",
+			"caCertHint": "Optional. A CA certificate in PEM form for a server with a self-signed or private certificate. It is trusted in addition to the system CAs.",
+			"pemInvalid": "Paste the certificate in PEM form (-----BEGIN CERTIFICATE-----).",
+			"set": "Set",
+			"notSet": "Not set"
+		},
 		"fields": {
 			"resources": "Resources",
 			"gpu": "GPU",
@@ -1311,8 +1323,6 @@
 			"username": "Username",
 			"password": "Password",
 			"token": "Token",
-			"caCert": "CA Certificate",
-			"insecureSkipVerify": "Skip TLS verification",
 			"timeoutSeconds": "Timeout (seconds)",
 			"bufferSize": "Buffer Size (GiB)",
 			"extraFields": "Extra Fields",
@@ -1348,8 +1358,6 @@
 		"values": {
 			"yes": "Yes",
 			"no": "No",
-			"set": "Set",
-			"notSet": "Not set",
 			"timeoutDefault": "60s (default)",
 			"timeoutSeconds": "{{count}}s",
 			"bufferDefault": "1 GiB (default)",
@@ -1363,7 +1371,6 @@
 		"placeholders": {
 			"name": "Destination name",
 			"url": "e.g. https://vl.example.com:9428",
-			"caCert": "-----BEGIN CERTIFICATE-----",
 			"timeoutSeconds": "60",
 			"bufferSize": "1",
 			"endpoint": "e.g. https://s3.example.com",
@@ -1371,7 +1378,6 @@
 		},
 		"descriptions": {
 			"enabled": "When off, nothing is sent to this destination. Access logs produced while it is off are never sent later.",
-			"insecureSkipVerify": "Do not verify the server's TLS certificate.",
 			"timeoutSeconds": "Leave empty to use the default (60 seconds).",
 			"bufferSize": "On-disk buffer for this destination. Leave empty to use the default (1 GiB). When full, the newest events are dropped.",
 			"extraFields": "Added as fields to every record sent to this destination.",
@@ -3181,7 +3187,9 @@
 			"selectOrTypeKey": "Select from schema or type custom key",
 			"noSchemaKeys": "No schema keys available",
 			"invalidJsonValue": "Enter a valid JSON object or array",
-			"invalidPatternValue": "Enter a value in the required format"
+			"invalidPatternValue": "Enter a value in the required format",
+			"incompleteRow": "Enter both a key and a value, or clear the row.",
+			"duplicateKey": "This key is already in the list."
 		},
 		"playground": {
 			"chat": {
@@ -3373,6 +3381,13 @@
 				"Degraded": "Degraded",
 				"Failed": "Failed",
 				"Disabled": "Disabled",
+				"Deleted": "Deleted"
+			},
+			"alertReceiver": {
+				"Pending": "Pending",
+				"Ready": "Ready",
+				"Disabled": "Disabled",
+				"Failed": "Failed",
 				"Deleted": "Deleted"
 			}
 		},
@@ -4461,6 +4476,188 @@
 			"managementRole": "A role that manages access cannot be in the application permissions: one with role, role assignment, user, identity source, department, team, group policy or application management permissions, or system:admin.",
 			"nameTaken": "The name is already taken in this team.",
 			"gone": "The application no longer exists, or you are not allowed to change it. Refresh the page."
+		}
+	},
+	"alerting": {
+		"title": "Alerting"
+	},
+	"alerts": {
+		"title": "Alerts",
+		"emptyActive": "No active alerts. Nothing needs attention right now.",
+		"emptyFiltered": "No alerts match the selected state.",
+		"loadFailed": "The alerts could not be loaded.",
+		"activeCount": "{{count}} active alerts",
+		"activeCount_one": "{{count}} active alert",
+		"activeCount_other": "{{count}} active alerts",
+		"states": {
+			"firing": "Firing",
+			"stale": "Stale",
+			"resolved": "Resolved"
+		},
+		"filters": {
+			"active": "Active",
+			"firing": "Firing",
+			"stale": "Stale",
+			"resolved": "Resolved",
+			"all": "All",
+			"endpoint": "Endpoint: {{endpoint}}",
+			"clearEndpoint": "Show alerts of all endpoints"
+		},
+		"fields": {
+			"state": "State",
+			"alertname": "Alert",
+			"severity": "Severity",
+			"endpoint": "Endpoint",
+			"startsAt": "Started",
+			"duration": "Duration",
+			"labels": "Labels",
+			"annotations": "Annotations",
+			"source": "Source",
+			"lastReceivedAt": "Last Reported",
+			"staleAfter": "Becomes Stale At",
+			"staleAt": "Stale Since",
+			"endsAt": "Ended",
+			"resolvedAt": "Resolved At",
+			"fingerprint": "Fingerprint",
+			"generatorUrl": "Source Link"
+		},
+		"duration": {
+			"days": "{{days}}d {{hours}}h",
+			"hours": "{{hours}}h {{minutes}}m",
+			"minutes": "{{minutes}}m",
+			"lessThanMinute": "Less than 1m"
+		},
+		"sources": {
+			"core": "Built-in rule ({{rule}})"
+		},
+		"detail": {
+			"noSummary": "This alert has no summary.",
+			"staleNotice": "Source stopped reporting; state unknown. The problem may have ended or may still be going on. The alert becomes firing again when its sender reports it, and closes only when the sender resolves it."
+		},
+		"values": {
+			"global": "Global"
+		},
+		"names": {
+			"EndpointUnavailable": "Endpoint Unavailable",
+			"GatewayUnreachable": "Gateway Unreachable"
+		},
+		"severities": {
+			"critical": "Critical",
+			"warning": "Warning",
+			"info": "Info"
+		}
+	},
+	"alert_rules": {
+		"title": "Alert Rules",
+		"empty": "No built-in alert rules.",
+		"loadFailed": "The alert rules could not be loaded.",
+		"fields": {
+			"rule": "Rule",
+			"alerts": "Alerts",
+			"interval": "Runs",
+			"fireCondition": "Fires When",
+			"resolveCondition": "Resolves When"
+		},
+		"interval": {
+			"minutes": "Every {{count}} minutes",
+			"minutes_one": "Every minute",
+			"minutes_other": "Every {{count}} minutes",
+			"seconds": "Every {{count}} seconds",
+			"seconds_one": "Every second",
+			"seconds_other": "Every {{count}} seconds"
+		},
+		"scope": {
+			"global": "One global alert",
+			"perOne": "One alert per {{label}}",
+			"perTwo": "One alert per {{first}} and {{second}}",
+			"perMany": "One alert per {{head}}, and {{last}}"
+		},
+		"rules": {
+			"endpoint-unavailable": {
+				"title": "Endpoint Unavailable",
+				"description": "Sends a minimal inference request to every running endpoint through the gateway, the path users take. Runs only when the control plane has a gateway to probe through.",
+				"alerts": {
+					"EndpointUnavailable": {
+						"fire": "{{failure_threshold}} consecutive probes fail.",
+						"resolve": "A probe succeeds, or the endpoint is paused, scaled to zero or deleted."
+					},
+					"GatewayUnreachable": {
+						"fire": "{{failure_threshold}} consecutive gateway checks fail.",
+						"resolve": "A gateway check succeeds."
+					}
+				}
+			}
+		}
+	},
+	"alert_receivers": {
+		"title": "Alert Receivers",
+		"empty": "No receivers yet. Add one to send alerts to your own webhook.",
+		"create": {
+			"title": "Add Receiver"
+		},
+		"buttons": {
+			"add": "Add Receiver",
+			"generateSecret": "Generate"
+		},
+		"sections": {
+			"webhook": "Webhook",
+			"routing": "Alert Matching"
+		},
+		"fields": {
+			"displayName": "Display Name",
+			"enabled": "Enabled",
+			"url": "URL",
+			"secret": "Signing Secret",
+			"timeoutSeconds": "Timeout (seconds)",
+			"timeout": "Timeout",
+			"matchLabels": "Matching Labels",
+			"receives": "Receives",
+			"locale": "Language"
+		},
+		"descriptions": {
+			"name": "Used to identify the receiver. It cannot be changed later.",
+			"displayName": "The name shown in lists. Leave it empty to show the name.",
+			"locale": "The language of the summary and description in the alerts sent to this receiver.",
+			"enabled": "When off, no alerts are sent to this receiver. Alerts that occur while it is off are not sent later.",
+			"secret": "Optional. When set, every request is signed with it. The format is whsec_ followed by a base64 key. Click Generate to create one, and copy it to your receiver before you save: it is not shown again.",
+			"secretKeep": "Leave it empty to keep the current secret.",
+			"timeoutSeconds": "A whole number from 1 to 60. Leave it empty to use the default ({{count}} seconds).",
+			"matchLabels": "Only alerts that carry all of these labels are sent. Use the Workspace field to match a workspace. Leave the list empty to match any other labels.",
+			"workspaceAll": "The receiver gets the alerts of every workspace and the alerts that belong to no workspace, such as Gateway Unreachable.",
+			"workspaceOne": "The receiver gets only the alerts of this workspace. Alerts that belong to no workspace, such as Gateway Unreachable, have no workspace label, so this receiver does not get them."
+		},
+		"placeholders": {
+			"name": "Receiver name",
+			"displayName": "e.g. On-call team",
+			"url": "e.g. https://hooks.example.com/alerts"
+		},
+		"validation": {
+			"nameRequired": "Name is required.",
+			"namePattern": "Use lowercase letters, digits, hyphens and dots, and start and end with a letter or digit.",
+			"nameTaken": "A receiver with this name already exists.",
+			"urlRequired": "URL is required.",
+			"urlScheme": "The URL must start with http:// or https:// and include a host.",
+			"urlInvalid": "The URL is not valid.",
+			"timeoutRange": "Enter a whole number from 1 to 60.",
+			"matchLabelsInvalid": "Each matching label needs a name and a text value.",
+			"secretFormat": "Enter whsec_ followed by a base64 key, or click Generate.",
+			"matchLabelsWorkspace": "Use the Workspace field to match a workspace.",
+			"localeRequired": "Select a language.",
+			"localeUnavailable": "This language is not available. Select another one."
+		},
+		"values": {
+			"seconds": "{{count}}s",
+			"secondsDefault": "{{count}}s (default)",
+			"receivesWorkspace": "Alerts of the {{workspace}} workspace",
+			"allWorkspaces": "All workspaces",
+			"receivesAll": "Alerts of every workspace and alerts that belong to no workspace",
+			"matchAny": "Any"
+		},
+		"help": {
+			"label": "What a webhook request contains",
+			"payload": "Each request is a POST with a JSON body in the Alertmanager webhook format (version 4), so existing Alertmanager receivers can handle it. The body field state names the event: firing, stale or resolved. The summary and description annotations are written in the receiver's language, which the body field locale names; an adapter can build its own text from the reason, failures and last_error annotations.",
+			"headers": "The headers follow the Standard Webhooks specification. The webhook-id header identifies the notification and stays the same when a request is retried, so use it to drop duplicates. The webhook-timestamp header is the send time in Unix seconds.",
+			"signature": "When a signing secret is set, the webhook-signature header carries an HMAC-SHA256 of the id, the timestamp and the body, keyed with the base64-decoded part of the secret after whsec_. Standard Webhooks libraries verify it for you:"
 		}
 	}
 }

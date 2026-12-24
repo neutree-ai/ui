@@ -62,7 +62,7 @@ describe("logSinkDestinationFields", () => {
     expect(shown(logSinkDestinationFields(sink), sink)).toMatchObject({
       authType: "log_sinks.authTypes.none",
       insecureSkipVerify: false,
-      caCert: "log_sinks.values.notSet",
+      caCert: "common.tls.notSet",
       timeout: "log_sinks.values.timeoutDefault",
       bufferSizeShort: "log_sinks.values.bufferDefault",
       extraFields: undefined,

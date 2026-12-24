@@ -2,10 +2,8 @@ import { useForm } from "@refinedev/react-hook-form";
 import { Plus, Trash2 } from "lucide-react";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
 import TestConnectionButton from "@/domains/log-sink/components/TestConnectionButton";
 import { useLogSinkTestConnection } from "@/domains/log-sink/hooks/use-log-sink-test-connection";
 import {
@@ -32,6 +30,7 @@ import { RESOURCE_NAME_PATTERN } from "@/foundation/role/validate";
 import { getApiErrorCode } from "@/foundation/scene/api-error-code";
 import FormCardGrid from "@/foundation/scene/FormCardGrid";
 import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
+import { TlsTrustFields } from "@/foundation/scene/TlsTrustFields";
 import { useRefineFieldArray } from "@/foundation/scene/use-refine-field-array";
 
 /**
@@ -121,7 +120,6 @@ export const useLogSinkForm = ({ action }: { action: "create" | "edit" }) => {
   const authType = form.watch("spec.victorialogs.auth.type");
   const forcePathStyle = form.watch("spec.s3.force_path_style");
   const enabled = form.watch("spec.enabled");
-  const skipVerify = form.watch("spec.victorialogs.insecure_skip_verify");
   // A stored bearer token can be kept by leaving the input blank; otherwise
   // there is nothing to keep and a token is required.
   const tokenRequired = !isEdit || storedAuthType !== "bearer";
@@ -483,37 +481,7 @@ export const useLogSinkForm = ({ action }: { action: "create" | "edit" }) => {
           )}
           {sinkType === "victorialogs" && (
             <>
-              <FormFieldGroup
-                {...form}
-                name="spec.victorialogs.insecure_skip_verify"
-                label={t("log_sinks.fields.insecureSkipVerify")}
-                description={t("log_sinks.descriptions.insecureSkipVerify")}
-                isCheckbox
-                className="col-span-4"
-              >
-                <Checkbox
-                  checked={skipVerify === true}
-                  onCheckedChange={(checked) =>
-                    form.setValue(
-                      "spec.victorialogs.insecure_skip_verify",
-                      checked === true,
-                      { shouldDirty: true },
-                    )
-                  }
-                />
-              </FormFieldGroup>
-              <FormFieldGroup
-                {...form}
-                name="spec.victorialogs.ca_cert"
-                label={t("log_sinks.fields.caCert")}
-                className="col-span-4"
-              >
-                <Textarea
-                  rows={4}
-                  className="font-mono text-xs"
-                  placeholder={t("log_sinks.placeholders.caCert")}
-                />
-              </FormFieldGroup>
+              <TlsTrustFields form={form} prefix="spec.victorialogs" />
               <div className="col-span-4 space-y-2">
                 <div className="text-sm leading-[22px] text-[var(--nt-text-neutral-secondary)]">
                   {t("log_sinks.fields.extraFields")}
