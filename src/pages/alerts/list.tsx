@@ -46,6 +46,7 @@ export const AlertsList = () => {
             ? "alerts.emptyActive"
             : "alerts.emptyFiltered",
         )}
+        errorText={t("alerts.loadFailed")}
         filters={<AlertListFilters filters={filters} />}
         refineCoreProps={{
           meta: ALERTS_QUERY_META,

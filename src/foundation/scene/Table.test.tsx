@@ -142,6 +142,8 @@ const renderTable = () => {
           rowTestId="item-row"
           rowKey={(item) => `item-${(item as Item).id}`}
           loading={waiting}
+          emptyText="nothing here"
+          errorText="could not load"
           refineCoreProps={{
             resource: "items",
             filters: { permanent },
@@ -248,6 +250,14 @@ describe("Table filters", () => {
 
     rerender([stateA], "", false);
     screen.getByText("n1");
+  });
+
+  it("says the list failed to load instead of the empty text", async () => {
+    getList.mockRejectedValue(new Error("down"));
+    renderTable();
+
+    await screen.findByText("could not load");
+    expect(screen.queryByText("nothing here")).toBeNull();
   });
 
   it("marks each row with the row test id and its key", async () => {

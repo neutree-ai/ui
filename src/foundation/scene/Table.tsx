@@ -217,6 +217,8 @@ type TableProps<
   searchField?: string;
   /** Shown instead of "No results." while no filter or search is applied. */
   emptyText?: ReactNode;
+  /** Shown instead of the empty text when the list could not be loaded. */
+  errorText?: ReactNode;
   /** `data-testid` of every data row, for E2E locators. */
   rowTestId?: string;
   /** The row's identity as `data-row-key`, beside `rowTestId`; a resource's name by default. */
@@ -552,6 +554,7 @@ export function Table<
   enableBatchDelete = false,
   searchField,
   emptyText,
+  errorText,
   rowTestId,
   rowKey,
   columns = [],
@@ -809,11 +812,13 @@ export function Table<
                     colSpan={columns.length}
                     className="h-24 text-center"
                   >
-                    {emptyText &&
-                    userFilters(table.refineCore.filters, permanent).length ===
-                      0
-                      ? emptyText
-                      : t("table.noResults")}
+                    {errorText && table.refineCore.tableQuery.isError
+                      ? errorText
+                      : emptyText &&
+                          userFilters(table.refineCore.filters, permanent)
+                            .length === 0
+                        ? emptyText
+                        : t("table.noResults")}
                   </TableCell>
                 </TableRow>
               )}

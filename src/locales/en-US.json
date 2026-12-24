@@ -4483,6 +4483,7 @@
 		"title": "Alerts",
 		"emptyActive": "No active alerts. Nothing needs attention right now.",
 		"emptyFiltered": "No alerts match the selected state.",
+		"loadFailed": "The alerts could not be loaded.",
 		"activeCount": "{{count}} active alerts",
 		"activeCount_one": "{{count}} active alert",
 		"activeCount_other": "{{count}} active alerts",

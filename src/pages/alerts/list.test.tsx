@@ -7,6 +7,7 @@ const tableProps = vi.hoisted(() => ({
   current: undefined as
     | {
         loading: boolean;
+        errorText: string;
         refineCoreProps: { filters: { permanent: unknown[] } };
       }
     | undefined,
@@ -100,6 +101,11 @@ describe("AlertsList", () => {
       expect(tableProps.current?.loading).toBe(waiting);
     },
   );
+
+  it("tells a failed load apart from an empty list", () => {
+    renderAt("/team-a/alerts");
+    expect(tableProps.current?.errorText).toBe("alerts.loadFailed");
+  });
 
   it("opens the alert of ?alert= and closing the drawer clears it", () => {
     renderAt("/team-a/alerts?state=active&alert=42");

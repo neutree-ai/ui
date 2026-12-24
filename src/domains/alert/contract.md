@@ -59,7 +59,7 @@ Resolved rows are kept 365 days. No acknowledge or silence. Built-in rules: `End
   `alertname`; polls with `SUMMARY_POLL_QUERY_OPTIONS` (15 s; the rules re-evaluate every 15 to 60 s). The table's
   first loading row also waits for the server text (`useServerLocales().isWaiting`, Table `loading`), so rows and
   summaries appear together. If the text fails, rows show with the alert name as summary and no error, and the text
-  replaces it in place when a background retry succeeds. A new choice keeps the table and its search, and the current rows
+  replaces it in place when a background retry succeeds. When the list fails to load, the table says `alerts.loadFailed` instead of the empty text (`Table` `errorText`). A new choice keeps the table and its search, and the current rows
   stay until the new ones arrive (see `foundation/contract.md` "Table filters"). Columns: state, alert name with summary (opens the drawer; search matches the raw alertname),
   severity, endpoint, workspace, started, duration. Route gated by `PermissionGate alert:read`.
 - Deep link (`useAlertDeepLink`): `?alert=<id>` (`api.alerts.id`) opens the drawer for that alert, fetched with
