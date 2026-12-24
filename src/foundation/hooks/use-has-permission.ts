@@ -1,11 +1,24 @@
 import { useCustom, useDataProvider, useGetIdentity } from "@refinedev/core";
-import { useQueries } from "@tanstack/react-query";
+import { useQueries, useQueryClient } from "@tanstack/react-query";
+import {
+  ALL_WORKSPACES,
+  isValidWorkspace,
+  useWorkspace,
+  useWorkspaceOptions,
+} from "./use-workspace";
 
 type PermissionState = {
   /** Undefined while it is still being checked. */
   allowed: boolean | undefined;
   isLoading: boolean;
 };
+
+const asList = (permissions?: string | readonly string[]) =>
+  permissions === undefined
+    ? []
+    : typeof permissions === "string"
+      ? [permissions]
+      : permissions;
 
 const usePermissionRpc = (
   url: string,
@@ -73,12 +86,7 @@ export const useHasPermission = (permission?: string): PermissionState =>
 export const useHasAnyPermission = (
   permissions?: string | readonly string[],
 ): PermissionState => {
-  const list =
-    permissions === undefined
-      ? []
-      : typeof permissions === "string"
-        ? [permissions]
-        : permissions;
+  const list = asList(permissions);
   const { data: identity, isLoading: identityLoading } = useGetIdentity<{
     id?: string;
   }>();
@@ -165,4 +173,139 @@ export const useHasOrgUnitPermission = (
     { org_unit_id: orgUnitId },
   );
   return orgUnitId === undefined ? { allowed: false, isLoading: false } : state;
+};
+
+// Workspaces asked at once in the all-workspaces view.
+const WORKSPACE_CHECKS_IN_FLIGHT = 4;
+
+// Whether `check` holds for any name. Starts no new check after the first yes.
+const holdsForAny = async (
+  names: readonly string[],
+  check: (name: string) => Promise<boolean>,
+) => {
+  let next = 0;
+  let found = false;
+  const worker = async () => {
+    while (!found && next < names.length) {
+      if (await check(names[next++])) found = true;
+    }
+  };
+  const workers = Math.min(WORKSPACE_CHECKS_IN_FLIGHT, names.length);
+  await Promise.all(Array.from({ length: workers }, worker));
+  return found;
+};
+
+/**
+ * For data kept per workspace, which has_permission checks with the row's
+ * workspace: whether the user may read it in the current workspace view. A
+ * global grant counts everywhere and is asked first, so it costs one request
+ * and survives a workspace switch. Then, with a workspace selected, a grant in
+ * it counts; in the all-workspaces view, a grant in any workspace on the
+ * picker's first page.
+ */
+export const useHasWorkspacedPermission = (
+  permissions?: string | readonly string[],
+): PermissionState => {
+  const list = asList(permissions);
+  const { data: identity, isLoading: identityLoading } = useGetIdentity<{
+    id?: string;
+  }>();
+  const userId = identity?.id;
+  const dataProvider = useDataProvider();
+  const queryClient = useQueryClient();
+  const { current } = useWorkspace();
+  const selected = isValidWorkspace(current) ? current : undefined;
+  const { workspaces, isLoading: listing } = useWorkspaceOptions();
+  const names = workspaces.map((workspace) => workspace.metadata.name);
+
+  const check = (permission: string, workspace: string | null) => ({
+    queryKey: ["has_permission", userId, permission, workspace],
+    queryFn: async () => {
+      // biome-ignore lint/style/noNonNullAssertion: the data provider defines custom
+      const { data } = await dataProvider().custom!({
+        url: "/rpc/has_permission",
+        method: "post",
+        payload: {
+          user_uuid: userId,
+          required_permission: permission,
+          workspace,
+        },
+      });
+      return (data as unknown) === true;
+    },
+    retry: false,
+    staleTime: 60_000,
+  });
+  const holds = (permission: string, workspace: string) =>
+    queryClient.fetchQuery(check(permission, workspace));
+
+  const globally = useQueries({
+    queries: list.map((permission) => ({
+      ...check(permission, null),
+      enabled: !!userId,
+    })),
+  });
+  const inWorkspaces = useQueries({
+    queries: list.map((permission, i) => ({
+      queryKey: [
+        "has_permission_in_workspaces",
+        userId,
+        permission,
+        selected ?? ALL_WORKSPACES,
+      ],
+      queryFn: () =>
+        selected
+          ? holds(permission, selected)
+          : holdsForAny(names, (name) => holds(permission, name)),
+      enabled:
+        !!userId && globally[i].data === false && (!!selected || !listing),
+      retry: false,
+      staleTime: 60_000,
+    })),
+  });
+
+  // Per permission: true, false, or undefined while pending.
+  const answers = list.map((_, i) => {
+    const global = globally[i];
+    const elsewhere = inWorkspaces[i];
+    if (global.data === true) return true;
+    if (global.data !== false) return global.isLoading ? undefined : false;
+    if (elsewhere.data === true) return true;
+    return elsewhere.isLoading ? undefined : false;
+  });
+  if (!list.length || answers.includes(true)) {
+    return { allowed: true, isLoading: false };
+  }
+  if (identityLoading || (!!userId && answers.includes(undefined))) {
+    return { allowed: undefined, isLoading: true };
+  }
+  return { allowed: false, isLoading: false };
+};
+
+/**
+ * Where a permission must be held: in any scope (the default), globally, or
+ * for workspaced data in the current workspace view. A global scope takes one
+ * permission.
+ */
+export type PermissionScope = "any" | "global" | "workspace";
+
+/** The check of a menu entry, route gate or button by its scope. */
+export const useScopedPermission = (
+  permission: string | readonly string[] | undefined,
+  scope: PermissionScope = "any",
+): PermissionState => {
+  const inAnyScope = useHasAnyPermission(
+    scope === "any" ? permission : undefined,
+  );
+  const globally = useHasGlobalPermission(
+    scope === "global" ? (permission as string) : undefined,
+  );
+  const workspaced = useHasWorkspacedPermission(
+    scope === "workspace" ? permission : undefined,
+  );
+  return scope === "global"
+    ? globally
+    : scope === "workspace"
+      ? workspaced
+      : inAnyScope;
 };

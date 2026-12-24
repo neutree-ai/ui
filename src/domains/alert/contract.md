@@ -61,7 +61,9 @@ Resolved rows are kept 365 days. No acknowledge or silence. Built-in rules: `End
   summaries appear together. If the text fails, rows show with the alert name as summary and no error, and the text
   replaces it in place when a background retry succeeds. When the list fails to load, the table says `alerts.loadFailed` instead of the empty text (`Table` `errorText`). A new choice keeps the table and its search, and the current rows
   stay until the new ones arrive (see `foundation/contract.md` "Table filters"). Columns: state, alert name with summary (opens the drawer; search matches the raw alertname),
-  severity, endpoint, workspace, started, duration. Route gated by `PermissionGate alert:read`.
+  severity, endpoint, workspace, started, duration. Menu entry and route need `alert:read` in the workspace scope
+  (`permissionScope: "workspace"`, `PermissionGate scope="workspace"`; Foundation "Menu and route permissions"):
+  a grant in the selected workspace, or in any listed workspace for all workspaces, as the API checks each row.
 - Deep link (`useAlertDeepLink`): `?alert=<id>` (`api.alerts.id`) opens the drawer for that alert, fetched with
   `useOne` (`id=eq.<id>`) alone, so the state, workspace and endpoint filters never hide it (a resolved alert opens
   too), and polled with `SUMMARY_POLL_QUERY_OPTIONS` like the list. Clicking an alert name sets the param with the
@@ -81,7 +83,8 @@ Resolved rows are kept 365 days. No acknowledge or silence. Built-in rules: `End
   `workspaceCrudFilters` of the selected workspace). With a count above 0 it shows a serious badge with the count, capped as `99+`
   (`formatAlertCount`); with 0, while loading and on an error it shows no badge and no notification. Its accessible
   name (`aria-label`; no tooltip, like the other top-bar icons) is `alerts.activeCount` when there is a count, else `alerts.title`. Without `alert:read`
-  (`useHasAnyPermission`, as the route gate) it renders nothing and sends no request.
+  in the workspace scope (`useHasWorkspacedPermission`, the check of the route its link opens) it renders nothing and
+  sends no count request.
 
 ## Test ids
 
@@ -93,9 +96,3 @@ Resolved rows are kept 365 days. No acknowledge or silence. Built-in rules: `End
 - Endpoint show page: `endpoint-active-alerts` (`data-count`), present only while the endpoint has active alerts.
 - Top bar: `active-alerts-button` (the link), `active-alerts-count` (`data-count`), present only while there are
   active alerts.
-
-## Known deviations
-
-1. The menu entry, the route gate and the top-bar bell check `alert:read` in any scope (Foundation "Menu and route
-   permissions"), which leaves out a workspace-scoped grant, although the API lets such a grant read that
-   workspace's alerts.

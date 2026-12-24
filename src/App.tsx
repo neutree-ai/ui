@@ -523,6 +523,8 @@ export const resources: ResourceProps[] = [
       workspaced: true,
       parent: "alerting",
       requiredPermission: "alert:read",
+      // Read per workspace, as the alert's workspace column is checked.
+      permissionScope: "workspace",
     },
   },
   {
@@ -534,7 +536,7 @@ export const resources: ResourceProps[] = [
       parent: "alerting",
       // The API checks the grant globally.
       requiredPermission: "alert:read",
-      globalPermission: true,
+      permissionScope: "global",
     },
   },
   {
@@ -549,7 +551,7 @@ export const resources: ResourceProps[] = [
       idColumnName: "metadata->name",
       parent: "alerting",
       requiredPermission: "alert_receiver:read",
-      globalPermission: true,
+      permissionScope: "global",
     },
   },
   {
@@ -859,7 +861,7 @@ function App({ i18nProvider }: { i18nProvider: I18nProvider }) {
                 <Route
                   path="/:workspace/alerts"
                   element={
-                    <PermissionGate permission="alert:read">
+                    <PermissionGate permission="alert:read" scope="workspace">
                       <Outlet />
                     </PermissionGate>
                   }
@@ -869,7 +871,7 @@ function App({ i18nProvider }: { i18nProvider: I18nProvider }) {
                 <Route
                   path="/alert-rules"
                   element={
-                    <PermissionGate permission="alert:read" global>
+                    <PermissionGate permission="alert:read" scope="global">
                       <Outlet />
                     </PermissionGate>
                   }
@@ -879,7 +881,10 @@ function App({ i18nProvider }: { i18nProvider: I18nProvider }) {
                 <Route
                   path="/alert-receivers"
                   element={
-                    <PermissionGate permission="alert_receiver:read" global>
+                    <PermissionGate
+                      permission="alert_receiver:read"
+                      scope="global"
+                    >
                       <Outlet />
                     </PermissionGate>
                   }

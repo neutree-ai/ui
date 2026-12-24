@@ -12,8 +12,10 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import {
+  type PermissionScope,
   useHasAnyPermission,
-  useHasGlobalPermission,
+  useHasWorkspacedPermission,
+  useScopedPermission,
 } from "@/foundation/hooks/use-has-permission";
 import { useWorkspace } from "@/foundation/hooks/use-workspace";
 import {
@@ -46,17 +48,17 @@ type AppSidebarMenuItemProps = {
 const requiredPermission = (item: TreeMenuItem) =>
   item.meta?.requiredPermission as string | string[] | undefined;
 
+const permissionScope = (item: TreeMenuItem) =>
+  item.meta?.permissionScope as PermissionScope | undefined;
+
 // A resource whose meta names a requiredPermission is listed only for users
-// holding it (and not while that is still being checked, to avoid a flash).
-// With `globalPermission` only a global grant counts.
+// holding it in its `permissionScope` (and not while that is still being
+// checked, to avoid a flash).
 function AppSidebarMenuItem(props: AppSidebarMenuItemProps) {
-  const permission = requiredPermission(props.item);
-  const global = props.item.meta?.globalPermission === true;
-  const inAnyScope = useHasAnyPermission(global ? undefined : permission);
-  const globally = useHasGlobalPermission(
-    global ? (permission as string) : undefined,
+  const { allowed } = useScopedPermission(
+    requiredPermission(props.item),
+    permissionScope(props.item),
   );
-  const { allowed } = global ? globally : inAnyScope;
   if (!allowed) {
     return null;
   }
@@ -122,18 +124,41 @@ function AppSidebarMenuLink({ item, state }: AppSidebarMenuItemProps) {
 }
 
 // Any one of the entries' permissions, when every entry names one; an entry
-// open to everyone keeps its group open too.
+// open to everyone keeps its group open too. A workspaced entry is asked as it
+// is; a global entry is covered by that check of the same permission.
 const groupPermissions = (items: TreeMenuItem[]) => {
-  const permissions = items.map(requiredPermission);
-  return permissions.every((permission) => permission !== undefined)
-    ? [...new Set(permissions.flat())]
-    : undefined;
+  if (items.some((item) => requiredPermission(item) === undefined)) {
+    return undefined;
+  }
+  const permissionsOf = (entries: TreeMenuItem[]) => [
+    ...new Set(entries.flatMap((item) => requiredPermission(item) ?? [])),
+  ];
+  const workspaced = permissionsOf(
+    items.filter((item) => permissionScope(item) === "workspace"),
+  );
+  const inAnyScope = permissionsOf(
+    items.filter(
+      (item) =>
+        permissionScope(item) !== "workspace" &&
+        !(
+          permissionScope(item) === "global" &&
+          workspaced.includes(requiredPermission(item) as string)
+        ),
+    ),
+  );
+  return { inAnyScope, workspaced };
 };
 
 // Gated by its entries, so its label never stands over an empty list.
 function AppSidebarGroup({ item, state }: AppSidebarMenuItemProps) {
   const children = item.children.filter((i) => !i.meta?.hide);
-  const { allowed } = useHasAnyPermission(groupPermissions(children));
+  const gate = groupPermissions(children);
+  const inAnyScope = useHasAnyPermission(gate?.inAnyScope);
+  const workspaced = useHasWorkspacedPermission(gate?.workspaced);
+  const allowed =
+    !gate ||
+    (gate.inAnyScope.length > 0 && inAnyScope.allowed) ||
+    (gate.workspaced.length > 0 && workspaced.allowed);
   if (!allowed) {
     return null;
   }

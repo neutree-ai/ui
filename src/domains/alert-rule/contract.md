@@ -40,8 +40,8 @@ The API returns identifiers and numbers only, no display text; the UI builds eve
   shared list table (`scene/Table` is bound to a Refine resource list, which this route is not; the rules are few, so
   there is no search or paging). Columns: rule (title as a link, description on one truncated line), alerts (each
   alert name with its `AlertSeverityBadge`), interval ("Runs"). Clicking a row or the title opens the drawer. Loading
-  skeleton, error and empty states. Menu entry and route need a global `alert:read` grant (`globalPermission` in the
-  resource meta, `PermissionGate global`, both `useHasGlobalPermission`), as the API checks. No link to the Alerts list: it has no
+  skeleton, error and empty states. Menu entry and route need a global `alert:read` grant (`permissionScope: "global"` in the
+  resource meta, `PermissionGate scope="global"`, both `useHasGlobalPermission`), as the API checks. No link to the Alerts list: it has no
   alertname filter in the URL.
 - Drawer (`components/AlertRuleDetailDrawer.tsx`, `foundation/scene/DetailDrawer` like the alert drawer): title, description, the interval (`ruleDetailFields`), then per emitted alert its
   name, severity badge and scope, and the fire and resolve conditions (`ruleAlertFields`) as `DetailFields`.

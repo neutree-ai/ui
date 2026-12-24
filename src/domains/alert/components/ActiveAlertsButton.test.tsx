@@ -1,7 +1,7 @@
 import { useList } from "@refinedev/core";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useHasAnyPermission } from "@/foundation/hooks/use-has-permission";
+import { useHasWorkspacedPermission } from "@/foundation/hooks/use-has-permission";
 
 vi.mock("@refinedev/core", () => ({
   useList: vi.fn(),
@@ -11,7 +11,7 @@ vi.mock("@refinedev/core", () => ({
   }),
 }));
 vi.mock("@/foundation/hooks/use-has-permission", () => ({
-  useHasAnyPermission: vi.fn(),
+  useHasWorkspacedPermission: vi.fn(),
 }));
 vi.mock("@/foundation/hooks/use-workspace", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -28,7 +28,7 @@ vi.mock("@/foundation/components/Link", () => ({
 import { ActiveAlertsButton } from "./ActiveAlertsButton";
 
 const setup = (allowed: boolean, total?: number) => {
-  vi.mocked(useHasAnyPermission).mockReturnValue({
+  vi.mocked(useHasWorkspacedPermission).mockReturnValue({
     allowed,
     isLoading: false,
   });
