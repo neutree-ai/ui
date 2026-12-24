@@ -64,10 +64,12 @@ Resolved rows are kept 365 days. No acknowledge or silence. Built-in rules: `End
   severity, endpoint, workspace, started, duration. Route gated by `PermissionGate alert:read`.
 - Deep link (`useAlertDeepLink`): `?alert=<id>` (`api.alerts.id`) opens the drawer for that alert, fetched with
   `useOne` (`id=eq.<id>`) alone, so the state, workspace and endpoint filters never hide it (a resolved alert opens
-  too). Clicking an alert name sets the param with the clicked row in the navigation state, which the drawer shows
-  without a fetch; closing the drawer removes the param (`replace`), so the URL can be shared.
+  too), and polled with `SUMMARY_POLL_QUERY_OPTIONS` like the list. Clicking an alert name sets the param with the
+  clicked row in the navigation state; the drawer shows that row at once and replaces it with the fetched alert when
+  the first answer arrives. Closing the drawer removes the param (`replace`), so the URL can be shared.
   neutree-core's webhook `generatorURL` is `<console>/<workspace>/alerts?alert=<id>`, with `_all_` as the workspace
-  of a global alert. An id that is not found or not readable opens nothing.
+  of a global alert. An id that is not found or not readable opens nothing; a drawer that is open closes when its
+  alert stops being found or readable.
 - Drawer (`foundation/scene/DetailDrawer`): name, state, summary, stale notice (`Alert` warning), description (left out when empty),
   workspace, endpoint, severity, source, started, duration, last reported, the times of the state, fingerprint, source
   link, raw labels, raw annotations.

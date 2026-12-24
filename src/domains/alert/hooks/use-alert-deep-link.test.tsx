@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeAlert } from "@/domains/alert/testing/builders";
+import { SUMMARY_POLL_QUERY_OPTIONS } from "@/foundation/lib/constant";
 
 const useOne = vi.hoisted(() => vi.fn());
 vi.mock("@refinedev/core", () => ({ useOne }));
@@ -27,6 +28,7 @@ beforeEach(() => {
   useOne.mockReset();
   useOne.mockImplementation(({ id }: { id?: number }) => ({
     data: id === 42 ? { data: stored } : undefined,
+    status: id === 42 ? "success" : "loading",
   }));
 });
 
@@ -51,19 +53,42 @@ describe("useAlertDeepLink", () => {
     expect(fetchEnabled()).toBe(fetch);
   });
 
-  it("shows a clicked row at once without fetching it, and closing clears the link", () => {
-    const { result } = renderAt("/team-a/alerts?state=stale");
-    const row = makeAlert({ id: 9 });
+  it("shows a clicked row until its fetch answers, then the fetched alert, and closing clears the link", () => {
+    useOne.mockReturnValue({ data: undefined, status: "loading" });
+    const { result, rerender } = renderAt("/team-a/alerts?state=stale");
+    const row = makeAlert({ id: 42, state: "firing" });
 
     act(() => result.current.link.open(row));
 
-    expect(result.current.search).toBe("?state=stale&alert=9");
+    expect(result.current.search).toBe("?state=stale&alert=42");
     expect(result.current.link.alert).toBe(row);
-    expect(fetchEnabled()).toBe(false);
+    expect(useOne.mock.lastCall?.[0].queryOptions).toMatchObject({
+      enabled: true,
+      ...SUMMARY_POLL_QUERY_OPTIONS,
+    });
+
+    useOne.mockReturnValue({ data: { data: stored }, status: "success" });
+    rerender();
+    expect(result.current.link.alert).toBe(stored);
 
     act(() => result.current.link.close());
 
     expect(result.current.search).toBe("?state=stale");
     expect(result.current.link.alert).toBeNull();
   });
+
+  it.each([
+    { status: "success", data: { data: undefined } },
+    { status: "error", data: undefined },
+  ])(
+    "drops a clicked row the fetch cannot find or read ($status)",
+    ({ status, data }) => {
+      useOne.mockReturnValue({ data, status });
+      const { result } = renderAt("/team-a/alerts");
+
+      act(() => result.current.link.open(makeAlert({ id: 7 })));
+
+      expect(result.current.link.alert).toBeNull();
+    },
+  );
 });
