@@ -66,7 +66,7 @@ Resolved rows are kept 365 days. No acknowledge or silence. Built-in rules: `End
   `useOne` (`id=eq.<id>`) alone, so the state, workspace and endpoint filters never hide it (a resolved alert opens
   too), and polled with `SUMMARY_POLL_QUERY_OPTIONS` like the list. Clicking an alert name sets the param with the
   clicked row in the navigation state; the drawer shows that row at once and replaces it with the fetched alert when
-  the first answer arrives. Closing the drawer removes the param (`replace`), so the URL can be shared.
+  the first answer arrives; a failed fetch keeps what is shown. Closing the drawer removes the param (`replace`), so the URL can be shared.
   neutree-core's webhook `generatorURL` is `<console>/<workspace>/alerts?alert=<id>`, with `_all_` as the workspace
   of a global alert. An id that is not found or not readable opens nothing; a drawer that is open closes when its
   alert stops being found or readable.

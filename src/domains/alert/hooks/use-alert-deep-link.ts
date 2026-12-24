@@ -30,8 +30,9 @@ export const useAlertDeepLink = () => {
     },
     errorNotification: false,
   });
-  // A missing or unreadable alert answers with no row: the drawer closes.
-  const alert = status === "loading" ? row : data?.data;
+  // A missing or unreadable alert answers with no row: the drawer closes. A
+  // failed fetch says nothing, so it keeps what is shown.
+  const alert = status === "success" ? data.data : (data?.data ?? row);
 
   return {
     alert: id === undefined ? null : (alert ?? null),

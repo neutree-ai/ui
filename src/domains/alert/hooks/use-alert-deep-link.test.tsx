@@ -77,18 +77,22 @@ describe("useAlertDeepLink", () => {
     expect(result.current.link.alert).toBeNull();
   });
 
-  it.each([
-    { status: "success", data: { data: undefined } },
-    { status: "error", data: undefined },
-  ])(
-    "drops a clicked row the fetch cannot find or read ($status)",
-    ({ status, data }) => {
-      useOne.mockReturnValue({ data, status });
-      const { result } = renderAt("/team-a/alerts");
+  it("drops a clicked row the server no longer returns", () => {
+    useOne.mockReturnValue({ data: { data: undefined }, status: "success" });
+    const { result } = renderAt("/team-a/alerts");
 
-      act(() => result.current.link.open(makeAlert({ id: 7 })));
+    act(() => result.current.link.open(makeAlert({ id: 7 })));
 
-      expect(result.current.link.alert).toBeNull();
-    },
-  );
+    expect(result.current.link.alert).toBeNull();
+  });
+
+  it("keeps the clicked row while the fetch fails", () => {
+    useOne.mockReturnValue({ data: undefined, status: "error" });
+    const { result } = renderAt("/team-a/alerts");
+    const row = makeAlert({ id: 7 });
+
+    act(() => result.current.link.open(row));
+
+    expect(result.current.link.alert).toBe(row);
+  });
 });
