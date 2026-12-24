@@ -3187,7 +3187,9 @@
 			"selectOrTypeKey": "Select from schema or type custom key",
 			"noSchemaKeys": "No schema keys available",
 			"invalidJsonValue": "Enter a valid JSON object or array",
-			"invalidPatternValue": "Enter a value in the required format"
+			"invalidPatternValue": "Enter a value in the required format",
+			"incompleteRow": "Enter both a key and a value, or clear the row.",
+			"duplicateKey": "This key is already in the list."
 		},
 		"playground": {
 			"chat": {

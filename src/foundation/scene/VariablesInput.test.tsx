@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { FormProvider, useForm } from "react-hook-form";
 import { describe, expect, it, vi } from "vitest";
 import { ResourceFormSubmitContext } from "@/foundation/scene/resource-form-submit-context";
@@ -23,9 +23,11 @@ const humanReadableIntegerSchema: Schema = {
 function VariablesInputForm({
   defaultArgs = { speculative_config: { method: "mtp" } },
   onSubmit,
+  strict,
 }: {
   defaultArgs?: Record<string, unknown>;
   onSubmit: (values: { args: Record<string, unknown> }) => void;
+  strict?: boolean;
 }) {
   const form = useForm<{ args: Record<string, unknown> }>({
     defaultValues: {
@@ -42,6 +44,7 @@ function VariablesInputForm({
           value={args}
           onChange={(next) => form.setValue("args", next)}
           schema={objectSchema}
+          strict={strict}
         />
         <button type="submit">Save</button>
         <pre data-testid="committed-args">{JSON.stringify(args)}</pre>
@@ -581,6 +584,47 @@ describe("VariablesInput primitive and draft controls", () => {
 
     expect(beforeSubmit.current?.()).toBe(false);
   });
+
+  it.each([
+    { strict: true, blocked: true },
+    { strict: false, blocked: false },
+  ])(
+    "a half-filled draft blocks the resource form: strict $strict",
+    ({ strict, blocked }) => {
+      let beforeSubmit: (() => boolean | undefined) | undefined;
+      render(
+        <ResourceFormSubmitContext.Provider
+          value={{
+            registerBeforeSubmit: (handler) => {
+              beforeSubmit = handler;
+              return () => {};
+            },
+          }}
+        >
+          <VariablesInputForm
+            defaultArgs={{}}
+            onSubmit={vi.fn()}
+            strict={strict}
+          />
+        </ResourceFormSubmitContext.Provider>,
+      );
+
+      fireEvent.change(screen.getAllByRole("textbox")[0], {
+        target: { value: "team" },
+      });
+
+      let result: boolean | undefined;
+      act(() => {
+        result = beforeSubmit?.();
+      });
+
+      expect(result === false).toBe(blocked);
+      expect(
+        screen.queryAllByText("components.variablesInput.incompleteRow")
+          .length > 0,
+      ).toBe(blocked);
+    },
+  );
 
   it("edits a drafted numeric row with a number control", () => {
     const onChange = vi.fn();

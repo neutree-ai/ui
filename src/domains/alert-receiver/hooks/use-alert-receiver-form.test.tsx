@@ -175,4 +175,25 @@ describe("useAlertReceiverForm", () => {
       result.current.form.getFieldState("spec.locale").error?.message,
     ).toBe("alert_receivers.validation.localeUnavailable");
   });
+
+  it("refuses a repeated label key, trimmed, instead of dropping the row", () => {
+    renderReceiverForm("create");
+    const labels = within(screen.getByTestId("field-spec.match_labels"));
+    const addRow = (key: string, value: string) => {
+      fireEvent.change(
+        labels.getByPlaceholderText("components.variablesInput.newKey"),
+        { target: { value: key } },
+      );
+      const valueInput = labels.getByPlaceholderText(
+        "components.variablesInput.newValue",
+      );
+      fireEvent.change(valueInput, { target: { value } });
+      fireEvent.blur(valueInput);
+    };
+
+    addRow("env", "prod");
+    addRow(" env ", "dev");
+
+    labels.getAllByText("components.variablesInput.duplicateKey");
+  });
 });

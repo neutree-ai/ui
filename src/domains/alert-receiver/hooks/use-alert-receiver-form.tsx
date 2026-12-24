@@ -225,7 +225,7 @@ export const useAlertReceiverForm = ({
             className="col-span-4"
             rules={rule(validateMatchLabels)}
           >
-            <VariablesInput schema={{}} />
+            <VariablesInput schema={{}} strict />
           </FormFieldGroup>
         </FormCardGrid>
       </>

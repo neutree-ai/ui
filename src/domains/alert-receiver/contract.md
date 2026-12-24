@@ -50,7 +50,11 @@ UI type `types.ts`; form type `AlertReceiverFormValues` (`lib/alert-receiver-for
   `match_workspace` (`ALL_WORKSPACES` = no workspace label). Description `alert_receivers.descriptions.workspaceAll`,
   or `workspaceOne` with the gateway-alert warning when a workspace is chosen.
 - Matching labels input: the shared key/value editor `VariablesInput` (`schema={{}}`, as Endpoint `spec.env`) for the
-  labels other than `workspace`; `validateMatchLabels` refuses a `workspace` key there (the select owns it).
+  labels other than `workspace`, with `strict`: keys are trimmed, a repeated key shows
+  `components.variablesInput.duplicateKey`, and on submit a row with only a key or only a value shows
+  `components.variablesInput.incompleteRow` and blocks the save. A dropped row would make the receiver match more
+  alerts than intended. A completely empty row is ignored. `validateMatchLabels` refuses a `workspace` key there (the
+  select owns it).
 - Secret input: `WebhookSecretInput` (`components/`): a text input and a Generate button that fills
   `generateWebhookSecret()` (32 random bytes as `whsec_<base64>`); `validateWebhookSecret` checks blank or the
   Standard Webhooks format. Blank keeps the stored secret on edit.

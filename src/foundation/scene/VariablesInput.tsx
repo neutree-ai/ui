@@ -39,6 +39,7 @@ import {
   INVALID_JSON_ERROR,
   INVALID_PATTERN_ERROR,
   type Schema,
+  strictDraftRowError,
   useVariablesInput,
 } from "@/foundation/scene/use-variables-input";
 
@@ -68,6 +69,8 @@ interface VariablesInputProps {
   title?: string;
   schema?: Schema;
   valueInputs?: VariableValueInputs;
+  /** Trim keys, and block submit on a half-filled or repeated row instead of dropping it. */
+  strict?: boolean;
   field?: {
     value?: Record<string, unknown>;
     onChange?: (value: Record<string, unknown>) => void;
@@ -77,7 +80,16 @@ interface VariablesInputProps {
 export const VariablesInput = React.forwardRef<
   HTMLTableElement,
   VariablesInputProps
->(({ name, value, onChange, schema = {}, valueInputs = {}, field }, ref) => {
+>((props, ref) => {
+  const {
+    name,
+    value,
+    onChange,
+    schema = {},
+    valueInputs = {},
+    strict = false,
+    field,
+  } = props;
   const { t } = useTranslation();
   const form = useFormContext<FieldValues>();
   const submitContext = useContext(ResourceFormSubmitContext);
@@ -104,6 +116,7 @@ export const VariablesInput = React.forwardRef<
     value: actualValue,
     onChange: actualOnChange,
     schema,
+    strict,
   });
 
   // Track which editing row is focused
@@ -125,19 +138,32 @@ export const VariablesInput = React.forwardRef<
     Record<string, string>
   >({});
 
+  // The context object is new on every form render, while its methods are
+  // stable; depending on the object would set the error again on each render.
+  const setError = form?.setError;
+  const clearErrors = form?.clearErrors;
+
   const setFormVariableError = useCallback(
     (errorKey = INVALID_JSON_ERROR) => {
-      if (!name || !form) return;
+      if (!name || !setError) return;
       hasManagedJsonErrorRef.current = true;
-      form.setError(name as FieldPath<FieldValues>, {
+      setError(name as FieldPath<FieldValues>, {
         type: "manual",
         message: t(errorKey),
       });
     },
-    [form, name, t],
+    [setError, name, t],
   );
 
   const getDraftErrorKey = useCallback(() => {
+    if (strict) {
+      const seen = new Set(Object.keys(actualValue));
+      for (const row of editingRows) {
+        const error = strictDraftRowError(row, (key) => seen.has(key), true);
+        if (error) return error;
+        seen.add(row.key.trim());
+      }
+    }
     for (const row of editingRows) {
       if (!row.key.trim() || !row.value.trim()) continue;
       const pattern = schema[row.key]?.pattern;
@@ -146,7 +172,7 @@ export const VariablesInput = React.forwardRef<
       }
     }
     return INVALID_JSON_ERROR;
-  }, [editingRows, schema]);
+  }, [actualValue, editingRows, schema, strict]);
 
   const saveEditingRowNow = (id: string) => {
     flushSync(() => {
@@ -155,12 +181,12 @@ export const VariablesInput = React.forwardRef<
   };
 
   useEffect(() => {
-    if (!name || !form) return;
+    if (!name || !setError || !clearErrors) return;
     const errorKey =
       Object.values(jsonValueErrors)[0] ?? Object.values(editingRowErrors)[0];
     if (errorKey) {
       hasManagedJsonErrorRef.current = true;
-      form.setError(name as FieldPath<FieldValues>, {
+      setError(name as FieldPath<FieldValues>, {
         type: "manual",
         message: t(errorKey),
       });
@@ -168,8 +194,8 @@ export const VariablesInput = React.forwardRef<
     }
     if (!hasManagedJsonErrorRef.current) return;
     hasManagedJsonErrorRef.current = false;
-    form.clearErrors(name as FieldPath<FieldValues>);
-  }, [editingRowErrors, form, jsonValueErrors, name, t]);
+    clearErrors(name as FieldPath<FieldValues>);
+  }, [editingRowErrors, setError, clearErrors, jsonValueErrors, name, t]);
 
   const handleRemoveJsonVariable = (key: string) => {
     setJsonValueDrafts((prev) => {
@@ -191,7 +217,10 @@ export const VariablesInput = React.forwardRef<
     return submitContext?.registerBeforeSubmit(() => {
       let isValid = true;
       flushSync(() => {
-        isValid = saveEditingRows(editingRows.map((row) => row.id));
+        isValid = saveEditingRows(
+          editingRows.map((row) => row.id),
+          { final: true },
+        );
       });
       const existingErrorKey = Object.values(jsonValueErrors)[0];
       if (!isValid || existingErrorKey) {
