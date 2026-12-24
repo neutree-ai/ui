@@ -532,7 +532,9 @@ export const resources: ResourceProps[] = [
     meta: {
       icon: <ListChecks />,
       parent: "alerting",
+      // The API checks the grant globally.
       requiredPermission: "alert:read",
+      globalPermission: true,
     },
   },
   {
@@ -547,6 +549,7 @@ export const resources: ResourceProps[] = [
       idColumnName: "metadata->name",
       parent: "alerting",
       requiredPermission: "alert_receiver:read",
+      globalPermission: true,
     },
   },
   {
@@ -866,7 +869,7 @@ function App({ i18nProvider }: { i18nProvider: I18nProvider }) {
                 <Route
                   path="/alert-rules"
                   element={
-                    <PermissionGate permission="alert:read">
+                    <PermissionGate permission="alert:read" global>
                       <Outlet />
                     </PermissionGate>
                   }
@@ -876,7 +879,7 @@ function App({ i18nProvider }: { i18nProvider: I18nProvider }) {
                 <Route
                   path="/alert-receivers"
                   element={
-                    <PermissionGate permission="alert_receiver:read">
+                    <PermissionGate permission="alert_receiver:read" global>
                       <Outlet />
                     </PermissionGate>
                   }

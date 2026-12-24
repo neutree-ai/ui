@@ -93,3 +93,9 @@ Resolved rows are kept 365 days. No acknowledge or silence. Built-in rules: `End
 - Endpoint show page: `endpoint-active-alerts` (`data-count`), present only while the endpoint has active alerts.
 - Top bar: `active-alerts-button` (the link), `active-alerts-count` (`data-count`), present only while there are
   active alerts.
+
+## Known deviations
+
+1. The menu entry, the route gate and the top-bar bell check `alert:read` in any scope (Foundation "Menu and route
+   permissions"), which leaves out a workspace-scoped grant, although the API lets such a grant read that
+   workspace's alerts.

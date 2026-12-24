@@ -299,6 +299,14 @@ These are query/form decisions, not API authorization: `api.validate_metadata_wo
 checks required text, DNS-style format and length on attached resource triggers, and resource policies call
 `api.has_permission` (`001_rbac`, later policy migrations). The selection neither creates a Workspace nor grants access.
 
+## Menu and route permissions
+
+A resource whose meta names `requiredPermission` is listed in the menu only for a user holding it, and its route is
+wrapped in `PermissionGate` with the same permission. Both ask `has_permission_in_any_scope` (`useHasAnyPermission`):
+a global, OrgUnit-scoped or Team-scoped grant counts; a workspace-scoped grant does not. With `globalPermission: true`
+in the meta and `PermissionGate global`, only a global grant counts (`useHasGlobalPermission`), for a page whose API
+checks exactly that. These gates decide what the UI offers; the server checks every request.
+
 ## Accelerator resources
 
 Cluster and Endpoint share `gpu-device-resources`, `accelerator-observations` and `GpuObservationCard`. Backend

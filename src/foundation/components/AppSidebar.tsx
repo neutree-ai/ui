@@ -11,7 +11,10 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { useHasAnyPermission } from "@/foundation/hooks/use-has-permission";
+import {
+  useHasAnyPermission,
+  useHasGlobalPermission,
+} from "@/foundation/hooks/use-has-permission";
 import { useWorkspace } from "@/foundation/hooks/use-workspace";
 import {
   buildMenuItemPaths,
@@ -45,8 +48,15 @@ const requiredPermission = (item: TreeMenuItem) =>
 
 // A resource whose meta names a requiredPermission is listed only for users
 // holding it (and not while that is still being checked, to avoid a flash).
+// With `globalPermission` only a global grant counts.
 function AppSidebarMenuItem(props: AppSidebarMenuItemProps) {
-  const { allowed } = useHasAnyPermission(requiredPermission(props.item));
+  const permission = requiredPermission(props.item);
+  const global = props.item.meta?.globalPermission === true;
+  const inAnyScope = useHasAnyPermission(global ? undefined : permission);
+  const globally = useHasGlobalPermission(
+    global ? (permission as string) : undefined,
+  );
+  const { allowed } = global ? globally : inAnyScope;
   if (!allowed) {
     return null;
   }

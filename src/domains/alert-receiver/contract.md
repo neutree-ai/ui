@@ -75,8 +75,8 @@ UI type `types.ts`; form type `AlertReceiverFormValues` (`lib/alert-receiver-for
 ## Scenes
 
 - List: no title hint; default sorters, search `metadata->>name`, no batch delete. "Add Receiver" shows only with a global
-  `alert_receiver:create` grant (`useHasGlobalPermission`). Route gated by `PermissionGate alert_receiver:read`; menu
-  entry by `requiredPermission`.
+  `alert_receiver:create` grant (`useHasGlobalPermission`). Menu entry and route need a global
+  `alert_receiver:read` grant (`globalPermission` in the resource meta, `PermissionGate global`), as the API checks.
 - Show: header with display name, status, name, enabled, language, timestamps; sections Webhook (URL, timeout, custom CA, skip verification; delivery hint beside the title)
   and Alert Matching (workspace, what it receives, other matching labels). The secret is never shown.
 - Create: name, display name, language, enabled, workspace (default All), URL, secret, timeout, skip

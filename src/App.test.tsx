@@ -19,3 +19,14 @@ describe("Log Forwarding resource", () => {
     expect(match.resource?.name).toBe("ai_traces");
   });
 });
+
+describe("Alerting resources", () => {
+  it.each([
+    ["alerts", undefined],
+    ["alert_rules", true],
+    ["alert_receivers", true],
+  ])("%s needs a global grant in the menu: %s", (name, global) => {
+    const resource = resources.find((r) => r.name === name);
+    expect(resource?.meta?.globalPermission).toBe(global);
+  });
+});

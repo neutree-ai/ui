@@ -3,9 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/foundation/hooks/use-has-permission", () => ({
   useHasAnyPermission: vi.fn(),
+  useHasGlobalPermission: vi.fn(),
 }));
 
-import { useHasAnyPermission } from "@/foundation/hooks/use-has-permission";
+import {
+  useHasAnyPermission,
+  useHasGlobalPermission,
+} from "@/foundation/hooks/use-has-permission";
 import { PermissionGate } from "./PermissionGate";
 
 const gate = () =>
@@ -45,5 +49,23 @@ describe("PermissionGate", () => {
     gate();
     expect(screen.queryByText("secret page")).toBeNull();
     expect(screen.queryByTestId("no-permission")).toBeNull();
+  });
+
+  it("asks for a global grant when the page needs one", () => {
+    vi.mocked(useHasAnyPermission).mockReturnValue({
+      allowed: true,
+      isLoading: false,
+    });
+    vi.mocked(useHasGlobalPermission).mockImplementation((permission) => ({
+      allowed: permission === undefined,
+      isLoading: false,
+    }));
+    render(
+      <PermissionGate permission="alert:read" global>
+        <div>secret page</div>
+      </PermissionGate>,
+    );
+    expect(screen.queryByText("secret page")).toBeNull();
+    screen.getByTestId("no-permission");
   });
 });
