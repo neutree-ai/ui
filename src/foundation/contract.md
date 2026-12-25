@@ -264,6 +264,14 @@ Inventory and current resource usage include cordoned nodes.
 placement estimates. Missing values preserve legacy behavior. Hardware health, physical inventory, observed
 usage and current allocations remain independent of the scheduling policy.
 
+Kubernetes reports optional `status.resource_info.node_resources[name].labels`
+from Node metadata. The node map key is the Node name. A hostname label may
+have a different value. Missing label data is unknown, while a present key can
+have an empty string value. `foundation/type/node-labels.ts` orders
+`kubernetes.io/hostname`, then `neutree.ai/` keys, then other keys.
+Node `uid` identifies the observed Kubernetes object. `resource_info.node_label_errors`
+reports synchronization errors by node name or `*` for an inventory failure.
+
 Cluster and Endpoint share `gpu-device-resources`, `accelerator-observations` and `GpuObservationCard`. Backend
 observations: `observations.RegisterRoutes` / `handler` (`internal/routes/observations/accelerators.go`), `Snapshot` and
 metric samples; read permission follows the resource. Allocation snapshots use `v1.ClusterResources` and

@@ -10,6 +10,7 @@ import {
   TableRow,
   Table as UITable,
 } from "@/components/ui/table";
+import { isKubernetesCluster } from "@/domains/cluster/lib/cluster-type";
 import {
   blockedCount,
   cordonAvailability,
@@ -19,6 +20,10 @@ import {
   missingCordonNodes,
   nodeScheduling,
 } from "@/domains/cluster/lib/device-cordon";
+import {
+  managedNodeLabels,
+  missingPolicyNodes,
+} from "@/domains/cluster/lib/node-labels";
 import type { Cluster } from "@/domains/cluster/types";
 import type {
   AcceleratorSample,
@@ -38,6 +43,10 @@ import { cn } from "@/foundation/lib/utils";
 import { MetricBar } from "@/foundation/role/MetricBar";
 import { formatToDecimal } from "@/foundation/role/unit";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
+import {
+  groupedNodeLabels,
+  nodeLabelGroup,
+} from "@/foundation/type/node-labels";
 import type {
   ClusterResourceInfo,
   DeviceResource,
@@ -52,6 +61,7 @@ import {
   nodeHasHealthyDevice,
   nodeUsage,
 } from "../lib/resource-status";
+import { NodeLabelEditor, NodeLabelStatus } from "./NodeLabelEditor";
 import { ResourceProgressBar } from "./ResourceProgressBar";
 import { type CordonTarget, SchedulingEditor } from "./SchedulingEditor";
 
@@ -101,6 +111,45 @@ const ProductGroupsBreakdown = ({
   );
 };
 
+function NodeLabels({
+  labels,
+  t,
+}: {
+  labels: NodeResourceStatus["labels"];
+  t: NodeResourcesTableProps["t"];
+}) {
+  const { primary, others } = groupedNodeLabels(labels);
+  if (!primary.length && !others.length) return <EmptyValue />;
+  const chip = ([key, value]: [string, string]) => (
+    <span
+      key={key}
+      className={cn(
+        "block w-fit max-w-full break-all rounded px-1.5 py-0.5 text-xs font-normal",
+        [
+          "bg-primary/10 text-primary",
+          "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+          "bg-muted text-muted-foreground",
+        ][nodeLabelGroup(key)],
+      )}
+    >
+      {key}={value || t("clusters.fields.emptyLabelValue")}
+    </span>
+  );
+  return (
+    <div className="max-w-sm space-y-1 whitespace-normal">
+      {primary.map(chip)}
+      {others.length > 0 && (
+        <details className="space-y-1 text-xs font-normal">
+          <summary className="cursor-pointer text-primary">
+            {t("clusters.fields.otherLabels", { count: others.length })}
+          </summary>
+          {others.map(chip)}
+        </details>
+      )}
+    </div>
+  );
+}
+
 interface NodeResourcesTableProps {
   cluster?: Cluster;
   canEdit?: boolean;
@@ -138,6 +187,11 @@ export const NodeResourcesTable = ({
   l1CacheByNode,
 }: NodeResourcesTableProps) => {
   const [target, setTarget] = useState<CordonTarget | null>(null);
+  const [editor, setEditor] = useState<{
+    cluster: Cluster;
+    name: string;
+  } | null>(null);
+  const showLabels = isKubernetesCluster(cluster);
   const availability = cluster ? cordonAvailability(cluster) : "hidden";
   const showCordon = availability === "enabled";
   const hasGpus = Object.values(nodeResources).some(
@@ -152,6 +206,10 @@ export const NodeResourcesTable = ({
     .map(([nodeName, nodeStatus]) => ({
       nodeName,
       nodeStatus,
+      labelState:
+        cluster && showLabels
+          ? managedNodeLabels(cluster, nodeName)
+          : undefined,
       scheduling:
         cluster && showNodeScheduling
           ? nodeScheduling(cluster, nodeName)
@@ -162,8 +220,9 @@ export const NodeResourcesTable = ({
           : [],
     }));
   const showActions = nodes.some(
-    ({ choices, scheduling }) =>
-      choices.length > 0 || (canEdit && scheduling?.editable),
+    ({ choices, scheduling, labelState }) =>
+      choices.length > 0 ||
+      (canEdit && (scheduling?.editable || labelState?.editable)),
   );
 
   const [expandedNodeNames, setExpandedNodeNames] = useState<Set<string>>(
@@ -198,6 +257,25 @@ export const NodeResourcesTable = ({
       {target && (
         <SchedulingEditor target={target} onClose={() => setTarget(null)} />
       )}
+      {editor && canEdit && (
+        <NodeLabelEditor {...editor} onClose={() => setEditor(null)} />
+      )}
+      {cluster &&
+        showLabels &&
+        missingPolicyNodes(cluster).map((name) => (
+          <div key={name} className="flex items-center gap-2">
+            {t("clusters.nodeLabels.missing", { name })}
+            {canEdit && managedNodeLabels(cluster, name).editable && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditor({ cluster, name })}
+              >
+                {t("clusters.nodeLabels.edit")}
+              </Button>
+            )}
+          </div>
+        ))}
       {cluster &&
         canEdit &&
         showNodeScheduling &&
@@ -244,6 +322,11 @@ export const NodeResourcesTable = ({
             <TableHead className="min-w-[180px]">
               {t("clusters.fields.nodeName")}
             </TableHead>
+            {showLabels && (
+              <TableHead className="min-w-[240px]">
+                {t("common.fields.labels")}
+              </TableHead>
+            )}
             {showNodeScheduling && (
               <TableHead>{t("clusters.cordon.scheduling")}</TableHead>
             )}
@@ -268,7 +351,9 @@ export const NodeResourcesTable = ({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {nodes.map(({ nodeName, nodeStatus, choices, scheduling }) => {
+          {nodes.map((node) => {
+            const { nodeName, nodeStatus, choices, scheduling, labelState } =
+              node;
             const hasDevices = (nodeStatus.devices?.length ?? 0) > 0;
             const isExpanded = expandedNodeNames.has(nodeName);
             const { cpu, memory } = nodeUsage(nodeStatus);
@@ -362,6 +447,12 @@ export const NodeResourcesTable = ({
                       <span className="min-w-0 break-all pt-1">{nodeName}</span>
                     </div>
                   </TableCell>
+                  {labelState && (
+                    <TableCell className="align-top">
+                      <NodeLabels labels={nodeStatus.labels} t={t} />
+                      <NodeLabelStatus state={labelState} />
+                    </TableCell>
+                  )}
                   {showNodeScheduling && (
                     <TableCell className="text-xs">
                       <GpuSchedulingStatus state={scheduling?.state} />
@@ -454,6 +545,18 @@ export const NodeResourcesTable = ({
                   {showActions && (
                     <TableCell className="whitespace-nowrap text-right">
                       <div className="flex flex-col items-end gap-1">
+                        {cluster && canEdit && labelState?.editable && (
+                          <Button
+                            type="button"
+                            variant="link"
+                            className="h-auto p-0 text-xs"
+                            onClick={() =>
+                              setEditor({ cluster, name: nodeName })
+                            }
+                          >
+                            {t("clusters.nodeLabels.edit")}
+                          </Button>
+                        )}
                         {cluster && canEdit && scheduling?.editable && (
                           <Button
                             type="button"
@@ -491,6 +594,7 @@ export const NodeResourcesTable = ({
                     <TableCell
                       colSpan={
                         3 +
+                        Number(showLabels) +
                         acceleratorTypes.length +
                         Number(showActions) +
                         Number(showNodeScheduling)

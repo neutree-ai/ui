@@ -166,9 +166,10 @@ export function cordonUpdate(
       ? (existing?.cordon_devices ?? [])
       : [...selected].sort();
   spec.nodes = (spec.nodes ?? []).filter((node) => node.name !== name);
-  if (disable || devices.length)
+  if (disable || devices.length || Object.keys(existing?.labels ?? {}).length)
     spec.nodes.push({
       name,
+      ...(existing?.labels && { labels: existing.labels, uid: existing.uid }),
       ...(disable ? { disable } : {}),
       cordon_devices: devices,
     });
