@@ -3,7 +3,7 @@ export function nodeLabelGroup(key: string) {
   return key.startsWith("neutree.ai/") ? 1 : 2;
 }
 
-function compareNodeLabels(left: string, right: string) {
+export function compareNodeLabels(left: string, right: string) {
   return (
     nodeLabelGroup(left) - nodeLabelGroup(right) || left.localeCompare(right)
   );

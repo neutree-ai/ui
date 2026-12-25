@@ -33,7 +33,13 @@ enum EndpointPhase {
   DELETED = "Deleted",
 }
 
+export type EndpointPlacement = {
+  node_selector?: Record<string, string>;
+  device_selector?: { node: string; ids: string[] }[];
+};
+
 export type EndpointSpec = {
+  placement?: EndpointPlacement | null;
   kv_cache?: {
     provider: string;
     options?: { timeout_seconds?: number; [key: string]: unknown };
@@ -88,6 +94,7 @@ export type EndpointClusterRef = {
   };
   status: {
     cache?: EndpointClusterCacheStatus | null;
+    component_status?: Record<string, unknown> | null;
     ready_nodes?: number;
     desired_nodes?: number;
     resource_info?: ClusterResourceInfo | null;

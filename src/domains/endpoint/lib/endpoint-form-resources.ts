@@ -1,5 +1,6 @@
 import type { UseFormReturn } from "react-hook-form";
 import { normalizeEndpointResourcesForForm } from "@/domains/endpoint/lib/endpoint-form-helpers";
+import { normalizePlacement } from "@/domains/endpoint/lib/placement";
 import {
   getRoundedVgpuMemoryGiBValue,
   normalizeVgpuMemoryGiBInput,
@@ -19,6 +20,17 @@ const RESOURCES = "spec.resources";
 const GPU = "spec.resources.gpu";
 const ACCELERATOR = "spec.resources.accelerator";
 const VIRTUALIZATION = "spec.resources.accelerator.virtualization";
+
+export function clearDeviceSelection(form: EndpointForm) {
+  const placement: EndpointSpec["placement"] = form.getValues("spec.placement");
+  if (placement?.device_selector?.length) {
+    form.setValue(
+      "spec.placement",
+      normalizePlacement({ node_selector: placement.node_selector }),
+      userSetValueOptions,
+    );
+  }
+}
 
 /** Options for a value the user typed or picked. */
 export const userSetValueOptions = {

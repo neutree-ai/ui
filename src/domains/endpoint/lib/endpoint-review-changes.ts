@@ -1,6 +1,7 @@
 import type { Endpoint } from "@/domains/endpoint/types";
 import { formatDisplayValue } from "./display-value";
 import { EndpointStep } from "./endpoint-wizard";
+import { placementSummary } from "./placement";
 
 export type EndpointReviewChange = {
   step: number;
@@ -84,6 +85,9 @@ const fields: ReviewField[] = [
     resources,
     "common.fields.cluster",
     (endpoint) => endpoint.spec?.cluster,
+  ),
+  reviewField(resources, "endpoints.placement.title", (endpoint) =>
+    placementSummary(endpoint.spec?.placement),
   ),
   reviewField(resources, "common.fields.cpu", (endpoint) =>
     numberValue(endpoint.spec?.resources?.cpu),
