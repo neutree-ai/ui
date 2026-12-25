@@ -232,6 +232,7 @@ describe("endpoint wizard error mapping", () => {
       "spec.cluster",
       "spec.replicas.num",
       "spec.resources",
+      "spec.placement",
     ]);
     expect(endpointStepValidationPaths[2]).toEqual(
       expect.arrayContaining(["spec.engine", "spec.model.task"]),

@@ -195,6 +195,36 @@ const reviewFieldCases: Array<{
 ];
 
 describe("endpointReviewChanges", () => {
+  it("allows a placement-only save and ignores equivalent device order", () => {
+    const selected = (ids: string[]) =>
+      changed({
+        placement: {
+          node_selector: { pool: "blue" },
+          device_selector: [{ node: "worker-a", ids }],
+        },
+      });
+    const original = selected(["GPU-a", "GPU-b"]);
+    expect(
+      endpointReviewChanges(selected(["GPU-b", "GPU-a"]), original),
+    ).toEqual([]);
+    const swapped = endpointReviewChanges(selected(["GPU-c"]), original);
+    expect(swapped).toMatchObject([
+      {
+        step: 1,
+        label: "endpoints.placement.title",
+        before: "pool=blue · worker-a · GPU-a, GPU-b",
+        after: "pool=blue · worker-a · GPU-c",
+      },
+    ]);
+    expect(endpointReviewChanges(endpoint, original)).toHaveLength(1);
+    expect(
+      endpointReviewChanges(
+        changed({ placement: { node_selector: { pool: "blue" } } }),
+        endpoint,
+      ),
+    ).toMatchObject([{ step: 1, after: "pool=blue" }]);
+  });
+
   it("returns no changes for equivalent empty and missing values", () => {
     expect(
       endpointReviewChanges(

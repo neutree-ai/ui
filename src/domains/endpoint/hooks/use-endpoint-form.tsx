@@ -15,6 +15,7 @@ import { EndpointClusterGpuResourcesPanel } from "@/domains/endpoint/components/
 import { EndpointConfigurationSummary } from "@/domains/endpoint/components/EndpointConfigurationSummary";
 import { EndpointDeploymentSummary } from "@/domains/endpoint/components/EndpointDeploymentSummary";
 import { EndpointKVCacheFields } from "@/domains/endpoint/components/EndpointKVCacheFields";
+import { EndpointPlacementFields } from "@/domains/endpoint/components/EndpointPlacementFields";
 import {
   EndpointResolvedModelEditor,
   type VariantResetNotice,
@@ -75,6 +76,7 @@ import {
   acceleratorForOption,
   alignedVgpuMemory,
   catalogAcceleratorMismatch,
+  clearDeviceSelection,
   clearVirtualization,
   reconcileAccelerator,
   renormalizeFormResources,
@@ -102,6 +104,10 @@ import {
   perReplicaRequiredGb,
 } from "@/domains/endpoint/lib/estimate-weights";
 import { resolveModelInfoRead } from "@/domains/endpoint/lib/model-info-read";
+import {
+  placementDevices,
+  placementScope,
+} from "@/domains/endpoint/lib/placement";
 import {
   type EndpointReviewContext,
   formatCapacityValue,
@@ -390,6 +396,7 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
   const syncedQueryResourcesKeyRef = useRef<string | null>(null);
 
   const watchedResources = form.watch("spec.resources");
+  const placement = form.watch("spec.placement");
   const watchedReplicaCount = form.watch("spec.replicas.num");
   const normalizedResources = normalizeEndpointResourcesForForm(
     watchedResources as unknown as Record<string, unknown> | null | undefined,
@@ -594,8 +601,19 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
   const hasResolvedClusterSelection = Boolean(
     currentCluster && selectedCluster,
   );
+  const devices = placementDevices(
+    selectedCluster,
+    normalizedResources,
+    schedulingResourceInfo?.node_resources,
+    placement,
+  );
+  const unavailableSelection = devices.some(
+    (device) => device.selected && device.unavailable,
+  );
+  const scope = placementScope(placement);
   const capacity = endpointRequestCapacity({
     resources: normalizedResources,
+    placement,
     replicaCount,
     currentCluster,
     cluster: clusterFacts,
@@ -1979,7 +1997,7 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
     form: formWithTransformedOnFinish,
     editQuery: form.refineCore.query,
     currentWorkspace,
-    submitBlocked: capacity.exceeded,
+    submitBlocked: capacity.exceeded || unavailableSelection,
     metadataFields: (
       <FormCardGrid
         title={t("common.sections.basicInformation")}
@@ -2215,6 +2233,20 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
                   disabled={isEdit || clusters.query.isLoading}
                   placeholder={t("endpoints.placeholders.selectCluster")}
                   options={clusterOptions}
+                  onChange={(value) => {
+                    if (value !== currentCluster && placement) {
+                      form.setValue(
+                        "spec.placement",
+                        null,
+                        userSetValueOptions,
+                      );
+                    }
+                    form.setValue(
+                      "spec.cluster",
+                      String(value ?? ""),
+                      userSetValueOptions,
+                    );
+                  }}
                 />
               </FormFieldGroup>
             </div>
@@ -2385,6 +2417,12 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
                           }))}
                           value={acceleratorChoiceValue(selectedAccelerator)}
                           onChange={(value) => {
+                            if (
+                              value !==
+                              acceleratorChoiceValue(selectedAccelerator)
+                            ) {
+                              clearDeviceSelection(form);
+                            }
                             const selectedOption =
                               displayedAcceleratorOptions.find(
                                 (opt) => opt.value === value,
@@ -2503,13 +2541,15 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
                         >
                           <NumberInput
                             value={formatInputNumber(gpuUsage)}
-                            onValueChange={(value) =>
+                            onValueChange={(value) => {
+                              if (Number(value) === 0)
+                                clearDeviceSelection(form);
                               form.setValue(
                                 "spec.resources.gpu",
                                 value,
                                 userSetValueOptions,
-                              )
-                            }
+                              );
+                            }}
                             min={0}
                             // Capacity is a cross-field constraint:
                             // cardsPerReplica × replicas. Keeping it out of
@@ -2714,7 +2754,12 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
                             key: "scheduling",
                             label: t("endpoints.fields.scheduling"),
                             unit: undefined,
-                            value: t("common.fields.cluster"),
+                            value:
+                              scope === "devices"
+                                ? t("endpoints.placement.manual")
+                                : scope === "labels"
+                                  ? t("endpoints.placement.labels")
+                                  : t("common.fields.cluster"),
                           },
                         ].map((metric) => (
                           <div
@@ -2746,7 +2791,35 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
               data-testid="endpoint-resource-context"
               className="min-w-0 border-t pt-5 min-[1366px]:sticky min-[1366px]:top-4 min-[1366px]:self-start min-[1366px]:border-l min-[1366px]:border-t-0 min-[1366px]:pl-6 min-[1366px]:pt-0"
             >
-              {clusterGpuResourcesPanel}
+              {clusterType === "kubernetes" && (
+                <EndpointPlacementFields
+                  key={currentCluster}
+                  value={placement}
+                  devices={devices}
+                  nodes={schedulingResourceInfo?.node_resources}
+                  product={selectedAccelerator?.product}
+                  request={capacity}
+                  replicas={replicaCount}
+                  onChange={(next) =>
+                    form.setValue("spec.placement", next, userSetValueOptions)
+                  }
+                />
+              )}
+              {unavailableSelection && (
+                <p role="alert" className="mt-2 text-sm text-destructive">
+                  {t("endpoints.placement.missing")}
+                </p>
+              )}
+              {clusterType === "kubernetes" ? (
+                <details className="mt-4 space-y-3 border-t pt-3">
+                  <summary className="cursor-pointer text-sm text-primary">
+                    {t("endpoints.placement.showResources")}
+                  </summary>
+                  {clusterGpuResourcesPanel}
+                </details>
+              ) : (
+                clusterGpuResourcesPanel
+              )}
             </div>
           </div>
         </div>

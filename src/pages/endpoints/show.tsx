@@ -16,6 +16,7 @@ import { EndpointAdvancedParameters } from "@/domains/endpoint/components/Endpoi
 import { EndpointKVCacheSummary } from "@/domains/endpoint/components/EndpointKVCacheSummary";
 import { EndpointPauseAction } from "@/domains/endpoint/components/EndpointPauseAction";
 import { EndpointPerformanceCard } from "@/domains/endpoint/components/EndpointPerformanceCard";
+import { EndpointPlacementSummary } from "@/domains/endpoint/components/EndpointPlacementSummary";
 import EndpointRuntimeResourcesCard from "@/domains/endpoint/components/EndpointRuntimeResourcesCard";
 import { EndpointSaveAsCatalogAction } from "@/domains/endpoint/components/EndpointSaveAsCatalogAction";
 import { useEndpointMonitorPanels } from "@/domains/endpoint/hooks/use-endpoint-monitor-panels";
@@ -341,6 +342,10 @@ export const EndpointsShow: React.FC<IResourceComponentsProps> = () => {
               showL1HitRate={
                 cacheConfigured && usesZCache(record.spec.kv_cache)
               }
+            />
+            <EndpointPlacementSummary
+              placement={record.spec.placement}
+              clusterType={clusterType}
             />
             {!inactive && (
               <EndpointRuntimeResourcesCard

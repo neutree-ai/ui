@@ -62,6 +62,7 @@ export const endpointStepValidationPaths = {
     "spec.cluster",
     "spec.replicas.num",
     "spec.resources",
+    "spec.placement",
   ],
   [EndpointStep.runtime]: ["spec.engine", "spec.kv_cache", "spec.model.task"],
   [EndpointStep.advanced]: [

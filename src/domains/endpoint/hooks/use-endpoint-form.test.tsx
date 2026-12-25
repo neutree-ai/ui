@@ -2857,6 +2857,7 @@ describe("endpoint write payloads", () => {
 
   it("reopens the API record and preserves the complete untouched edit payload", async () => {
     const stored = storedEndpoint();
+    stored.spec.placement = { node_selector: { pool: "inference" } };
     const { result } = reopen(stored);
 
     expect(await submit(result)).toEqual(stored);
@@ -2865,6 +2866,7 @@ describe("endpoint write payloads", () => {
 
   it.each([
     { path: "spec.replicas.num", value: "3", sent: 3 },
+    { path: "spec.placement", value: null, sent: null },
     { path: "spec.model.version", value: "", sent: "" },
     { path: "spec.model.file", value: "", sent: "" },
     { path: "spec.variables", value: null, sent: null },
@@ -2887,6 +2889,7 @@ describe("endpoint write payloads", () => {
     "edits $path without changing sibling payload fields",
     async ({ path, value, sent }) => {
       const stored = storedEndpoint();
+      stored.spec.placement = { node_selector: { pool: "inference" } };
       const { result } = reopen(stored);
       setValues(result, { [path]: value });
       const expected = structuredClone(stored);

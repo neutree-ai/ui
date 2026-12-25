@@ -4,6 +4,10 @@ import {
   isRequestWithinAllocation,
   isResourceRequestExceeded,
 } from "@/domains/endpoint/lib/endpoint-form-helpers";
+import {
+  placementScope,
+  selectedPoolCapacity,
+} from "@/domains/endpoint/lib/placement";
 import type { EndpointReviewCapacityMetric } from "@/domains/endpoint/lib/review-context";
 import {
   formatVgpuMemoryGiBInputValue,
@@ -16,6 +20,7 @@ import {
 import type {
   Endpoint,
   EndpointClusterRef,
+  EndpointPlacement,
   ResourceSpec,
 } from "@/domains/endpoint/types";
 import {
@@ -141,6 +146,7 @@ type EndpointEditCredit = ReturnType<typeof endpointEditCredit>;
  */
 export function endpointRequestCapacity({
   resources,
+  placement,
   replicaCount,
   currentCluster,
   cluster,
@@ -152,6 +158,7 @@ export function endpointRequestCapacity({
   allocationChoice,
 }: {
   resources: ResourceSpec | null;
+  placement?: EndpointPlacement | null;
   replicaCount: number;
   currentCluster: string;
   cluster: EndpointFormCluster;
@@ -191,11 +198,12 @@ export function endpointRequestCapacity({
     nodeResources,
     credit.runtimeResources,
   );
+  const capacityNodes = selectedPoolCapacity(reusableNodeResources, placement);
   const matchingDeviceAvailableResources = sumMatchingDeviceAvailableResources(
-    reusableNodeResources,
+    capacityNodes,
     selectedAccelerator,
   );
-  const vgpuCardCapacity = calculateVgpuCardCapacity(reusableNodeResources, {
+  const vgpuCardCapacity = calculateVgpuCardCapacity(capacityNodes, {
     selectedAccelerator,
     memoryMiBPerCard: effectiveVgpuMemoryMiB,
     coreUnitsPerCard: vgpuCoreUnitsPerCard,
@@ -215,7 +223,7 @@ export function endpointRequestCapacity({
   const isFractionalGpuAllocationMode =
     !isVgpuAllocationMode && gpuUsage > 0 && gpuUsage < 1;
   const nonVgpuPhysicalCardUsage = calculatePhysicalCardUsageForRequest(
-    reusableNodeResources,
+    capacityNodes,
     {
       allocationMode: isFractionalGpuAllocationMode ? "fractional" : "full",
       selectedAccelerator,
@@ -235,10 +243,10 @@ export function endpointRequestCapacity({
   const placementCapacity =
     !currentCluster ||
     !hasNodeResourceSnapshot ||
-    credit.needsNoNewCapacity ||
+    (credit.needsNoNewCapacity && placementScope(placement) === "cluster") ||
     (gpuUsage > 0 && (!selectedAccelerator?.product || isVgpuCapacityPending))
       ? null
-      : calculateGpuPlacementCapacity(reusableNodeResources ?? {}, {
+      : calculateGpuPlacementCapacity(capacityNodes ?? {}, {
           ...placementRequest,
           allocationMode: isVgpuAllocationMode
             ? "vgpu"
@@ -247,7 +255,7 @@ export function endpointRequestCapacity({
               : "full",
         });
   const vgpuPhysicalCardUsage = isVgpuAllocationMode
-    ? calculateVgpuPhysicalCardUsage(reusableNodeResources, {
+    ? calculateVgpuPhysicalCardUsage(capacityNodes, {
         ...placementRequest,
         allocationMode: "vgpu",
       })
@@ -289,14 +297,11 @@ export function endpointRequestCapacity({
         ? selectedMemoryTotalMiB
         : null;
     if (hasSelectedDeviceResources) {
-      const deviceBoundaryMiB = calculateVgpuMemoryBoundaryMiB(
-        reusableNodeResources,
-        {
-          selectedAccelerator,
-          requestedCardCount: requestedVirtualCards,
-          coreUnitsPerCard: vgpuCoreUnitsPerCard,
-        },
-      );
+      const deviceBoundaryMiB = calculateVgpuMemoryBoundaryMiB(capacityNodes, {
+        selectedAccelerator,
+        requestedCardCount: requestedVirtualCards,
+        coreUnitsPerCard: vgpuCoreUnitsPerCard,
+      });
       if (deviceBoundaryMiB !== null) {
         return rawMaxMiB === null
           ? deviceBoundaryMiB
@@ -352,8 +357,7 @@ export function endpointRequestCapacity({
       requestedFullGpuCards > availableFullGpuCards,
   );
   const hasNoEligibleNodes =
-    hasNodeResourceSnapshot &&
-    Object.keys(reusableNodeResources ?? {}).length === 0;
+    hasNodeResourceSnapshot && Object.keys(capacityNodes ?? {}).length === 0;
   const isPlacementCapacityExceeded =
     hasNoEligibleNodes || placementCapacity?.overall === "fail";
   const isPlacementCpuCapacityExceeded =

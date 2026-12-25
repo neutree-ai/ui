@@ -6,6 +6,10 @@ import {
   type SummaryRow,
 } from "@/domains/endpoint/lib/endpoint-display-summary";
 import {
+  placementScope,
+  placementSummary,
+} from "@/domains/endpoint/lib/placement";
+import {
   CAPACITY_METRIC_LABELS,
   type EndpointReviewContext,
   formatCapacityValue,
@@ -32,6 +36,19 @@ export function EndpointConfigurationSummary({
   const { t } = useTranslation();
   const spec = values.spec;
   const summary = endpointConfigurationSummary(spec, t);
+  const scope = placementScope(spec.placement);
+  const groups = spec.placement?.device_selector ?? [];
+  const placement = [
+    placementSummary({ node_selector: spec.placement?.node_selector }),
+    groups.length
+      ? t("endpoints.placement.poolSummary", {
+          nodes: groups.length,
+          count: groups.reduce((total, group) => total + group.ids.length, 0),
+        })
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const engineArgs = Object.entries(
     (spec.variables?.engine_args as Record<string, unknown> | undefined) ?? {},
   );
@@ -61,6 +78,11 @@ export function EndpointConfigurationSummary({
         <ConfigRow label={t("endpoints.fields.replicas")}>
           {summary.replicas}
         </ConfigRow>
+        {placement && (
+          <ConfigRow label={t("endpoints.placement.title")}>
+            <span className="break-all">{placement}</span>
+          </ConfigRow>
+        )}
         <ConfigRow label={t("endpoints.fields.schedulerType")}>
           {scheduler || <EmptyValue />}
         </ConfigRow>
@@ -122,10 +144,14 @@ export function EndpointConfigurationSummary({
       {(reviewContext.clusterCapacity ||
         reviewContext.clusterCapacityUnavailable) && (
         <ConfigSection
-          title={t(
-            "endpoints.wizard.summary.clusterCapacity",
-            "Available cluster capacity",
-          )}
+          title={
+            placement
+              ? t("endpoints.placement.precheck")
+              : t(
+                  "endpoints.wizard.summary.clusterCapacity",
+                  "Available cluster capacity",
+                )
+          }
         >
           {reviewContext.clusterCapacityUnavailable ? (
             <ConfigRow
@@ -138,13 +164,27 @@ export function EndpointConfigurationSummary({
               const { label, unit } = CAPACITY_METRIC_LABELS[metric.key];
               return (
                 <ConfigRow key={metric.key} label={t(label)}>
-                  {capacityValue(metric.available)}{" "}
-                  {t("endpoints.wizard.summary.available", "available")} /{" "}
-                  {capacityValue(metric.total)}
+                  {placement ? (
+                    <>
+                      {capacityValue(metric.requested)} /{" "}
+                      {capacityValue(metric.available)}
+                    </>
+                  ) : (
+                    <>
+                      {capacityValue(metric.available)}{" "}
+                      {t("endpoints.wizard.summary.available", "available")} /{" "}
+                      {capacityValue(metric.total)}
+                    </>
+                  )}
                   {unit ? ` ${t(unit)}` : ""}
                 </ConfigRow>
               );
             })
+          )}
+          {scope === "devices" && (
+            <p className="text-xs text-muted-foreground">
+              {t("endpoints.placement.limitHint")}
+            </p>
           )}
         </ConfigSection>
       )}
