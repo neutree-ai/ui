@@ -32,7 +32,8 @@ vi.mock("@/foundation/hooks/use-workspace", () => ({
 
 vi.mock("@/foundation/hooks/use-has-permission", () => ({
   useHasAnyPermission: vi.fn(),
-  useHasGlobalPermission: vi.fn(),
+  useHasWorkspacedPermission: vi.fn(),
+  useScopedPermission: vi.fn(),
 }));
 
 const settingsMenu = vi.hoisted(() => ({
@@ -67,7 +68,11 @@ const alertingMenu = vi.hoisted(() => ({
       name: "alerts",
       route: "/alerts",
       list: "/alerts",
-      meta: { title: "Alerts", requiredPermission: "alert:read" },
+      meta: {
+        title: "Alerts",
+        requiredPermission: "alert:read",
+        permissionScope: "workspace",
+      },
       children: [],
     },
     {
@@ -77,7 +82,7 @@ const alertingMenu = vi.hoisted(() => ({
       meta: {
         title: "Alert Receivers",
         requiredPermission: "alert_receiver:read",
-        globalPermission: true,
+        permissionScope: "global",
       },
       children: [],
     },
@@ -92,34 +97,42 @@ vi.mock("@refinedev/core", () => ({
 
 import {
   useHasAnyPermission,
-  useHasGlobalPermission,
+  useHasWorkspacedPermission,
+  useScopedPermission,
 } from "@/foundation/hooks/use-has-permission";
 import { AppSidebar } from "./AppSidebar";
 
-/** `granted` answers in any scope; `global` answers globally (default: as in any scope). */
+type Answers = Record<string, boolean | undefined>;
+
+// Any one listed permission held allows; a pending one leaves it undecided.
+const answer =
+  (granted: Answers) => (permissions?: string | readonly string[]) => {
+    const answers = [permissions ?? []].flat().map((name) => granted[name]);
+    if (!answers.length || answers.includes(true)) {
+      return { allowed: true, isLoading: false };
+    }
+    return answers.includes(undefined)
+      ? { allowed: undefined, isLoading: true }
+      : { allowed: false, isLoading: false };
+  };
+
+/** `granted` answers in any scope; `global` and `workspaced` answer in their
+ * scope (default: as in any scope). */
 const permissionState = (
-  granted: Record<string, boolean | undefined>,
-  global: Record<string, boolean> = {},
+  granted: Answers,
+  global: Answers = {},
+  workspaced: Answers = {},
 ) => {
-  vi.mocked(useHasGlobalPermission).mockImplementation((permission) =>
-    permission === undefined
-      ? { allowed: true, isLoading: false }
-      : {
-          allowed: global[permission] ?? granted[permission] ?? false,
-          isLoading: false,
-        },
+  const inScope = {
+    any: answer(granted),
+    global: answer({ ...granted, ...global }),
+    workspace: answer({ ...granted, ...workspaced }),
+  };
+  vi.mocked(useHasAnyPermission).mockImplementation(inScope.any);
+  vi.mocked(useHasWorkspacedPermission).mockImplementation(inScope.workspace);
+  vi.mocked(useScopedPermission).mockImplementation((permission, scope) =>
+    inScope[scope ?? "any"](permission),
   );
-  return vi
-    .mocked(useHasAnyPermission)
-    .mockImplementation((permissions?: string | readonly string[]) => {
-      const answers = [permissions ?? []].flat().map((name) => granted[name]);
-      if (!answers.length || answers.includes(true)) {
-        return { allowed: true, isLoading: false };
-      }
-      return answers.includes(undefined)
-        ? { allowed: undefined, isLoading: true }
-        : { allowed: false, isLoading: false };
-    });
 };
 
 const renderSidebar = () =>
@@ -172,6 +185,18 @@ describe("AppSidebar permission gating", () => {
       { "alert_receiver:read": false },
     );
     renderSidebar();
+    screen.getByText("Alerts");
+    expect(screen.queryByText("Alert Receivers")).toBeNull();
+  });
+
+  it("lists a workspaced entry, and its group, for a grant in a workspace only", () => {
+    permissionState(
+      { "alert:read": false, "alert_receiver:read": false },
+      {},
+      { "alert:read": true },
+    );
+    renderSidebar();
+    screen.getByText(/Alerting/);
     screen.getByText("Alerts");
     expect(screen.queryByText("Alert Receivers")).toBeNull();
   });

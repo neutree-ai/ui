@@ -22,11 +22,11 @@ describe("Log Forwarding resource", () => {
 
 describe("Alerting resources", () => {
   it.each([
-    ["alerts", undefined],
-    ["alert_rules", true],
-    ["alert_receivers", true],
-  ])("%s needs a global grant in the menu: %s", (name, global) => {
+    ["alerts", "workspace"],
+    ["alert_rules", "global"],
+    ["alert_receivers", "global"],
+  ])("%s is checked in the menu in scope %s", (name, scope) => {
     const resource = resources.find((r) => r.name === name);
-    expect(resource?.meta?.globalPermission).toBe(global);
+    expect(resource?.meta?.permissionScope).toBe(scope);
   });
 });

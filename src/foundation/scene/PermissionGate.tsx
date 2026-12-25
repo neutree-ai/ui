@@ -1,29 +1,26 @@
 import type { PropsWithChildren } from "react";
 import { Loader } from "@/foundation/components/Loader";
 import {
-  useHasAnyPermission,
-  useHasGlobalPermission,
+  type PermissionScope,
+  useScopedPermission,
 } from "@/foundation/hooks/use-has-permission";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { EmptyState } from "@/foundation/scene/EmptyState";
 
 type GateProps =
-  | { permission: string | readonly string[]; global?: false }
-  /** Only a global grant counts, for a page whose API checks exactly that. */
-  | { permission: string; global: true };
+  | { permission: string | readonly string[]; scope?: "any" }
+  /** `global`: for a page whose API checks exactly a global grant.
+   * `workspace`: for workspaced data, in the workspace of the route. */
+  | { permission: string; scope: Exclude<PermissionScope, "any"> };
 
 /** Renders its children only for a user holding `permission`, or any one listed. */
 export function PermissionGate({
   permission,
-  global,
+  scope,
   children,
 }: PropsWithChildren<GateProps>) {
   const { t } = useTranslation();
-  const inAnyScope = useHasAnyPermission(global ? undefined : permission);
-  const globally = useHasGlobalPermission(
-    global ? (permission as string) : undefined,
-  );
-  const { allowed: held, isLoading } = global ? globally : inAnyScope;
+  const { allowed: held, isLoading } = useScopedPermission(permission, scope);
   const allowed = held === true;
 
   if (isLoading) {

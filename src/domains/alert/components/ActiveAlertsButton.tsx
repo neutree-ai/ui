@@ -5,7 +5,7 @@ import { useAlertCount } from "@/domains/alert/hooks/use-alert-count";
 import { formatAlertCount } from "@/domains/alert/lib/alert-display";
 import { activeAlertFilters } from "@/domains/alert/lib/alert-filters";
 import { Link } from "@/foundation/components/Link";
-import { useHasAnyPermission } from "@/foundation/hooks/use-has-permission";
+import { useHasWorkspacedPermission } from "@/foundation/hooks/use-has-permission";
 import {
   ALL_WORKSPACES,
   isValidWorkspace,
@@ -20,7 +20,8 @@ export const ActiveAlertsButton = () => {
   const { listUrl } = useNavigation();
   const { current } = useWorkspace();
   const workspace = isValidWorkspace(current) ? current : undefined;
-  const { allowed } = useHasAnyPermission("alert:read");
+  // As the route gate: the link opens the list of the selected workspace.
+  const { allowed } = useHasWorkspacedPermission("alert:read");
   const count = useAlertCount(activeAlertFilters(workspace), allowed === true);
 
   if (allowed !== true) return null;

@@ -302,10 +302,21 @@ checks required text, DNS-style format and length on attached resource triggers,
 ## Menu and route permissions
 
 A resource whose meta names `requiredPermission` is listed in the menu only for a user holding it, and its route is
-wrapped in `PermissionGate` with the same permission. Both ask `has_permission_in_any_scope` (`useHasAnyPermission`):
-a global, OrgUnit-scoped or Team-scoped grant counts; a workspace-scoped grant does not. With `globalPermission: true`
-in the meta and `PermissionGate global`, only a global grant counts (`useHasGlobalPermission`), for a page whose API
-checks exactly that. These gates decide what the UI offers; the server checks every request.
+wrapped in `PermissionGate` with the same permission. Both take one scope (`permissionScope` in the meta, `scope` on
+the gate; `useScopedPermission`), and so does any other control that must agree with them:
+
+- default (`any`): `has_permission_in_any_scope` (`useHasAnyPermission`): a global, OrgUnit-scoped or Team-scoped
+  grant counts; a workspace-scoped grant does not.
+- `global`: only a global grant counts (`useHasGlobalPermission`), for a page whose API checks exactly that.
+- `workspace`: for data kept per workspace, which the API checks with `has_permission` and the row's workspace
+  (`useHasWorkspacedPermission`). A global grant is asked first and counts everywhere. Then, with a workspace
+  selected, a grant in that workspace; in the all-workspaces view, a grant in any workspace on the first page of the
+  workspace picker, asked four at a time until the first grant. A grant in a workspace past that page counts once
+  that workspace is selected. Each answer is kept 60 s.
+
+A menu group is listed while one of its entries may be: entries in the `workspace` scope are asked in that scope, the
+others in any scope. Every check is undecided while it loads, so no entry shows before its answer, and denies on an
+error. These gates decide what the UI offers; the server checks every request.
 
 ## Accelerator resources
 

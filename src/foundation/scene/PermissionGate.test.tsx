@@ -2,14 +2,10 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/foundation/hooks/use-has-permission", () => ({
-  useHasAnyPermission: vi.fn(),
-  useHasGlobalPermission: vi.fn(),
+  useScopedPermission: vi.fn(),
 }));
 
-import {
-  useHasAnyPermission,
-  useHasGlobalPermission,
-} from "@/foundation/hooks/use-has-permission";
+import { useScopedPermission } from "@/foundation/hooks/use-has-permission";
 import { PermissionGate } from "./PermissionGate";
 
 const gate = () =>
@@ -21,7 +17,7 @@ const gate = () =>
 
 describe("PermissionGate", () => {
   it("renders the page for a permitted user", () => {
-    vi.mocked(useHasAnyPermission).mockReturnValue({
+    vi.mocked(useScopedPermission).mockReturnValue({
       allowed: true,
       isLoading: false,
     });
@@ -30,7 +26,7 @@ describe("PermissionGate", () => {
   });
 
   it("shows the no-permission state otherwise", () => {
-    vi.mocked(useHasAnyPermission).mockReturnValue({
+    vi.mocked(useScopedPermission).mockReturnValue({
       allowed: false,
       isLoading: false,
     });
@@ -42,7 +38,7 @@ describe("PermissionGate", () => {
   });
 
   it("renders nothing of the page while checking", () => {
-    vi.mocked(useHasAnyPermission).mockReturnValue({
+    vi.mocked(useScopedPermission).mockReturnValue({
       allowed: undefined,
       isLoading: true,
     });
@@ -51,21 +47,20 @@ describe("PermissionGate", () => {
     expect(screen.queryByTestId("no-permission")).toBeNull();
   });
 
-  it("asks for a global grant when the page needs one", () => {
-    vi.mocked(useHasAnyPermission).mockReturnValue({
-      allowed: true,
-      isLoading: false,
-    });
-    vi.mocked(useHasGlobalPermission).mockImplementation((permission) => ({
-      allowed: permission === undefined,
-      isLoading: false,
-    }));
-    render(
-      <PermissionGate permission="alert:read" global>
-        <div>secret page</div>
-      </PermissionGate>,
-    );
-    expect(screen.queryByText("secret page")).toBeNull();
-    screen.getByTestId("no-permission");
-  });
+  it.each(["global", "workspace"] as const)(
+    "asks in the %s scope when the page needs it",
+    (scope) => {
+      vi.mocked(useScopedPermission).mockImplementation((_, asked) => ({
+        allowed: asked !== scope,
+        isLoading: false,
+      }));
+      render(
+        <PermissionGate permission="alert:read" scope={scope}>
+          <div>secret page</div>
+        </PermissionGate>,
+      );
+      expect(screen.queryByText("secret page")).toBeNull();
+      screen.getByTestId("no-permission");
+    },
+  );
 });
