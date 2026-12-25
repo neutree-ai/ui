@@ -164,7 +164,7 @@
   "src/domains/cluster/hooks/use-model-cache-fields.ts": "966c20aa40fa1b43cd5d7904e5d57348",
   "src/domains/cluster/hooks/use-node-ips.ts": "3be6585877474b8cea30c49ebfd4f888",
   "src/domains/cluster/components/ModelCacheFields.tsx": "112cc3b09be4312dc846e0b140cf13e4",
-  "src/domains/cluster/components/NodeResourcesTable.tsx": "dd63fe62e76d5461dce30b422b1f83f4",
+  "src/domains/cluster/components/NodeResourcesTable.tsx": "4752a630434e5a6d18dd73dbd8845e88",
   "src/domains/cluster/components/ResourceProgressBar.tsx": "0bce734b17477c99117920768e3f9a19",
   "src/foundation/lib/clipboard.ts": "8ea6c6599de974dae258857f23378ae1",
   "src/foundation/hooks/use-copy-to-clipboard.ts": "07e810e997a67f0864304fb5ad441573",
@@ -179,7 +179,7 @@
   "src/domains/image-registry/lib/transform-image-registry-values.ts": "1fb699105473c475682130a51d49a123",
   "src/domains/image-registry/hooks/use-image-registry-form.tsx": "47537e421a0661c60add25f6457cc4ad",
   "src/domains/cluster/hooks/use-cluster-form.tsx": "0d687939b3bd6183f890e1bc8589c5d2",
-  "src/foundation/types/resource-types.ts": "dd5b0fc457fe0bebd9953acfbb2aeaec",
+  "src/foundation/types/resource-types.ts": "574658da075a06184e38592b861d127b",
   "src/domains/endpoint/lib/cluster-resources.ts": "7fa1df883b97b6d7e56d4fdbe3ce0c49",
   "src/domains/endpoint/lib/endpoint-form-helpers.ts": "a608c6c4c183dede18746da39c1af35e",
   "src/domains/endpoint/hooks/use-endpoint-form.tsx": "e97c21d8e23d09c668714619b7ee4a04",
@@ -871,7 +871,10 @@
   "src/foundation/testing/server-locales.ts": "6e9bbe2af1063435af76c9cd4d48cee6",
   "src/domains/endpoint/lib/resource-usage.ts": "b0e128386b459e920ccbc792d76c5ef2",
   "src/domains/cluster/components/SchedulingEditor.tsx": "ab361957dc85c05b10f24855ce55c71a",
-  "src/domains/cluster/lib/device-cordon.ts": "6ca30c8800a0c3d7864fa8b6cebfcf91",
+  "src/domains/cluster/lib/device-cordon.ts": "ddfe6acb97c4e8f868c21a43deaf2b1d",
   "src/foundation/accelerator/GpuSchedulingStatus.tsx": "15f0a779dbbc08f18f6b7eb0b76decd8",
-  "src/domains/cluster/hooks/use-accelerator-capabilities.ts": "d84100bb21017cd5c664dbeb2fefd164"
+  "src/domains/cluster/hooks/use-accelerator-capabilities.ts": "d84100bb21017cd5c664dbeb2fefd164",
+  "src/domains/cluster/components/NodeLabelEditor.tsx": "99ac75349a28080f08d6230f78dedabc",
+  "src/domains/cluster/lib/node-labels.ts": "1c421ed41f6018dc73375f677397ff1a",
+  "src/foundation/type/node-labels.ts": "29761025f93f033ac3b98acf3fac77ca"
 }
