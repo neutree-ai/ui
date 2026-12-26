@@ -10,6 +10,16 @@ import {
   TableRow,
   Table as UITable,
 } from "@/components/ui/table";
+import { isKubernetesCluster } from "@/domains/cluster/lib/cluster-type";
+import {
+  blockedCount,
+  cordonSelection,
+  deviceCordon,
+  missingCordonNodes,
+  nodeDeviceCordons,
+  nodeScheduling,
+} from "@/domains/cluster/lib/device-cordon";
+import type { AcceleratorCapabilities, Cluster } from "@/domains/cluster/types";
 import type {
   AcceleratorSample,
   GpuAllocation,
@@ -23,12 +33,14 @@ import {
   type GpuObservationDisplay,
   GpuObservationTableHeader,
 } from "@/foundation/accelerator/GpuObservationCard";
+import { GpuSchedulingStatus } from "@/foundation/accelerator/GpuSchedulingStatus";
 import { cn } from "@/foundation/lib/utils";
 import { MetricBar } from "@/foundation/role/MetricBar";
 import { formatToDecimal } from "@/foundation/role/unit";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
 import type {
   ClusterResourceInfo,
+  DeviceResource,
   NodeResourceStatus,
 } from "@/foundation/types/resource-types";
 import { observedGpuFromDevice } from "../lib/observed-gpu";
@@ -41,16 +53,19 @@ import {
   nodeUsage,
 } from "../lib/resource-status";
 import { ResourceProgressBar } from "./ResourceProgressBar";
+import { type CordonTarget, SchedulingEditor } from "./SchedulingEditor";
 
 interface ProductGroupsBreakdownProps {
   allocatableGroups?: Record<string, number> | null;
   availableGroups?: Record<string, number> | null;
+  devices: DeviceResource[];
   t: (key: string, options?: Record<string, unknown>) => string;
 }
 
 const ProductGroupsBreakdown = ({
   allocatableGroups,
   availableGroups,
+  devices,
   t,
 }: ProductGroupsBreakdownProps) => {
   if (!allocatableGroups || Object.keys(allocatableGroups).length === 0) {
@@ -62,6 +77,7 @@ const ProductGroupsBreakdown = ({
     product,
     total: value,
     used: Math.max(value - (availableGroups?.[product] || 0), 0),
+    blocked: blockedCount(devices, product),
   }));
 
   return (
@@ -73,6 +89,12 @@ const ProductGroupsBreakdown = ({
             used: formatToDecimal(item.used, 0),
             total: formatToDecimal(item.total, 0),
           })}
+          {item.blocked > 0 && (
+            <span className="whitespace-nowrap">
+              {" · "}
+              {t("clusters.cordon.count", { count: item.blocked })}
+            </span>
+          )}
         </span>
       ))}
     </div>
@@ -80,6 +102,9 @@ const ProductGroupsBreakdown = ({
 };
 
 interface NodeResourcesTableProps {
+  cluster?: Cluster;
+  capabilities?: AcceleratorCapabilities;
+  canEdit?: boolean;
   nodeResources: Record<string, NodeResourceStatus>;
   acceleratorTypes: string[];
   t: (key: string, options?: Record<string, unknown>) => string;
@@ -97,6 +122,9 @@ interface NodeResourcesTableProps {
 }
 
 export const NodeResourcesTable = ({
+  cluster,
+  capabilities,
+  canEdit = false,
   nodeResources,
   acceleratorTypes,
   t,
@@ -111,17 +139,42 @@ export const NodeResourcesTable = ({
   onObservationRetry,
   l1CacheByNode,
 }: NodeResourcesTableProps) => {
-  const sortedNodeEntries = Object.entries(nodeResources).sort(
-    ([, left], [, right]) =>
-      Number(nodeHasAccelerators(right)) - Number(nodeHasAccelerators(left)),
+  const [target, setTarget] = useState<CordonTarget | null>(null);
+  const showNodeScheduling = isKubernetesCluster(cluster);
+  const nodes = Object.entries(nodeResources)
+    .sort(
+      ([, left], [, right]) =>
+        Number(nodeHasAccelerators(right)) - Number(nodeHasAccelerators(left)),
+    )
+    .map(([nodeName, nodeStatus]) => {
+      const policy =
+        cluster && showNodeScheduling
+          ? nodeDeviceCordons(cluster, nodeName, capabilities)
+          : undefined;
+      return {
+        nodeName,
+        nodeStatus,
+        scheduling:
+          cluster && showNodeScheduling
+            ? nodeScheduling(cluster, nodeName)
+            : undefined,
+        choices: canEdit ? (policy?.choices ?? []) : [],
+        showCordon: policy?.showCordon ?? false,
+        notice: policy?.notice,
+      };
+    });
+  const notice = nodes.find((node) => node.notice)?.notice;
+  const showActions = nodes.some(
+    ({ choices, scheduling }) =>
+      choices.length > 0 || (canEdit && scheduling?.editable),
   );
 
   const [expandedNodeNames, setExpandedNodeNames] = useState<Set<string>>(
     () =>
       new Set(
-        sortedNodeEntries
-          .filter(([, node]) => nodeHasHealthyDevice(node))
-          .map(([name]) => name),
+        nodes
+          .filter(({ nodeStatus }) => nodeHasHealthyDevice(nodeStatus))
+          .map(({ nodeName }) => nodeName),
       ),
   );
 
@@ -138,6 +191,58 @@ export const NodeResourcesTable = ({
     });
   };
 
+  const controls = (
+    <>
+      {notice && (
+        <p className="mb-3 text-sm text-muted-foreground">
+          {t(`clusters.cordon.${notice.state}`, { version: notice.version })}
+        </p>
+      )}
+      {target && (
+        <SchedulingEditor
+          target={target}
+          capabilities={capabilities}
+          onClose={() => setTarget(null)}
+        />
+      )}
+      {cluster &&
+        canEdit &&
+        showNodeScheduling &&
+        cluster.spec.nodes?.map(
+          ({ name, disable }) =>
+            disable &&
+            !nodeResources[name] && (
+              <Button
+                type="button"
+                key={name}
+                variant="outline"
+                onClick={() => setTarget({ cluster, name, node: true })}
+              >
+                {name} · {t("clusters.cordon.cancelNode")}
+              </Button>
+            ),
+        )}
+      {cluster && canEdit && showNodeScheduling && (
+        <div className="flex flex-wrap justify-end gap-2 empty:hidden">
+          {missingCordonNodes(cluster).map((name) => (
+            <Button
+              key={name}
+              type="button"
+              variant="outline"
+              onClick={() => setTarget({ cluster, name })}
+            >
+              {name} · {t("clusters.cordon.manage")}
+            </Button>
+          ))}
+        </div>
+      )}
+      {!nodes.length && (
+        <p className="text-sm text-muted-foreground">
+          {t("clusters.cordon.empty")}
+        </p>
+      )}
+    </>
+  );
   const table = (
     <div className={cn("overflow-x-auto", !framed && className)}>
       <UITable>
@@ -146,6 +251,9 @@ export const NodeResourcesTable = ({
             <TableHead className="min-w-[180px]">
               {t("clusters.fields.nodeName")}
             </TableHead>
+            {showNodeScheduling && (
+              <TableHead>{t("clusters.cordon.scheduling")}</TableHead>
+            )}
             <TableHead className="min-w-[140px]">
               {t("common.fields.cpu")}
             </TableHead>
@@ -159,10 +267,17 @@ export const NodeResourcesTable = ({
                 })}
               </TableHead>
             ))}
+            {showActions && (
+              <TableHead className="w-px whitespace-nowrap text-right">
+                {t("table.actions")}
+              </TableHead>
+            )}
           </TableRow>
         </TableHeader>
         <TableBody>
-          {sortedNodeEntries.map(([nodeName, nodeStatus]) => {
+          {nodes.map((row) => {
+            const { nodeName, nodeStatus, choices, scheduling, showCordon } =
+              row;
             const hasDevices = (nodeStatus.devices?.length ?? 0) > 0;
             const isExpanded = expandedNodeNames.has(nodeName);
             const { cpu, memory } = nodeUsage(nodeStatus);
@@ -170,26 +285,54 @@ export const NodeResourcesTable = ({
               compareDevicesByOrderThenUuid,
             );
             const showProduct = mixesDeviceProducts(sortedDevices);
-            const gpuRows = sortedDevices.map((device, index) => (
-              <GpuObservationCard
-                key={device.uuid}
-                variant="inventory"
-                display={gpuView}
-                showProduct={showProduct}
-                observationStatus={observationStatus}
-                onRetry={onObservationRetry}
-                device={{
-                  ...observedGpuFromDevice(nodeName, device, index),
-                  peakFP16TFLOPS: productPeakTflops(
-                    clusterResourceInfo,
-                    device.product,
-                  ),
-                }}
-                tflopsOverrides={tflopsOverrides}
-                samples={samples}
-                allocations={allocations}
-              />
-            ));
+            const requested = cluster ? cordonSelection(cluster, nodeName) : [];
+            const gpuRows = sortedDevices.map((device, index) => {
+              const cordon = deviceCordon(device, requested, choices);
+              return (
+                <GpuObservationCard
+                  key={device.uuid}
+                  showActions={choices.length > 0}
+                  schedulingAction={
+                    cluster &&
+                    cordon.editable && (
+                      <Button
+                        type="button"
+                        variant="link"
+                        className="h-auto p-0 text-xs"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setTarget({
+                            cluster,
+                            name: nodeName,
+                            uuid: device.uuid,
+                          });
+                        }}
+                      >
+                        {cordon.restore
+                          ? t("clusters.cordon.resume")
+                          : t("clusters.cordon.block")}
+                      </Button>
+                    )
+                  }
+                  variant="inventory"
+                  display={gpuView}
+                  showProduct={showProduct}
+                  observationStatus={observationStatus}
+                  onRetry={onObservationRetry}
+                  device={{
+                    ...observedGpuFromDevice(nodeName, device, index),
+                    schedulingState: showCordon ? cordon.state : undefined,
+                    peakFP16TFLOPS: productPeakTflops(
+                      clusterResourceInfo,
+                      device.product,
+                    ),
+                  }}
+                  tflopsOverrides={tflopsOverrides}
+                  samples={samples}
+                  allocations={allocations}
+                />
+              );
+            });
 
             return (
               <Fragment key={nodeName}>
@@ -223,6 +366,11 @@ export const NodeResourcesTable = ({
                       <span className="min-w-0 break-all pt-1">{nodeName}</span>
                     </div>
                   </TableCell>
+                  {showNodeScheduling && (
+                    <TableCell className="text-xs">
+                      <GpuSchedulingStatus state={scheduling?.state} />
+                    </TableCell>
+                  )}
                   <TableCell className="align-top">
                     <ResourceProgressBar
                       label=""
@@ -293,29 +441,82 @@ export const NodeResourcesTable = ({
                         {groups.quantity === 0 ? (
                           <EmptyValue />
                         ) : (
-                          <div>
-                            <ProductGroupsBreakdown
-                              allocatableGroups={getAcceleratorProductQuantities(
-                                groups.allocatable,
-                              )}
-                              availableGroups={getAcceleratorProductQuantities(
-                                groups.available,
-                              )}
-                              t={t}
-                            />
-                          </div>
+                          <ProductGroupsBreakdown
+                            allocatableGroups={getAcceleratorProductQuantities(
+                              groups.allocatable,
+                            )}
+                            availableGroups={getAcceleratorProductQuantities(
+                              groups.available,
+                            )}
+                            devices={showCordon ? sortedDevices : []}
+                            t={t}
+                          />
                         )}
                       </TableCell>
                     );
                   })}
+                  {showActions && (
+                    <TableCell className="whitespace-nowrap text-right">
+                      <div className="flex flex-col items-end gap-1">
+                        {cluster && canEdit && scheduling?.editable && (
+                          <Button
+                            type="button"
+                            variant="link"
+                            className="h-auto p-0 text-xs"
+                            onClick={() =>
+                              setTarget({
+                                cluster,
+                                name: nodeName,
+                                node: true,
+                              })
+                            }
+                          >
+                            {scheduling.requested
+                              ? scheduling.state === "blocked"
+                                ? t("clusters.cordon.resumeNode")
+                                : t("clusters.cordon.cancelNode")
+                              : t("clusters.cordon.disableNode")}
+                          </Button>
+                        )}
+                        {cluster && choices.length > 0 && (
+                          <Button
+                            type="button"
+                            variant="link"
+                            className="h-auto p-0 text-xs"
+                            onClick={() =>
+                              setTarget({ cluster, name: nodeName })
+                            }
+                          >
+                            {t("clusters.cordon.manage")}
+                          </Button>
+                        )}
+                      </div>
+                    </TableCell>
+                  )}
                 </TableRow>
                 {isExpanded && hasDevices && (
                   <TableRow>
-                    <TableCell colSpan={3 + acceleratorTypes.length}>
+                    <TableCell
+                      colSpan={
+                        3 +
+                        acceleratorTypes.length +
+                        Number(showActions) +
+                        Number(showNodeScheduling)
+                      }
+                    >
+                      {scheduling?.excluded && (
+                        <p className="mb-2 text-xs text-muted-foreground">
+                          {t("clusters.cordon.nodeExcluded")}
+                        </p>
+                      )}
                       {gpuView === "table" ? (
-                        <div className="overflow-x-auto rounded-md border border-[var(--nt-stroke-neutral-trans-2)]">
+                        <div className="w-0 min-w-full overflow-x-auto rounded-md border border-[var(--nt-stroke-neutral-trans-2)]">
                           <div role="table">
-                            <GpuObservationTableHeader variant="inventory" />
+                            <GpuObservationTableHeader
+                              variant="inventory"
+                              showScheduling={showCordon}
+                              showActions={choices.length > 0}
+                            />
                             {gpuRows}
                           </div>
                         </div>
@@ -339,7 +540,12 @@ export const NodeResourcesTable = ({
   );
 
   if (!framed) {
-    return table;
+    return (
+      <>
+        {controls}
+        {table}
+      </>
+    );
   }
 
   return (
@@ -347,7 +553,10 @@ export const NodeResourcesTable = ({
       <CardHeader>
         <CardTitle>{t("clusters.sections.nodes")}</CardTitle>
       </CardHeader>
-      <CardContent>{table}</CardContent>
+      <CardContent>
+        {controls}
+        {table}
+      </CardContent>
     </Card>
   );
 };

@@ -808,7 +808,12 @@ describe("GPU observation row", () => {
   it("shows compute, utilization, temperature and power in GPU details", () => {
     render(
       card({
-        device: { ...device, coreUnits: 100, availableCoreUnits: 40 },
+        device: {
+          ...device,
+          coreUnits: 100,
+          availableCoreUnits: 40,
+          schedulingState: "allowed",
+        },
         samples: [
           sample("neutree_accelerator_utilization_ratio", 0.75),
           sample("neutree_accelerator_temperature_celsius", 54),
@@ -819,6 +824,7 @@ describe("GPU observation row", () => {
 
     openDetails();
     const dialog = screen.getByRole("dialog");
+    within(dialog).getByText("clusters.cordon.enabledStatus");
     expect(dialog.textContent).toContain("60 / 100");
     within(dialog).getByText("75%");
     within(dialog).getByText("54 °C");

@@ -11,6 +11,7 @@ import {
   ClusterUpgradeProvider,
 } from "@/domains/cluster/components/ClusterUpgradeAction";
 import { NodeResourcesTable } from "@/domains/cluster/components/NodeResourcesTable";
+import { useAcceleratorCapabilities } from "@/domains/cluster/hooks/use-accelerator-capabilities";
 import { useClusterMonitorPanels } from "@/domains/cluster/hooks/use-cluster-monitor-panels";
 import { clusterEndpointsFilter } from "@/domains/cluster/lib/cluster-endpoints";
 import {
@@ -47,6 +48,7 @@ import { endpointPhases } from "@/foundation/endpoint-phase/endpoint-phases";
 import GrafanaDashboard from "@/foundation/grafana/GrafanaDashboard";
 import { GrafanaDashboardLink } from "@/foundation/grafana/GrafanaDashboardLink";
 import { getClusterSplitDashboardProps } from "@/foundation/grafana/grafana-dashboard-configs";
+import { useHasWorkspacePermission } from "@/foundation/hooks/use-has-permission";
 import { useSystemApi } from "@/foundation/hooks/use-system-api";
 import { useTranslation as useI18nTranslation } from "@/foundation/lib/i18n";
 import { ObservationStatus } from "@/foundation/role/ObservationStatus";
@@ -71,10 +73,11 @@ const MONITOR_PANEL_LABELS = {
 
 export const ClustersShow = () => {
   const [searchParams] = useSearchParams();
-  const [tab, setTab] = useState(() =>
-    searchParams.get("section") === "cache" ? "cache" : "basic",
-  );
-  // Live observations and the polling that feeds them serve the basic and
+  const [tab, setTab] = useState(() => {
+    const section = searchParams.get("section");
+    return section === "cache" || section === "nodes" ? section : "basic";
+  });
+  // Live observations and the polling that feeds them serve the nodes and
   // cache tabs. Polling on the monitor tab would also rebuild the cache
   // dashboard's node variables and reload its iframe.
   const polling = tab !== "monitor";
@@ -84,6 +87,12 @@ export const ClustersShow = () => {
     queryOptions: { refetchInterval: polling ? 10000 : false },
   });
   const record = data?.data;
+  const workspace = record?.metadata.workspace;
+  const { allowed: canEdit } = useHasWorkspacePermission(
+    "cluster:update",
+    workspace ?? "",
+    { enabled: !!workspace },
+  );
   const observations = useAcceleratorObservations(
     "clusters",
     record?.metadata.workspace,
@@ -122,6 +131,9 @@ export const ClustersShow = () => {
   const { translate } = useTranslation();
   const { t } = useI18nTranslation();
   const { grafanaUrl, systemInfo } = useSystemApi();
+  const acceleratorCapabilities = useAcceleratorCapabilities(
+    tab === "nodes" && !!record,
+  );
 
   const metadataColumns = useMetadataColumns({ resource: "endpoints" });
 
@@ -204,6 +216,9 @@ export const ClustersShow = () => {
             <TabsTrigger value="basic" className={detailTabTriggerClassName}>
               {t("common.tabs.basic")}
             </TabsTrigger>
+            <TabsTrigger value="nodes" className={detailTabTriggerClassName}>
+              {t("clusters.sections.nodes")}
+            </TabsTrigger>
             {showCacheTab && (
               <TabsTrigger value="cache" className={detailTabTriggerClassName}>
                 {t("clusters.cache.title")}
@@ -251,63 +266,6 @@ export const ClustersShow = () => {
                 />
               </ShowPage.Section>
             )}
-            {record.status?.resource_info?.node_resources &&
-              Object.keys(record.status.resource_info.node_resources).length >
-                0 && (
-                <ShowPage.Section
-                  title={t("clusters.sections.nodes")}
-                  actions={
-                    hasGpuDevices ? (
-                      <SegmentedControl
-                        ariaLabel={t("clusters.fields.gpuView")}
-                        value={gpuView}
-                        items={[
-                          {
-                            value: "table",
-                            label: (
-                              <>
-                                <Table2 className="h-3.5 w-3.5" />
-                                {t("clusters.options.tableView")}
-                              </>
-                            ),
-                          },
-                          {
-                            value: "cards",
-                            label: (
-                              <>
-                                <LayoutGrid className="h-3.5 w-3.5" />
-                                {t("clusters.options.cardView")}
-                              </>
-                            ),
-                          },
-                        ]}
-                        onValueChange={(value) =>
-                          setGpuView(value as GpuObservationDisplay)
-                        }
-                      />
-                    ) : undefined
-                  }
-                >
-                  <ObservationStatus status={observations.status} />
-                  <NodeResourcesTable
-                    nodeResources={record.status.resource_info.node_resources}
-                    l1CacheByNode={l1ByNode}
-                    samples={observations.samples}
-                    allocations={allocations}
-                    gpuView={gpuView}
-                    clusterResourceInfo={record.status.resource_info}
-                    tflopsOverrides={tflopsOverrides}
-                    observationStatus={observations.status}
-                    onObservationRetry={observations.refetch}
-                    acceleratorTypes={Object.keys(
-                      record.status.resource_info.allocatable
-                        ?.accelerator_groups || {},
-                    )}
-                    t={t}
-                    framed={false}
-                  />
-                </ShowPage.Section>
-              )}
             {Number(record.spec.config.model_caches?.length) > 0 ? (
               <ShowPage.Section
                 title={translate("clusters.fields.modelCache.title")}
@@ -382,6 +340,69 @@ export const ClustersShow = () => {
                 />
                 {metadataColumns.creation_timestamp}
               </Table>
+            </ShowPage.Section>
+          </TabsContent>
+          <TabsContent
+            value="nodes"
+            className="mt-0 flex-1 space-y-3 overflow-auto pt-4"
+          >
+            <ShowPage.Section
+              title={t("clusters.sections.nodes")}
+              actions={
+                hasGpuDevices ? (
+                  <SegmentedControl
+                    ariaLabel={t("clusters.fields.gpuView")}
+                    value={gpuView}
+                    items={[
+                      {
+                        value: "table",
+                        label: (
+                          <>
+                            <Table2 className="h-3.5 w-3.5" />
+                            {t("clusters.options.tableView")}
+                          </>
+                        ),
+                      },
+                      {
+                        value: "cards",
+                        label: (
+                          <>
+                            <LayoutGrid className="h-3.5 w-3.5" />
+                            {t("clusters.options.cardView")}
+                          </>
+                        ),
+                      },
+                    ]}
+                    onValueChange={(value) =>
+                      setGpuView(value as GpuObservationDisplay)
+                    }
+                  />
+                ) : undefined
+              }
+            >
+              <ObservationStatus status={observations.status} />
+              <NodeResourcesTable
+                capabilities={acceleratorCapabilities}
+                cluster={record}
+                canEdit={canEdit === true}
+                nodeResources={
+                  record.status?.resource_info?.node_resources ?? {}
+                }
+                l1CacheByNode={l1ByNode}
+                samples={observations.samples}
+                allocations={allocations}
+                gpuView={gpuView}
+                clusterResourceInfo={record.status?.resource_info}
+                tflopsOverrides={tflopsOverrides}
+                observationStatus={observations.status}
+                onObservationRetry={observations.refetch}
+                acceleratorTypes={Object.keys(
+                  record.status?.resource_info?.allocatable
+                    ?.accelerator_groups || {},
+                )}
+                t={t}
+                framed={false}
+              />
             </ShowPage.Section>
           </TabsContent>
           {showCacheTab && (

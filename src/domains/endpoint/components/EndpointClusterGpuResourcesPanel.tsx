@@ -18,6 +18,11 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import {
+  deviceSchedulingState,
+  nodePlacement,
+} from "@/domains/endpoint/lib/cluster-resources";
+import { GpuSchedulingStatus } from "@/foundation/accelerator/GpuSchedulingStatus";
+import {
   buildGpuCardResourceRows,
   buildGpuDeviceResourceRows,
   buildNodePhysicalGpuResourceRows,
@@ -38,6 +43,7 @@ import { Disclosure } from "@/foundation/scene/Disclosure";
 import { EmptyState } from "@/foundation/scene/EmptyState";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
 import type {
+  ClusterNodeSpec,
   ClusterResourceInfo,
   NodeResourceStatus,
 } from "@/foundation/types/resource-types";
@@ -58,6 +64,7 @@ type SelectedAccelerator = {
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 type EndpointClusterGpuResourcesPanelProps = {
+  policies?: ClusterNodeSpec[];
   resourceInfo: ClusterResourceInfo | null | undefined;
   schedulingNodeResources?: ClusterResourceInfo["node_resources"];
   currentCluster?: string | null;
@@ -459,7 +466,7 @@ function GpuDeviceCard({
       ref={productRef}
       tabIndex={productTruncated ? 0 : undefined}
       className={cn(
-        "mt-1 block min-w-0 truncate text-xs leading-4 text-muted-foreground",
+        "block min-w-0 truncate text-xs leading-4 text-muted-foreground",
         productTruncated &&
           "focus-visible:outline-none focus-visible:[box-shadow:var(--nt-outline-active-focus)]",
       )}
@@ -467,8 +474,16 @@ function GpuDeviceCard({
       {row.product || <EmptyValue />}
     </span>
   );
-  const availability = getGpuAvailability(row, row.usable);
+  const availability = getGpuAvailability(row, row.fitsRequest);
   const { Icon, statusClassName } = GPU_AVAILABILITY[availability];
+  const showAvailability =
+    availability !== "allocated" ||
+    (!row.nodeExcluded &&
+      row.usable !== false &&
+      row.schedulingState !== "applying" &&
+      row.schedulingState !== "unknown") ||
+    hasPositiveMetric(row.memory.used) ||
+    hasPositiveMetric(row.core.used);
   // Allocation and usability answer different questions. An allocated card can
   // still have enough free capacity for this request: keep its "Allocated"
   // label, but use the positive usable styling so placement remains obvious.
@@ -487,7 +502,7 @@ function GpuDeviceCard({
         availability === "other-type" && "opacity-50",
       )}
     >
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <div className="flex min-w-0 items-center gap-1">
           <span className="whitespace-nowrap text-sm font-semibold leading-5">
             {t("clusters.fields.gpuNumber")} {row.gpuNumber}
@@ -505,29 +520,34 @@ function GpuDeviceCard({
             <span className="sr-only">{t("clusters.actions.copyUuid")}</span>
           </Button>
         </div>
-        <span
-          className={cn(
-            "inline-flex items-center gap-1 text-[11px] font-medium",
-            statusClassName,
-          )}
-        >
-          <Icon className="size-3.5" aria-hidden="true" />
-          {statusText}
-        </span>
+        {showAvailability && (
+          <span
+            className={cn(
+              "inline-flex items-center gap-1 text-[11px] font-medium",
+              statusClassName,
+            )}
+          >
+            <Icon className="size-3.5" aria-hidden="true" />
+            {statusText}
+          </span>
+        )}
       </div>
       {/* Match the endpoint detail card: the product is a compact line under
           the device title. A clipped name stays reachable by hover and focus,
           while a name that fits adds no extra focus target or tooltip. */}
-      {productTruncated ? (
-        <Tooltip>
-          <TooltipTrigger asChild>{productLabel}</TooltipTrigger>
-          <TooltipContent className="max-w-md break-all">
-            {row.product || <EmptyValue />}
-          </TooltipContent>
-        </Tooltip>
-      ) : (
-        productLabel
-      )}
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        {productTruncated ? (
+          <Tooltip>
+            <TooltipTrigger asChild>{productLabel}</TooltipTrigger>
+            <TooltipContent className="max-w-md break-all">
+              {row.product || <EmptyValue />}
+            </TooltipContent>
+          </Tooltip>
+        ) : (
+          productLabel
+        )}
+        <GpuSchedulingStatus state={row.schedulingState} />
+      </div>
       <div className="grid gap-2.5">
         <GpuMeterRow
           label={t("clusters.fields.memoryUsage")}
@@ -653,7 +673,11 @@ function EndpointClusterResourceSummary({
   );
 }
 
-type UsableGpuDeviceRow = GpuDeviceResourceRow & { usable: boolean };
+type UsableGpuDeviceRow = GpuDeviceResourceRow & {
+  schedulingState: ReturnType<typeof deviceSchedulingState>;
+  fitsRequest: boolean;
+  nodeExcluded: boolean;
+};
 
 const groupNodesWithGpuRows = (
   rows: GpuDeviceResourceRow[],
@@ -663,6 +687,7 @@ const groupNodesWithGpuRows = (
     | null
     | undefined,
   request: EndpointResourceRequestContext | undefined,
+  policies?: ClusterNodeSpec[],
 ) => {
   const groups = new Map<string, GpuDeviceResourceRow[]>();
   for (const row of rows) {
@@ -687,19 +712,31 @@ const groupNodesWithGpuRows = (
 
   return nodeNames.map((nodeName) => {
     const nodeStatus = nodeResources?.[nodeName];
+    const { excluded, blocked } = nodePlacement(nodeStatus, nodeName, policies);
     const schedulingNodeStatus =
       schedulingNodeResources?.[nodeName] ?? nodeStatus;
     const nodeRows: UsableGpuDeviceRow[] = (groups.get(nodeName) ?? []).map(
       (row) => ({
         ...row,
-        usable: isDeviceUsableForRequest(row, request, schedulingNodeStatus),
+        schedulingState: deviceSchedulingState(
+          policies,
+          nodeName,
+          row.uuid,
+          row.usable,
+        ),
+        nodeExcluded: excluded,
+        fitsRequest:
+          !excluded &&
+          !blocked.has(row.uuid) &&
+          isDeviceUsableForRequest(row, request, schedulingNodeStatus),
       }),
     );
 
     return {
       nodeName,
+      excluded,
       rows: nodeRows,
-      usableCount: nodeRows.filter((row) => row.usable).length,
+      usableCount: nodeRows.filter((row) => row.fitsRequest).length,
       cpuSummary: summarizeResourcePool(nodeStatus, "cpu"),
       memorySummary: summarizeResourcePool(nodeStatus, "memory"),
       gpuMemory: summarizeRows(nodeRows, "memory"),
@@ -709,6 +746,7 @@ const groupNodesWithGpuRows = (
 };
 
 function EndpointNodeResources({
+  policies,
   nodeResources,
   schedulingNodeResources,
   selectedAccelerator,
@@ -716,6 +754,7 @@ function EndpointNodeResources({
   request,
   t,
 }: {
+  policies?: ClusterNodeSpec[];
   nodeResources: ClusterResourceInfo["node_resources"];
   schedulingNodeResources?: ClusterResourceInfo["node_resources"];
   selectedAccelerator?: SelectedAccelerator | null;
@@ -729,6 +768,7 @@ function EndpointNodeResources({
   if (!showDetailedGpuDevices) {
     return (
       <EndpointNodeResourceSummaries
+        policies={policies}
         nodeResources={nodeResources}
         selectedAccelerator={selectedAccelerator}
         showGpuResources={hasGpuResources}
@@ -739,6 +779,7 @@ function EndpointNodeResources({
 
   return (
     <EndpointVirtualizedNodeGpuResources
+      policies={policies}
       nodeResources={nodeResources}
       schedulingNodeResources={schedulingNodeResources}
       selectedAccelerator={selectedAccelerator}
@@ -749,11 +790,13 @@ function EndpointNodeResources({
 }
 
 function EndpointNodeResourceSummaries({
+  policies,
   nodeResources,
   selectedAccelerator,
   showGpuResources,
   t,
 }: {
+  policies?: ClusterNodeSpec[];
   nodeResources: ClusterResourceInfo["node_resources"];
   selectedAccelerator?: SelectedAccelerator | null;
   showGpuResources: boolean;
@@ -820,6 +863,15 @@ function EndpointNodeResourceSummaries({
                 >
                   {group.nodeName}
                 </div>
+                {nodePlacement(
+                  nodeResources?.[group.nodeName],
+                  group.nodeName,
+                  policies,
+                ).excluded && (
+                  <Badge variant="outline">
+                    {t("clusters.cordon.nodeExcluded")}
+                  </Badge>
+                )}
               </div>
               <ResourceMetricGrid
                 items={items}
@@ -836,12 +888,14 @@ function EndpointNodeResourceSummaries({
 }
 
 function EndpointVirtualizedNodeGpuResources({
+  policies,
   nodeResources,
   schedulingNodeResources,
   selectedAccelerator,
   request,
   t,
 }: {
+  policies?: ClusterNodeSpec[];
   nodeResources: ClusterResourceInfo["node_resources"];
   schedulingNodeResources?: ClusterResourceInfo["node_resources"];
   selectedAccelerator?: SelectedAccelerator | null;
@@ -865,8 +919,9 @@ function EndpointVirtualizedNodeGpuResources({
         nodeResources,
         schedulingNodeResources,
         request,
+        policies,
       ),
-    [nodeResources, request, rows, schedulingNodeResources],
+    [nodeResources, request, rows, schedulingNodeResources, policies],
   );
 
   if (nodeGroups.length === 0) {
@@ -939,6 +994,11 @@ function EndpointVirtualizedNodeGpuResources({
                 >
                   {group.nodeName}
                 </div>
+                {group.excluded && (
+                  <Badge variant="outline">
+                    {t("clusters.cordon.nodeExcluded")}
+                  </Badge>
+                )}
                 {group.rows.length > 0 && (
                   <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                     <Badge variant="outline" className="font-normal">
@@ -1009,6 +1069,7 @@ function EndpointVirtualizedNodeGpuResources({
 }
 
 export function EndpointClusterGpuResourcesPanel({
+  policies,
   resourceInfo,
   schedulingNodeResources,
   currentCluster,
@@ -1079,6 +1140,7 @@ export function EndpointClusterGpuResourcesPanel({
       )}
       <div className={cn("min-h-0", clusterDetailsOpen && "mt-4")}>
         <EndpointNodeResources
+          policies={policies}
           nodeResources={resourceInfo.node_resources}
           schedulingNodeResources={schedulingNodeResources}
           selectedAccelerator={selectedAccelerator}

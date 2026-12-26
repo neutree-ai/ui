@@ -96,6 +96,7 @@ type DeviceResourcePool = {
 
 export type DeviceResource = {
   uuid: string;
+  usable?: boolean | null;
   order?: number | null;
   product: string;
   health: boolean;
@@ -103,9 +104,16 @@ export type DeviceResource = {
   available?: DeviceResourcePool | null;
 };
 
+export type ClusterNodeSpec = {
+  name: string;
+  disable?: boolean;
+  cordon_devices?: string[] | null;
+};
+
 export type NodeResourceStatus = ResourceStatus & {
   ready?: boolean | null;
   control_plane?: boolean | null;
+  unschedulable?: boolean | null;
   devices?: DeviceResource[] | null;
 };
 

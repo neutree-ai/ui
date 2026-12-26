@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { EndpointClusterRef } from "@/domains/endpoint/types";
 import {
   FULL_T4,
   makeGpuDevice,
@@ -13,9 +14,91 @@ import type {
 } from "@/foundation/types/resource-types";
 import {
   cachePoolResources,
+  deviceSchedulingState,
   findBestNodeForAccelerator,
   parseClusterResources,
+  placementInventory,
+  schedulingResources,
 } from "./cluster-resources";
+
+it.each([
+  [true, true, "applying"],
+  [true, false, "blocked"],
+  [false, false, "applying"],
+  [false, true, "allowed"],
+  [true, null, "unknown"],
+] as const)(
+  "compares requested %s with observed usability %s",
+  (requested, usable, expected) => {
+    const nodes = requested
+      ? [{ name: "worker", cordon_devices: ["GPU-a"] }]
+      : [];
+    expect(deviceSchedulingState(nodes, "worker", "GPU-a", usable)).toBe(
+      expected,
+    );
+  },
+);
+
+it("excludes pending cordons from new placement without changing physical inventory", () => {
+  const card = makeGpuDevice("GPU-a", FULL_T4, { usable: true });
+  const info = {
+    allocatable: makeResourceInfo(8, 32, { "Tesla-T4": 2 }),
+    available: makeResourceInfo(8, 32, { "Tesla-T4": 2 }),
+    node_resources: {
+      worker: makeNodeResources({ devices: [card, makeGpuDevice("GPU-b")] }),
+    },
+  };
+  const cluster = {
+    metadata: {} as EndpointClusterRef["metadata"],
+    spec: {
+      type: "kubernetes",
+      nodes: [{ name: "worker", cordon_devices: [card.uuid] }],
+    },
+    status: { resource_info: info },
+  };
+  const result = parseClusterResources(
+    schedulingResources(placementInventory(cluster)),
+    (type) => type,
+  );
+  expect(result.acceleratorOptions[0]).toMatchObject({
+    available: 1,
+    total: 2,
+  });
+  expect(card.usable).toBe(true);
+});
+
+it("keeps pending and external cordons in inventory but out of placement totals", () => {
+  const resources = makeResourceInfo(8, 32, { "Tesla-T4": 1 });
+  const worker = makeNodeResources({
+    allocatable: resources,
+    available: resources,
+    devices: [makeGpuDevice("GPU-a")],
+  });
+  const inventory = placementInventory({
+    metadata: {} as EndpointClusterRef["metadata"],
+    spec: {
+      type: "kubernetes",
+      nodes: [{ name: "worker", disable: true, cordon_devices: [] }],
+    },
+    status: {
+      resource_info: {
+        allocatable: resources,
+        available: resources,
+        node_resources: {
+          worker,
+          external: { ...worker, unschedulable: true },
+        },
+      },
+    },
+  });
+  expect(inventory?.node_resources?.worker.devices).toEqual(worker.devices);
+  expect(schedulingResources(inventory)).toMatchObject({
+    allocatable: { cpu: 0, memory: 0 },
+    available: { cpu: 0, memory: 0 },
+  });
+  expect(schedulingResources(inventory)?.node_resources).toEqual({});
+  expect(worker.unschedulable).toBeUndefined();
+});
 
 const mockTranslate = (type: string) => {
   const translations: Record<string, string> = {

@@ -16,11 +16,37 @@ const { useShowMock } = vi.hoisted(() => ({
 const systemCapabilities = vi.hoisted(() => ({
   cacheProviders: ["zcache"] as string[],
   grafanaUrl: null as string | null,
+  canEdit: true,
+}));
+
+vi.mock("@/foundation/hooks/use-has-permission", () => ({
+  useHasWorkspacePermission: (permission: string, workspace: string) => ({
+    allowed:
+      systemCapabilities.canEdit &&
+      permission === "cluster:update" &&
+      workspace === "design-lab",
+  }),
 }));
 
 vi.mock("@refinedev/core", () => ({
   useShow: useShowMock,
-  useCustom: () => ({ data: undefined, isLoading: false }),
+  useCustom: ({ url }: { url: string }) => ({
+    data:
+      url === "/accelerators/capabilities"
+        ? {
+            data: {
+              nvidia_gpu: {
+                device_cordon: {
+                  cluster_types: ["kubernetes"],
+                  min_cluster_version: "1.3.1-0",
+                  requires_virtualization: true,
+                },
+              },
+            },
+          }
+        : undefined,
+    isLoading: false,
+  }),
   useList: () => ({ data: { data: [] } }),
   useTranslation: () => ({ translate: (key: string) => key }),
 }));
@@ -165,6 +191,7 @@ describe("ClustersShow", () => {
     window.localStorage.clear();
     systemCapabilities.cacheProviders = ["zcache"];
     systemCapabilities.grafanaUrl = null;
+    systemCapabilities.canEdit = true;
   });
 
   it("renders loading and missing-record states", () => {
@@ -183,6 +210,89 @@ describe("ClustersShow", () => {
     render(<ClustersShow />);
     screen.getByText("clusters.messages.notFound");
   });
+
+  it("offers scheduling on CPU workers and shows pending restoration", () => {
+    showCluster({
+      spec: { accelerator_virtualization: { enabled: false } },
+      status: {
+        version: "v1.4.0",
+        resource_info: {
+          node_resources: {
+            worker: makeNodeResources({ unschedulable: false }),
+            restoring: makeNodeResources({ unschedulable: true }),
+          },
+        },
+      },
+    });
+    render(<ClustersShow />);
+    screen.getByRole("button", { name: "clusters.cordon.disableNode" });
+    screen.getByText("clusters.cordon.applying");
+    expect(
+      screen.queryByRole("button", { name: "clusters.cordon.resumeNode" }),
+    ).toBeNull();
+  });
+
+  it("allows withdrawal without offering new restrictions for an unsupported accelerator", () => {
+    showCluster({
+      spec: { nodes: [{ name: "worker", cordon_devices: ["gpu-a"] }] },
+      status: {
+        version: "v1.4.0",
+        resource_info: {
+          node_resources: {
+            worker: makeNodeResources({
+              allocatable: {
+                cpu: 8,
+                memory: 16,
+                accelerator_groups: {
+                  custom_gpu: { quantity: 2, product_groups: null },
+                },
+              },
+              devices: [
+                makeGpuDevice("gpu-a", null, { usable: false }),
+                makeGpuDevice("gpu-b", null, { usable: true }),
+              ],
+            }),
+          },
+        },
+      },
+    });
+    render(<ClustersShow />);
+    screen.getByRole("button", { name: "clusters.cordon.resume" });
+    expect(
+      screen.queryByRole("button", { name: "clusters.cordon.block" }),
+    ).toBeNull();
+  });
+
+  it.each([true, false])(
+    "uses the cluster workspace update permission for both scheduling controls (can edit: %s)",
+    (allowed) => {
+      systemCapabilities.canEdit = allowed;
+      showCluster({
+        status: {
+          version: "v1.4.0",
+          resource_info: {
+            node_resources: {
+              worker: makeNodeResources({
+                unschedulable: false,
+                allocatable: makeResourceInfo(16, 64, { "Tesla-T4": 1 }),
+                devices: [makeGpuDevice("gpu-a", null, { usable: true })],
+              }),
+            },
+          },
+        },
+      });
+      render(<ClustersShow />);
+      screen.getByText("worker");
+      for (const name of [
+        "clusters.cordon.disableNode",
+        "clusters.cordon.manage",
+      ]) {
+        expect(screen.queryAllByRole("button", { name })).toHaveLength(
+          allowed ? 1 : 0,
+        );
+      }
+    },
+  );
 
   it("defaults to cards and remembers the GPU view across clusters", () => {
     const status = {
