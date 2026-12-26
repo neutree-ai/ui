@@ -1,36 +1,15 @@
-import { compareVersions } from "compare-versions";
-import type {
-  AcceleratorCapabilities,
-  Cluster,
-  FeatureCompatibility,
-} from "@/domains/cluster/types";
+import type { Cluster } from "@/domains/cluster/types";
 import {
   compareDevicesByOrderThenUuid,
   gpuSchedulingState,
 } from "@/foundation/accelerator/device-resource-utils";
-import type { DeviceResource } from "@/foundation/types/resource-types";
+import { acceleratorFeatureAvailability } from "@/foundation/accelerator/feature-availability";
+import type {
+  AcceleratorCapabilities,
+  DeviceResource,
+} from "@/foundation/types/resource-types";
 import { isKubernetesCluster } from "./cluster-type";
 import { observedGpuFromDevice } from "./observed-gpu";
-
-export function cordonAvailability(
-  cluster: Cluster,
-  rule?: FeatureCompatibility,
-) {
-  if (!rule?.cluster_types.includes(cluster.spec.type)) return "hidden";
-  try {
-    const version = cluster.status?.version?.trim() ?? "";
-    if (compareVersions(version, rule.min_cluster_version) < 0)
-      return "upgrade";
-  } catch {
-    return "unknown";
-  }
-  if (
-    rule.requires_virtualization &&
-    !cluster.spec.accelerator_virtualization?.enabled
-  )
-    return "disabled";
-  return "enabled";
-}
 
 function nodePolicy(cluster: Cluster, name: string) {
   return cluster.spec.nodes?.find((node) => node.name === name);
@@ -124,7 +103,7 @@ export function nodeDeviceCordons(
   const types = Object.keys(node?.allocatable?.accelerator_groups ?? {});
   const rule =
     types.length === 1 ? capabilities?.[types[0]]?.device_cordon : undefined;
-  const state = cordonAvailability(cluster, rule);
+  const state = acceleratorFeatureAvailability(cluster, rule);
   const choices = new Set<string>();
   let showCordon = selected.length > 0;
   for (const device of node?.devices ?? []) {

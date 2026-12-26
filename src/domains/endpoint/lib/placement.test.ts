@@ -30,11 +30,18 @@ const cluster: EndpointClusterRef = {
   metadata: makeEndpoint().metadata,
   spec: { type: "kubernetes", accelerator_virtualization: { enabled: true } },
   status: {
+    version: "v1.3.0",
     component_status: {
       accelerator_virtualization: { managed: true, phase: "Ready" },
     },
   },
 };
+const rule = {
+  cluster_types: ["kubernetes"],
+  min_cluster_version: "v1.1.0-0",
+  requires_virtualization: true,
+};
+const capabilities = { nvidia_gpu: { device_placement: rule } };
 const resources = {
   cpu: 2,
   memory: 4,
@@ -43,6 +50,21 @@ const resources = {
 };
 
 describe("endpoint placement", () => {
+  it("checks the selected plugin and running version independently of cordon", () => {
+    expect(placementDevices(cluster, resources, nodes, null, {})).toEqual([]);
+    const newer = {
+      nvidia_gpu: {
+        device_placement: { ...rule, min_cluster_version: "1.3.1-0" },
+      },
+    };
+    expect(placementDevices(cluster, resources, nodes, null, newer)).toEqual(
+      [],
+    );
+    expect(
+      placementDevices(cluster, resources, nodes, null, capabilities),
+    ).toHaveLength(2);
+  });
+
   it("retains a blocked selection for removal without counting it as capacity", () => {
     const inventory = {
       worker: {
@@ -53,7 +75,13 @@ describe("endpoint placement", () => {
     const selection = {
       device_selector: [{ node: "worker", ids: ["card-a", "card-b"] }],
     };
-    const devices = placementDevices(cluster, resources, inventory, selection);
+    const devices = placementDevices(
+      cluster,
+      resources,
+      inventory,
+      selection,
+      capabilities,
+    );
     expect(devices.find((device) => device.id === "card-a")).toMatchObject({
       selected: true,
       unavailable: true,
@@ -155,7 +183,13 @@ describe("endpoint placement", () => {
     expect(filtered).toEqual({ other: inventory.other });
     const selection = toggleDevice(selector, "worker", "card-a");
     expect(selectedPoolCapacity(inventory, selection)).toEqual({});
-    const devices = placementDevices(cluster, resources, inventory, selection);
+    const devices = placementDevices(
+      cluster,
+      resources,
+      inventory,
+      selection,
+      capabilities,
+    );
     expect(devices.map((option) => option.id)).toEqual(["card-c", "card-a"]);
     expect(devices[1]).toMatchObject({
       excluded: true,
@@ -196,7 +230,7 @@ describe("endpoint placement", () => {
     ]);
     expect(busy.available.memory_mib).toBe(0);
     expect(
-      placementDevices(cluster, resources, nodes, selection)[0],
+      placementDevices(cluster, resources, nodes, selection, capabilities)[0],
     ).toMatchObject({
       id: "card-a",
       selected: true,
@@ -206,11 +240,19 @@ describe("endpoint placement", () => {
 
   it("keeps missing devices removable and hides unconfigured choices without HAMi", () => {
     const selected = toggleDevice(labels, "other", "missing");
-    expect(placementDevices(cluster, resources, {}, selected)).toEqual([
+    expect(
+      placementDevices(cluster, resources, {}, selected, undefined),
+    ).toEqual([
       { node: "other", id: "missing", selected: true, unavailable: true },
     ]);
     expect(
-      placementDevices({ ...cluster, status: {} }, resources, nodes, null),
+      placementDevices(
+        { ...cluster, status: {} },
+        resources,
+        nodes,
+        null,
+        capabilities,
+      ),
     ).toEqual([]);
   });
 });

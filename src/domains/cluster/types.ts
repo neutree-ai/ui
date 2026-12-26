@@ -89,17 +89,6 @@ export type Cluster = {
   status: ClusterStatus | null;
 };
 
-export type FeatureCompatibility = {
-  cluster_types: string[];
-  min_cluster_version: string;
-  requires_virtualization: boolean;
-};
-
-export type AcceleratorCapabilities = Record<
-  string,
-  { device_cordon?: FeatureCompatibility }
->;
-
 export type ClusterSpec = {
   nodes?: ClusterNodeSpec[] | null;
   cache?: ClusterCacheSpec;

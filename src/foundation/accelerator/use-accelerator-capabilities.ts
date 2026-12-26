@@ -1,5 +1,5 @@
 import { useCustom } from "@refinedev/core";
-import type { AcceleratorCapabilities } from "@/domains/cluster/types";
+import type { AcceleratorCapabilities } from "@/foundation/types/resource-types";
 
 export function useAcceleratorCapabilities(enabled: boolean) {
   const { data, isError } = useCustom<AcceleratorCapabilities>({

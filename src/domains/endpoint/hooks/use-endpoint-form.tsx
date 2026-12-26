@@ -122,6 +122,7 @@ import type {
   EndpointModelRegistryRef,
   ModelSpec,
 } from "@/domains/endpoint/types";
+import { useAcceleratorCapabilities } from "@/foundation/accelerator/use-accelerator-capabilities";
 import { useDebouncedValue } from "@/foundation/hooks/use-debounced-value";
 import {
   isValidWorkspace,
@@ -601,11 +602,15 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
   const hasResolvedClusterSelection = Boolean(
     currentCluster && selectedCluster,
   );
+  const capabilities = useAcceleratorCapabilities(
+    hasResolvedClusterSelection && Boolean(selectedAccelerator),
+  );
   const devices = placementDevices(
     selectedCluster,
     normalizedResources,
     schedulingResourceInfo?.node_resources,
     placement,
+    capabilities,
   );
   const unavailableSelection = devices.some(
     (device) => device.selected && device.unavailable,

@@ -4,8 +4,12 @@ import type {
   ResourceSpec,
 } from "@/domains/endpoint/types";
 import { getDeviceOrder } from "@/foundation/accelerator/device-resource-utils";
+import { acceleratorFeatureAvailability } from "@/foundation/accelerator/feature-availability";
 import { compareNodeLabels } from "@/foundation/type/node-labels";
-import type { ClusterResourceInfo } from "@/foundation/types/resource-types";
+import type {
+  AcceleratorCapabilities,
+  ClusterResourceInfo,
+} from "@/foundation/types/resource-types";
 
 type Placement = EndpointPlacement | null | undefined;
 type Nodes = ClusterResourceInfo["node_resources"] | undefined;
@@ -106,20 +110,24 @@ export function placementDevices(
   resources: ResourceSpec | null,
   nodes: Nodes,
   placement: Placement,
+  capabilities: AcceleratorCapabilities | undefined,
 ) {
   const component =
     cluster?.status?.component_status?.accelerator_virtualization;
   const accelerator = resources?.accelerator;
   const supported =
-    cluster?.spec.type === "kubernetes" &&
-    cluster.spec.accelerator_virtualization?.enabled &&
+    accelerator?.type &&
+    cluster &&
+    acceleratorFeatureAvailability(
+      cluster,
+      capabilities?.[accelerator.type]?.device_placement,
+    ) === "enabled" &&
     typeof component === "object" &&
     component !== null &&
     "phase" in component &&
     component.phase === "Ready" &&
     "managed" in component &&
     component.managed === true &&
-    (accelerator?.type === "nvidia_gpu" || accelerator?.type === "npu") &&
     Number(resources?.gpu) > 0;
   const options = new Map<string, PlacementDevice>();
   for (const group of placement?.device_selector ?? []) {

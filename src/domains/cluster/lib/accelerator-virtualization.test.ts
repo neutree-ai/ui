@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Cluster } from "@/domains/cluster/types";
+import { acceleratorFeatureAvailability as cordonAvailability } from "@/foundation/accelerator/feature-availability";
 import {
   makeGpuDevice,
   makeNodeResources,
@@ -12,7 +13,6 @@ import {
 } from "./accelerator-virtualization";
 import {
   blockedCount,
-  cordonAvailability,
   cordonRows,
   cordonUpdate,
   deviceCordon,

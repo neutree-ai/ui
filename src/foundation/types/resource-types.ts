@@ -3,6 +3,20 @@
  */
 export type AcceleratorType = string;
 
+export type FeatureCompatibility = {
+  cluster_types: string[];
+  min_cluster_version: string;
+  requires_virtualization: boolean;
+};
+
+export type AcceleratorCapabilities = Record<
+  string,
+  {
+    device_cordon?: FeatureCompatibility;
+    device_placement?: FeatureCompatibility;
+  }
+>;
+
 /**
  * AcceleratorProduct represents the product model name (e.g., "Tesla-V100", "Tesla-T4", "MI100")
  */

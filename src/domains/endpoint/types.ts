@@ -93,6 +93,7 @@ export type EndpointClusterRef = {
     accelerator_virtualization?: { enabled?: boolean } | null;
   };
   status: {
+    version?: string;
     cache?: EndpointClusterCacheStatus | null;
     component_status?: Record<string, unknown> | null;
     ready_nodes?: number;
