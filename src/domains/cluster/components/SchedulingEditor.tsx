@@ -25,15 +25,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  cordonChoices,
   cordonRows,
   cordonSelection,
   cordonUpdate,
   lastSchedulingNode,
+  nodeDeviceCordons,
   nodeScheduling,
   selectionChanged,
 } from "@/domains/cluster/lib/device-cordon";
-import type { Cluster } from "@/domains/cluster/types";
+import type { AcceleratorCapabilities, Cluster } from "@/domains/cluster/types";
 import { getErrorMessage } from "@/foundation/scene/error-message";
 
 export type CordonTarget = {
@@ -45,9 +45,11 @@ export type CordonTarget = {
 
 export function SchedulingEditor({
   target,
+  capabilities,
   onClose,
 }: {
   target: CordonTarget;
+  capabilities?: AcceleratorCapabilities;
   onClose: () => void;
 }) {
   const { cluster, name, uuid, node } = target;
@@ -58,7 +60,7 @@ export function SchedulingEditor({
   const invalidate = useInvalidate();
   const [error, setError] = useState("");
   const original = cordonSelection(cluster, name);
-  const choices = cordonChoices(cluster, name);
+  const { choices } = nodeDeviceCordons(cluster, name, capabilities);
   const [disabledDevices, setDisabledDevices] = useState(
     () => new Set(original),
   );
@@ -93,6 +95,13 @@ export function SchedulingEditor({
       });
       if (!latest || selectionChanged(cluster, latest, name))
         throw new Error(t("clusters.cordon.conflict"));
+      if (!node) {
+        const allowed = new Set(
+          nodeDeviceCordons(latest, name, capabilities).choices,
+        );
+        if ([...next].some((id) => !allowed.has(id)))
+          throw new Error(t("clusters.cordon.conflict"));
+      }
       const result = await mutateAsync({
         ...cordonUpdate(latest, name, node ? !restore : [...next]),
         method: "patch",

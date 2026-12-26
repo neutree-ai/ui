@@ -11,6 +11,7 @@ import {
   ClusterUpgradeProvider,
 } from "@/domains/cluster/components/ClusterUpgradeAction";
 import { NodeResourcesTable } from "@/domains/cluster/components/NodeResourcesTable";
+import { useAcceleratorCapabilities } from "@/domains/cluster/hooks/use-accelerator-capabilities";
 import { useClusterMonitorPanels } from "@/domains/cluster/hooks/use-cluster-monitor-panels";
 import { clusterEndpointsFilter } from "@/domains/cluster/lib/cluster-endpoints";
 import {
@@ -130,6 +131,9 @@ export const ClustersShow = () => {
   const { translate } = useTranslation();
   const { t } = useI18nTranslation();
   const { grafanaUrl, systemInfo } = useSystemApi();
+  const acceleratorCapabilities = useAcceleratorCapabilities(
+    tab === "nodes" && !!record,
+  );
 
   const metadataColumns = useMetadataColumns({ resource: "endpoints" });
 
@@ -378,6 +382,7 @@ export const ClustersShow = () => {
             >
               <ObservationStatus status={observations.status} />
               <NodeResourcesTable
+                capabilities={acceleratorCapabilities}
                 cluster={record}
                 canEdit={canEdit === true}
                 nodeResources={
