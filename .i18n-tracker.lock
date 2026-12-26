@@ -38,7 +38,7 @@
   "src/pages/clusters/create.tsx": "c0cf6fc4fe222fe839009b99b918f15f",
   "src/pages/clusters/edit.tsx": "0d55cbfc5eeab64fd74dfb95910bcff0",
   "src/pages/clusters/list.tsx": "2a55d4b784d1737ac502d2354b520d8e",
-  "src/pages/clusters/show.tsx": "31678d58244b7b5bff96dba606003e60",
+  "src/pages/clusters/show.tsx": "97f02144308fecacbaf98a8552794452",
   "src/pages/api-keys/list.tsx": "35b3f5c23e78a327bd86157ef014c9e9",
   "src/pages/api-keys/show.tsx": "1736e842c5570544a2387c8622c8a2f1",
   "src/components/ui/alert-dialog.tsx": "70af8c8b7632a7cc58b311f65ecd1309",
@@ -146,7 +146,7 @@
   "src/domains/endpoint/components/ResourcesCard.tsx": "6d10b079680745c62ea451d0f07c8c3f",
   "src/domains/endpoint/components/SliderWithInput.tsx": "39f0242f4f9277aa5647e87852f46131",
   "src/domains/endpoint/components/VirtualLog.tsx": "331d8d8bc9755b21f5c5e37784d83969",
-  "src/domains/cluster/types.ts": "764f70b081893eba15c49c022e11ed76",
+  "src/domains/cluster/types.ts": "9c6d972eb5e16bbdafb6eb2111036572",
   "src/domains/cluster/lib/get-ray-dashboard-proxy.ts": "a4a3c75f58c68ee9dca572ad3a70c62b",
   "src/domains/cluster/hooks/use-cluster-monitor-panels.ts": "2982ab1d49ba421d7b92d4936ed487c6",
   "src/domains/cluster/components/ClusterType.tsx": "eab96797deed4ce4ac3bd78512ef04cc",
@@ -164,7 +164,7 @@
   "src/domains/cluster/hooks/use-model-cache-fields.ts": "966c20aa40fa1b43cd5d7904e5d57348",
   "src/domains/cluster/hooks/use-node-ips.ts": "3be6585877474b8cea30c49ebfd4f888",
   "src/domains/cluster/components/ModelCacheFields.tsx": "112cc3b09be4312dc846e0b140cf13e4",
-  "src/domains/cluster/components/NodeResourcesTable.tsx": "9167e96aebcc7040e76646b3f6461be4",
+  "src/domains/cluster/components/NodeResourcesTable.tsx": "dd63fe62e76d5461dce30b422b1f83f4",
   "src/domains/cluster/components/ResourceProgressBar.tsx": "0bce734b17477c99117920768e3f9a19",
   "src/foundation/lib/clipboard.ts": "8ea6c6599de974dae258857f23378ae1",
   "src/foundation/hooks/use-copy-to-clipboard.ts": "07e810e997a67f0864304fb5ad441573",
@@ -870,7 +870,8 @@
   "src/domains/alert-rule/testing/builders.ts": "bc9bfe42f2e5ee021c412490a4a875dc",
   "src/foundation/testing/server-locales.ts": "6e9bbe2af1063435af76c9cd4d48cee6",
   "src/domains/endpoint/lib/resource-usage.ts": "b0e128386b459e920ccbc792d76c5ef2",
-  "src/domains/cluster/components/SchedulingEditor.tsx": "963418e11de18f6035304739d761a46e",
-  "src/domains/cluster/lib/device-cordon.ts": "27b0e397d098e23d54c42b50a00c1081",
-  "src/foundation/accelerator/GpuSchedulingStatus.tsx": "15f0a779dbbc08f18f6b7eb0b76decd8"
+  "src/domains/cluster/components/SchedulingEditor.tsx": "ab361957dc85c05b10f24855ce55c71a",
+  "src/domains/cluster/lib/device-cordon.ts": "6ca30c8800a0c3d7864fa8b6cebfcf91",
+  "src/foundation/accelerator/GpuSchedulingStatus.tsx": "15f0a779dbbc08f18f6b7eb0b76decd8",
+  "src/domains/cluster/hooks/use-accelerator-capabilities.ts": "d84100bb21017cd5c664dbeb2fefd164"
 }

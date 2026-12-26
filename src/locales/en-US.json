@@ -491,13 +491,13 @@
 			"applying": "Applying",
 			"unknown": "Unconfirmed",
 			"count": "Scheduling disabled: {{count}}",
-			"upgrade": "GPU scheduling controls require a cluster version above v1.3.0.",
-			"disabled": "Enable accelerator virtualization to manage GPU scheduling on HAMi nodes.",
+			"upgrade": "GPU scheduling requires cluster version {{version}} or later.",
+			"disabled": "Enable accelerator virtualization to manage GPU scheduling.",
 			"empty": "No node data has been reported yet.",
 			"manageImpact": "Turn off scheduling to exclude a GPU from new allocations. Existing replicas keep their GPUs.",
 			"impact": "New replicas will no longer be scheduled on this GPU. Existing replicas keep their allocations.",
-			"restoreImpact": "Allow new HAMi allocations on this GPU. Existing replicas keep their allocations.",
-			"saved": "Configuration saved. Waiting for HAMi to confirm.",
+			"restoreImpact": "Allow new allocations on this GPU. Existing replicas keep their allocations.",
+			"saved": "GPU scheduling policy saved. Waiting for the node configuration to sync.",
 			"conflict": "The cluster has changed. Reopen this dialog and try again."
 		},
 		"fields": {

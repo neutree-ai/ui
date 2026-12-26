@@ -324,7 +324,7 @@ error. These gates decide what the UI offers; the server checks every request.
 An observed node flag that differs from the requested policy is displayed as applying.
 Inventory and current resource usage include cordoned nodes.
 
-`DeviceResource.usable` reflects the scheduler's per-device policy. Explicit `false` excludes a GPU from new
+`DeviceResource.usable` reflects the per-device policy observed by the accelerator plugin. Explicit `false` excludes a GPU from new
 placement estimates. Missing values preserve legacy behavior. Hardware health, physical inventory, observed
 usage and current allocations remain independent of the scheduling policy.
 

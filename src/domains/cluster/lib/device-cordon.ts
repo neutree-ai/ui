@@ -1,25 +1,34 @@
 import { compareVersions } from "compare-versions";
-import type { Cluster } from "@/domains/cluster/types";
+import type {
+  AcceleratorCapabilities,
+  Cluster,
+  FeatureCompatibility,
+} from "@/domains/cluster/types";
 import {
   compareDevicesByOrderThenUuid,
   gpuSchedulingState,
 } from "@/foundation/accelerator/device-resource-utils";
-import type {
-  DeviceResource,
-  NodeResourceStatus,
-} from "@/foundation/types/resource-types";
+import type { DeviceResource } from "@/foundation/types/resource-types";
 import { isKubernetesCluster } from "./cluster-type";
 import { observedGpuFromDevice } from "./observed-gpu";
 
-export function cordonAvailability(cluster: Cluster) {
-  if (!isKubernetesCluster(cluster)) return "hidden";
+export function cordonAvailability(
+  cluster: Cluster,
+  rule?: FeatureCompatibility,
+) {
+  if (!rule?.cluster_types.includes(cluster.spec.type)) return "hidden";
   try {
-    if (compareVersions(cluster.status?.version ?? "", "v1.3.0") <= 0)
+    const version = cluster.status?.version?.trim() ?? "";
+    if (compareVersions(version, rule.min_cluster_version) < 0)
       return "upgrade";
   } catch {
     return "unknown";
   }
-  if (!cluster.spec.accelerator_virtualization?.enabled) return "disabled";
+  if (
+    rule.requires_virtualization &&
+    !cluster.spec.accelerator_virtualization?.enabled
+  )
+    return "disabled";
   return "enabled";
 }
 
@@ -35,12 +44,9 @@ export function nodeScheduling(cluster: Cluster, name: string) {
   const requested = nodePolicy(cluster, name)?.disable === true;
   const info = cluster.status?.resource_info;
   const node = info?.node_resources?.[name];
-  const availability = cordonAvailability(cluster);
   const editable =
-    availability !== "hidden" &&
-    (requested ||
-      (node?.unschedulable === false &&
-        (availability === "enabled" || availability === "disabled")));
+    isKubernetesCluster(cluster) &&
+    (requested || node?.unschedulable === false);
   return {
     requested,
     editable,
@@ -84,16 +90,10 @@ export function deviceCordon(
   device: DeviceResource,
   requested: string[],
   choices: string[],
-  node?: NodeResourceStatus,
 ) {
   const selected = requested.includes(device.uuid);
-  const supported =
-    !node ||
-    selected ||
-    device.usable != null ||
-    node.allocatable?.accelerator_groups?.nvidia_gpu;
   return {
-    state: supported ? gpuSchedulingState(device.usable, selected) : undefined,
+    state: gpuSchedulingState(device.usable, selected),
     restore: selected,
     editable: choices.includes(device.uuid),
   };
@@ -107,7 +107,6 @@ export function selectionChanged(
   const original = cordonSelection(before, name);
   const current = cordonSelection(latest, name);
   return (
-    latest.id !== before.id ||
     (nodePolicy(before, name)?.disable === true) !==
       (nodePolicy(latest, name)?.disable === true) ||
     original.length !== current.length ||
@@ -115,18 +114,29 @@ export function selectionChanged(
   );
 }
 
-export function cordonChoices(cluster: Cluster, name: string) {
+export function nodeDeviceCordons(
+  cluster: Cluster,
+  name: string,
+  capabilities?: AcceleratorCapabilities,
+) {
   const selected = cordonSelection(cluster, name);
-  const devices =
-    cluster.status?.resource_info?.node_resources?.[name]?.devices ?? [];
-  return [
-    ...new Set([
-      ...devices
-        .filter((device) => device.usable === true)
-        .map((device) => device.uuid),
-      ...selected,
-    ]),
-  ];
+  const node = cluster.status?.resource_info?.node_resources?.[name];
+  const types = Object.keys(node?.allocatable?.accelerator_groups ?? {});
+  const rule =
+    types.length === 1 ? capabilities?.[types[0]]?.device_cordon : undefined;
+  const state = cordonAvailability(cluster, rule);
+  const choices = new Set<string>();
+  let showCordon = selected.length > 0;
+  for (const device of node?.devices ?? []) {
+    if (state === "enabled" || device.usable != null) showCordon = true;
+    if (state === "enabled" && device.usable === true) choices.add(device.uuid);
+  }
+  for (const uuid of selected) choices.add(uuid);
+  const notice =
+    state === "hidden" || state === "enabled"
+      ? undefined
+      : ({ state, version: rule?.min_cluster_version } as const);
+  return { choices: [...choices], showCordon, notice };
 }
 
 export function cordonRows(cluster: Cluster, name: string) {

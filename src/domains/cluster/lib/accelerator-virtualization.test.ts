@@ -13,11 +13,11 @@ import {
 import {
   blockedCount,
   cordonAvailability,
-  cordonChoices,
   cordonRows,
   cordonUpdate,
   deviceCordon,
   missingCordonNodes,
+  nodeDeviceCordons,
   nodeScheduling,
   selectionChanged,
 } from "./device-cordon";
@@ -37,6 +37,11 @@ const makeCluster = (overrides: Partial<Cluster> = {}): Cluster =>
   }) as Cluster;
 
 describe("cluster device cordons", () => {
+  const rule = {
+    cluster_types: ["kubernetes"],
+    min_cluster_version: "1.3.1-0",
+    requires_virtualization: true,
+  };
   it("updates node and GPU policies independently on the same worker", () => {
     const cluster = makeCluster();
     cluster.spec.nodes = [{ name: "worker", cordon_devices: ["GPU-a"] }];
@@ -69,7 +74,7 @@ describe("cluster device cordons", () => {
       if (disable)
         cluster.spec.nodes = [{ name: "worker", disable, cordon_devices: [] }];
       cluster.status = {
-        version: "v1.4.0",
+        version: "v1.3.0",
         image: null,
         dashboard_url: null,
         resource_info: {
@@ -97,6 +102,7 @@ describe("cluster device cordons", () => {
   it.each([
     ["v1.3.0", "upgrade"],
     ["v1.3.0+build.2", "upgrade"],
+    ["v1.3.1-0", "enabled"],
     ["v1.3.1-rc.1", "enabled"],
     ["", "unknown"],
   ])("checks the observed version %s", (version, expected) => {
@@ -105,7 +111,63 @@ describe("cluster device cordons", () => {
     });
     cluster.spec.version = "v1.4.0";
     cluster.spec.accelerator_virtualization = { enabled: true };
-    expect(cordonAvailability(cluster)).toBe(expected);
+    expect(cordonAvailability(cluster, rule)).toBe(expected);
+  });
+  it("uses the provider's version floor and virtualization requirement", () => {
+    const cluster = makeCluster({
+      status: { version: "v1.4.0", image: null, dashboard_url: null },
+    });
+    expect(cordonAvailability(cluster)).toBe("hidden");
+    expect(cordonAvailability(cluster, rule)).toBe("disabled");
+    const physical = {
+      ...rule,
+      requires_virtualization: false,
+      min_cluster_version: "1.4.0",
+    };
+    expect(cordonAvailability(cluster, physical)).toBe("enabled");
+    expect(
+      cordonAvailability(cluster, {
+        ...physical,
+        min_cluster_version: "1.4.1",
+      }),
+    ).toBe("upgrade");
+    expect(
+      cordonAvailability(cluster, { ...physical, cluster_types: ["ssh"] }),
+    ).toBe("hidden");
+  });
+  it("allows only withdrawal when a node reports multiple accelerator types", () => {
+    const cluster = makeCluster();
+    cluster.spec.accelerator_virtualization = { enabled: true };
+    cluster.spec.nodes = [{ name: "worker", cordon_devices: ["GPU-a"] }];
+    cluster.status = {
+      version: "v1.4.0",
+      image: null,
+      dashboard_url: null,
+      resource_info: {
+        allocatable: null,
+        available: null,
+        node_resources: {
+          worker: makeNodeResources({
+            allocatable: {
+              cpu: 8,
+              memory: 16,
+              accelerator_groups: {
+                nvidia_gpu: { quantity: 2, product_groups: { "Tesla-T4": 2 } },
+                amd_gpu: { quantity: 1, product_groups: null },
+              },
+            },
+            devices: [
+              makeGpuDevice("GPU-a", null, { usable: false }),
+              makeGpuDevice("GPU-b", null, { usable: true }),
+            ],
+          }),
+        },
+      },
+    };
+    const catalog = { nvidia_gpu: { device_cordon: rule } };
+    expect(nodeDeviceCordons(cluster, "worker", catalog).choices).toEqual([
+      "GPU-a",
+    ]);
   });
   it("limits choices to owned or available cards and keeps detached nodes restorable", () => {
     const cluster = makeCluster();
@@ -122,6 +184,13 @@ describe("cluster device cordons", () => {
         available: null,
         node_resources: {
           worker: makeNodeResources({
+            allocatable: {
+              cpu: 8,
+              memory: 16,
+              accelerator_groups: {
+                custom_gpu: { quantity: 4, product_groups: null },
+              },
+            },
             devices: [
               makeGpuDevice("GPU-a", null, { usable: false, order: 1 }),
               makeGpuDevice("GPU-b", null, { usable: true, order: 0 }),
@@ -132,7 +201,21 @@ describe("cluster device cordons", () => {
         },
       },
     };
-    expect(cordonChoices(cluster, "worker")).toEqual([
+    const catalog = { custom_gpu: { device_cordon: rule } };
+    expect(nodeDeviceCordons(cluster, "worker", catalog).notice?.state).toBe(
+      "disabled",
+    );
+    cluster.spec.accelerator_virtualization = { enabled: true };
+    expect(nodeDeviceCordons(cluster, "worker").choices).toEqual([
+      "GPU-a",
+      "GPU-missing",
+    ]);
+    expect(
+      nodeDeviceCordons(cluster, "worker", {
+        nvidia_gpu: { device_cordon: rule },
+      }).choices,
+    ).toEqual(["GPU-a", "GPU-missing"]);
+    expect(nodeDeviceCordons(cluster, "worker", catalog).choices).toEqual([
       "GPU-b",
       "GPU-a",
       "GPU-missing",
@@ -147,9 +230,8 @@ describe("cluster device cordons", () => {
       ["GPU-missing", undefined],
     ]);
     expect(missingCordonNodes(cluster)).toEqual(["lost"]);
-    expect(cordonAvailability(cluster)).toBe("disabled");
     cluster.spec.type = "ssh";
-    expect(cordonAvailability(cluster)).toBe("hidden");
+    expect(cordonAvailability(cluster, rule)).toBe("hidden");
   });
   it("restores one node without touching other policies, router settings, or credentials", () => {
     const cluster = makeCluster();
@@ -193,7 +275,7 @@ describe("cluster device cordons", () => {
       expect(deviceCordon(card, selected, []).state).toBe(state);
     },
   );
-  it("keeps a GPU read-only while the scheduler is restoring it", () => {
+  it("keeps a GPU read-only while restoration is pending", () => {
     const card = makeGpuDevice("GPU-a", null, { usable: false });
     expect(deviceCordon(card, [], []).editable).toBe(false);
   });

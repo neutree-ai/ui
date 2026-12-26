@@ -65,16 +65,19 @@ Masking and credential export: `src/foundation/contract.md`, “Masked fields”
 
 - Nodes (`?section=nodes`) holds the node inventory, table/card switch, observations and L1 cache usage.
   The Scheduling column shows node state. Node and GPU controls both require `cluster:update` in the
-  cluster's workspace. Soft deletion still requires `cluster:delete`. New node cordons require a Kubernetes cluster running above
-  `v1.3.0` and a confirmed schedulable node. CPU workers and non-virtualized clusters are supported.
+  cluster's workspace. Soft deletion still requires `cluster:delete`. A confirmed schedulable node can be
+  cordoned on any Kubernetes cluster version, including CPU workers and non-virtualized clusters.
   Restore removes only this cluster's request, including for missing nodes. GPU edits preserve `disable`.
   Neutree exclusively manages node and GPU cordons. The confirmation covers the impact on
   other applications. Scheduling failures appear in `status.error_message`.
-  GPU controls require `cluster:update`, a running Kubernetes cluster version above `v1.3.0`, virtualization
-  and a device confirmed by HAMi. The editor re-reads the cluster, compares the selected node's policy and
+  `GET /api/v1/accelerators/capabilities` maps accelerator types to compatibility rules. New GPU restrictions
+  require a discovered node with exactly one accelerator type supporting `device_cordon`, matching
+  `cluster_types`, a running version at or above `min_cluster_version` (including prereleases), virtualization when
+  `requires_virtualization` is true, and `usable=true`. A missing capability or failed lookup still allows
+  withdrawal of existing requests. The editor re-reads the cluster, compares the selected node's policy and
   PATCHes the latest spec with an update timestamp filter. Only one returned row indicates a successful save.
-  A GPU shows `Applying` while the requested block or restore differs from the scheduler's `usable` flag.
-  A missing or null flag on a supported device shows `Unconfirmed`. Devices outside the NVIDIA provider have no scheduling controls.
+  A GPU shows `Applying` while the requested block or restore differs from the plugin's `usable` flag.
+  A missing or null flag on a supported device shows `Unconfirmed`.
   Each GPU model's usage summary includes its blocked count when any devices of that model report `usable=false`.
   The device table shows the current scheduling state beside health and puts permitted actions in the last
   column. Cards keep the action beside the state. The device details sheet shows the same state read-only.

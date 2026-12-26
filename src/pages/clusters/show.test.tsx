@@ -30,7 +30,23 @@ vi.mock("@/foundation/hooks/use-has-permission", () => ({
 
 vi.mock("@refinedev/core", () => ({
   useShow: useShowMock,
-  useCustom: () => ({ data: undefined, isLoading: false }),
+  useCustom: ({ url }: { url: string }) => ({
+    data:
+      url === "/accelerators/capabilities"
+        ? {
+            data: {
+              nvidia_gpu: {
+                device_cordon: {
+                  cluster_types: ["kubernetes"],
+                  min_cluster_version: "1.3.1-0",
+                  requires_virtualization: true,
+                },
+              },
+            },
+          }
+        : undefined,
+    isLoading: false,
+  }),
   useList: () => ({ data: { data: [] } }),
   useTranslation: () => ({ translate: (key: string) => key }),
 }));
@@ -216,6 +232,37 @@ describe("ClustersShow", () => {
     ).toBeNull();
   });
 
+  it("allows withdrawal without offering new restrictions for an unsupported accelerator", () => {
+    showCluster({
+      spec: { nodes: [{ name: "worker", cordon_devices: ["gpu-a"] }] },
+      status: {
+        version: "v1.4.0",
+        resource_info: {
+          node_resources: {
+            worker: makeNodeResources({
+              allocatable: {
+                cpu: 8,
+                memory: 16,
+                accelerator_groups: {
+                  custom_gpu: { quantity: 2, product_groups: null },
+                },
+              },
+              devices: [
+                makeGpuDevice("gpu-a", null, { usable: false }),
+                makeGpuDevice("gpu-b", null, { usable: true }),
+              ],
+            }),
+          },
+        },
+      },
+    });
+    render(<ClustersShow />);
+    screen.getByRole("button", { name: "clusters.cordon.resume" });
+    expect(
+      screen.queryByRole("button", { name: "clusters.cordon.block" }),
+    ).toBeNull();
+  });
+
   it.each([true, false])(
     "uses the cluster workspace update permission for both scheduling controls (can edit: %s)",
     (allowed) => {
@@ -227,6 +274,7 @@ describe("ClustersShow", () => {
             node_resources: {
               worker: makeNodeResources({
                 unschedulable: false,
+                allocatable: makeResourceInfo(16, 64, { "Tesla-T4": 1 }),
                 devices: [makeGpuDevice("gpu-a", null, { usable: true })],
               }),
             },
