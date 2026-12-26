@@ -1,3 +1,4 @@
+import type { CrudFilter } from "@refinedev/core";
 import { Search } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
@@ -43,3 +44,28 @@ export function TableSearch({ onSearch }: TableSearchProps) {
     </div>
   );
 }
+
+/**
+ * The filter for a search. Several fields go into one PostgREST `or`, whose
+ * syntax reserves `,()"`; those characters become `_`, which ilike matches
+ * with any single character.
+ */
+export const searchFilter = (
+  field: string | readonly string[],
+  search: string,
+): CrudFilter => {
+  if (typeof field === "string")
+    return { field, operator: "contains", value: search || undefined };
+  const term = search.replace(/[,()"]/g, "_");
+  return {
+    key: "search",
+    operator: "or",
+    value: term
+      ? field.map((name) => ({
+          field: name,
+          operator: "contains",
+          value: term,
+        }))
+      : [],
+  };
+};

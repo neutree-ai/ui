@@ -73,12 +73,6 @@ export type ApiKey = {
   created_by?: string | null;
 };
 
-/** The part of a key that names it, as read by lists that only label keys. */
-export type ApiKeySummary = Pick<ApiKey, "id"> & {
-  metadata?: Partial<Pick<Metadata, "name" | "display_name">> | null;
-  spec?: Pick<ApiKeySpec, "description"> | null;
-};
-
 export type ApiKeyProject = {
   id: string;
   api_version: "v1";

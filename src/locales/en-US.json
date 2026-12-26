@@ -104,6 +104,14 @@
 		"modelRegistry": {
 			"unreachable": "Not answering — cannot list models",
 			"deleted": "Being deleted"
+		},
+		"timeRange": {
+			"lastMinutes": "Last {{count}} minutes",
+			"lastHours": "Last {{count}} hours",
+			"lastHours_one": "Last hour",
+			"startTime": "Start time",
+			"endTime": "End time",
+			"apply": "Apply"
 		}
 	},
 	"activity": {
@@ -3383,6 +3391,14 @@
 				"Disabled": "Disabled",
 				"Deleted": "Deleted"
 			},
+			"dataset": {
+				"Pending": "Pending",
+				"Building": "Building",
+				"Ready": "Ready",
+				"Failed": "Failed",
+				"Cancelled": "Cancelled",
+				"Deleted": "Deleted"
+			},
 			"alertReceiver": {
 				"Pending": "Pending",
 				"Ready": "Ready",
@@ -3884,14 +3900,6 @@
 			"hint": "Exports the current filters and time range, up to 100,000 rows. Request and response bodies are not included.",
 			"failed": "Export failed"
 		},
-		"timeRange": {
-			"lastMinutes": "Last {{count}} minutes",
-			"lastHours": "Last {{count}} hours",
-			"lastHours_one": "Last hour",
-			"startTime": "Start time",
-			"endTime": "End time",
-			"apply": "Apply"
-		},
 		"stats": {
 			"title": "Requests",
 			"requests": "Requests",
@@ -4030,6 +4038,10 @@
 			"target": "Upstream target",
 			"upstream": "Upstream",
 			"upstreamModel": "Upstream model"
+		},
+		"endpointTypes": {
+			"endpoint": "Endpoint",
+			"externalEndpoint": "External endpoint"
 		}
 	},
 	"permissions": {
@@ -4053,7 +4065,8 @@
 			"billing": "Billing"
 		},
 		"labels": {
-			"modelInvoke": "Models:Invoke (call models with an API key; does not show endpoints)"
+			"modelInvoke": "Models:Invoke (call models with an API key; does not show endpoints)",
+			"datasetCreate": "Datasets:Create (also needs Endpoints:Access Log Read)"
 		},
 		"manage": "Manage"
 	},
@@ -4476,6 +4489,124 @@
 			"managementRole": "A role that manages access cannot be in the application permissions: one with role, role assignment, user, identity source, department, team, group policy or application management permissions, or system:admin.",
 			"nameTaken": "The name is already taken in this team.",
 			"gone": "The application no longer exists, or you are not allowed to change it. Refresh the page."
+		}
+	},
+	"datasets": {
+		"datasets": "dataset",
+		"title": "Datasets",
+		"create": "Create Dataset",
+		"tabs": {
+			"overview": "Overview",
+			"requests": "Requests"
+		},
+		"source": {
+			"builtin": "Built-in",
+			"accessLog": "Access log"
+		},
+		"fields": {
+			"source": "Source",
+			"requests": "Requests",
+			"inputP50": "Input length P50",
+			"outputP50": "Output length P50",
+			"sharedPrefix": "Shared prefix",
+			"requestedRange": "Time range",
+			"coveredRange": "Covered time",
+			"maxRequests": "Maximum requests",
+			"excludedRequests": "Excluded benchmark requests"
+		},
+		"sections": {
+			"summary": "Summary",
+			"source": "Source",
+			"requests": "Requests",
+			"traffic": "Requests to use"
+		},
+		"values": {
+			"tokens": "{{value}} tokens",
+			"requests": "{{value}} requests",
+			"timeSpan": "{{start}} to {{end}}",
+			"tokens_one": "{{value}} token",
+			"requests_one": "{{value}} request"
+		},
+		"intro": {
+			"fixed1k128": "Fixed length: 1,024 input tokens, 128 output tokens.",
+			"fixed1k1k": "Fixed length: 1,024 input tokens, 1,024 output tokens.",
+			"fixed8k1k": "Fixed length: 8,192 input tokens, 1,024 output tokens.",
+			"sharegpt": "The first user message of public ShareGPT conversations.",
+			"agentToolcall": "Tool-calling requests, with lengths and send times from the public Mooncake trace."
+		},
+		"lengths": {
+			"input": "Input length",
+			"output": "Output length",
+			"mean": "Mean",
+			"p50": "P50",
+			"p90": "P90",
+			"max": "Max",
+			"bin": "{{from}} to {{to}} tokens",
+			"noChart": "No length distribution is available."
+		},
+		"building": {
+			"title": "Building",
+			"retrying": "An error occurred. Retrying."
+		},
+		"failure": {
+			"title": "The dataset could not be built",
+			"invalidSource": "The endpoint, its cluster or its image registry does not exist. Check them, then create a new dataset.",
+			"notConfigured": "Access log storage or the external address is not configured. Contact an administrator.",
+			"noMatchingRequests": "No successful requests match the selected conditions. Change the filters or the time range, then create a new dataset.",
+			"contentTooLarge": "The dataset exceeds the size limit. Use a shorter time range or fewer requests.",
+			"jobFailed": "An error occurred while building the dataset. Create a new dataset, or contact an administrator if it happens again.",
+			"unknown": "The dataset could not be built. Create a new dataset, or contact an administrator if it happens again."
+		},
+		"cancelled": {
+			"title": "Cancelled"
+		},
+		"cancel": {
+			"action": "Cancel building",
+			"title": "Cancel building this dataset?",
+			"description": "{{name}} stops building and keeps no contents. This cannot be undone.",
+			"confirm": "Cancel building",
+			"keep": "Keep building",
+			"success": "Building will stop shortly.",
+			"failed": "The dataset could not be cancelled.",
+			"noPermission": "The dataset no longer exists, or you do not have permission to cancel it."
+		},
+		"delete": {
+			"description": "The dataset is deleted and cannot be restored."
+		},
+		"requests": {
+			"number": "No.",
+			"sendTime": "Send time",
+			"sharedPrefix": "Shared prefix",
+			"text": "Text",
+			"open": "Open request {{number}}",
+			"detailTitle": "Request {{number}}",
+			"copied": "The text was copied to the clipboard.",
+			"copyFailed": "The text could not be copied.",
+			"unavailable": "The requests could not be loaded.",
+			"forbidden": "You do not have permission to read the requests of this dataset.",
+			"inputTokens": "Input length (tokens)",
+			"outputTokens": "Output length (tokens)",
+			"sharedPrefixTokens": "Shared prefix (tokens)"
+		},
+		"form": {
+			"namePlaceholder": "For example, morning-peak",
+			"timeRange": "Time range",
+			"maxRequestsDescription": "1–5,000."
+		},
+		"validation": {
+			"nameRequired": "Enter a name.",
+			"namePattern": "Use lowercase letters, digits, hyphens and dots. Start and end with a letter or digit.",
+			"maxRequests": "Enter a whole number from 1 to 5,000."
+		},
+		"errors": {
+			"createFailed": "The dataset could not be created.",
+			"nameTaken": "This workspace already has a dataset with this name. Use another name.",
+			"invalidSpec": "The time range or the maximum number of requests is not valid. The start must be before the end, and the maximum must be from 1 to 5,000.",
+			"traceReadRequired": "You do not have permission to read the access log of this workspace. Ask an administrator for the permission \"Endpoints:Access Log Read\".",
+			"createForbidden": "You do not have permission to create datasets in this workspace. Ask an administrator for the permission \"Datasets:Create\"."
+		},
+		"cancelling": {
+			"title": "Cancelling"
 		}
 	},
 	"alerting": {

@@ -3,6 +3,7 @@ import {
   formatBytes,
   formatMiBAsGiB,
   formatMiBAsGiBValue,
+  formatRatio,
   formatToDecimal,
   formatTokens,
 } from "./unit";
@@ -99,5 +100,16 @@ describe("formatBytes", () => {
     expect(formatBytes(0)).toBe("0 B");
     expect(formatBytes(null)).toBeNull();
     expect(formatBytes(undefined)).toBeNull();
+  });
+});
+
+describe("formatRatio", () => {
+  it.each([
+    [0.2368, "23.7%"],
+    [0, "0.0%"],
+    [null, null],
+    [Number.NaN, null],
+  ])("%s -> %s", (ratio, expected) => {
+    expect(formatRatio(ratio)).toBe(expected);
   });
 });

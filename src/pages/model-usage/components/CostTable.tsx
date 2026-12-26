@@ -7,10 +7,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ApiKeyLabel } from "@/domains/api-key/components/ApiKeyLabel";
 import { CostAmountLines } from "@/domains/billing/components/CostAmount";
 import { currenciesOf } from "@/domains/billing/lib/cost-amount";
 import { formatCount } from "@/domains/billing/lib/cost-display";
+import { ApiKeyLabel } from "@/foundation/api-key-reference/ApiKeyLabel";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { MetricBar } from "@/foundation/role/MetricBar";
 import { formatTokens } from "@/foundation/role/unit";

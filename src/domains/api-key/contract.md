@@ -52,12 +52,12 @@ date and time by `foundation/token-quota:formatQuotaResetsAt`; a bare date is sh
 
 - Token amounts, units, periods and formatting: `src/foundation/contract.md`, “Token quotas”.
 - Names use `display_name || name`; `ApiKeyLabel` also resolves by UUID and falls back to its supplied text or UUID.
-- Label rule: `apiKeyLabelParts` (`lib/api-key-label.ts`) gives primary name, technical `metadata.name` (only when a
+- Label rule: `apiKeyLabelParts` (`src/foundation/api-key-reference/api-key-label.ts`) gives primary name, technical `metadata.name` (only when a
   display name hides it) and description (null when blank). `ApiKeyLabel` shows them as clipped lines; a clipped line,
   or the inline variant hiding the technical name or description, carries the full text on a tooltip. Filters and
   links keep the key UUID.
-- Search rule: `apiKeySearchTexts` (`lib/api-key-label.ts`): a key is found by display name, technical name,
-  description or UUID. Used by the access log's key filter.
+- Search rule: `apiKeySearchTexts` (same file): a key is found by display name, technical name,
+  description or UUID. Used by the key filter of the access log and the dataset form.
 - Time: `Timestamp`, `MetadataTimestampMeta`; empty values: `EmptyValue`; rates: `rateSummary`.
 - Status badges (`apiKeyStatus`, `lib/api-key-display-list.ts`) read limits.disabled (`apiKeyLimitsDisabled`) independently of lifecycle phase:
   disabled, else quota exceeded (personal list only), else active. Key tables name rows by the label rule

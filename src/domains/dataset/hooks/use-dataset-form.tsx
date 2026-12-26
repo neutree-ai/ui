@@ -1,0 +1,232 @@
+import { useForm } from "@refinedev/react-hook-form";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Input } from "@/components/ui/input";
+import { fetchAITraceFilterOptions } from "@/foundation/ai-traces/ai-traces";
+import { EndpointTypeFilter } from "@/foundation/ai-traces/EndpointTypeFilter";
+import { endpointNameOptions } from "@/foundation/ai-traces/endpoint-type";
+import { ApiKeyFilter } from "@/foundation/api-key-reference/ApiKeyFilter";
+import { useApiKeys } from "@/foundation/api-key-reference/use-api-keys";
+import {
+  isValidWorkspace,
+  useWorkspace,
+} from "@/foundation/hooks/use-workspace";
+import { useTranslation } from "@/foundation/lib/i18n";
+import { TimeRangePicker } from "@/foundation/role/TimeRangePicker";
+import { RESOURCE_NAME_PATTERN } from "@/foundation/role/validate";
+import WorkspaceField from "@/foundation/role/WorkspaceField";
+import { translateApiErrorOr } from "@/foundation/scene/api-error-code";
+import { isDuplicateNameError } from "@/foundation/scene/error-message";
+import FormCardGrid from "@/foundation/scene/FormCardGrid";
+import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
+import { SearchFilter } from "@/foundation/type/SearchFilter";
+import { DATASET_CREATE_ERRORS } from "../lib/dataset-errors";
+import {
+  type DatasetFormValues,
+  emptyDatasetFormValues,
+  isValidMaxRequests,
+  toDatasetPayload,
+  WORKSPACE_FILTERS,
+} from "../lib/dataset-form";
+import type { Dataset } from "../types";
+
+/** The create form of a dataset built from an endpoint's access log. */
+export const useDatasetForm = () => {
+  const { t } = useTranslation();
+  const { current } = useWorkspace();
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const form = useForm<Dataset>({
+    mode: "all",
+    defaultValues: emptyDatasetFormValues(
+      current && isValidWorkspace(current) ? current : "",
+    ),
+    refineCoreProps: {
+      errorNotification: false,
+      onMutationError: (error) => {
+        if (isDuplicateNameError(error)) {
+          form.setError("metadata.name", {
+            type: "server",
+            message: t("datasets.errors.nameTaken"),
+          });
+          return;
+        }
+        setSubmitError(
+          translateApiErrorOr(
+            t,
+            error,
+            DATASET_CREATE_ERRORS,
+            "datasets.errors.createFailed",
+          ),
+        );
+      },
+    },
+    warnWhenUnsavedChanges: true,
+  });
+
+  const originalOnFinish = form.refineCore.onFinish;
+  form.refineCore.onFinish = async (values) => {
+    setSubmitError(null);
+    return originalOnFinish(toDatasetPayload(values as DatasetFormValues));
+  };
+
+  const workspace = form.watch("metadata.workspace");
+  const window = form.watch("window");
+  const endpointType = form.watch("endpoint_type");
+  const scoped = isValidWorkspace(workspace);
+  const keys = useApiKeys(scoped ? workspace : undefined);
+
+  // The access log's own suggestions: the names found in the window's traces.
+  const optionArgs = {
+    workspace,
+    start: window.start,
+    end: window.end,
+    endpoint_type: endpointType || undefined,
+  };
+  const { data: options } = useQuery({
+    queryKey: ["ai-trace-filter-options", optionArgs],
+    queryFn: ({ signal }) => fetchAITraceFilterOptions(optionArgs, signal),
+    enabled: scoped,
+    retry: false,
+  });
+  const truncatedNotice = t("ai_traces.filters.optionsTruncated");
+
+  return {
+    form,
+    fields: (
+      <>
+        {submitError && (
+          <Alert variant="destructive">
+            <AlertTitle>{t("datasets.errors.createFailed")}</AlertTitle>
+            <AlertDescription>{submitError}</AlertDescription>
+          </Alert>
+        )}
+        <FormCardGrid title={t("common.sections.basicInformation")}>
+          <FormFieldGroup
+            {...form}
+            name="metadata.name"
+            label={t("common.fields.name")}
+            required
+            className="sm:col-span-2"
+            rules={{
+              required: t("datasets.validation.nameRequired"),
+              pattern: {
+                value: RESOURCE_NAME_PATTERN,
+                message: t("datasets.validation.namePattern"),
+              },
+            }}
+          >
+            <Input placeholder={t("datasets.form.namePlaceholder")} />
+          </FormFieldGroup>
+          <FormFieldGroup
+            {...form}
+            name="metadata.workspace"
+            label={t("common.fields.workspace")}
+            required
+            className="sm:col-span-2"
+            rules={{
+              validate: (value: string) =>
+                isValidWorkspace(value) ||
+                t("common.validation.workspaceRequired"),
+              // These filters name things of the workspace they were picked in.
+              onChange: () => {
+                for (const name of WORKSPACE_FILTERS) form.setValue(name, "");
+              },
+            }}
+          >
+            <WorkspaceField />
+          </FormFieldGroup>
+        </FormCardGrid>
+        <FormCardGrid title={t("datasets.sections.traffic")}>
+          <FormFieldGroup
+            {...form}
+            name="window"
+            label={t("datasets.form.timeRange")}
+            required
+            className="sm:col-span-2"
+          >
+            <TimeRangePicker
+              className="w-full"
+              value={window}
+              onChange={(next) =>
+                form.setValue("window", next, { shouldDirty: true })
+              }
+            />
+          </FormFieldGroup>
+          <FormFieldGroup
+            {...form}
+            name="max_requests"
+            label={t("datasets.fields.maxRequests")}
+            description={t("datasets.form.maxRequestsDescription")}
+            required
+            className="sm:col-span-2"
+            rules={{
+              validate: (value: number | string) =>
+                isValidMaxRequests(value) ||
+                t("datasets.validation.maxRequests"),
+            }}
+          >
+            <Input type="number" step={1} />
+          </FormFieldGroup>
+          <FormFieldGroup
+            {...form}
+            name="endpoint_type"
+            className="sm:col-span-2"
+            label={t("ai_traces.filters.endpointType")}
+          >
+            <EndpointTypeFilter className="w-full" />
+          </FormFieldGroup>
+          <FormFieldGroup
+            {...form}
+            name="endpoint"
+            className="sm:col-span-2"
+            label={t("ai_traces.filters.endpoint")}
+          >
+            <SearchFilter
+              allowTyped
+              className="w-full"
+              label={t("ai_traces.filters.endpoint")}
+              allLabel={t("ai_traces.filters.allEndpoints")}
+              searchPlaceholder={t("ai_traces.filters.endpointSearch")}
+              disabled={!scoped}
+              options={endpointNameOptions(options?.endpoints, t)}
+              notice={
+                options?.endpoints_truncated ? truncatedNotice : undefined
+              }
+            />
+          </FormFieldGroup>
+          <FormFieldGroup
+            {...form}
+            name="model"
+            className="sm:col-span-2"
+            label={t("ai_traces.filters.model")}
+          >
+            <SearchFilter
+              allowTyped
+              className="w-full"
+              label={t("ai_traces.filters.model")}
+              allLabel={t("ai_traces.filters.allModels")}
+              searchPlaceholder={t("ai_traces.filters.modelSearch")}
+              disabled={!scoped}
+              options={(options?.models ?? []).map((value) => ({ value }))}
+              notice={options?.models_truncated ? truncatedNotice : undefined}
+            />
+          </FormFieldGroup>
+          <FormFieldGroup
+            {...form}
+            name="api_key_id"
+            className="sm:col-span-2"
+            label={t("ai_traces.filters.apiKey")}
+          >
+            <ApiKeyFilter
+              className="w-full"
+              apiKeys={keys}
+              disabled={!scoped}
+            />
+          </FormFieldGroup>
+        </FormCardGrid>
+      </>
+    ),
+  };
+};
