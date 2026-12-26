@@ -122,12 +122,10 @@ export type ClusterNodeSpec = {
   name: string;
   disable?: boolean;
   cordon_devices?: string[] | null;
-  uid?: string;
   labels?: Record<string, string> | null;
 };
 
 export type NodeResourceStatus = ResourceStatus & {
-  uid?: string;
   labels?: Record<string, string> | null;
   ready?: boolean | null;
   control_plane?: boolean | null;
@@ -141,7 +139,7 @@ export type NodeResourceStatus = ResourceStatus & {
  * This follows Kubernetes Node Status pattern for consistency and clarity.
  */
 export type ClusterResourceInfo = ResourceStatus & {
-  node_label_errors?: Record<string, string>;
+  reserved_node_labels?: string[];
   accelerator_metadata?: Record<
     AcceleratorType,
     { products?: Record<AcceleratorProduct, AcceleratorProductMetadata> | null }

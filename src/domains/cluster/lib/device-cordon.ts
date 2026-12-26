@@ -142,23 +142,26 @@ export function cordonRows(cluster: Cluster, name: string) {
   ];
 }
 
-export function cordonUpdate(
+export function nodePolicyUpdate(
   cluster: Cluster,
   name: string,
-  selected: string[] | boolean,
+  change:
+    | { disable: boolean }
+    | { cordon_devices: string[] }
+    | { labels: Record<string, string> },
 ) {
   const spec = structuredClone(cluster.spec);
-  const existing = nodePolicy(cluster, name);
-  const disable = typeof selected === "boolean" ? selected : existing?.disable;
-  const devices =
-    typeof selected === "boolean"
-      ? (existing?.cordon_devices ?? [])
-      : [...selected].sort();
+  const { disable, cordon_devices, labels } = {
+    ...nodePolicy(cluster, name),
+    ...change,
+  };
+  const devices = [...(cordon_devices ?? [])].sort();
+  const hasLabels = labels && Object.keys(labels).length > 0;
   spec.nodes = (spec.nodes ?? []).filter((node) => node.name !== name);
-  if (disable || devices.length || Object.keys(existing?.labels ?? {}).length)
+  if (disable || devices.length || hasLabels)
     spec.nodes.push({
       name,
-      ...(existing?.labels && { labels: existing.labels, uid: existing.uid }),
+      ...(hasLabels && { labels }),
       ...(disable ? { disable } : {}),
       cordon_devices: devices,
     });

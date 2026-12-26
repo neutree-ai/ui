@@ -1,11 +1,7 @@
 import type { Cluster } from "../types";
+import { nodePolicyUpdate } from "./device-cordon";
 
 export const labelPrefix = "neutree.ai/";
-const reserved = new Set([
-  "nvidia-vgpu-enabled",
-  "ascend-vnpu-enabled",
-  "ascend-card-type",
-]);
 const validPart = /^[a-zA-Z0-9](?:[a-zA-Z0-9_.-]{0,61}[a-zA-Z0-9])?$/;
 type LabelDraft = { key: string; value: string };
 
@@ -14,24 +10,21 @@ export function managedNodeLabels(cluster: Cluster, name: string) {
   const labels = policy?.labels ?? {};
   const info = cluster.status?.resource_info;
   const node = info?.node_resources?.[name];
-  const actual = node?.labels ?? {};
-  const replaced = Boolean(policy?.uid && node?.uid && policy.uid !== node.uid);
-  const error =
-    info?.node_label_errors?.[name] ?? info?.node_label_errors?.["*"];
+  const reserved = new Set(info?.reserved_node_labels);
+  const actual = Object.fromEntries(
+    Object.entries(node?.labels ?? {}).filter(
+      ([key]) => key.startsWith(labelPrefix) && !reserved.has(key),
+    ),
+  );
   return {
     labels,
-    actual,
-    uid: node?.uid,
-    policyUid: policy?.uid,
-    replaced,
-    error,
+    reserved,
+    present: Boolean(node),
     editable:
       cluster.spec.type === "kubernetes" &&
       !cluster.metadata.deletion_timestamp &&
-      Boolean(node?.uid || policy),
-    pending: Object.entries(labels).some(
-      ([key, value]) => actual[key] !== value,
-    ),
+      Boolean(node || policy),
+    pending: Boolean(node) && !sameLabels(labels, actual),
   };
 }
 
@@ -45,21 +38,14 @@ export function validateNodeLabels(
     if (
       !key.startsWith(labelPrefix) ||
       !validPart.test(suffix) ||
-      reserved.has(suffix)
+      current.reserved.has(key)
     )
       return "clusters.nodeLabels.invalidKey";
     if (value !== "" && !validPart.test(value))
       return "clusters.nodeLabels.invalidValue";
     if (keys.has(key)) return "clusters.nodeLabels.duplicate";
-    if (
-      Object.hasOwn(current.actual, key) &&
-      !Object.hasOwn(current.labels, key)
-    )
-      return "clusters.nodeLabels.external";
     keys.add(key);
   }
-  if (rows.length && (!current.uid || current.replaced))
-    return "clusters.nodeLabels.replaced";
   return null;
 }
 
@@ -88,28 +74,13 @@ export function nodeLabelUpdate(
     original.metadata.workspace !== latest.metadata.workspace ||
     !current.editable ||
     !latest.metadata.update_timestamp ||
-    initial.uid !== current.uid ||
-    initial.policyUid !== current.policyUid ||
+    (!current.present && rows.length > 0) ||
     !sameLabels(initial.labels, current.labels) ||
     validateNodeLabels(rows, current)
   )
     return null;
-  const spec = structuredClone(latest.spec);
-  const nodes = spec.nodes ?? [];
-  const previous = nodes.find((node) => node.name === name);
   const labels = Object.fromEntries(rows.map((row) => [row.key, row.value]));
-  const item = { ...previous, name, uid: current.uid, labels };
-  spec.nodes = previous
-    ? nodes.map((node) => (node.name === name ? item : node))
-    : [...nodes, item];
-  const config = spec.config.kubernetes_config;
-  if (config && !config.kubeconfig) delete config.kubeconfig;
-  const filters = new URLSearchParams({
-    id: `eq.${latest.id}`,
-    "metadata->>workspace": `eq.${latest.metadata.workspace}`,
-    "metadata->>update_timestamp": `eq.${latest.metadata.update_timestamp}`,
-  });
-  return { url: `/clusters?${filters}`, values: { spec } };
+  return nodePolicyUpdate(latest, name, { labels });
 }
 
 export function missingPolicyNodes(cluster: Cluster) {

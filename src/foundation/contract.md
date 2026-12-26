@@ -333,8 +333,8 @@ from Node metadata. The node map key is the Node name. A hostname label may
 have a different value. Missing label data is unknown, while a present key can
 have an empty string value. `foundation/type/node-labels.ts` orders
 `kubernetes.io/hostname`, then `neutree.ai/` keys, then other keys.
-Node `uid` identifies the observed Kubernetes object. `resource_info.node_label_errors`
-reports synchronization errors by node name or `*` for an inventory failure.
+`resource_info.reserved_node_labels` lists component-owned keys that are
+read-only in the node editor. Placement uses the full observed label map.
 
 Cluster and Endpoint share `gpu-device-resources`, `accelerator-observations` and `GpuObservationCard`. Backend
 observations: `observations.RegisterRoutes` / `handler` (`internal/routes/observations/accelerators.go`), `Snapshot` and
