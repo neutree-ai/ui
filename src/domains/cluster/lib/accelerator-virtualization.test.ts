@@ -14,10 +14,10 @@ import {
   blockedCount,
   cordonAvailability,
   cordonRows,
-  cordonUpdate,
   deviceCordon,
   missingCordonNodes,
   nodeDeviceCordons,
+  nodePolicyUpdate,
   nodeScheduling,
   selectionChanged,
 } from "./device-cordon";
@@ -47,18 +47,20 @@ describe("cluster device cordons", () => {
     cluster.spec.nodes = [{ name: "worker", cordon_devices: ["GPU-a"] }];
     const disabled = {
       ...cluster,
-      ...cordonUpdate(cluster, "worker", true).values,
+      ...nodePolicyUpdate(cluster, "worker", { disable: true }).values,
     };
     expect(selectionChanged(cluster, disabled, "worker")).toBe(true);
     expect(disabled.spec.nodes).toEqual([
       { name: "worker", disable: true, cordon_devices: ["GPU-a"] },
     ]);
-    expect(cordonUpdate(disabled, "worker", false).values.spec.nodes).toEqual(
-      cluster.spec.nodes,
-    );
-    expect(cordonUpdate(disabled, "worker", []).values.spec.nodes).toEqual([
-      { name: "worker", disable: true, cordon_devices: [] },
-    ]);
+    expect(
+      nodePolicyUpdate(disabled, "worker", { disable: false }).values.spec
+        .nodes,
+    ).toEqual(cluster.spec.nodes);
+    expect(
+      nodePolicyUpdate(disabled, "worker", { cordon_devices: [] }).values.spec
+        .nodes,
+    ).toEqual([{ name: "worker", disable: true, cordon_devices: [] }]);
   });
 
   it.each([
@@ -245,7 +247,9 @@ describe("cluster device cordons", () => {
       { name: "other", cordon_devices: ["GPU-b"] },
       { name: "worker", cordon_devices: ["GPU-a"] },
     ];
-    const { url, values } = cordonUpdate(cluster, "worker", []);
+    const { url, values } = nodePolicyUpdate(cluster, "worker", {
+      cordon_devices: [],
+    });
     expect(values.spec.nodes).toEqual([
       { name: "other", cordon_devices: ["GPU-b"] },
     ]);
@@ -258,7 +262,10 @@ describe("cluster device cordons", () => {
     const latest = { ...cluster, ...values };
     expect(selectionChanged(cluster, latest, "worker")).toBe(true);
     expect(selectionChanged(cluster, latest, "other")).toBe(false);
-    expect(cordonUpdate(latest, "other", []).values.spec.nodes).toEqual([]);
+    expect(
+      nodePolicyUpdate(latest, "other", { cordon_devices: [] }).values.spec
+        .nodes,
+    ).toEqual([]);
   });
   it.each([
     { requested: true, usable: false, state: "blocked" },

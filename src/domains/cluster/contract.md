@@ -14,7 +14,9 @@ UI type: `src/domains/cluster/types.ts`. Owner is user unless noted; "edit" = ed
 |---|---|---|---|---|---|
 | `metadata.name`, `.workspace` | string | yes; workspace defaults to current if valid | no | no | `validate_metadata_name` 10001/10003/10004; `validate_metadata_workspace` |
 | `spec.type` | `ssh` / `kubernetes` | yes; `ssh` | no | no | `validate_cluster_config` (049) 10014 blank |
-| `spec.nodes` | `{name, disable?: boolean, cordon_devices?: string[]}[]` | optional | no | Nodes tab | `disable` requests Kubernetes cordon. Physical UUIDs independently exclude NVIDIA GPUs from new allocations. Replacing `spec` without nodes, with null or with an empty list clears policies. A metadata-only update preserves them. |
+| `spec.nodes` | `{name, disable?, cordon_devices?, labels?}[]` | optional | no | Nodes tab | Editors send the full spec, preserving unrelated node policies. A metadata-only update preserves them. |
+| `spec.nodes[].{disable,cordon_devices}` | boolean and physical device UUIDs | optional | no | Nodes tab | `disable` requests Kubernetes cordon. Physical UUIDs independently exclude NVIDIA GPUs from new allocations. |
+| `spec.nodes[].labels` | custom labels keyed by Kubernetes label name | optional | no | Nodes tab | Omitting the node or its labels, null and empty maps clear the node's custom labels on spec replacement. An empty string is a valid label value. |
 | `spec.image_registry` | registry name | yes; `""` | no | no | 10015 blank; initialized cluster cannot change it (`validateInitializedClusterConfigurationUpdate`, 10209) |
 | `spec.version` | semver | yes; `VITE_DEFAULT_CLUSTER_VERSION`, else newest `available_versions` | no | upgrade dialog only | `validateClusterVersionInput` 10209 blank, 10212 not semver; `validateClusterVersionUpdateInput` 10212 downgrade |
 | `spec.config.ssh_config.provider.head_ip` | IP | ssh; `""` | no | no | 10018 blank; 10017 `provider` missing |
@@ -60,6 +62,18 @@ Masking and credential export: `src/foundation/contract.md`, “Masked fields”
   `availableVersionsUrl` (`lib/upgrade-versions.ts`), idle until workspace, registry and type are set.
 - Resources: `ClusterResourceSummary`, `NodeResourcesTable` over `lib/resource-status.ts` (`acceleratorCardCounts`,
   `nodeUsage`, `nodeHasAccelerators` sorts accelerator nodes first, `nodeHasHealthyDevice` opens a node at first).
+  Kubernetes nodes show the reported hostname and `neutree.ai/` labels in a separate Labels column after the node name.
+  Other labels expand on demand. No labels are synthesized for older or static inventories.
+  The Actions column offers Configure labels separately from scheduling controls.
+  With cluster update permission the node editor reads the desired labels only,
+  independently of the scheduling version gate or GPU virtualization.
+  Label edits preserve scheduling fields. Restoring scheduling keeps managed labels.
+  Neutree owns all `neutree.ai/` keys. The editor excludes system keys reported in
+  `resource_info.reserved_node_labels`. Other prefixes are read-only.
+  Save re-reads the cluster, checks the selected
+  node and submits the latest spec with an update timestamp equality filter.
+  A single returned row confirms persistence. Observed labels drive placement
+  choices. Node policy failures appear in `status.error_message`.
 
 ## Scenes
 

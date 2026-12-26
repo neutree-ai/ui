@@ -1,11 +1,5 @@
-import {
-  useCustomMutation,
-  useDataProvider,
-  useInvalidate,
-} from "@refinedev/core";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -24,17 +18,17 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useNodePolicyUpdate } from "@/domains/cluster/hooks/use-node-policy-update";
 import {
   cordonRows,
   cordonSelection,
-  cordonUpdate,
   lastSchedulingNode,
   nodeDeviceCordons,
+  nodePolicyUpdate,
   nodeScheduling,
   selectionChanged,
 } from "@/domains/cluster/lib/device-cordon";
 import type { AcceleratorCapabilities, Cluster } from "@/domains/cluster/types";
-import { getErrorMessage } from "@/foundation/scene/error-message";
 
 export type CordonTarget = {
   cluster: Cluster;
@@ -54,11 +48,11 @@ export function SchedulingEditor({
 }) {
   const { cluster, name, uuid, node } = target;
   const { t } = useTranslation();
-  const { mutateAsync } = useCustomMutation();
-  const dataProvider = useDataProvider();
-  const [isLoading, setLoading] = useState(false);
-  const invalidate = useInvalidate();
-  const [error, setError] = useState("");
+  const {
+    update,
+    saving: isLoading,
+    error,
+  } = useNodePolicyUpdate(cluster, onClose);
   const original = cordonSelection(cluster, name);
   const { choices } = nodeDeviceCordons(cluster, name, capabilities);
   const [disabledDevices, setDisabledDevices] = useState(
@@ -80,51 +74,29 @@ export function SchedulingEditor({
         : t("clusters.cordon.block")
       : t("clusters.cordon.manage");
   async function save() {
-    if (isLoading) return;
-    setLoading(true);
-    setError("");
     const next = new Set(disabledDevices);
     if (uuid) {
       if (restore) next.delete(uuid);
       else next.add(uuid);
     }
-    try {
-      const { data: latest } = await dataProvider().getOne<Cluster>({
-        resource: "clusters",
-        id: cluster.id,
-      });
-      if (!latest || selectionChanged(cluster, latest, name))
-        throw new Error(t("clusters.cordon.conflict"));
-      if (!node) {
-        const allowed = new Set(
-          nodeDeviceCordons(latest, name, capabilities).choices,
+    await update(
+      (latest) => {
+        if (selectionChanged(cluster, latest, name)) return null;
+        if (!node) {
+          const allowed = new Set(
+            nodeDeviceCordons(latest, name, capabilities).choices,
+          );
+          if ([...next].some((id) => !allowed.has(id))) return null;
+        }
+        return nodePolicyUpdate(
+          latest,
+          name,
+          node ? { disable: !restore } : { cordon_devices: [...next] },
         );
-        if ([...next].some((id) => !allowed.has(id)))
-          throw new Error(t("clusters.cordon.conflict"));
-      }
-      const result = await mutateAsync({
-        ...cordonUpdate(latest, name, node ? !restore : [...next]),
-        method: "patch",
-        meta: { headers: { Prefer: "return=representation" } },
-        successNotification: false,
-        errorNotification: false,
-      });
-      if (!Array.isArray(result.data) || result.data.length !== 1)
-        throw new Error(t("clusters.cordon.conflict"));
-      toast.success(
-        node ? t("clusters.cordon.nodeSaved") : t("clusters.cordon.saved"),
-      );
-      onClose();
-    } catch (cause) {
-      setError(getErrorMessage(cause, t("clusters.cordon.conflict")));
-    } finally {
-      setLoading(false);
-      await invalidate({
-        resource: "clusters",
-        id: cluster.metadata.name,
-        invalidates: ["list", "detail"],
-      });
-    }
+      },
+      node ? t("clusters.cordon.nodeSaved") : t("clusters.cordon.saved"),
+      t("clusters.cordon.conflict"),
+    );
   }
   return (
     <Dialog

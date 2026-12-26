@@ -462,6 +462,18 @@
 	},
 	"clusters": {
 		"clusters": "cluster",
+		"nodeLabels": {
+			"edit": "Configure labels",
+			"description": "Neutree manages all neutree.ai/ labels. Saving replaces the custom labels on this node. System labels are read-only.",
+			"hint": "Use a custom neutree.ai/ key. Empty values are allowed. Remove a row to delete its label.",
+			"invalidKey": "Use a valid, non-reserved neutree.ai/ label key.",
+			"invalidValue": "Use a valid Kubernetes label value of at most 63 characters.",
+			"duplicate": "Each label key can appear only once.",
+			"conflict": "The cluster or its label policy changed. Refresh and retry.",
+			"missing": "Node {{name}} is missing from the inventory.",
+			"saved": "Label configuration saved. Waiting for Kubernetes to synchronize.",
+			"pending": "Synchronizing labels"
+		},
 		"title": "Clusters",
 		"create": "Create Cluster",
 		"edit": "Edit Cluster",
@@ -505,6 +517,8 @@
 			"headIp": "Head IP",
 			"workerIps": "Worker IPs",
 			"nodeName": "Node",
+			"emptyLabelValue": "(empty)",
+			"otherLabels": "Other labels ({{count}})",
 			"usedSlashTotal": "used / total",
 			"kubeconfig": "Kubeconfig",
 			"acceleratorCount": "Accelerator Count",
@@ -1535,6 +1549,11 @@
 		}
 	},
 	"endpoints": {
+		"placement": {
+			"key": "Node label key",
+			"value": "Label value",
+			"add": "Add label"
+		},
 		"endpoints": "endpoint",
 		"title": "Endpoints",
 		"create": "Create Endpoint",
