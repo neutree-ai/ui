@@ -663,9 +663,9 @@ beforeEach(() => {
 // --- Tests ---
 
 describe("engine defaults", () => {
-  const ascendAccelerator = {
-    type: "ascend_gpu",
-    product: "Huawei-Ascend-910",
+  const customAccelerator = {
+    type: "custom_gpu",
+    product: "Example-GPU",
   };
 
   it("leaves create engine and version empty regardless of the accelerator", async () => {
@@ -676,14 +676,14 @@ describe("engine defaults", () => {
           { version: "v0.11.0", images: { nvidia_gpu: {} } },
           {
             version: "v0.10.0",
-            images: { nvidia_gpu: {}, ascend_gpu: {} },
+            images: { nvidia_gpu: {}, custom_gpu: {} },
           },
         ]),
       ],
     });
 
     setValues(view.result, {
-      "spec.resources.accelerator": ascendAccelerator,
+      "spec.resources.accelerator": customAccelerator,
     });
 
     await waitFor(() =>
@@ -701,13 +701,13 @@ describe("engine defaults", () => {
           { version: "v0.11.0", images: { nvidia_gpu: {} } },
           {
             version: "v0.10.0",
-            images: { nvidia_gpu: {}, ascend_gpu: {} },
+            images: { nvidia_gpu: {}, custom_gpu: {} },
           },
         ]),
       ],
     });
     setValues(view.result, {
-      "spec.resources.accelerator": ascendAccelerator,
+      "spec.resources.accelerator": customAccelerator,
     });
 
     selectOption("spec.engine.engine", "vllm");
@@ -726,7 +726,7 @@ describe("engine defaults", () => {
     screen.getByTestId("endpoint-engine-accelerator-conflict");
     screen.getByTestId("endpoint-resources-engine-accelerator-conflict");
     expect(fieldValue(view.result, "spec.resources.accelerator")).toEqual(
-      ascendAccelerator,
+      customAccelerator,
     );
 
     selectOption("spec.engine.version", "v0.10.0");
@@ -739,20 +739,20 @@ describe("engine defaults", () => {
       screen.queryByTestId("endpoint-engine-accelerator-conflict"),
     ).toBeNull();
     expect(fieldValue(view.result, "spec.resources.accelerator")).toEqual(
-      ascendAccelerator,
+      customAccelerator,
     );
   });
 
   it("allows selecting an incompatible accelerator and reports the conflict", async () => {
     const cluster = plainGpuCluster();
-    const ascend = {
+    const custom = {
       quantity: 1,
-      product_groups: { "Ascend-910B": 1 },
+      product_groups: { "Example-Device": 1 },
     };
-    cluster.status!.resource_info!.allocatable!.accelerator_groups!.ascend_npu =
-      ascend;
-    cluster.status!.resource_info!.available!.accelerator_groups!.ascend_npu =
-      ascend;
+    cluster.status!.resource_info!.allocatable!
+      .accelerator_groups!.custom_device = custom;
+    cluster.status!.resource_info!.available!
+      .accelerator_groups!.custom_device = custom;
 
     const view = renderEndpointForm("create", {
       clusters: [cluster],
@@ -766,14 +766,14 @@ describe("engine defaults", () => {
     });
 
     openCombobox("spec.resources.accelerator");
-    const option = screen.getByRole("option", { name: /Ascend-910B/ });
+    const option = screen.getByRole("option", { name: /Example-Device/ });
     expect(option.getAttribute("aria-disabled")).not.toBe("true");
     fireEvent.click(option);
 
     await waitFor(() =>
       expect(fieldValue(view.result, "spec.resources.accelerator")).toEqual({
-        type: "ascend_npu",
-        product: "Ascend-910B",
+        type: "custom_device",
+        product: "Example-Device",
       }),
     );
     await waitFor(() =>
@@ -790,34 +790,36 @@ describe("engine defaults", () => {
     });
 
     setValues(view.result, {
-      "spec.resources.accelerator": ascendAccelerator,
+      "spec.resources.accelerator": customAccelerator,
     });
 
     selectOption("spec.engine.engine", "vllm");
     await screen.findByTestId("endpoint-engine-accelerator-unknown");
     screen.getByTestId("endpoint-resources-engine-accelerator-unknown");
     expect(fieldValue(view.result, "spec.resources.accelerator")).toEqual(
-      ascendAccelerator,
+      customAccelerator,
     );
   });
 
   it("summarizes when the selected engine supports no accelerator in the cluster", async () => {
     const view = renderEndpointForm("create", {
-      clusters: [onlyAcceleratorCluster("ascend", "ascend_npu", "Ascend-910B")],
+      clusters: [
+        onlyAcceleratorCluster("custom", "custom_device", "Example-Device"),
+      ],
       engines: [
         engineRef("vllm", [{ version: "v0.11.0", images: { nvidia_gpu: {} } }]),
       ],
     });
     setValues(view.result, {
       "spec.engine": { engine: "vllm", version: "v0.11.0" },
-      "spec.cluster": "ascend",
+      "spec.cluster": "custom",
     });
 
     await screen.findByTestId("endpoint-resources-no-compatible-accelerator");
     openCombobox("spec.resources.accelerator");
     expect(
       screen
-        .getByRole("option", { name: /Ascend-910B/ })
+        .getByRole("option", { name: /Example-Device/ })
         .getAttribute("aria-disabled"),
     ).not.toBe("true");
   });
@@ -825,8 +827,8 @@ describe("engine defaults", () => {
   it("keeps an explicit engine through accelerator and cluster changes", async () => {
     const view = renderEndpointForm("create", {
       clusters: [
-        onlyAcceleratorCluster("ascend-a", "ascend_gpu", "Huawei-Ascend-910"),
-        onlyAcceleratorCluster("ascend-b", "ascend_gpu", "Huawei-Ascend-910"),
+        onlyAcceleratorCluster("custom-a", "custom_gpu", "Example-GPU"),
+        onlyAcceleratorCluster("custom-b", "custom_gpu", "Example-GPU"),
         onlyAcceleratorCluster("nvidia", "nvidia_gpu", T4),
       ],
       engines: [
@@ -834,21 +836,21 @@ describe("engine defaults", () => {
         engineRef("vllm", [
           {
             version: "v0.10.0",
-            images: { nvidia_gpu: {}, ascend_gpu: {} },
+            images: { nvidia_gpu: {}, custom_gpu: {} },
           },
         ]),
       ],
     });
     setValues(view.result, {
-      "spec.cluster": "ascend-a",
-      "spec.resources.accelerator": ascendAccelerator,
+      "spec.cluster": "custom-a",
+      "spec.resources.accelerator": customAccelerator,
       "spec.engine": { engine: "vllm", version: "v0.10.0" },
     });
 
-    setValues(view.result, { "spec.cluster": "ascend-b" });
+    setValues(view.result, { "spec.cluster": "custom-b" });
     await waitFor(() =>
       expect(fieldValue(view.result, "spec.resources.accelerator")).toEqual(
-        ascendAccelerator,
+        customAccelerator,
       ),
     );
     expect(fieldValue(view.result, "spec.engine")).toEqual({
@@ -2857,6 +2859,7 @@ describe("endpoint write payloads", () => {
 
   it("reopens the API record and preserves the complete untouched edit payload", async () => {
     const stored = storedEndpoint();
+    stored.spec.placement = { node_selector: { pool: "inference" } };
     const { result } = reopen(stored);
 
     expect(await submit(result)).toEqual(stored);
@@ -2865,6 +2868,7 @@ describe("endpoint write payloads", () => {
 
   it.each([
     { path: "spec.replicas.num", value: "3", sent: 3 },
+    { path: "spec.placement", value: null, sent: null },
     { path: "spec.model.version", value: "", sent: "" },
     { path: "spec.model.file", value: "", sent: "" },
     { path: "spec.variables", value: null, sent: null },
@@ -2887,6 +2891,7 @@ describe("endpoint write payloads", () => {
     "edits $path without changing sibling payload fields",
     async ({ path, value, sent }) => {
       const stored = storedEndpoint();
+      stored.spec.placement = { node_selector: { pool: "inference" } };
       const { result } = reopen(stored);
       setValues(result, { [path]: value });
       const expected = structuredClone(stored);

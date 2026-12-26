@@ -23,7 +23,7 @@ import {
   managedNodeLabels,
   missingPolicyNodes,
 } from "@/domains/cluster/lib/node-labels";
-import type { AcceleratorCapabilities, Cluster } from "@/domains/cluster/types";
+import type { Cluster } from "@/domains/cluster/types";
 import type {
   AcceleratorSample,
   GpuAllocation,
@@ -47,6 +47,7 @@ import {
   nodeLabelGroup,
 } from "@/foundation/type/node-labels";
 import type {
+  AcceleratorCapabilities,
   ClusterResourceInfo,
   DeviceResource,
   NodeResourceStatus,

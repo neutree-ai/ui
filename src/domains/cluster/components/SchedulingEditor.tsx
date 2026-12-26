@@ -28,7 +28,8 @@ import {
   nodeScheduling,
   selectionChanged,
 } from "@/domains/cluster/lib/device-cordon";
-import type { AcceleratorCapabilities, Cluster } from "@/domains/cluster/types";
+import type { Cluster } from "@/domains/cluster/types";
+import type { AcceleratorCapabilities } from "@/foundation/types/resource-types";
 
 export type CordonTarget = {
   cluster: Cluster;

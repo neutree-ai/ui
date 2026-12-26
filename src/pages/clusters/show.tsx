@@ -11,7 +11,6 @@ import {
   ClusterUpgradeProvider,
 } from "@/domains/cluster/components/ClusterUpgradeAction";
 import { NodeResourcesTable } from "@/domains/cluster/components/NodeResourcesTable";
-import { useAcceleratorCapabilities } from "@/domains/cluster/hooks/use-accelerator-capabilities";
 import { useClusterMonitorPanels } from "@/domains/cluster/hooks/use-cluster-monitor-panels";
 import { clusterEndpointsFilter } from "@/domains/cluster/lib/cluster-endpoints";
 import {
@@ -42,6 +41,7 @@ import {
   TFLOPS_ANNOTATION,
 } from "@/foundation/accelerator/accelerator-tflops";
 import type { GpuObservationDisplay } from "@/foundation/accelerator/GpuObservationCard";
+import { useAcceleratorCapabilities } from "@/foundation/accelerator/use-accelerator-capabilities";
 import { useAcceleratorObservations } from "@/foundation/accelerator/use-accelerator-observations";
 import { Loader } from "@/foundation/components/Loader";
 import { endpointPhases } from "@/foundation/endpoint-phase/endpoint-phases";
