@@ -27,11 +27,11 @@ export const getDeviceOrder = (order: number | null | undefined) =>
 export type GpuSchedulingState = "allowed" | "blocked" | "applying" | "unknown";
 
 export function gpuSchedulingState(
-  usable: boolean | null | undefined,
+  unschedulable: boolean | null | undefined,
   requested?: boolean,
 ): GpuSchedulingState | undefined {
-  if (usable == null) return requested == null ? undefined : "unknown";
-  const blocked = !usable;
+  if (unschedulable == null && requested == null) return undefined;
+  const blocked = unschedulable === true;
   if (requested != null && blocked !== requested) return "applying";
   return blocked ? "blocked" : "allowed";
 }

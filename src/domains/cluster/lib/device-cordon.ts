@@ -46,14 +46,13 @@ export function nodeScheduling(cluster: Cluster, name: string) {
   const node = info?.node_resources?.[name];
   const editable =
     isKubernetesCluster(cluster) &&
-    (requested || node?.unschedulable === false);
+    (requested || (node != null && !node.unschedulable));
   return {
     requested,
     editable,
-    state: gpuSchedulingState(
-      node?.unschedulable == null ? undefined : !node.unschedulable,
-      requested,
-    ),
+    state: node
+      ? gpuSchedulingState(node.unschedulable, requested)
+      : ("unknown" as const),
     excluded: requested || node?.unschedulable === true,
   };
 }
@@ -65,7 +64,7 @@ export function lastSchedulingNode(cluster: Cluster, name: string) {
     ([other, node]) =>
       other !== name &&
       node.ready !== false &&
-      node.unschedulable === false &&
+      !node.unschedulable &&
       !nodePolicy(cluster, other)?.disable,
   );
 }
@@ -82,7 +81,7 @@ export function missingCordonNodes(cluster: Cluster) {
 
 export function blockedCount(devices: DeviceResource[], product: string) {
   return devices.filter(
-    (device) => device.product === product && device.usable === false,
+    (device) => device.product === product && device.unschedulable === true,
   ).length;
 }
 
@@ -93,7 +92,7 @@ export function deviceCordon(
 ) {
   const selected = requested.includes(device.uuid);
   return {
-    state: gpuSchedulingState(device.usable, selected),
+    state: gpuSchedulingState(device.unschedulable, selected),
     restore: selected,
     editable: choices.includes(device.uuid),
   };
@@ -128,8 +127,9 @@ export function nodeDeviceCordons(
   const choices = new Set<string>();
   let showCordon = selected.length > 0;
   for (const device of node?.devices ?? []) {
-    if (state === "enabled" || device.usable != null) showCordon = true;
-    if (state === "enabled" && device.usable === true) choices.add(device.uuid);
+    if (state === "enabled" || device.unschedulable != null) showCordon = true;
+    if (state === "enabled" && device.unschedulable === false)
+      choices.add(device.uuid);
   }
   for (const uuid of selected) choices.add(uuid);
   const notice =
@@ -150,7 +150,7 @@ export function cordonRows(cluster: Cluster, name: string) {
       return {
         uuid: device.uuid,
         gpu: observedGpuFromDevice(name, device, index),
-        state: gpuSchedulingState(device.usable, requested),
+        state: gpuSchedulingState(device.unschedulable, requested),
       };
     });
   return [

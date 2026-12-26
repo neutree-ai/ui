@@ -248,8 +248,8 @@ describe("ClustersShow", () => {
                 },
               },
               devices: [
-                makeGpuDevice("gpu-a", null, { usable: false }),
-                makeGpuDevice("gpu-b", null, { usable: true }),
+                makeGpuDevice("gpu-a", null, { unschedulable: true }),
+                makeGpuDevice("gpu-b", null, { unschedulable: false }),
               ],
             }),
           },
@@ -275,7 +275,9 @@ describe("ClustersShow", () => {
               worker: makeNodeResources({
                 unschedulable: false,
                 allocatable: makeResourceInfo(16, 64, { "Tesla-T4": 1 }),
-                devices: [makeGpuDevice("gpu-a", null, { usable: true })],
+                devices: [
+                  makeGpuDevice("gpu-a", null, { unschedulable: false }),
+                ],
               }),
             },
           },

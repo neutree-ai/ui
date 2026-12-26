@@ -22,25 +22,26 @@ import {
 } from "./cluster-resources";
 
 it.each([
-  [true, true, "applying"],
-  [true, false, "blocked"],
-  [false, false, "applying"],
-  [false, true, "allowed"],
-  [true, null, "unknown"],
+  [true, true, "blocked"],
+  [true, false, "applying"],
+  [false, true, "applying"],
+  [false, false, "allowed"],
+  [true, null, "applying"],
+  [false, null, undefined],
 ] as const)(
-  "compares requested %s with observed usability %s",
-  (requested, usable, expected) => {
+  "compares requested %s with observed unschedulable %s",
+  (requested, unschedulable, expected) => {
     const nodes = requested
       ? [{ name: "worker", cordon_devices: ["GPU-a"] }]
       : [];
-    expect(deviceSchedulingState(nodes, "worker", "GPU-a", usable)).toBe(
+    expect(deviceSchedulingState(nodes, "worker", "GPU-a", unschedulable)).toBe(
       expected,
     );
   },
 );
 
 it("excludes pending cordons from new placement without changing physical inventory", () => {
-  const card = makeGpuDevice("GPU-a", FULL_T4, { usable: true });
+  const card = makeGpuDevice("GPU-a", FULL_T4, { unschedulable: false });
   const info = {
     allocatable: makeResourceInfo(8, 32, { "Tesla-T4": 2 }),
     available: makeResourceInfo(8, 32, { "Tesla-T4": 2 }),
@@ -64,7 +65,7 @@ it("excludes pending cordons from new placement without changing physical invent
     available: 1,
     total: 2,
   });
-  expect(card.usable).toBe(true);
+  expect(card.unschedulable).toBe(false);
 });
 
 it("keeps pending and external cordons in inventory but out of placement totals", () => {

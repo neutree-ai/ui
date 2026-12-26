@@ -6,6 +6,7 @@ import {
 } from "@/foundation/accelerator/gpu-device-resources";
 import type {
   AcceleratorProductResources,
+  ClusterNodeSpec,
   ClusterResourceInfo,
   NodeResourceStatus,
   ResourceInfo,
@@ -20,44 +21,48 @@ export function placementInventory(
   for (const policy of cluster.spec.nodes) {
     const node = nodes[policy.name];
     if (!node) continue;
-    const blocked = new Set(policy.cordon_devices ?? []);
+    const { excluded, blocked } = nodePlacement(node, policy);
     nodes[policy.name] = {
       ...node,
-      unschedulable: policy.disable || node.unschedulable,
+      unschedulable: excluded,
       devices: node.devices?.map((device) =>
-        blocked.has(device.uuid) ? { ...device, usable: false } : device,
+        blocked.has(device.uuid) ? { ...device, unschedulable: true } : device,
       ),
     };
   }
   return { ...info, node_resources: nodes };
 }
 
-export function deviceSchedulingState(
+export function nodePolicy(
   policies: EndpointClusterRef["spec"]["nodes"],
-  nodeName: string,
-  uuid: string,
-  usable: boolean | null | undefined,
+  name: string,
 ) {
-  const requested =
-    policies
-      ?.find((policy) => policy.name === nodeName)
-      ?.cordon_devices?.includes(uuid) ?? false;
-  return gpuSchedulingState(
-    usable,
-    policies == null || (usable == null && !requested) ? undefined : requested,
-  );
+  return policies?.find((policy) => policy.name === name);
 }
 
 export function nodePlacement(
   node: NodeResourceStatus | undefined,
-  name: string,
-  policies: EndpointClusterRef["spec"]["nodes"],
+  policy?: ClusterNodeSpec,
 ) {
-  const policy = policies?.find((item) => item.name === name);
   return {
     excluded: node?.unschedulable === true || policy?.disable === true,
     blocked: new Set(policy?.cordon_devices ?? []),
   };
+}
+
+export function deviceSchedulingState(
+  policies: EndpointClusterRef["spec"]["nodes"],
+  name: string,
+  uuid: string,
+  unschedulable: boolean | null | undefined,
+) {
+  const requested =
+    nodePolicy(policies, name)?.cordon_devices?.includes(uuid) ?? false;
+  if (unschedulable == null && !requested) return undefined;
+  return gpuSchedulingState(
+    unschedulable,
+    policies == null ? undefined : requested,
+  );
 }
 
 export function schedulingResources(

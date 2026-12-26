@@ -189,7 +189,11 @@ export function SchedulingEditor({
                       <TableCell className="text-center">
                         <Switch
                           aria-label={`${t("clusters.cordon.allow")} · ${gpuName} · ${id}`}
-                          checked={editable && !disabledDevices.has(id)}
+                          checked={
+                            editable
+                              ? !disabledDevices.has(id)
+                              : state === "allowed"
+                          }
                           disabled={isLoading || !editable}
                           onCheckedChange={(allowed) => {
                             const next = new Set(disabledDevices);

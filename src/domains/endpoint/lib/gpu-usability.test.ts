@@ -52,9 +52,9 @@ describe("isDeviceUsableForRequest", () => {
   it.each([FULL, VGPU])(
     "excludes a healthy cordoned card from $allocationMode requests",
     (request) => {
-      const card = makeGpuDevice("GPU-a", FULL_T4, { usable: false });
+      const card = makeGpuDevice("GPU-a", FULL_T4, { unschedulable: true });
       expect(usable(card, request)).toBe(false);
-      expect(usable({ ...card, usable: undefined }, request)).toBe(true);
+      expect(usable({ ...card, unschedulable: undefined }, request)).toBe(true);
     },
   );
 

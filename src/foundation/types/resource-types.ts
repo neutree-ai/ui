@@ -96,7 +96,7 @@ type DeviceResourcePool = {
 
 export type DeviceResource = {
   uuid: string;
-  usable?: boolean | null;
+  unschedulable?: boolean | null;
   order?: number | null;
   product: string;
   health: boolean;

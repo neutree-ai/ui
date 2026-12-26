@@ -66,7 +66,7 @@ describe("cluster device cordons", () => {
     [true, false, "applying", true],
     [true, true, "blocked", true],
     [false, true, "applying", false],
-    [false, undefined, "unknown", false],
+    [false, undefined, "allowed", true],
   ] as const)(
     "reports node policy %s and observed unschedulable %s",
     (disable, unschedulable, state, editable) => {
@@ -93,9 +93,18 @@ describe("cluster device cordons", () => {
   );
   it("counts blocked cards only for the displayed GPU product", () => {
     const devices = [
-      makeGpuDevice("GPU-a", null, { product: "Tesla-T4", usable: false }),
-      makeGpuDevice("GPU-b", null, { product: "Tesla-T4", usable: true }),
-      makeGpuDevice("GPU-c", null, { product: "Tesla-A10", usable: false }),
+      makeGpuDevice("GPU-a", null, {
+        product: "Tesla-T4",
+        unschedulable: true,
+      }),
+      makeGpuDevice("GPU-b", null, {
+        product: "Tesla-T4",
+        unschedulable: false,
+      }),
+      makeGpuDevice("GPU-c", null, {
+        product: "Tesla-A10",
+        unschedulable: true,
+      }),
     ];
     expect(blockedCount(devices, "Tesla-T4")).toBe(1);
   });
@@ -157,8 +166,8 @@ describe("cluster device cordons", () => {
               },
             },
             devices: [
-              makeGpuDevice("GPU-a", null, { usable: false }),
-              makeGpuDevice("GPU-b", null, { usable: true }),
+              makeGpuDevice("GPU-a", null, { unschedulable: true }),
+              makeGpuDevice("GPU-b", null, { unschedulable: false }),
             ],
           }),
         },
@@ -192,9 +201,9 @@ describe("cluster device cordons", () => {
               },
             },
             devices: [
-              makeGpuDevice("GPU-a", null, { usable: false, order: 1 }),
-              makeGpuDevice("GPU-b", null, { usable: true, order: 0 }),
-              makeGpuDevice("external", null, { usable: false }),
+              makeGpuDevice("GPU-a", null, { unschedulable: true, order: 1 }),
+              makeGpuDevice("GPU-b", null, { unschedulable: false, order: 0 }),
+              makeGpuDevice("external", null, { unschedulable: true }),
               makeGpuDevice("unknown"),
             ],
           }),
@@ -261,22 +270,22 @@ describe("cluster device cordons", () => {
     expect(cordonUpdate(latest, "other", []).values.spec.nodes).toEqual([]);
   });
   it.each([
-    { requested: true, usable: false, state: "blocked" },
-    { requested: true, usable: true, state: "applying" },
-    { requested: false, usable: false, state: "applying" },
-    { requested: false, usable: true, state: "allowed" },
-    { requested: true, usable: undefined, state: "unknown" },
-    { requested: false, usable: null, state: "unknown" },
+    { requested: true, unschedulable: true, state: "blocked" },
+    { requested: true, unschedulable: false, state: "applying" },
+    { requested: false, unschedulable: true, state: "applying" },
+    { requested: false, unschedulable: false, state: "allowed" },
+    { requested: true, unschedulable: undefined, state: "applying" },
+    { requested: false, unschedulable: null, state: "allowed" },
   ])(
-    "shows $state for cordon=$requested and usable=$usable",
-    ({ requested, usable, state }) => {
-      const card = makeGpuDevice("GPU-a", null, { usable });
+    "shows $state for cordon=$requested and unschedulable=$unschedulable",
+    ({ requested, unschedulable, state }) => {
+      const card = makeGpuDevice("GPU-a", null, { unschedulable });
       const selected = requested ? [card.uuid] : [];
       expect(deviceCordon(card, selected, []).state).toBe(state);
     },
   );
   it("keeps a GPU read-only while restoration is pending", () => {
-    const card = makeGpuDevice("GPU-a", null, { usable: false });
+    const card = makeGpuDevice("GPU-a", null, { unschedulable: true });
     expect(deviceCordon(card, [], []).editable).toBe(false);
   });
 });

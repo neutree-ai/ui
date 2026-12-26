@@ -78,7 +78,9 @@ const openClusterDetails = () =>
 it("displays pending device policies without counting idle devices as available", () => {
   renderPanel({
     resourceInfo: cluster({
-      worker: node([makeGpuDevice("GPU-free", FULL_T4, { usable: true })]),
+      worker: node([
+        makeGpuDevice("GPU-free", FULL_T4, { unschedulable: false }),
+      ]),
     }),
     policies: [{ name: "worker", cordon_devices: ["GPU-free"] }],
   });
@@ -259,10 +261,10 @@ describe("EndpointClusterGpuResourcesPanel", () => {
     renderPanel({
       resourceInfo: cluster({
         "node-a": node([
-          makeGpuDevice("a-disabled", FULL_T4, { usable: false }),
-          makeGpuDevice("b-busy", HALF_T4, { usable: true }),
+          makeGpuDevice("a-disabled", FULL_T4, { unschedulable: true }),
+          makeGpuDevice("b-busy", HALF_T4, { unschedulable: false }),
           makeGpuDevice("c-unhealthy", FULL_T4, {
-            usable: false,
+            unschedulable: true,
             health: false,
           }),
         ]),

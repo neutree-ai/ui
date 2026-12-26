@@ -291,7 +291,7 @@ describe("EndpointRuntimeResourcesCard", () => {
               uuid: "GPU-t4-01",
               product: "Tesla-T4",
               health: true,
-              usable: false,
+              unschedulable: true,
             },
           ],
         },

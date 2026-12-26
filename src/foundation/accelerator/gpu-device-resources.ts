@@ -77,7 +77,7 @@ export type GpuDeviceResourceRow = {
   gpuNumber: number;
   product: string;
   healthy: boolean;
-  usable?: boolean | null;
+  unschedulable?: boolean | null;
   fullFree: boolean;
   matchesSelectedAccelerator: boolean;
   memory: DevicePoolUsage;
@@ -263,7 +263,7 @@ const sumDevicePoolsByProduct = (
 };
 
 const canSchedule = (device: DeviceResource) =>
-  device.health && device.usable !== false;
+  device.health && !device.unschedulable;
 
 const hasFullCardAvailabilitySignals = (device: DeviceResource) =>
   Number.isFinite(device.allocatable?.memory_mib) &&
@@ -1931,7 +1931,7 @@ export function buildGpuDeviceResourceRows(
             gpuNumber: deviceOrder ?? index + 1,
             product: device.product,
             healthy: device.health,
-            usable: device.usable,
+            unschedulable: device.unschedulable,
             fullFree: isDeviceAvailableForFullCardAllocation(device),
             matchesSelectedAccelerator: false,
             memory: buildPoolUsage(

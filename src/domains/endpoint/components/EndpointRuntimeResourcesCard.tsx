@@ -1389,7 +1389,7 @@ function GpuResourceCard({
       policies,
       device.nodeId,
       device.uuid,
-      clusterDevice?.usable,
+      clusterDevice?.unschedulable,
     ),
     peakFP16TFLOPS: productPeakTflops(clusterResourceInfo, device.product),
   };

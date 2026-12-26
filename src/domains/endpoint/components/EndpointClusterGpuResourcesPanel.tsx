@@ -20,6 +20,7 @@ import {
 import {
   deviceSchedulingState,
   nodePlacement,
+  nodePolicy,
 } from "@/domains/endpoint/lib/cluster-resources";
 import { GpuSchedulingStatus } from "@/foundation/accelerator/GpuSchedulingStatus";
 import {
@@ -479,7 +480,7 @@ function GpuDeviceCard({
   const showAvailability =
     availability !== "allocated" ||
     (!row.nodeExcluded &&
-      row.usable !== false &&
+      !row.unschedulable &&
       row.schedulingState !== "applying" &&
       row.schedulingState !== "unknown") ||
     hasPositiveMetric(row.memory.used) ||
@@ -712,7 +713,10 @@ const groupNodesWithGpuRows = (
 
   return nodeNames.map((nodeName) => {
     const nodeStatus = nodeResources?.[nodeName];
-    const { excluded, blocked } = nodePlacement(nodeStatus, nodeName, policies);
+    const { excluded, blocked } = nodePlacement(
+      nodeStatus,
+      nodePolicy(policies, nodeName),
+    );
     const schedulingNodeStatus =
       schedulingNodeResources?.[nodeName] ?? nodeStatus;
     const nodeRows: UsableGpuDeviceRow[] = (groups.get(nodeName) ?? []).map(
@@ -722,7 +726,7 @@ const groupNodesWithGpuRows = (
           policies,
           nodeName,
           row.uuid,
-          row.usable,
+          row.unschedulable,
         ),
         nodeExcluded: excluded,
         fitsRequest:
@@ -865,8 +869,7 @@ function EndpointNodeResourceSummaries({
                 </div>
                 {nodePlacement(
                   nodeResources?.[group.nodeName],
-                  group.nodeName,
-                  policies,
+                  nodePolicy(policies, group.nodeName),
                 ).excluded && (
                   <Badge variant="outline">
                     {t("clusters.cordon.nodeExcluded")}

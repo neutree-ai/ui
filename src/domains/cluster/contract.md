@@ -65,7 +65,7 @@ Masking and credential export: `src/foundation/contract.md`, “Masked fields”
 
 - Nodes (`?section=nodes`) holds the node inventory, table/card switch, observations and L1 cache usage.
   The Scheduling column shows node state. Node and GPU controls both require `cluster:update` in the
-  cluster's workspace. Soft deletion still requires `cluster:delete`. A confirmed schedulable node can be
+  cluster's workspace. Soft deletion still requires `cluster:delete`. A schedulable node can be
   cordoned on any Kubernetes cluster version, including CPU workers and non-virtualized clusters.
   Restore removes only this cluster's request, including for missing nodes. GPU edits preserve `disable`.
   Neutree exclusively manages node and GPU cordons. The confirmation covers the impact on
@@ -73,12 +73,12 @@ Masking and credential export: `src/foundation/contract.md`, “Masked fields”
   `GET /api/v1/accelerators/capabilities` maps accelerator types to compatibility rules. New GPU restrictions
   require a discovered node with exactly one accelerator type supporting `device_cordon`, matching
   `cluster_types`, a running version at or above `min_cluster_version` (including prereleases), virtualization when
-  `requires_virtualization` is true, and `usable=true`. A missing capability or failed lookup still allows
+  `requires_virtualization` is true, and an explicit `unschedulable=false` from the plugin. A missing capability or failed lookup still allows
   withdrawal of existing requests. The editor re-reads the cluster, compares the selected node's policy and
   PATCHes the latest spec with an update timestamp filter. Only one returned row indicates a successful save.
-  A GPU shows `Applying` while the requested block or restore differs from the plugin's `usable` flag.
-  A missing or null flag on a supported device shows `Unconfirmed`.
-  Each GPU model's usage summary includes its blocked count when any devices of that model report `usable=false`.
+  A GPU shows `Applying` while the requested block or restore differs from its scheduling state.
+  A missing flag allows placement but does not enable new restrictions. A missing GPU appears as `Unconfirmed`.
+  Each GPU model's usage summary includes its blocked count when any devices of that model report `unschedulable=true`.
   The device table shows the current scheduling state beside health and puts permitted actions in the last
   column. Cards keep the action beside the state. The device details sheet shows the same state read-only.
   The node editor lists all reported GPUs in inventory order. Each Allow scheduling switch reflects the
