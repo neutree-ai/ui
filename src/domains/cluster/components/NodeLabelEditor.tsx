@@ -1,10 +1,4 @@
-import {
-  useCustomMutation,
-  useDataProvider,
-  useInvalidate,
-} from "@refinedev/core";
 import { useState } from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,6 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { useNodePolicyUpdate } from "@/domains/cluster/hooks/use-node-policy-update";
 import {
   labelPrefix,
   managedNodeLabels,
@@ -24,7 +19,6 @@ import {
 } from "@/domains/cluster/lib/node-labels";
 import type { Cluster } from "@/domains/cluster/types";
 import { useTranslation } from "@/foundation/lib/i18n";
-import { getErrorMessage } from "@/foundation/scene/error-message";
 
 export function NodeLabelEditor({
   cluster,
@@ -36,9 +30,7 @@ export function NodeLabelEditor({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const provider = useDataProvider();
-  const invalidate = useInvalidate();
-  const { mutateAsync } = useCustomMutation();
+  const { update, saving, error } = useNodePolicyUpdate(cluster, onClose);
   const current = managedNodeLabels(cluster, name);
   const [rows, setRows] = useState(() =>
     Object.entries(current.labels).map(([key, value], id) => ({
@@ -47,8 +39,6 @@ export function NodeLabelEditor({
       id,
     })),
   );
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
   const [attempted, setAttempted] = useState(false);
   const invalid = validateNodeLabels(rows, current);
   const unchanged = sameLabels(
@@ -57,37 +47,12 @@ export function NodeLabelEditor({
   );
   const save = async () => {
     setAttempted(true);
-    if (invalid || unchanged || saving) return;
-    setSaving(true);
-    setError("");
-    try {
-      const { data: latest } = await provider().getOne<Cluster>({
-        resource: "clusters",
-        id: cluster.id,
-      });
-      const update = latest && nodeLabelUpdate(cluster, latest, name, rows);
-      if (!update) throw new Error(t("clusters.nodeLabels.conflict"));
-      const result = await mutateAsync({
-        ...update,
-        method: "patch",
-        meta: { headers: { Prefer: "return=representation" } },
-        successNotification: false,
-        errorNotification: false,
-      });
-      if (!Array.isArray(result.data) || result.data.length !== 1)
-        throw new Error(t("clusters.nodeLabels.conflict"));
-      toast.success(t("clusters.nodeLabels.saved"));
-      onClose();
-    } catch (cause) {
-      setError(getErrorMessage(cause, t("clusters.nodeLabels.conflict")));
-    } finally {
-      setSaving(false);
-      await invalidate({
-        resource: "clusters",
-        id: cluster.metadata.name,
-        invalidates: ["list", "detail"],
-      });
-    }
+    if (invalid || unchanged) return;
+    await update(
+      (latest) => nodeLabelUpdate(cluster, latest, name, rows),
+      t("clusters.nodeLabels.saved"),
+      t("clusters.nodeLabels.conflict"),
+    );
   };
   return (
     <Dialog
@@ -147,7 +112,7 @@ export function NodeLabelEditor({
               </div>
             ))}
           </div>
-          {current.uid && !current.replaced && (
+          {current.present && (
             <Button
               type="button"
               variant="outline"
@@ -202,13 +167,6 @@ export function NodeLabelStatus({
   state: ReturnType<typeof managedNodeLabels>;
 }) {
   const { t } = useTranslation();
-  if (state.error || state.replaced) {
-    return (
-      <p className="max-w-sm whitespace-normal break-words text-xs text-destructive">
-        {state.replaced ? t("clusters.nodeLabels.replaced") : state.error}
-      </p>
-    );
-  }
   return state.pending ? (
     <p className="text-xs text-muted-foreground">
       {t("clusters.nodeLabels.pending")}

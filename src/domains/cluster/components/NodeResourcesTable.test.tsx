@@ -26,7 +26,6 @@ describe("NodeResourcesTable", () => {
     const nodes = {
       worker: {
         ...makeNodeResources({}),
-        uid: "one",
         unschedulable: false,
         labels: { "neutree.ai/team": "nlp" },
       },

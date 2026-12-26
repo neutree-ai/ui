@@ -179,7 +179,7 @@
   "src/domains/image-registry/lib/transform-image-registry-values.ts": "1fb699105473c475682130a51d49a123",
   "src/domains/image-registry/hooks/use-image-registry-form.tsx": "47537e421a0661c60add25f6457cc4ad",
   "src/domains/cluster/hooks/use-cluster-form.tsx": "0d687939b3bd6183f890e1bc8589c5d2",
-  "src/foundation/types/resource-types.ts": "574658da075a06184e38592b861d127b",
+  "src/foundation/types/resource-types.ts": "31d6bda81863a7f8c0352d7c5ed2f50d",
   "src/domains/endpoint/lib/cluster-resources.ts": "7fa1df883b97b6d7e56d4fdbe3ce0c49",
   "src/domains/endpoint/lib/endpoint-form-helpers.ts": "a608c6c4c183dede18746da39c1af35e",
   "src/domains/endpoint/hooks/use-endpoint-form.tsx": "e97c21d8e23d09c668714619b7ee4a04",
@@ -870,11 +870,12 @@
   "src/domains/alert-rule/testing/builders.ts": "bc9bfe42f2e5ee021c412490a4a875dc",
   "src/foundation/testing/server-locales.ts": "6e9bbe2af1063435af76c9cd4d48cee6",
   "src/domains/endpoint/lib/resource-usage.ts": "b0e128386b459e920ccbc792d76c5ef2",
-  "src/domains/cluster/components/SchedulingEditor.tsx": "ab361957dc85c05b10f24855ce55c71a",
-  "src/domains/cluster/lib/device-cordon.ts": "ddfe6acb97c4e8f868c21a43deaf2b1d",
+  "src/domains/cluster/components/SchedulingEditor.tsx": "5b384c058a4079e19f93830650256418",
+  "src/domains/cluster/lib/device-cordon.ts": "47947c9275be5816011352d7d7999ffc",
   "src/foundation/accelerator/GpuSchedulingStatus.tsx": "15f0a779dbbc08f18f6b7eb0b76decd8",
   "src/domains/cluster/hooks/use-accelerator-capabilities.ts": "d84100bb21017cd5c664dbeb2fefd164",
-  "src/domains/cluster/components/NodeLabelEditor.tsx": "99ac75349a28080f08d6230f78dedabc",
-  "src/domains/cluster/lib/node-labels.ts": "1c421ed41f6018dc73375f677397ff1a",
-  "src/foundation/type/node-labels.ts": "29761025f93f033ac3b98acf3fac77ca"
+  "src/domains/cluster/components/NodeLabelEditor.tsx": "c956b77433365def360d7c0719ea46ee",
+  "src/domains/cluster/lib/node-labels.ts": "00612187714892609954c2f7d70ca137",
+  "src/foundation/type/node-labels.ts": "29761025f93f033ac3b98acf3fac77ca",
+  "src/domains/cluster/hooks/use-node-policy-update.ts": "83b415882c3562daf9526e83ee50bd04"
 }
