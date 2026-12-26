@@ -398,10 +398,8 @@ it("sums each replica's actual usage for one Endpoint on a shared GPU", () => {
     sample(3 * 1024 ** 3, { replica: "pod-b", instance_id: "pod-b" }),
   ];
 
-  expect(endpointAllocationUsedMiB(samples, grouped, 2, null)).toBe(5 * 1024);
-  expect(endpointAllocationUsedMiB(samples.slice(0, 1), grouped, 2, null)).toBe(
-    null,
-  );
+  expect(endpointAllocationUsedMiB(samples, grouped)).toBe(5 * 1024);
+  expect(endpointAllocationUsedMiB(samples.slice(0, 1), grouped)).toBeNull();
 });
 
 it("totals the replicas that report usage and keeps the others unknown", () => {

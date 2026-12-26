@@ -670,12 +670,7 @@ function InventoryAllocationBar({
         )
       : undefined;
   const focusedUsedMiB = focusedAllocation
-    ? endpointAllocationUsedMiB(
-        samples,
-        focusedAllocation,
-        allocations.length,
-        cardUsedMiB,
-      )
+    ? endpointAllocationUsedMiB(samples, focusedAllocation)
     : null;
   const focusedMarkerMiB =
     focusedAllocation &&
@@ -776,12 +771,7 @@ function InventoryAllocationBar({
           const segmentKey = allocationKey(allocation);
           const mark = chartCategoryMark(segmentIndex);
           const color = mark.color;
-          const actualUsedMiB = endpointAllocationUsedMiB(
-            samples,
-            allocation,
-            allocations.length,
-            cardUsedMiB,
-          );
+          const actualUsedMiB = endpointAllocationUsedMiB(samples, allocation);
           const isSelected = selectedKey === segmentKey;
           const button = (
             <button

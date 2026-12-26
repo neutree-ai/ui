@@ -614,7 +614,7 @@
   "src/domains/auth/lib/identity-sources.ts": "4100b4d07ce7a31c1629acb5facde47d",
   "src/domains/endpoint/lib/model-info-read.ts": "f6baff35755ab6adb86c5a91e8e6df85",
   "src/domains/model-catalog/lib/model-info-display.ts": "85788891ef612165c576f79dadd40567",
-  "src/foundation/accelerator/accelerator-observations.ts": "85a3b60aa5835d7dd435450e1dd22348",
+  "src/foundation/accelerator/accelerator-observations.ts": "e68ef30ee61032e79f0b3de97cd939c7",
   "src/foundation/accelerator/gpu-ownership.ts": "39f4c975ca5b6fa26d79a1666a66f06c",
   "src/foundation/ai-traces/ai-traces.ts": "36c9381b750cd6c5ca54ad09e72f7d93",
   "src/foundation/grafana/GrafanaDashboard.tsx": "a390f0d31d41dc45bac2c6f8640b8ddd",

@@ -181,8 +181,6 @@ export function deviceHardwareInfo(
 function allocationUsedMiB(
   samples: AcceleratorSample[],
   allocation: GpuAllocation,
-  allocationsOnCard: number,
-  cardUsedMiB: number | null,
 ): number | null {
   const measured = reading(
     samples,
@@ -192,23 +190,16 @@ function allocationUsedMiB(
     allocation,
   );
   if (measured) return measured.value / 1024 ** 2;
-  return allocationsOnCard === 1 ? cardUsedMiB : null;
+  return null;
 }
 
 export function endpointAllocationUsedMiB(
   samples: AcceleratorSample[],
   allocation: EndpointGpuAllocation,
-  allocationsOnCard: number,
-  cardUsedMiB: number | null,
 ): number | null {
   let total = 0;
   for (const replicaAllocation of allocation.allocations) {
-    const usedMiB = allocationUsedMiB(
-      samples,
-      replicaAllocation,
-      allocationsOnCard,
-      cardUsedMiB,
-    );
+    const usedMiB = allocationUsedMiB(samples, replicaAllocation);
     if (usedMiB == null) return null;
     total += usedMiB;
   }

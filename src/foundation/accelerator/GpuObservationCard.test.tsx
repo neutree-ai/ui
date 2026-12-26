@@ -210,6 +210,36 @@ describe("GPU observation row", () => {
     expect(row.textContent).not.toContain("observations.allocatedUnused");
   });
 
+  it("keeps card usage out of a lone allocation's missing replica reading", async () => {
+    const reservedMiB = 10.5 * 1024;
+    render(
+      card({
+        variant: "inventory",
+        display: "cards",
+        allocations: [{ ...allocation, memoryMiB: reservedMiB }],
+        samples: [
+          sample("neutree_accelerator_memory_total_bytes", 15 * 1024 ** 3),
+          sample("neutree_accelerator_memory_used_bytes", 11 * 1024 ** 3),
+        ],
+      }),
+    );
+
+    const row = screen.getByTestId("gpu-inventory-card");
+    fireEvent.focus(
+      within(row).getByRole("button", { name: /^instance, 10\.5 GiB/ }),
+    );
+
+    const tooltip = await screen.findByTestId("endpoint-allocation-preview");
+    expect(tooltip.textContent).toContain("observations.noMeasurement");
+    expect(tooltip.textContent).not.toContain(
+      "observations.usedAndExceedsReserved",
+    );
+    within(row).getByTestId("gpu-card-actual-marker");
+    expect(
+      within(row).queryByTestId("endpoint-segment-actual-marker"),
+    ).toBeNull();
+  });
+
   it("keeps the physical-card allocation bar when one Endpoint owns the GPU", () => {
     const partialAllocation = {
       ...allocation,
