@@ -189,8 +189,7 @@ function allocationUsedMiB(
     allocation.uuid,
     allocation,
   );
-  if (measured) return measured.value / 1024 ** 2;
-  return null;
+  return measured ? measured.value / 1024 ** 2 : null;
 }
 
 export function endpointAllocationUsedMiB(
@@ -371,16 +370,10 @@ export function replicaUsage(
   samples: AcceleratorSample[],
   allocation: EndpointGpuAllocation,
 ) {
-  const rows = allocation.allocations.map((item) => {
-    const sample = reading(
-      samples,
-      REPLICA_MEMORY_METRIC,
-      item.node,
-      item.uuid,
-      item,
-    );
-    return { item, usedMiB: sample ? sample.value / 1024 ** 2 : null };
-  });
+  const rows = allocation.allocations.map((item) => ({
+    item,
+    usedMiB: allocationUsedMiB(samples, item),
+  }));
   const known = rows.filter((row) => row.usedMiB != null);
   return {
     rows,

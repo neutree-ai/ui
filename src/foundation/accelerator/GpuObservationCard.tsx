@@ -41,7 +41,7 @@ import {
   hardwareValue,
   type ObservedGpu,
   percentOf,
-  reading,
+  replicaUsage,
   reservationOverage,
   sampleAge,
   splitGpuEndpointAllocations,
@@ -1743,32 +1743,8 @@ export function GpuDetailsSheet({
                         >
                           <div className="grid gap-2">
                             {(() => {
-                              const rows = allocation.allocations.map(
-                                (item) => {
-                                  const sample = reading(
-                                    samples,
-                                    "neutree_endpoint_replica_accelerator_memory_used_bytes",
-                                    item.node,
-                                    item.uuid,
-                                    item,
-                                  );
-                                  return {
-                                    item,
-                                    usedMiB: sample
-                                      ? sample.value / 1024 ** 2
-                                      : null,
-                                  };
-                                },
-                              );
-                              const known = rows.filter(
-                                (row) => row.usedMiB != null,
-                              );
-                              const actualTotal = known.length
-                                ? known.reduce(
-                                    (sum, row) => sum + (row.usedMiB ?? 0),
-                                    0,
-                                  )
-                                : null;
+                              const { rows, usedMiB: actualTotal } =
+                                replicaUsage(samples, allocation);
                               const actualPercent =
                                 actualTotal != null && allocation.memoryMiB > 0
                                   ? Math.max(
