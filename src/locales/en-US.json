@@ -104,6 +104,14 @@
 		"modelRegistry": {
 			"unreachable": "Not answering — cannot list models",
 			"deleted": "Being deleted"
+		},
+		"timeRange": {
+			"lastMinutes": "Last {{count}} minutes",
+			"lastHours": "Last {{count}} hours",
+			"lastHours_one": "Last hour",
+			"startTime": "Start time",
+			"endTime": "End time",
+			"apply": "Apply"
 		}
 	},
 	"activity": {
@@ -3383,6 +3391,22 @@
 				"Disabled": "Disabled",
 				"Deleted": "Deleted"
 			},
+			"dataset": {
+				"Pending": "Pending",
+				"Building": "Building",
+				"Ready": "Ready",
+				"Failed": "Failed",
+				"Cancelled": "Cancelled",
+				"Deleted": "Deleted"
+			},
+			"benchmark": {
+				"Pending": "Pending",
+				"Running": "Running",
+				"Succeeded": "Completed",
+				"Failed": "Failed",
+				"Cancelled": "Cancelled",
+				"Deleted": "Deleted"
+			},
 			"alertReceiver": {
 				"Pending": "Pending",
 				"Ready": "Ready",
@@ -3884,14 +3908,6 @@
 			"hint": "Exports the current filters and time range, up to 100,000 rows. Request and response bodies are not included.",
 			"failed": "Export failed"
 		},
-		"timeRange": {
-			"lastMinutes": "Last {{count}} minutes",
-			"lastHours": "Last {{count}} hours",
-			"lastHours_one": "Last hour",
-			"startTime": "Start time",
-			"endTime": "End time",
-			"apply": "Apply"
-		},
 		"stats": {
 			"title": "Requests",
 			"requests": "Requests",
@@ -4030,6 +4046,10 @@
 			"target": "Upstream target",
 			"upstream": "Upstream",
 			"upstreamModel": "Upstream model"
+		},
+		"endpointTypes": {
+			"endpoint": "Endpoint",
+			"externalEndpoint": "External endpoint"
 		}
 	},
 	"permissions": {
@@ -4053,7 +4073,9 @@
 			"billing": "Billing"
 		},
 		"labels": {
-			"modelInvoke": "Models:Invoke (call models with an API key; does not show endpoints)"
+			"modelInvoke": "Models:Invoke (call models with an API key; does not show endpoints)",
+			"datasetCreate": "Datasets:Create (also needs Endpoints:Access Log Read)",
+			"benchmarkCreate": "Benchmarks:Create (also needs Endpoints:Read, Datasets:Read and permission to call the model)"
 		},
 		"manage": "Manage"
 	},
@@ -4476,6 +4498,292 @@
 			"managementRole": "A role that manages access cannot be in the application permissions: one with role, role assignment, user, identity source, department, team, group policy or application management permissions, or system:admin.",
 			"nameTaken": "The name is already taken in this team.",
 			"gone": "The application no longer exists, or you are not allowed to change it. Refresh the page."
+		}
+	},
+	"datasets": {
+		"datasets": "dataset",
+		"title": "Datasets",
+		"create": "Create Dataset",
+		"tabs": {
+			"overview": "Overview",
+			"requests": "Requests"
+		},
+		"source": {
+			"builtin": "Built-in",
+			"accessLog": "Access log"
+		},
+		"fields": {
+			"source": "Source",
+			"requests": "Requests",
+			"inputP50": "Input length P50",
+			"outputP50": "Output length P50",
+			"sharedPrefix": "Shared prefix",
+			"requestedRange": "Time range",
+			"coveredRange": "Covered time",
+			"maxRequests": "Maximum requests",
+			"excludedRequests": "Excluded benchmark requests"
+		},
+		"sections": {
+			"summary": "Summary",
+			"source": "Source",
+			"requests": "Requests",
+			"traffic": "Requests to use"
+		},
+		"values": {
+			"tokens": "{{value}} tokens",
+			"requests": "{{value}} requests",
+			"timeSpan": "{{start}} to {{end}}",
+			"tokens_one": "{{value}} token",
+			"requests_one": "{{value}} request"
+		},
+		"intro": {
+			"fixed1k128": "Fixed length: 1,024 input tokens, 128 output tokens.",
+			"fixed1k1k": "Fixed length: 1,024 input tokens, 1,024 output tokens.",
+			"fixed8k1k": "Fixed length: 8,192 input tokens, 1,024 output tokens.",
+			"sharegpt": "The first user message of public ShareGPT conversations.",
+			"agentToolcall": "Tool-calling requests, with lengths and send times from the public Mooncake trace."
+		},
+		"lengths": {
+			"input": "Input length",
+			"output": "Output length",
+			"mean": "Mean",
+			"p50": "P50",
+			"p90": "P90",
+			"max": "Max",
+			"bin": "{{from}} to {{to}} tokens",
+			"noChart": "No length distribution is available."
+		},
+		"building": {
+			"title": "Building",
+			"retrying": "An error occurred. Retrying."
+		},
+		"failure": {
+			"title": "The dataset could not be built",
+			"invalidSource": "The endpoint, its cluster or its image registry does not exist. Check them, then create a new dataset.",
+			"notConfigured": "Access log storage or the external address is not configured. Contact an administrator.",
+			"noMatchingRequests": "No successful requests match the selected conditions. Change the filters or the time range, then create a new dataset.",
+			"contentTooLarge": "The dataset exceeds the size limit. Use a shorter time range or fewer requests.",
+			"jobFailed": "An error occurred while building the dataset. Create a new dataset, or contact an administrator if it happens again.",
+			"unknown": "The dataset could not be built. Create a new dataset, or contact an administrator if it happens again."
+		},
+		"cancelled": {
+			"title": "Cancelled"
+		},
+		"cancel": {
+			"action": "Cancel building",
+			"title": "Cancel building this dataset?",
+			"description": "{{name}} stops building and keeps no contents. This cannot be undone.",
+			"confirm": "Cancel building",
+			"keep": "Keep building",
+			"success": "Building will stop shortly.",
+			"failed": "The dataset could not be cancelled.",
+			"noPermission": "The dataset no longer exists, or you do not have permission to cancel it."
+		},
+		"delete": {
+			"description": "The dataset is deleted and cannot be restored."
+		},
+		"requests": {
+			"number": "No.",
+			"sendTime": "Send time",
+			"sharedPrefix": "Shared prefix",
+			"text": "Text",
+			"open": "Open request {{number}}",
+			"detailTitle": "Request {{number}}",
+			"copied": "The text was copied to the clipboard.",
+			"copyFailed": "The text could not be copied.",
+			"unavailable": "The requests could not be loaded.",
+			"forbidden": "You do not have permission to read the requests of this dataset.",
+			"inputTokens": "Input length (tokens)",
+			"outputTokens": "Output length (tokens)",
+			"sharedPrefixTokens": "Shared prefix (tokens)"
+		},
+		"form": {
+			"namePlaceholder": "For example, morning-peak",
+			"timeRange": "Time range",
+			"maxRequestsDescription": "1–5,000."
+		},
+		"validation": {
+			"nameRequired": "Enter a name.",
+			"namePattern": "Use lowercase letters, digits, hyphens and dots. Start and end with a letter or digit.",
+			"maxRequests": "Enter a whole number from 1 to 5,000."
+		},
+		"errors": {
+			"createFailed": "The dataset could not be created.",
+			"nameTaken": "This workspace already has a dataset with this name. Use another name.",
+			"invalidSpec": "The time range or the maximum number of requests is not valid. The start must be before the end, and the maximum must be from 1 to 5,000.",
+			"traceReadRequired": "You do not have permission to read the access log of this workspace. Ask an administrator for the permission \"Endpoints:Access Log Read\".",
+			"createForbidden": "You do not have permission to create datasets in this workspace. Ask an administrator for the permission \"Datasets:Create\"."
+		},
+		"cancelling": {
+			"title": "Cancelling"
+		}
+	},
+	"benchmarks": {
+		"benchmarks": "benchmark",
+		"title": "Benchmarks",
+		"create": "Create Benchmark",
+		"empty": "No benchmarks yet.",
+		"fields": {
+			"endpoint": "Endpoint",
+			"dataset": "Dataset",
+			"concurrency": "Concurrency",
+			"topSpeed": "Peak throughput",
+			"speed": "Output throughput (tokens/s)",
+			"requestsPerSecond": "Request throughput (req/s)",
+			"cacheHit": "Cache hit rate",
+			"success": "Success rate",
+			"servedModel": "Served model name",
+			"replicas": "Replicas",
+			"replicaResources": "Resources per replica",
+			"engineArgs": "Engine arguments",
+			"datasetRequests": "Requests",
+			"inputMedian": "Input P50 (tokens)",
+			"outputMedian": "Output P50 (tokens)",
+			"levelRequests": "Requests per level",
+			"levelTimeout": "Timeout per level",
+			"ttftMs": "TTFT (ms)",
+			"tpotMs": "TPOT (ms)",
+			"tokensMean": "Mean length (tokens)",
+			"input": "Input",
+			"output": "Output"
+		},
+		"sections": {
+			"levels": "Results",
+			"conditions": "Test conditions",
+			"target": "Target",
+			"load": "Load"
+		},
+		"summary": {
+			"peak": "Peak throughput",
+			"turningPoint": "Knee point",
+			"turningTtft": "TTFT P50 at knee point",
+			"excluded": "Not counted because of timeouts or failed requests: concurrency {{value}}."
+		},
+		"stats": {
+			"mean": "Mean",
+			"p50": "P50",
+			"p90": "P90",
+			"p99": "P99"
+		},
+		"values": {
+			"milliseconds": "{{value}} ms",
+			"seconds": "{{value}} s",
+			"minutes": "{{count}} minutes",
+			"minutes_one": "{{count}} minute",
+			"speed": "{{value}} tokens/s",
+			"concurrency": "Concurrency {{value}}",
+			"listGap": "; ",
+			"levelRequests": "concurrency {{concurrency}}: {{requests}}",
+			"concurrencyAtLeast": "Concurrency ≥ {{value}}"
+		},
+		"stage": {
+			"level": "Level {{number}}/{{total}}",
+			"preparing": "Preparing",
+			"cancelling": "Cancelling",
+			"finishing": "Processing"
+		},
+		"progress": {
+			"level": "Level {{number}}/{{total}}, concurrency {{concurrency}}: {{finished}}/{{requests}} requests",
+			"retrying": "An error occurred. Retrying."
+		},
+		"chart": {
+			"speed": "Output throughput (tokens/s)",
+			"wait": "Time to first token (TTFT) P50",
+			"turningPoint": "Knee point"
+		},
+		"table": {
+			"showError": "View error",
+			"failedRequests": "{{value}} requests failed",
+			"failedRequests_one": "1 request failed",
+			"topError": "Most frequent error ({{value}} times):",
+			"topError_one": "Most frequent error (once):"
+		},
+		"outcome": {
+			"waiting": "Waiting",
+			"running": "Running, {{finished}}/{{requests}}",
+			"timedOut": "Timed out, {{finished}}/{{requests}}",
+			"failed": "All failed",
+			"incomplete": "Incomplete, {{finished}}/{{requests}}",
+			"notRun": "Not run"
+		},
+		"conditions": {
+			"load": "Requests sent"
+		},
+		"hints": {
+			"turningPoint": "The lowest concurrency at which output throughput reaches 90% of its peak; beyond it, throughput barely grows. \"≥\" means that throughput was still growing at the highest concurrency tested.",
+			"cacheHit": "\"-\" means the engine does not report this metric."
+		},
+		"notices": {
+			"skipped": "{{value}} requests longer than the model allows were skipped.",
+			"skipped_one": "1 request longer than the model allows was skipped."
+		},
+		"failure": {
+			"title": "The benchmark failed",
+			"invalidTarget": "The endpoint was deleted or is not running, or its cluster or image registry does not exist. Check them, then create a new benchmark.",
+			"notConfigured": "The platform has no external address. Ask an administrator to complete the setup.",
+			"datasetUnavailable": "The dataset was deleted before the benchmark started. Create a new benchmark with another dataset.",
+			"requestsTooLong": "Every request in the dataset is longer than the model allows. Create a new benchmark with a dataset of shorter requests.",
+			"endpointUnreachable": "The cluster could not reach the endpoint, or the endpoint did not answer a check request. Check that the endpoint works, and ask an administrator whether the cluster can reach the external address of the platform.",
+			"noSuccessfulRequests": "No request succeeded. View the error in the table below, and check that the endpoint works.",
+			"jobFailed": "The benchmark job failed. Create a new benchmark, or contact an administrator if it happens again.",
+			"unknown": "The benchmark did not finish. Create a new benchmark, or contact an administrator if it happens again."
+		},
+		"cancelled": {
+			"title": "The benchmark was cancelled"
+		},
+		"cancel": {
+			"action": "Cancel benchmark",
+			"title": "Cancel this benchmark?",
+			"description": "The benchmark {{name}} stops. Results of finished levels are kept. A cancelled benchmark cannot be resumed.",
+			"confirm": "Cancel benchmark",
+			"keep": "Keep running",
+			"success": "The benchmark will stop shortly.",
+			"failed": "The benchmark could not be cancelled.",
+			"noPermission": "The benchmark no longer exists, or you do not have permission to cancel it."
+		},
+		"delete": {
+			"description": "The benchmark and its results are deleted and cannot be restored. If it is still running, it stops."
+		},
+		"form": {
+			"submit": "Start benchmark",
+			"endpointPlaceholder": "Select an endpoint",
+			"endpointNote": "The benchmark uses the compute of this endpoint while it runs.",
+			"noEndpoint": "This workspace has no running text generation endpoint.",
+			"datasetPlaceholder": "Select a dataset",
+			"noDataset": "This workspace has no ready dataset.",
+			"datasetSummary": "{{requests}} requests, input P50 {{input}} tokens, output P50 {{output}} tokens",
+			"concurrencyDescription": "1 to 500, up to 10 levels.",
+			"concurrencyOf": "Concurrency of level {{number}}",
+			"addLevel": "Add level",
+			"removeLevel": "Remove concurrency {{value}}",
+			"total": "{{value}} requests in total.",
+			"advanced": "Advanced settings",
+			"requestsDescription": "From the concurrency to 5,000.",
+			"timeout": "Timeout per level (minutes)",
+			"timeoutDescription": "1 to 240."
+		},
+		"validation": {
+			"nameRequired": "Enter a name.",
+			"namePattern": "Use lowercase letters, digits, hyphens and dots. Start and end with a letter or digit.",
+			"endpointRequired": "Select an endpoint.",
+			"datasetRequired": "Select a dataset.",
+			"concurrency": "Each concurrency must be a whole number from 1 to 500.",
+			"concurrencyTwice": "Each concurrency can appear only once.",
+			"requests": "The number of requests at concurrency {{value}} must be a whole number from {{value}} to 5,000.",
+			"totalRequests": "All levels together can send at most 20,000 requests. Remove a level, or lower the number of requests in the advanced settings.",
+			"timeout": "Enter a whole number from 1 to 240."
+		},
+		"errors": {
+			"createFailed": "The benchmark could not be created.",
+			"nameTaken": "This workspace already has a benchmark with this name. Use another name.",
+			"invalidSpec": "The settings are not valid. Check the concurrencies, the numbers of requests and the timeout.",
+			"endpointUnavailable": "The endpoint does not exist, is not running, does not generate text, or you do not have permission to read it. Select another endpoint.",
+			"modelForbidden": "You do not have permission to call the model of this endpoint. Ask an administrator for the permission.",
+			"datasetUnavailable": "The dataset does not exist, is not ready, or you do not have permission to read it. Select another dataset.",
+			"alreadyRunning": "This endpoint is already being benchmarked. Wait until that benchmark ends, then try again.",
+			"alreadyRunningNamed": "The benchmark {{name}} is running on this endpoint. Wait until it ends or cancel it, then try again.",
+			"openRunning": "View {{name}}",
+			"createForbidden": "You do not have permission to create benchmarks in this workspace. Ask an administrator for the permission \"Benchmarks:Create\"."
 		}
 	},
 	"alerting": {

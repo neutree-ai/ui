@@ -12,9 +12,13 @@ const RESOURCE_LABEL_KEYS: Record<string, string> = {
   team_usage: "permissions.resources.team_usage",
 };
 
-// Permissions whose resource:action reading is ambiguous. model:invoke sits
-// next to the model registry actions but means calling models.
+// Permissions whose resource:action reading is not enough. model:invoke sits
+// next to the model registry actions but means calling models. The create
+// permissions of datasets and benchmarks name what else they need but do not
+// select it: reading logs is sensitive, and calling a model costs money.
 const PERMISSION_LABEL_KEYS: Record<string, string> = {
+  "benchmark:create": "permissions.labels.benchmarkCreate",
+  "dataset:create": "permissions.labels.datasetCreate",
   "model:invoke": "permissions.labels.modelInvoke",
 };
 

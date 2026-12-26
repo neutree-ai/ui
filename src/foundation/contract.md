@@ -105,8 +105,8 @@ Tests: `foundation/scene/yaml-transform.test.ts`.
 `foundation/scene/Table.tsx` keeps its column definitions while the columns keep their shape (ids, accessors, flags,
 string headers); function headers, cells and filters render the page's latest props. Refine's `useTable` drops every
 filter that does not come from a column whenever the definitions change, so this is what keeps the search box
-(`searchField`, `contains`) and a page's `filters` controls through a re-render. Refine also keeps a copy of the first
-`refineCoreProps.filters.permanent`; when the page passes a different permanent list, the table replaces its filters
+(`searchField`, `contains`; several fields make one `or`) and a page's `filters` controls through a re-render.
+Refine also keeps a copy of the first `refineCoreProps.filters.permanent`; when the page passes a different permanent list, the table replaces its filters
 with the user's own (`userFilters`, `foundation/scene/permanent-filters.ts`), so a dropped permanent filter stops
 narrowing. A new search, filter or permanent list returns to the first page; queries keep the previous rows until the
 new ones arrive (`keepPreviousData`), so a filter change does not swap the rows for the loading row. The page's empty
@@ -170,8 +170,9 @@ Used by Log Sink and Identity Source. Tests: `role/ConnectionTestResult.test.tsx
 `foundation/type/SearchFilter` is the toolbar filter that picks one value from a searchable list: a no-filter entry
 (`""`), local case-insensitive substring search over an option's `searchTexts` (the value by default), and a selected
 value that is no longer listed kept in the list. Picking the selected value again clears it. `allowTyped` also offers
-the typed text; without it, `emptyLabel` says that nothing matches. A kind supplies the options and labels only. Used
-by the access log (endpoint, model, API key) and by Model Usage and Cost (model). Tests: `type/SearchFilter.test.tsx`.
+the typed text; without it, `emptyLabel` says that nothing matches. A kind supplies the options and labels only. Other
+props and the ref go to the trigger button, so it also works as a form field. Used by the access log and the dataset
+form (endpoint, model, API key) and by Model Usage and Cost (model). Tests: `type/SearchFilter.test.tsx`.
 
 ## Activity center
 
@@ -216,9 +217,11 @@ here, named after the data rather than after a file kind. `yarn ddu:check` reads
 directory it does not name; a module only one kind uses belongs in that kind's domain.
 
 - `accelerator/` — accelerator observations, device allocation and placement capacity (see Accelerator resources).
-- `ai-traces/` — AI gateway trace rows and their queries (AI Traces, API Key).
+- `ai-traces/` — AI gateway trace rows, their queries and the access-log filters (AI Traces, API Key, Dataset).
 - `alert/` — how an alert's name and severity read: `alertNameText`, `alertSeverityPhases`, `AlertSeverityBadge`
   (Alert, Alert Rule).
+- `api-key-reference/` — an API key as other kinds refer to it: its label, link and picker, and the workspace's keys
+  (API Key, AI Traces, Model Usage, Dataset).
 - `cache-version/` — cache runtime versions and the engine versions each supports (Cluster, Endpoint).
 - `endpoint-phase/` — endpoint status phases and their tones (Endpoint, Cluster, External Endpoint, model pickers).
 - `grafana/` — Grafana dashboard configuration, URLs and embeds (Dashboard, Cluster, Endpoint, External Endpoint).
@@ -279,6 +282,11 @@ Organization, Service Account and Group Policy use `foundation/scene/use-row-wri
 PostgREST writes with `Prefer: return=representation` and automatic notifications disabled. An optional `onNoRow`
 turns empty PATCH/DELETE representations into an error; it does not distinguish RLS refusal from concurrent removal.
 Resource list invalidation and extra invalidation are caller options. Tests: `scene/use-row-write.test.ts`.
+
+A resource that is cancelled through `spec.cancel` (Dataset, Benchmark) uses `foundation/scene/ResourceCancel.tsx`:
+`ResourceCancelProvider` asks and sends the whole spec, because PostgREST replaces a composite column as a whole; the
+caller gives the texts and decides which records can be cancelled. Tests: `scene/ResourceCancel.test.tsx`.
+`scene/ErrorDetail.tsx` shows the backend's own text of a failure below the page's translated sentence.
 
 ## Workspace selection
 

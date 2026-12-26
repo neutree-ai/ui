@@ -23,6 +23,13 @@ describe("formatPermission", () => {
   });
 
   it.each([
+    ["dataset:create", "permissions.labels.datasetCreate"],
+    ["benchmark:create", "permissions.labels.benchmarkCreate"],
+  ])("says what else %s needs", (permission, label) => {
+    expect(formatPermission(t, permission)).toBe(label);
+  });
+
+  it.each([
     [
       "service_account:create",
       "permissions.resources.service_account:permissions.create",

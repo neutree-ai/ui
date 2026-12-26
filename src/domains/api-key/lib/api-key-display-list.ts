@@ -1,10 +1,10 @@
 import type { TFunction } from "i18next";
-import { apiKeyLabelParts } from "@/domains/api-key/lib/api-key-label";
 import type {
   AllowedModel,
   ApiKey,
   ApiKeyLimits,
 } from "@/domains/api-key/types";
+import { apiKeyLabelParts } from "@/foundation/api-key-reference/api-key-label";
 import { modelSourceOfEndpointKind } from "@/foundation/model-reference/model-source";
 import { apiKeyLimitsDisabled } from "./api-key-limits-view";
 

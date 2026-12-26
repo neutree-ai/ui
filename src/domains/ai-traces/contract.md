@@ -46,6 +46,8 @@ No masked fields or secret writes; bodies return as stored.
 - HTTP status: `status.tsx:StatusBadge`, `statusDescription`, `statusShortLabel`; tests in `status.test.ts`.
   Zero shows `EmptyValue`; other codes remain numeric.
 - Empty strings and missing counts use `EmptyValue` (`-`); missing endpoint type is blank. Stream shows On or Off.
+- An endpoint type reads as the kind's name, "Endpoint" or "External endpoint", in the filter, the endpoint
+  suggestions, the table and the drawer (`src/foundation/ai-traces/endpoint-type.ts`); an unknown type as recorded.
 - App: `userAgentToApp` maps known SDKs/clients, otherwise leading token or first 24 characters.
 - Keys: `ApiKeyLabel`, display name with technical name and description under it, or technical name alone; the filter
   lists the same label and shows the name alone when closed; unresolved list keys show empty, drawer retains UUID.
@@ -56,7 +58,7 @@ No masked fields or secret writes; bodies return as stored.
 - List (`src/pages/ai-traces/list.tsx:AITracesList`): time, workspace in All, endpoint/type, app, model, routing target,
   HTTP status, key, tokens, throughput, duration, finish reason. Model prefers request then response.
 - Query: route workspace enables reads; URL api_key_id initializes once, other filters stay local.
-- Time range (`src/domains/ai-traces/lib/time-window.ts`): the window is a local start/end at minute precision, sent
+- Time range (`src/foundation/role/time-window.ts`): the window is a local start/end at minute precision, sent
   as UTC ISO. Presets: last 15 minutes, 1, 6 and 24 hours end at the exact moment of choosing; last 7 and 30 days
   cover whole days through the end of today. Initial window is the 7-day preset. A backwards start/end is swapped.
   Refresh moves only a preset window; otherwise it refetches list, stats and options. No polling or batch actions.
@@ -100,8 +102,10 @@ body or sort is sent. `traceListQuery` trims inputs; `traceFilters.clauses` appl
 Labels use `ai_traces.*`; captured names remain untranslated.
 The endpoint, model and API key filters are `foundation/type/SearchFilter` (see `src/foundation/contract.md`).
 Endpoint and model also accept a trimmed typed name (`allowTyped`), since traces outlive what they name.
-`ApiKeyFilter` picks a key by UUID from the workspace's loaded keys; what its search matches is the api-key contract's
-search rule. It takes no free text. A selected UUID that is not listed (deleted key, URL value) stays listed.
+`ApiKeyFilter` (`src/foundation/api-key-reference/`) picks a key by UUID from the workspace's loaded keys; what its
+search matches is the api-key contract's search rule. It takes no free text. A selected UUID that is not listed
+(deleted key, URL value) stays listed. These filters and `EndpointTypeFilter` (`src/foundation/ai-traces/`) are shared
+with the dataset create form.
 `parseStatusCode` accepts three digits from 100 through 599 after trimming; backend exact matching has no range check.
 Suggestions include gateway 499/504. No other client validation. Failed suggestions leave
 free typing available.

@@ -1,0 +1,100 @@
+import { act, fireEvent, screen } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
+import { fillField } from "@/foundation/testing/interactions";
+import { refineForm } from "@/foundation/testing/refine-form";
+import { renderForm } from "@/foundation/testing/render-form";
+
+const { useList, useQuery } = vi.hoisted(() => ({
+  useList: vi.fn(),
+  useQuery: vi.fn(),
+}));
+vi.mock("@refinedev/core", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@refinedev/core")>()),
+  useList,
+}));
+vi.mock("@tanstack/react-query", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@tanstack/react-query")>()),
+  useQuery,
+}));
+vi.mock("@/foundation/hooks/use-workspace", () => ({
+  useWorkspace: () => ({ current: "default" }),
+  isValidWorkspace: (workspace: string) => !!workspace,
+}));
+vi.mock("@/foundation/role/WorkspaceField", () => ({
+  default: ({ onChange }: { onChange?: (value: string) => void }) => (
+    <button type="button" onClick={() => onChange?.("other")}>
+      other workspace
+    </button>
+  ),
+}));
+
+import { useDatasetForm } from "./use-dataset-form";
+
+const show = () => renderForm(useDatasetForm, (hook) => hook.fields);
+
+const failWith = (error: unknown) =>
+  act(() => {
+    const core = refineForm.options?.refineCoreProps as {
+      onMutationError: (error: unknown) => void;
+    };
+    core.onMutationError(error);
+  });
+
+beforeEach(() => {
+  useList.mockReset();
+  useList.mockReturnValue({ data: { data: [{ id: "k1" }] } });
+  useQuery.mockReset();
+  useQuery.mockReturnValue({
+    data: { endpoints: [{ name: "chat", type: "endpoint" }], models: ["qwen"] },
+  });
+});
+
+const pick = (filter: string, option: string) => {
+  fireEvent.click(screen.getByRole("combobox", { name: filter }));
+  fireEvent.click(screen.getByRole("option", { name: new RegExp(option) }));
+};
+
+it("clears the filters of the workspace when it changes", async () => {
+  const { result } = show();
+  const { setValue, getValues } = result.current.form;
+  pick("ai_traces.filters.endpoint", "chat");
+  pick("ai_traces.filters.model", "qwen");
+  act(() => {
+    setValue("endpoint_type", "endpoint");
+    setValue("api_key_id", "k1");
+  });
+  expect(getValues("endpoint")).toBe("chat");
+  expect(getValues("model")).toBe("qwen");
+
+  fireEvent.click(screen.getByRole("button", { name: "other workspace" }));
+
+  expect(getValues(["endpoint", "model", "api_key_id"])).toEqual(["", "", ""]);
+  expect(getValues("endpoint_type")).toBe("endpoint");
+  expect(useList.mock.lastCall?.[0].meta.workspace).toBe("other");
+  expect(useQuery.mock.lastCall?.[0].queryKey[1].workspace).toBe("other");
+});
+
+it("refuses a maximum above the limit", async () => {
+  show();
+  fillField("max_requests", 5001);
+  await screen.findByText("datasets.validation.maxRequests");
+});
+
+it.each([
+  ["10370", "datasets.errors.invalidSpec"],
+  ["10371", "datasets.errors.traceReadRequired"],
+  ["42501", "datasets.errors.createForbidden"],
+])("explains error %s above the form", (code, text) => {
+  show();
+  failWith({ code, message: "raw" });
+  // The error table passes the server hint, empty here.
+  screen.getByText(`${text}:`);
+});
+
+it("reports a taken name on the name field", async () => {
+  const { result } = show();
+  failWith({ code: "23505", message: "duplicate key" });
+  expect(
+    result.current.form.getFieldState("metadata.name").error?.message,
+  ).toBe("datasets.errors.nameTaken");
+});

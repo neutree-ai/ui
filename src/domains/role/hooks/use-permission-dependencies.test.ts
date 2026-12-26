@@ -9,10 +9,17 @@ import {
 } from "./use-permission-dependencies";
 
 const TEST_PERMISSIONS = [
-  ...["endpoint", "cluster", "external_endpoint", "image_registry"].flatMap(
-    (resource) =>
-      ["read", "create", "update", "delete"].map((a) => `${resource}:${a}`),
+  ...[
+    "benchmark",
+    "dataset",
+    "endpoint",
+    "cluster",
+    "external_endpoint",
+    "image_registry",
+  ].flatMap((resource) =>
+    ["read", "create", "update", "delete"].map((a) => `${resource}:${a}`),
   ),
+  "endpoint:trace-read",
   ...["read", "create", "update", "delete"].map((a) => `model_registry:${a}`),
   ...["read", "push", "pull", "delete", "invoke"].map((a) => `model:${a}`),
   ...["read", "usage-read", "create", "update", "delete"].map(
@@ -80,6 +87,12 @@ describe("usePermissionDependencies", () => {
         perm: `${r}:create`,
         commits: [`${r}:read`, "workspace:read"],
       })),
+      // Access-log read is sensitive, so it is never granted along.
+      {
+        perm: "benchmark:create",
+        commits: ["benchmark:read", "workspace:read"],
+      },
+      { perm: "dataset:create", commits: ["dataset:read", "workspace:read"] },
       // A workspaced resource's read does not need workspace:read.
       { perm: "endpoint:read", commits: [] },
       { perm: "model:push", commits: ["model:read", "model_registry:read"] },
@@ -272,6 +285,7 @@ describe("usePermissionDependencies", () => {
       expect(committed()).toEqual(
         sorted([
           "endpoint:read",
+          "endpoint:trace-read",
           "endpoint:create",
           "endpoint:update",
           "endpoint:delete",
@@ -324,7 +338,9 @@ describe("usePermissionDependencies", () => {
     expect(hook.permissionTree.endpoint.selectedActions).toEqual(["read"]);
     expect(hook.permissionTree.model.selectedActions).toEqual(["push"]);
     expect(hook.sortedResources).toEqual([
+      "benchmark",
       "cluster",
+      "dataset",
       "endpoint",
       "external_endpoint",
       "image_registry",
