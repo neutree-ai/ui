@@ -181,8 +181,6 @@ export function deviceHardwareInfo(
 function allocationUsedMiB(
   samples: AcceleratorSample[],
   allocation: GpuAllocation,
-  allocationsOnCard: number,
-  cardUsedMiB: number | null,
 ): number | null {
   const measured = reading(
     samples,
@@ -191,24 +189,16 @@ function allocationUsedMiB(
     allocation.uuid,
     allocation,
   );
-  if (measured) return measured.value / 1024 ** 2;
-  return allocationsOnCard === 1 ? cardUsedMiB : null;
+  return measured ? measured.value / 1024 ** 2 : null;
 }
 
 export function endpointAllocationUsedMiB(
   samples: AcceleratorSample[],
   allocation: EndpointGpuAllocation,
-  allocationsOnCard: number,
-  cardUsedMiB: number | null,
 ): number | null {
   let total = 0;
   for (const replicaAllocation of allocation.allocations) {
-    const usedMiB = allocationUsedMiB(
-      samples,
-      replicaAllocation,
-      allocationsOnCard,
-      cardUsedMiB,
-    );
+    const usedMiB = allocationUsedMiB(samples, replicaAllocation);
     if (usedMiB == null) return null;
     total += usedMiB;
   }
@@ -380,16 +370,10 @@ export function replicaUsage(
   samples: AcceleratorSample[],
   allocation: EndpointGpuAllocation,
 ) {
-  const rows = allocation.allocations.map((item) => {
-    const sample = reading(
-      samples,
-      REPLICA_MEMORY_METRIC,
-      item.node,
-      item.uuid,
-      item,
-    );
-    return { item, usedMiB: sample ? sample.value / 1024 ** 2 : null };
-  });
+  const rows = allocation.allocations.map((item) => ({
+    item,
+    usedMiB: allocationUsedMiB(samples, item),
+  }));
   const known = rows.filter((row) => row.usedMiB != null);
   return {
     rows,

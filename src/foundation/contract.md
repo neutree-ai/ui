@@ -347,6 +347,9 @@ device's tick stays. The details sheet's bar always keeps the device's tick, and
 usage. Usage past a reservation (`reservationOverage`) is drawn in the tooltip and that row on a scale as wide as the
 usage: the reservation's composition, then the excess in serious stripes. The GPU details sheet labels the live
 reading as actual usage (observed VRAM / physical) and keeps the allocation reading (allocated / physical) separate.
+An Endpoint segment's usage (`endpointAllocationUsedMiB`) sums its replicas' samples on that card and is unknown unless
+every replica has one; the expanded Endpoint row (`replicaUsage`) totals the replicas that report. The card's physical
+reading never stands in for either, even when the Endpoint has the card's only allocation.
 `GpuObservationCard` and the details sheet label utilization as the device's; the Endpoint card's replica-scoped
 labels are in the endpoint contract. Where `deviceReadings` falls back to the Endpoint readings (no device gauge, or the
 Endpoints report more memory), the figure is the busiest replica (`allocationFallbackReadings`) under the device label.

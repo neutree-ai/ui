@@ -95,7 +95,7 @@ describe("GPU observation row", () => {
     });
   });
 
-  // Two Endpoints on the card, so neither borrows the device's reading.
+  // A lone Endpoint without a reading must not show the device's as its own.
   it.each([
     { name: "within", usedGiB: 6, inSegment: true },
     { name: "over", usedGiB: 9, inSegment: false },
@@ -107,15 +107,7 @@ describe("GPU observation row", () => {
         card({
           variant: "inventory",
           display: "cards",
-          allocations: [
-            { ...allocation, memoryMiB: 8 * 1024 },
-            {
-              ...allocation,
-              endpoint: "instance-2",
-              replica: "pod-2",
-              memoryMiB: 7 * 1024,
-            },
-          ],
+          allocations: [{ ...allocation, memoryMiB: 8 * 1024 }],
           samples: [
             sample("neutree_accelerator_memory_total_bytes", 15 * 1024 ** 3),
             sample("neutree_accelerator_memory_used_bytes", 11 * 1024 ** 3),
@@ -146,6 +138,9 @@ describe("GPU observation row", () => {
       expect(
         within(tooltip).queryAllByTestId("actual-marker-legend"),
       ).toHaveLength(inSegment ? 1 : 0);
+      expect(
+        within(tooltip).queryAllByText("observations.noMeasurement"),
+      ).toHaveLength(usedGiB == null ? 1 : 0);
     },
   );
 
