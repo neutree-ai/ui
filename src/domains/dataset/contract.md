@@ -134,8 +134,10 @@ and facts that change how far a result can be trusted.
 ## Permissions
 
 `dataset:read` list, detail and preview; `dataset:create` and `endpoint:trace-read` create; `dataset:update` cancel;
-`dataset:delete` delete. Reading a dataset needs no log permission. The role editor only names the access-log permission
-that create needs: it is sensitive, so nothing selects it for the user.
+`dataset:delete` delete. The menu entry and the pages need `dataset:read` in the workspace scope
+(`permissionScope: "workspace"`, `PermissionGate scope="workspace"`; Foundation "Menu and route permissions"). Reading
+a dataset needs no log permission. The role editor only names the access-log permission that create needs: it is
+sensitive, so nothing selects it for the user.
 
 ## Error mapping
 

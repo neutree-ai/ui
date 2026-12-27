@@ -30,3 +30,16 @@ describe("Alerting resources", () => {
     expect(resource?.meta?.permissionScope).toBe(scope);
   });
 });
+
+describe("Model service resources", () => {
+  it.each([["datasets", "dataset:read"]])(
+    "lists %s in the menu only with %s in the workspace",
+    (name, permission) => {
+      const resource = resources.find((r) => r.name === name);
+      expect(resource?.meta).toMatchObject({
+        requiredPermission: permission,
+        permissionScope: "workspace",
+      });
+    },
+  );
+});

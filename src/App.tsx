@@ -466,6 +466,8 @@ export const resources: ResourceProps[] = [
       workspaced: true,
       idColumnName: "metadata->name",
       parent: "model_service",
+      requiredPermission: "dataset:read",
+      permissionScope: "workspace",
     },
   },
   {
@@ -837,7 +839,14 @@ function App({ i18nProvider }: { i18nProvider: I18nProvider }) {
                   <Route path="edit/:id" element={<EndpointsEdit />} />
                   <Route path="create" element={<EndpointsCreate />} />
                 </Route>
-                <Route path="/:workspace/datasets">
+                <Route
+                  path="/:workspace/datasets"
+                  element={
+                    <PermissionGate permission="dataset:read" scope="workspace">
+                      <Outlet />
+                    </PermissionGate>
+                  }
+                >
                   <Route index element={<DatasetsList />} />
                   <Route path="create" element={<DatasetsCreate />} />
                   <Route path="show/:id" element={<DatasetsShow />} />
