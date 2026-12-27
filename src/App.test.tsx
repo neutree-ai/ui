@@ -32,7 +32,10 @@ describe("Alerting resources", () => {
 });
 
 describe("Model service resources", () => {
-  it.each([["datasets", "dataset:read"]])(
+  it.each([
+    ["datasets", "dataset:read"],
+    ["benchmarks", "benchmark:read"],
+  ])(
     "lists %s in the menu only with %s in the workspace",
     (name, permission) => {
       const resource = resources.find((r) => r.name === name);

@@ -22,11 +22,6 @@ export const buildState = ({ spec }: Pick<Dataset, "spec">) =>
 export const canCancelDataset = (dataset: Dataset): boolean =>
   !isBuiltinDataset(dataset) && isUnfinished(dataset) && !dataset.spec.cancel;
 
-/** `spec` is replaced whole on PATCH, so a cancel sends all of it back. */
-export const cancelPayload = (dataset: Dataset) => ({
-  spec: { ...dataset.spec, cancel: true },
-});
-
 /** The resource an access-log endpoint type names; null when unknown. */
 export const endpointResource = (type: string | null | undefined) =>
   type === "endpoint"

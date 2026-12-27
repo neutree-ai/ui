@@ -123,6 +123,7 @@ and facts that change how far a result can be trusted.
   Picking an endpoint without a type sets its type, because the API reads a name without a type as an endpoint;
   changing the type clears the endpoint.
 - Cancel: PATCH of the whole `spec` with `cancel: true`; `spec` is a composite column that PostgREST replaces whole.
+  `DatasetActions.tsx` gives the texts; the dialog and the request are `foundation/scene/ResourceCancel.tsx`.
   A PATCH that matches no row is an error, not a success. On a dataset that is already final the server accepts it
   without effect, and the refetch shows the phase.
 - Delete: shared soft delete, without the force option: deleting never waits for the job.

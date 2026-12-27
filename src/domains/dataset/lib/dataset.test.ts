@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { makeBuiltinDataset, makeDataset } from "../testing/builders";
 import {
   canCancelDataset,
-  cancelPayload,
   endpointResource,
   failureOf,
   histogramBars,
@@ -50,13 +49,6 @@ describe("cancel", () => {
     },
   ])("$name -> $can", ({ dataset, can }) => {
     expect(canCancelDataset(dataset)).toBe(can);
-  });
-
-  it("sends the whole spec back, because PATCH replaces it", () => {
-    const dataset = makeDataset(building);
-    expect(cancelPayload(dataset)).toEqual({
-      spec: { ...dataset.spec, cancel: true },
-    });
   });
 });
 

@@ -3,6 +3,7 @@ import { LoadingIcon } from "@/components/ui/loading";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { CreateButton } from "@/foundation/scene/CreateButton";
 import { DetailFields } from "@/foundation/scene/DetailFields";
+import { ErrorDetail } from "@/foundation/scene/ErrorDetail";
 import { Section } from "@/foundation/scene/Section";
 import { buildState, failureOf, isUnfinished } from "../lib/dataset";
 import { requestedSourceFields } from "../lib/detail-fields";
@@ -77,9 +78,3 @@ const Ended = ({ failure }: { failure: ReturnType<typeof failureOf> }) => {
     </Alert>
   );
 };
-
-const ErrorDetail = ({ text }: { text: string }) => (
-  <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-words font-mono text-xs leading-5 text-foreground">
-    {text}
-  </pre>
-);
