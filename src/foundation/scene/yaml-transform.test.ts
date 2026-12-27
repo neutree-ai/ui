@@ -5,9 +5,7 @@ import type {
   YamlResource,
 } from "./yaml-transform";
 import {
-  isValidYamlResource,
   kindToResourceType,
-  parseYamlDocuments,
   readImportDocuments,
   serializeToYaml,
   transformEntityForExport,
@@ -204,76 +202,6 @@ describe("kindToResourceType", () => {
   });
 });
 
-// --- parseYamlDocuments ---
-
-describe("parseYamlDocuments", () => {
-  it("parses a single YAML document", () => {
-    const input = `apiVersion: v1
-kind: Cluster
-metadata:
-  name: test-cluster
-spec:
-  replicas: 3`;
-
-    const result = parseYamlDocuments(input);
-    expect(result).toHaveLength(1);
-    expect(result[0].kind).toBe("Cluster");
-    expect(result[0].apiVersion).toBe("v1");
-  });
-
-  it("parses multi-document YAML", () => {
-    const input = `apiVersion: v1
-kind: Cluster
-metadata:
-  name: cluster-1
----
-apiVersion: v1
-kind: Endpoint
-metadata:
-  name: endpoint-1`;
-
-    const result = parseYamlDocuments(input);
-    expect(result).toHaveLength(2);
-    expect(result[0].kind).toBe("Cluster");
-    expect(result[1].kind).toBe("Endpoint");
-  });
-
-  it("throws on invalid YAML", () => {
-    const input = "{{{invalid yaml: [";
-    expect(() => parseYamlDocuments(input)).toThrow();
-  });
-
-  it("skips non-resource objects (missing apiVersion/kind)", () => {
-    const input = `foo: bar
-baz: 123
----
-apiVersion: v1
-kind: Cluster
-metadata:
-  name: test`;
-
-    const result = parseYamlDocuments(input);
-    expect(result).toHaveLength(1);
-    expect(result[0].kind).toBe("Cluster");
-  });
-
-  it("skips scalar documents", () => {
-    const input = `hello
----
-apiVersion: v1
-kind: Cluster
-metadata:
-  name: test`;
-
-    const result = parseYamlDocuments(input);
-    expect(result).toHaveLength(1);
-  });
-
-  it("returns empty array for empty content", () => {
-    expect(parseYamlDocuments("")).toHaveLength(0);
-  });
-});
-
 // --- readImportDocuments ---
 
 describe("readImportDocuments", () => {
@@ -308,6 +236,10 @@ hello`;
         },
       ],
     });
+  });
+
+  it("reads no documents from empty content", () => {
+    expect(readImportDocuments("")).toEqual({ documents: [] });
   });
 
   it("locates a syntax error in the whole input", () => {
@@ -377,64 +309,5 @@ describe("transformResourceForImport", () => {
   it("preserves spec", () => {
     const result = transformResourceForImport(resource, "ws");
     expect(result.spec).toEqual({ replicas: 3 });
-  });
-});
-
-// --- isValidYamlResource ---
-
-describe("isValidYamlResource", () => {
-  it("returns true for valid resource", () => {
-    expect(
-      isValidYamlResource({
-        apiVersion: "v1",
-        kind: "Cluster",
-        metadata: { name: "test" },
-      }),
-    ).toBe(true);
-  });
-
-  it("returns false when apiVersion is missing", () => {
-    expect(
-      isValidYamlResource({
-        kind: "Cluster",
-        metadata: { name: "test" },
-      }),
-    ).toBe(false);
-  });
-
-  it("returns false when kind is missing", () => {
-    expect(
-      isValidYamlResource({
-        apiVersion: "v1",
-        metadata: { name: "test" },
-      }),
-    ).toBe(false);
-  });
-
-  it("returns false when metadata.name is missing", () => {
-    expect(
-      isValidYamlResource({
-        apiVersion: "v1",
-        kind: "Cluster",
-        metadata: {},
-      }),
-    ).toBe(false);
-  });
-
-  it("returns false when metadata is missing", () => {
-    expect(
-      isValidYamlResource({
-        apiVersion: "v1",
-        kind: "Cluster",
-      }),
-    ).toBe(false);
-  });
-
-  it("returns false for null", () => {
-    expect(isValidYamlResource(null)).toBe(false);
-  });
-
-  it("returns false for non-object", () => {
-    expect(isValidYamlResource("string")).toBe(false);
   });
 });

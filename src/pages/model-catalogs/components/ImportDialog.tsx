@@ -29,8 +29,7 @@ import {
   isDuplicateNameError,
 } from "@/foundation/scene/error-message";
 import {
-  isValidYamlResource,
-  parseYamlDocuments,
+  readImportDocuments,
   transformResourceForImport,
 } from "@/foundation/scene/yaml-transform";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
@@ -39,6 +38,7 @@ type Source = "yaml" | "url" | "file";
 
 // Per-document result of a client-side import, shown in the results table.
 type ModelCatalogImportItem = {
+  // 1-based position of the document in the input.
   index: number;
   name?: string;
   ok: boolean;
@@ -158,8 +158,13 @@ export const ImportDialog = ({ open, onOpenChange }: ImportDialogProps) => {
         content = await res.text();
       }
 
-      const docs = parseYamlDocuments(content);
-      if (docs.length === 0) {
+      const read = readImportDocuments(content);
+      if ("syntaxError" in read) {
+        throw new Error(
+          t("components.yamlImport.errors.syntaxErrorAt", read.syntaxError),
+        );
+      }
+      if (read.documents.length === 0) {
         throw new Error(
           t(
             "model_catalogs.import.noDocuments",
@@ -174,10 +179,25 @@ export const ImportDialog = ({ open, onOpenChange }: ImportDialogProps) => {
       const items: ModelCatalogImportItem[] = [];
       const candidates: CatalogImportCandidate[] = [];
 
-      docs.forEach((doc, index) => {
-        const name = doc.metadata?.name;
+      for (const document of read.documents) {
+        const index = document.position;
 
-        if (doc.kind && doc.kind !== "ModelCatalog") {
+        if ("invalidFields" in document) {
+          items.push({
+            index,
+            name: document.name,
+            ok: false,
+            error: t("components.yamlImport.errors.invalidFields", {
+              fields: document.invalidFields.join(", "),
+            }),
+          });
+          continue;
+        }
+
+        const doc = document.resource;
+        const name = doc.metadata.name;
+
+        if (doc.kind !== "ModelCatalog") {
           items.push({
             index,
             name,
@@ -188,20 +208,7 @@ export const ImportDialog = ({ open, onOpenChange }: ImportDialogProps) => {
               { kind: doc.kind },
             ),
           });
-          return;
-        }
-
-        if (!isValidYamlResource(doc) || !name) {
-          items.push({
-            index,
-            name,
-            ok: false,
-            error: t(
-              "model_catalogs.import.invalidResource",
-              "Missing apiVersion, kind, or metadata.name.",
-            ),
-          });
-          return;
+          continue;
         }
 
         const values = transformResourceForImport(
@@ -216,7 +223,7 @@ export const ImportDialog = ({ open, onOpenChange }: ImportDialogProps) => {
           values,
           spec: doc.spec,
         });
-      });
+      }
 
       const run = await runCatalogImport(candidates, {
         readExisting: async (name, docWorkspace) => {
@@ -478,7 +485,7 @@ spec:
               <tbody>
                 {results.map((r) => (
                   <tr key={r.index} className="border-t">
-                    <td className="px-2 py-1 font-mono">{r.index + 1}</td>
+                    <td className="px-2 py-1 font-mono">{r.index}</td>
                     <td className="px-2 py-1">{r.name || <EmptyValue />}</td>
                     <td className="px-2 py-1">
                       <span

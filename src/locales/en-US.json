@@ -1230,7 +1230,6 @@
 			"created": "Created",
 			"fetchFailed": "Failed to fetch URL: {{status}} {{statusText}}",
 			"noDocuments": "No model catalog documents found in the input.",
-			"invalidResource": "Missing apiVersion, kind, or metadata.name.",
 			"successAll": "Imported {{count}} catalogs",
 			"failedAll": "All {{count}} imports failed",
 			"partial": "{{ok}} imported, {{failed}} failed",
