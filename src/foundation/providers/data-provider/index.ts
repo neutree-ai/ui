@@ -207,7 +207,7 @@ export const dataProvider = (
           return handleError(
             new PostgrestError({
               message: result.error,
-              code: "20001",
+              code: String(resp.status),
               details: "",
               hint: "",
             }),

@@ -184,6 +184,16 @@ describe("useRoleAssignmentForm", () => {
     setup();
   });
 
+  it("refuses to create without a name", async () => {
+    render(<TestForm />);
+    act(() => formRef?.setValue("spec.user_id", "u-1"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await screen.findByText("common.validation.nameRequired");
+    expect(refineForm.onFinish).not.toHaveBeenCalled();
+  });
+
   describe("scope", () => {
     it("builds a global spec", async () => {
       render(<TestForm />);
@@ -381,37 +391,31 @@ describe("useRoleAssignmentForm", () => {
       },
     });
 
-    it.each([
-      { name: "policy", role: "viewer" },
-      { name: "", role: "" },
-    ])(
-      "sends create name=$name and role=$role unchanged",
-      async ({ name, role }) => {
-        render(<TestForm />);
-        act(() => {
-          formRef?.setValue("spec.user_id", "u-1");
-          formRef?.setValue("metadata.name", name);
-          formRef?.setValue("spec.role", role);
-        });
-        fireEvent.click(screen.getByRole("button", { name: "Save" }));
-        await waitFor(() =>
-          expect(refineForm.onFinish).toHaveBeenCalledWith({
-            api_version: "v1",
-            kind: "RoleAssignment",
-            metadata: { name },
-            spec: {
-              user_id: "u-1",
-              workspace: "",
-              global: true,
-              role,
-              org_unit: null,
-              subject_kind: "User",
-              subject_name: null,
-            },
-          }),
-        );
-      },
-    );
+    it.each(["viewer", ""])("sends create role %j unchanged", async (role) => {
+      render(<TestForm />);
+      act(() => {
+        formRef?.setValue("spec.user_id", "u-1");
+        formRef?.setValue("metadata.name", "policy");
+        formRef?.setValue("spec.role", role);
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() =>
+        expect(refineForm.onFinish).toHaveBeenCalledWith({
+          api_version: "v1",
+          kind: "RoleAssignment",
+          metadata: { name: "policy" },
+          spec: {
+            user_id: "u-1",
+            workspace: "",
+            global: true,
+            role,
+            org_unit: null,
+            subject_kind: "User",
+            subject_name: null,
+          },
+        }),
+      );
+    });
 
     it.each([
       { label: "global user", fields: {} },
@@ -447,6 +451,7 @@ describe("useRoleAssignmentForm", () => {
 
     it("sends a Team subject and scope, then clears both on switching", async () => {
       render(<TestForm />);
+      act(() => formRef?.setValue("metadata.name", "policy"));
       selectKind(TEAM);
       fireEvent.click(screen.getByTestId("team-field-mock"));
       selectScope(TEAM_SCOPE);

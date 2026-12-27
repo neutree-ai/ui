@@ -38,7 +38,7 @@ function makeRole(permissions: string[], preset_key: string | null = null) {
 }
 
 describe("useRoleForm payloads", () => {
-  it.each(["reader", "", "Invalid Name"])(
+  it.each(["reader", "Invalid Name"])(
     "submits create name %j with the empty custom permission set",
     async (name) => {
       const { result } = renderRole("create");
@@ -56,6 +56,15 @@ describe("useRoleForm payloads", () => {
       });
     },
   );
+
+  it("refuses to create without a name", async () => {
+    const { result } = renderRole("create");
+
+    await act(() => result.current.form.handleSubmit(refineForm.onFinish)());
+
+    screen.getByText("common.validation.nameRequired");
+    expect(refineForm.onFinish).not.toHaveBeenCalled();
+  });
 
   it.each([
     { permissions: ["role:read"], preset: null, added: [] },

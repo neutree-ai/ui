@@ -8,6 +8,7 @@ import {
   isValidResourceName,
   isValidStorageQuantity,
   parseHttpUrl,
+  requiredText,
 } from "./validate";
 
 describe("isValidIPAddress", () => {
@@ -93,6 +94,19 @@ describe("isValidResourceName", () => {
     ["a_b", false],
   ])("%s -> %s", (name, valid) => {
     expect(isValidResourceName(name)).toBe(valid);
+  });
+});
+
+describe("requiredText", () => {
+  it.each([
+    { value: "alice", result: true },
+    { value: " alice ", result: true },
+    { value: "", result: "required" },
+    { value: "  ", result: "required" },
+    { value: null, result: "required" },
+    { value: undefined, result: "required" },
+  ])("$value -> $result", ({ value, result }) => {
+    expect(requiredText("required")(value)).toBe(result);
   });
 });
 

@@ -41,6 +41,7 @@ import { useLicense } from "@/foundation/license/use-license";
 import { FormCombobox } from "@/foundation/role/FormCombobox";
 import { FormSelect } from "@/foundation/role/FormSelect";
 import { profileOptionLabel } from "@/foundation/role/user-identity";
+import { requiredText } from "@/foundation/role/validate";
 import WorkspaceField from "@/foundation/role/WorkspaceField";
 import FormCardGrid from "@/foundation/scene/FormCardGrid";
 import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
@@ -220,6 +221,9 @@ export const useRoleAssignmentForm = ({
           {...form}
           name="metadata.name"
           label={t("common.fields.name")}
+          rules={{
+            validate: requiredText(t("common.validation.nameRequired")),
+          }}
         >
           <Input
             placeholder={t("role_assignments.placeholders.policyName")}
