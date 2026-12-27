@@ -4,9 +4,8 @@ import { useWorkspace } from "@/foundation/hooks/use-workspace";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { getErrorMessage } from "@/foundation/scene/error-message";
 import {
-  isValidYamlResource,
   kindToResourceType,
-  parseYamlDocuments,
+  readImportDocuments,
   transformResourceForImport,
 } from "@/foundation/scene/yaml-transform";
 
@@ -81,28 +80,52 @@ export const useYamlImport = () => {
         completed: 0,
         results: [],
       };
+      const addFailure = (resourceName: string, error: string) => {
+        newProgress.results.push({
+          resourceName,
+          resourceType: "yaml",
+          success: false,
+          error,
+        });
+        setProgress({ ...newProgress });
+      };
 
       try {
-        // Parse YAML content
-        const resources = parseYamlDocuments(yamlContent);
+        const read = readImportDocuments(yamlContent);
 
-        // Validate resources
-        const validResources = resources.filter((resource) => {
-          if (!isValidYamlResource(resource)) {
-            console.warn(
-              t("components.yamlImport.errors.invalidResourceStructure"),
-              resource,
-            );
-            return false;
-          }
-          return true;
-        });
+        if ("syntaxError" in read) {
+          addFailure(
+            t("components.yamlImport.errors.syntaxError"),
+            t("components.yamlImport.errors.syntaxErrorAt", read.syntaxError),
+          );
+          return;
+        }
 
-        newProgress.total = validResources.length;
+        if (read.documents.length === 0) {
+          addFailure("", t("components.yamlImport.errors.noDocuments"));
+          return;
+        }
+
+        newProgress.total = read.documents.length;
         setProgress({ ...newProgress });
 
-        // Process each resource
-        for (const resource of validResources) {
+        // Process each document
+        for (const document of read.documents) {
+          if ("invalidFields" in document) {
+            const { position, name, invalidFields } = document;
+            newProgress.completed++;
+            addFailure(
+              name
+                ? t("components.yamlImport.namedDocument", { position, name })
+                : t("components.yamlImport.document", { position }),
+              t("components.yamlImport.errors.invalidFields", {
+                fields: invalidFields.join(", "),
+              }),
+            );
+            continue;
+          }
+
+          const { resource } = document;
           const resourceType = kindToResourceType(resource.kind);
 
           newProgress.currentResource = resource.metadata.name;
@@ -192,6 +215,7 @@ export const useYamlImport = () => {
           t("components.yamlImport.errors.duringYamlImport"),
           error,
         );
+        addFailure("", getErrorMessage(error, t("common.errors.unknown")));
       } finally {
         setIsImporting(false);
       }

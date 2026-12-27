@@ -89,7 +89,10 @@ are listed in its contract.
 ## YAML import and export
 
 Import (`foundation/scene/use-yaml-import.ts`) creates a record only when `getOne` finds none; an existing name is
-skipped, never updated. Export (`foundation/scene/use-yaml-export.ts`) offers `EXPORTABLE_RESOURCES`; options default
+skipped, never updated. `readImportDocuments` reads the input: a syntax error imports nothing and shows one error with
+its line and column; a document without `apiVersion`, `metadata.name` or a string `kind` shows an error naming those
+fields while the other documents are still imported, in order; empty documents are ignored, and input with no other
+document shows an error. Export (`foundation/scene/use-yaml-export.ts`) offers `EXPORTABLE_RESOURCES`; options default
 to removing status, ids and timestamps, and each option acts alone: "ids" drops only the top-level `id` (metadata
 holds no generated ids), so timestamps stay unless their own option is on. Only `CREDENTIAL_RESOURCES` (clusters,
 image registries, model registries) are fetched through `/credentials/<type>` (needs `<kind>:read-credentials`) so
