@@ -56,7 +56,8 @@ Spec and permissions are nullable (`001_rbac`); UI types require both.
 
 ## Descriptions
 
-- Name: `common.fields.name`, placeholder `roles.placeholders.roleName`; no trim or validation.
+- Name: `common.fields.name`, placeholder `roles.placeholders.roleName`; required and nonblank
+  (`requiredText`, `common.validation.nameRequired`); no trim or format check.
 - Permissions: `common.fields.permissions`; no minimum, uniqueness or enum validation on submit.
   Choices come only from `ALL_PERMISSIONS`; loaded unlisted permissions remain in the submitted array.
 
@@ -138,7 +139,7 @@ permission/preset policy rejection, deletion 10129, soft-delete spec/status chan
    API: role update policy (`047_fix_role_soft_delete_policy`) rejects the retained non-null preset key.
    These paths let users attempt writes that fail. Ticket: TBD
 5. Invalid names lack field validation.
-   UI: `hooks/use-role-form.tsx:useRoleForm` has no name rules. API: `api.validate_metadata_name`
+   UI: `hooks/use-role-form.tsx:useRoleForm` only requires a nonblank name. API: `api.validate_metadata_name`
    (`004_required_fields`) enforces required, format and length. Users can submit invalid names and receive a toast
    instead of a field error. Ticket: TBD
 6. Human names are ignored.

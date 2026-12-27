@@ -27,10 +27,12 @@ import {
 import type { ApiKey } from "@/domains/api-key/types";
 import {
   ALL_WORKSPACES,
+  isValidWorkspace,
   useWorkspace,
   useWorkspaceOptions,
 } from "@/foundation/hooks/use-workspace";
 import { FormCombobox } from "@/foundation/role/FormCombobox";
+import { requiredText } from "@/foundation/role/validate";
 import { getErrorMessage } from "@/foundation/scene/error-message";
 import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
 import { useFormEnterSubmitGuard } from "@/foundation/scene/use-form-enter-submit-guard";
@@ -201,6 +203,11 @@ export const CreateApiKeyForm = ({
           {...form}
           name="workspace"
           label={t("common.fields.workspace")}
+          rules={{
+            validate: (value) =>
+              isValidWorkspace(value) ||
+              t("common.validation.workspaceRequired"),
+          }}
         >
           <FormCombobox
             placeholder={t("api_keys.placeholders.selectWorkspace")}
@@ -231,13 +238,11 @@ export const CreateApiKeyForm = ({
           name="name"
           label={t("common.fields.name")}
           rules={{
-            required: t("api_keys.messages.nameRequired"),
             maxLength: {
               value: 63,
               message: t("api_keys.messages.nameTooLong"),
             },
-            validate: (value) =>
-              value.trim().length > 0 || t("api_keys.messages.nameRequired"),
+            validate: requiredText(t("api_keys.messages.nameRequired")),
           }}
         >
           <Input />

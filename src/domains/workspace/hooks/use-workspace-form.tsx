@@ -2,6 +2,7 @@ import { useTranslation } from "@refinedev/core";
 import { useForm } from "@refinedev/react-hook-form";
 import { Input } from "@/components/ui/input";
 import type { Workspace } from "@/domains/workspace/types";
+import { requiredText } from "@/foundation/role/validate";
 import FormCardGrid from "@/foundation/scene/FormCardGrid";
 import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
 
@@ -29,6 +30,9 @@ export const useWorkspaceForm = ({ action }: { action: "create" | "edit" }) => {
           {...form}
           name="metadata.name"
           label={translate("common.fields.name")}
+          rules={{
+            validate: requiredText(translate("common.validation.nameRequired")),
+          }}
         >
           <Input
             placeholder={translate("workspaces.placeholders.workspaceName")}

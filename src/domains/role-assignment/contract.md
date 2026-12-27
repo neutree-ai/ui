@@ -81,7 +81,8 @@ Live indexes constrain subject/role/scope (`131`). UI type omits status.
 
 ## Descriptions
 
-`useRoleAssignmentForm`: name placeholder `role_assignments.placeholders.policyName`; no name/role rules.
+`useRoleAssignmentForm`: name placeholder `role_assignments.placeholders.policyName`; name required and nonblank
+(`requiredText`, `common.validation.nameRequired`); no role rule.
 Field errors are keys from `lib/role-assignment-form.ts`. User requires a truthy id (`validation.userRequired`); group name requires trimmed nonblank
 (`validation.teamRequired|orgUnitRequired`). Workspace requires trimmed nonblank (`validation.workspaceRequired`).
 Department/Team scope rejects blank strings but accepts null/undefined; payload text is not trimmed.
@@ -139,8 +140,8 @@ Unmapped: 10001/10003/10004 name, 10032 user, 10033 role, 10034 workspace, 10312
    `hooks/use-role-assignment-form.tsx:useRoleAssignmentForm` allows direct edit.
    API: role assignment update/delete policies (`131`) exclude admin-global-role-assignment.
    Users can attempt protected writes and receive a permission error. Ticket: TBD
-3. Required names and roles have no client validation.
-   UI: `hooks/use-role-assignment-form.tsx:useRoleAssignmentForm` registers both without rules.
+3. Name format and the required role have no client validation.
+   UI: `hooks/use-role-assignment-form.tsx:useRoleAssignmentForm` only requires a nonblank name.
    API: `api.validate_metadata_name` (`004`) rejects invalid names;
    `api.validate_role_assignments` (`131`) requires role.
    Users submit incomplete forms and see a toast instead of a field error. Ticket: TBD

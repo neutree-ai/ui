@@ -24,7 +24,7 @@ type TeamFieldProps = {
  * Inactive Team stays selectable but greyed: its assignments apply again once
  * it is Active.
  */
-export const TeamField = forwardRef<HTMLDivElement, TeamFieldProps>(
+export const TeamField = forwardRef<HTMLButtonElement, TeamFieldProps>(
   ({ value, onChange, disabled }, ref) => {
     const { t } = useTranslation();
     const { list, byName, isLoading } = useTeamsByName();

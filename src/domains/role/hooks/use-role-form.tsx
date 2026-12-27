@@ -3,6 +3,7 @@ import { useForm } from "@refinedev/react-hook-form";
 import { Input } from "@/components/ui/input";
 import PermissionsTreeField from "@/domains/role/components/PermissionsTreeField";
 import type { Role } from "@/domains/role/types";
+import { requiredText } from "@/foundation/role/validate";
 import FormCardGrid from "@/foundation/scene/FormCardGrid";
 import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
 
@@ -35,6 +36,9 @@ export const useRoleForm = ({ action }: { action: "create" | "edit" }) => {
           {...form}
           name="metadata.name"
           label={translate("common.fields.name")}
+          rules={{
+            validate: requiredText(translate("common.validation.nameRequired")),
+          }}
         >
           <Input
             placeholder={translate("roles.placeholders.roleName")}

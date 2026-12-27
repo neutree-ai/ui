@@ -93,7 +93,7 @@ Cleanup errors retry without advancing unless forced; force advances with the er
 ## Descriptions
 
 `useWorkspaceForm`: name label `common.fields.name`, placeholder `workspaces.placeholders.workspaceName`.
-No client validation, help or quota input.
+Name is required and nonblank (`requiredText`, `common.validation.nameRequired`). No format check, help or quota input.
 `metadata.workspace` is not populated from current selection when creating a Workspace.
 
 ## Overrides
@@ -111,10 +111,10 @@ and permission failures use this path. Deletion hints list types and counts.
 
 ## Known deviations
 
-1. Invalid names have no field validation.
-   UI: `hooks/use-workspace-form.tsx:useWorkspaceForm` registers name without rules.
+1. Malformed or overlong names have no field validation.
+   UI: `hooks/use-workspace-form.tsx:useWorkspaceForm` only requires a nonblank name.
    API: `api.validate_metadata_name` (`004_required_fields`) requires a valid name of at most 63 characters.
-   Users can submit blank or invalid names and receive a toast instead of a field error. Ticket: TBD
+   Users can submit such names and receive a toast instead of a field error. Ticket: TBD
 2. Creation remains offered after the backend workspace limit is reached.
    UI: `src/pages/workspaces/list.tsx:WorkspacesList` and `useWorkspaceForm` do not check workspace count or limit.
    API: `api.validate_workspace_limit` (`021_workspace_limits`) refuses another live workspace with 10042.
