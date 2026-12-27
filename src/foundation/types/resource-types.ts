@@ -108,9 +108,11 @@ export type ClusterNodeSpec = {
   name: string;
   disable?: boolean;
   cordon_devices?: string[] | null;
+  labels?: Record<string, string> | null;
 };
 
 export type NodeResourceStatus = ResourceStatus & {
+  labels?: Record<string, string> | null;
   ready?: boolean | null;
   control_plane?: boolean | null;
   unschedulable?: boolean | null;

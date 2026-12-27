@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { kubernetesCluster } from "@/domains/cluster/testing/visual-fixtures";
 import type { Cluster } from "@/domains/cluster/types";
 import {
   makeGpuDevice,
@@ -34,11 +35,60 @@ const t = (key: string, options?: Record<string, unknown>) => {
 };
 
 describe("NodeResourcesTable", () => {
+  it("offers label editing in the actions column without GPU capabilities", () => {
+    const cluster = structuredClone(kubernetesCluster);
+    const nodes = {
+      worker: {
+        ...makeNodeResources({}),
+        unschedulable: false,
+        labels: { "neutree.ai/team": "nlp" },
+      },
+    };
+    if (!cluster.status) throw new Error("Expected cluster status");
+    cluster.status.version = "v1.3.0";
+    cluster.status.resource_info = {
+      allocatable: null,
+      available: null,
+      node_resources: nodes,
+    };
+    const table = (canEdit: boolean, reservedNodeLabels?: string[]) => (
+      <NodeResourcesTable
+        cluster={cluster}
+        reservedNodeLabels={reservedNodeLabels}
+        canEdit={canEdit}
+        t={t}
+      />
+    );
+    const { rerender } = render(table(true));
+    screen.getByText("neutree.ai/team=nlp");
+    screen.getByText("clusters.cordon.disableNode");
+    expect(screen.queryByText("clusters.nodeLabels.edit")).toBeNull();
+    expect(screen.queryByText("clusters.nodeLabels.pending")).toBeNull();
+    rerender(table(true, []));
+    screen.getByRole("columnheader", { name: "table.actions" });
+    const action = screen.getByRole("button", {
+      name: "clusters.nodeLabels.edit",
+    });
+    expect(screen.getByText("neutree.ai/team=nlp").closest("td")).not.toBe(
+      action.closest("td"),
+    );
+    screen.getByText("clusters.cordon.disableNode");
+    rerender(table(false, []));
+    expect(
+      screen.queryByRole("columnheader", { name: "table.actions" }),
+    ).toBeNull();
+    screen.getByText("neutree.ai/team=nlp");
+  });
+
   it("shows node device resource pools under the expanded node", () => {
     render(
       <NodeResourcesTable
         cluster={clusterWithNodes({
           "node-a": {
+            labels: {
+              "kubernetes.io/hostname": "host-a",
+              "neutree.ai/pool": "blue",
+            },
             allocatable: makeResourceInfo(16, 64, {
               "Tesla-T4": { quantity: 1 },
             }),
@@ -63,6 +113,12 @@ describe("NodeResourcesTable", () => {
       />,
     );
 
+    screen.getByRole("columnheader", { name: "common.fields.labels" });
+    const labelCell = screen.getByRole("cell", {
+      name: /kubernetes.io\/hostname=host-a/,
+    });
+    within(labelCell).getByText("neutree.ai/pool=blue");
+    expect(within(labelCell).queryByText("node-a")).toBeNull();
     screen.getByText("Tesla-T4 · 0 in use · 1 total");
     expect(screen.queryByText("GPU-2")).toBeNull();
 

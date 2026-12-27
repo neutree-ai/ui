@@ -15,6 +15,7 @@ export interface SystemInfo {
   capabilities?: {
     cluster_cache_providers?: string[];
     accelerators?: AcceleratorCapabilities;
+    reserved_node_labels?: string[];
   };
   grafana_url?: string;
   version: string;

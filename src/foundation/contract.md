@@ -353,6 +353,14 @@ Only explicit `true` excludes a node or device from new placement based on obser
 Missing, null and `false` allow scheduling. Hardware health, physical inventory, observed
 usage and current allocations remain independent of the scheduling policy.
 
+Kubernetes reports optional `status.resource_info.node_resources[name].labels`
+from Node metadata. The node map key is the Node name. A hostname label may
+have a different value. Missing label data is unknown, while a present key can
+have an empty string value. `foundation/type/node-labels.ts` orders
+`kubernetes.io/hostname`, then `neutree.ai/` keys, then other keys.
+`GET /api/v1/system/info` reports `capabilities.reserved_node_labels`, the component-owned keys that are
+read-only in the node editor. Placement uses the full observed label map.
+
 Cluster and Endpoint share `gpu-device-resources`, `accelerator-observations` and `GpuObservationCard`. Backend
 observations: `observations.RegisterRoutes` / `handler` (`internal/routes/observations/accelerators.go`), `Snapshot` and
 metric samples; read permission follows the resource. Allocation snapshots use `v1.ClusterResources` and

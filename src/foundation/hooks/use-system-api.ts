@@ -19,5 +19,8 @@ export const useSystemApi = () => {
     error,
     refetch,
     grafanaUrl: systemInfo?.grafana_url,
+    reservedNodeLabels: error
+      ? undefined
+      : systemInfo?.capabilities?.reserved_node_labels,
   };
 };
