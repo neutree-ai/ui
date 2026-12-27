@@ -1,20 +1,20 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { YamlResource } from "@/foundation/scene/yaml-transform";
+import type {
+  readImportDocuments,
+  YamlResource,
+} from "@/foundation/scene/yaml-transform";
 
 // --- Module mocks ---
 
-const mockParseYamlDocuments = vi.fn<(content: string) => YamlResource[]>();
-const mockIsValidYamlResource = vi.fn<(doc: unknown) => boolean>();
+const mockReadImportDocuments = vi.fn<typeof readImportDocuments>();
 const mockKindToResourceType = vi.fn<(kind: string) => string>();
 const mockTransformResourceForImport =
   vi.fn<(resource: YamlResource, ws: string) => Record<string, unknown>>();
 
 vi.mock("@/foundation/scene/yaml-transform", () => ({
-  parseYamlDocuments: (...args: unknown[]) =>
-    mockParseYamlDocuments(...(args as [string])),
-  isValidYamlResource: (...args: unknown[]) =>
-    mockIsValidYamlResource(...(args as [unknown])),
+  readImportDocuments: (...args: unknown[]) =>
+    mockReadImportDocuments(...(args as [string])),
   kindToResourceType: (...args: unknown[]) =>
     mockKindToResourceType(...(args as [string])),
   transformResourceForImport: (...args: unknown[]) =>
@@ -68,6 +68,12 @@ function makeResource(
   };
 }
 
+function mockResources(...resources: YamlResource[]) {
+  mockReadImportDocuments.mockReturnValue({
+    documents: resources.map((resource, i) => ({ position: i + 1, resource })),
+  });
+}
+
 async function importHook() {
   const { useYamlImport } = await import("./use-yaml-import");
   return renderHook(() => useYamlImport());
@@ -78,9 +84,7 @@ async function importHook() {
 beforeEach(() => {
   vi.clearAllMocks();
 
-  const resource = makeResource();
-  mockParseYamlDocuments.mockReturnValue([resource]);
-  mockIsValidYamlResource.mockReturnValue(true);
+  mockResources(makeResource());
   mockKindToResourceType.mockReturnValue("clusters");
   mockTransformResourceForImport.mockReturnValue({
     api_version: "v1",
@@ -145,8 +149,7 @@ describe("useYamlImport", () => {
 
     it("excludes workspace meta for non-workspace-scoped resources", async () => {
       mockKindToResourceType.mockReturnValue("workspaces");
-      const resource = makeResource({ kind: "Workspace" });
-      mockParseYamlDocuments.mockReturnValue([resource]);
+      mockResources(makeResource({ kind: "Workspace" }));
       const { result } = await importHook();
 
       await act(() => result.current.importFromYaml("yaml-content"));
@@ -158,8 +161,7 @@ describe("useYamlImport", () => {
     });
 
     it("falls back to currentWorkspace when resource has no workspace", async () => {
-      const resource = makeResource({ metadata: { workspace: "" } });
-      mockParseYamlDocuments.mockReturnValue([resource]);
+      mockResources(makeResource({ metadata: { workspace: "" } }));
       const { result } = await importHook();
 
       await act(() => result.current.importFromYaml("yaml-content"));
@@ -173,8 +175,7 @@ describe("useYamlImport", () => {
     });
 
     it("uses workspace from YAML when present", async () => {
-      const resource = makeResource({ metadata: { workspace: "yaml-ws" } });
-      mockParseYamlDocuments.mockReturnValue([resource]);
+      mockResources(makeResource({ metadata: { workspace: "yaml-ws" } }));
       const { result } = await importHook();
 
       await act(() => result.current.importFromYaml("yaml-content"));
@@ -215,24 +216,65 @@ describe("useYamlImport", () => {
       });
     });
 
-    it("filters out invalid resources", async () => {
-      mockIsValidYamlResource.mockReturnValue(false);
+    it("reports an invalid document and imports the others", async () => {
+      mockReadImportDocuments.mockReturnValue({
+        documents: [
+          { position: 1, invalidFields: ["kind", "metadata.name"] },
+          { position: 2, resource: makeResource() },
+        ],
+      });
       const { result } = await importHook();
 
       await act(() => result.current.importFromYaml("yaml-content"));
 
-      expect(result.current.progress.total).toBe(0);
+      expect(result.current.progress).toMatchObject({
+        total: 2,
+        completed: 2,
+        results: [
+          {
+            resourceName: "components.yamlImport.document:1",
+            success: false,
+            error:
+              "components.yamlImport.errors.invalidFields:kind, metadata.name",
+          },
+          { resourceName: "my-cluster", success: true },
+        ],
+      });
+      expect(mockMutateAsync).toHaveBeenCalledOnce();
+    });
+
+    it.each([
+      {
+        input: "a syntax error",
+        read: {
+          syntaxError: { reason: "bad indentation", line: 4, column: 1 },
+        },
+        error: "components.yamlImport.errors.syntaxErrorAt:bad indentation,4,1",
+      },
+      {
+        input: "no documents",
+        read: { documents: [] },
+        error: "components.yamlImport.errors.noDocuments",
+      },
+    ])("reports $input as an error", async ({ read, error }) => {
+      mockReadImportDocuments.mockReturnValue(read);
+      const { result } = await importHook();
+
+      await act(() => result.current.importFromYaml("yaml-content"));
+
+      expect(result.current.progress.results).toMatchObject([
+        { success: false, error },
+      ]);
+      expect(result.current.isImporting).toBe(false);
       expect(mockMutateAsync).not.toHaveBeenCalled();
-      expect(mockGetOne).not.toHaveBeenCalled();
     });
 
     it("handles multiple resources with mixed results", async () => {
-      const resources = [
+      mockResources(
         makeResource({ metadata: { name: "r1" } }),
         makeResource({ metadata: { name: "r2" } }),
         makeResource({ metadata: { name: "r3" } }),
-      ];
-      mockParseYamlDocuments.mockReturnValue(resources);
+      );
 
       // r1 exists, r2 creates ok, r3 fails
       mockGetOne
@@ -279,14 +321,17 @@ describe("useYamlImport", () => {
       );
     });
 
-    it("sets isImporting to false when parse throws", async () => {
-      mockParseYamlDocuments.mockImplementation(() => {
+    it("reports an unexpected failure and stops importing", async () => {
+      mockReadImportDocuments.mockImplementation(() => {
         throw new Error("bad yaml");
       });
       const { result } = await importHook();
 
       await act(() => result.current.importFromYaml("yaml-content"));
 
+      expect(result.current.progress.results).toMatchObject([
+        { success: false, error: "bad yaml" },
+      ]);
       expect(result.current.isImporting).toBe(false);
     });
   });
@@ -301,7 +346,7 @@ describe("useYamlImport", () => {
 
       await act(() => result.current.importFromFile(file));
 
-      expect(mockParseYamlDocuments).toHaveBeenCalledWith("file-yaml-content");
+      expect(mockReadImportDocuments).toHaveBeenCalledWith("file-yaml-content");
     });
 
     it("records error when file read fails", async () => {
@@ -349,7 +394,7 @@ describe("useYamlImport", () => {
           Accept: "application/x-yaml, text/yaml, text/plain, */*",
         },
       });
-      expect(mockParseYamlDocuments).toHaveBeenCalledWith("url-yaml-content");
+      expect(mockReadImportDocuments).toHaveBeenCalledWith("url-yaml-content");
     });
 
     it("adds https:// prefix when protocol is missing", async () => {

@@ -130,6 +130,47 @@ export function parseYamlDocuments(content: string): YamlResource[] {
   return resources;
 }
 
+/** A non-empty document of an import, at its 1-based position in the input. */
+type ImportDocument =
+  | { position: number; resource: YamlResource }
+  | { position: number; name?: string; invalidFields: string[] };
+
+type YamlSyntaxError = { reason: string; line: number; column: number };
+
+/**
+ * Read every document of a YAML import, in order, telling importable resources
+ * from documents that lack a required field. Empty documents are left out. A
+ * syntax error anywhere makes the whole input unreadable.
+ */
+export function readImportDocuments(
+  content: string,
+): { documents: ImportDocument[] } | { syntaxError: YamlSyntaxError } {
+  const documents: ImportDocument[] = [];
+  let position = 0;
+
+  try {
+    yaml.loadAll(content, (doc) => {
+      position++;
+      if (doc === null || doc === undefined) return;
+      const invalidFields = invalidResourceFields(doc);
+      if (invalidFields.length === 0) {
+        documents.push({ position, resource: doc as YamlResource });
+      } else {
+        const name = (doc as Partial<YamlResource>).metadata?.name;
+        documents.push({ position, name, invalidFields });
+      }
+    });
+  } catch (error) {
+    if (!(error instanceof yaml.YAMLException)) throw error;
+    const { reason, mark } = error;
+    return {
+      syntaxError: { reason, line: mark.line + 1, column: mark.column + 1 },
+    };
+  }
+
+  return { documents };
+}
+
 /**
  * Transform a YAML resource for API consumption.
  * Converts apiVersion to api_version, applies workspace fallback, defaults labels.
@@ -152,15 +193,20 @@ export function transformResourceForImport(
   };
 }
 
+/** The fields an importable resource needs that `doc` lacks. */
+function invalidResourceFields(doc: unknown): string[] {
+  const { apiVersion, kind, metadata } = (doc ?? {}) as Partial<YamlResource>;
+  const invalid: string[] = [];
+  if (!apiVersion) invalid.push("apiVersion");
+  if (!kind || typeof kind !== "string") invalid.push("kind");
+  if (!metadata?.name) invalid.push("metadata.name");
+  return invalid;
+}
+
 /**
  * Type guard: check that a parsed YAML document has the minimum fields
  * required to be a valid importable resource (apiVersion, kind, metadata.name).
  */
 export function isValidYamlResource(doc: unknown): doc is YamlResource {
-  if (!doc || typeof doc !== "object") return false;
-  const obj = doc as Record<string, unknown>;
-  if (!obj.apiVersion || !obj.kind) return false;
-  const metadata = obj.metadata as Record<string, unknown> | undefined;
-  if (!metadata?.name) return false;
-  return true;
+  return invalidResourceFields(doc).length === 0;
 }
