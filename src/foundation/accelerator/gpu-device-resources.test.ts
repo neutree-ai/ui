@@ -107,6 +107,32 @@ describe("gpu device resource helpers", () => {
       devices,
     });
 
+  it.each(["full", "vgpu"] as const)(
+    "uses selected %s card capacity without crediting host resources",
+    (allocationMode) => {
+      const nodes = {
+        worker: placementNodeWithDevices([placementDevice("card-a", 0, 0)], 1),
+      };
+      const request = {
+        allocationMode,
+        gpuPerReplica: 1,
+        replicaCount: 1,
+        selectedAccelerator: placementAccelerator,
+        memoryMiBPerCard: 4096,
+        coreUnitsPerCard: 50,
+      };
+      expect(calculateGpuPlacementCapacity(nodes, request).gpu).toBe("fail");
+      const selected = { ...request, deviceCapacity: "allocatable" as const };
+      expect(calculateGpuPlacementCapacity(nodes, selected).overall).toBe(
+        "pass",
+      );
+      expect(
+        calculateGpuPlacementCapacity(nodes, { ...selected, cpuPerReplica: 2 })
+          .overall,
+      ).toBe("fail");
+    },
+  );
+
   it("keeps every multi-card replica on one node", () => {
     const result = calculateGpuPlacementCapacity(
       {

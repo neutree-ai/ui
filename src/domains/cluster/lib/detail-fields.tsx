@@ -1,11 +1,11 @@
 import type { TFunction } from "i18next";
 import ClusterType from "@/domains/cluster/components/ClusterType";
 import { ClusterVersion } from "@/domains/cluster/components/ClusterVersion";
-import { isAcceleratorVirtualizationEnabled } from "@/domains/cluster/lib/accelerator-virtualization";
 import { isKubernetesCluster } from "@/domains/cluster/lib/cluster-type";
 import { getAccessModeLabel } from "@/domains/cluster/lib/get-access-mode-label";
 import { getCacheType } from "@/domains/cluster/lib/get-cache-type";
 import type { Cluster, ModelCache } from "@/domains/cluster/types";
+import { isAcceleratorVirtualizationEnabled } from "@/foundation/accelerator/feature-availability";
 import { type DetailField, field } from "@/foundation/scene/detail-field";
 import { ShowButton } from "@/foundation/scene/ShowButton";
 

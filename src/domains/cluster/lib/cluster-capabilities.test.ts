@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { bareKubernetesCluster } from "../testing/visual-fixtures";
 import {
   getCapabilityAvailability,
   isCapabilityEnabled,
-} from "./cluster-capabilities";
+} from "@/foundation/accelerator/feature-availability";
+import { bareKubernetesCluster } from "../testing/visual-fixtures";
 
 const cluster = {
   ...bareKubernetesCluster,

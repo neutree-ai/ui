@@ -174,6 +174,42 @@ Tests beside each; the hook tests prove the wiring.
 
 ## Submit and reopen
 
+Every spec update replaces the full desired spec, including pause and resume.
+Omitting `spec.placement`, sending null or leaving both selectors empty clears
+the user's constraints. Metadata-only writes leave the stored spec intact.
+Use the latest CLI when updating endpoints. The UI ships with the API.
+
+Kubernetes accepts `spec.placement.node_selector` (all labels must match)
+and `device_selector` (node and physical device IDs) independently or together.
+The effective pool is their intersection with template and cache constraints.
+Manual selection uses the accelerator plugin's `device_placement` rule from
+`GET /api/v1/system/info` under `capabilities.accelerators`, the running cluster version (minimum
+`v1.3.0` for HAMi device placement) and the
+managed HAMi component's readiness. The separate `device_cordon` gate does
+not apply to placement. Existing selections remain removable if the rule is unavailable.
+The optional label picker reads the scheduling inventory. Values are unique
+per key and counted across nodes satisfying the other labels. Picking the same
+key replaces its value. Empty values match only nodes carrying the key.
+With missing labels, preserve existing selections and defer unknown matches to
+the scheduler. With known labels, exclude mismatches from the capacity check,
+keeping previously selected devices visible and removable. An empty
+intersection blocks submission. Core renders hard scheduling constraints without
+querying live capacity or device registration. Unsatisfied constraints can leave Pods pending.
+Automatic device selection clears only the device selector. Manual selection
+groups physical devices by node and supports search by node, index and ID.
+Changing replica count, card count above zero or allocation mode preserves
+the pool. Clearing the accelerator or requesting zero cards clears the pool.
+The UI checks per-node capacity on selected parent cards using allocatable device
+shares and retains CPU and memory limits. A busy device can be selected.
+Missing selections remain removable. A cluster change resets placement and a
+product change clears devices only. The review and detail views show the request
+separately from actual allocations. A placement-only change enables Save on the
+resources step. Reordering label keys, nodes or device IDs alone does not.
+Catalogs never inherit placement. The basic tab displays configured labels and
+candidate device IDs grouped by node in a Placement section, including when
+paused. Kubernetes endpoints with no constraints show unrestricted labels and
+automatic selection. SSH endpoints omit this section.
+
 `useEndpointForm.refineCore.onFinish` clones values, runs `transformEndpointValues` and forwards the record. Resource
 numbers become strings; replicas becomes a number; GPU zero removes accelerator and no accelerator forces GPU zero;
 vGPU memory/core flatten; memory_percent, core-only virtualization, empty values and custom accelerator keys disappear.
@@ -212,7 +248,8 @@ Capacity pools: `lib/endpoint-deploy-resources.ts`; resolved-model summary, vari
 - `ModelTask` omits the standalone border token; presentation differences have no recorded reason.
 - GPU zero strips accelerator to satisfy positive-count admission; clearing or auto-reconciling the picker also sets
   GPU zero.
-- Client capacity checks exceed server admission, which leaves placement to scheduling.
+- Client capacity checks use the scheduling inventory. Server admission checks the selected
+  device pool's static capacity, while the scheduler determines current availability.
 - Hidden model data is cleared because users cannot correct fields absent from model-free engine forms (hook comment).
 - Recipe verified hardware ranks choices without excluding others (hook comment).
 - Allowlist and positive-replica form restrictions: reason unknown.

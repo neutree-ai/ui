@@ -4,9 +4,9 @@ import {
   getNodeSpec,
   getSchedulingState,
 } from "@/foundation/accelerator/device-resource-utils";
+import { getCapabilityAvailability } from "@/foundation/accelerator/feature-availability";
 import type { DeviceResource } from "@/foundation/types/resource-types";
 import type { AcceleratorCapabilities } from "@/foundation/types/system-types";
-import { getCapabilityAvailability } from "./cluster-capabilities";
 import { buildNodePolicyUpdate } from "./node-policy";
 import { observedGpuFromDevice } from "./observed-gpu";
 

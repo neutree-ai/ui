@@ -114,7 +114,10 @@ type GpuDeviceResourceFilters = {
 
 type PhysicalCardUsageAllocationMode = "full" | "fractional" | "vgpu";
 
+type DeviceCapacitySource = "available" | "allocatable";
+
 type PhysicalCardUsageOptions = {
+  deviceCapacity?: DeviceCapacitySource;
   allocationMode: PhysicalCardUsageAllocationMode;
   selectedAccelerator?: SelectedAccelerator | null;
   requestedPerReplica: number;
@@ -265,24 +268,28 @@ const sumDevicePoolsByProduct = (
 const canSchedule = (device: DeviceResource) =>
   device.health && !device.unschedulable;
 
-const hasFullCardAvailabilitySignals = (device: DeviceResource) =>
+const hasFullCardAvailabilitySignals = (
+  device: DeviceResource,
+  source: DeviceCapacitySource,
+) =>
   Number.isFinite(device.allocatable?.memory_mib) &&
-  Number.isFinite(device.available?.memory_mib) &&
+  Number.isFinite(device[source]?.memory_mib) &&
   Number.isFinite(device.allocatable?.core_units) &&
-  Number.isFinite(device.available?.core_units);
+  Number.isFinite(device[source]?.core_units);
 
 export const isDeviceAvailableForFullCardAllocation = (
   device: DeviceResource,
+  source: DeviceCapacitySource = "available",
 ) =>
   Boolean(
     canSchedule(device) &&
-      hasFullCardAvailabilitySignals(device) &&
+      hasFullCardAvailabilitySignals(device, source) &&
       isAtLeastWithTolerance(
-        Number(device.available?.memory_mib),
+        Number(device[source]?.memory_mib),
         Number(device.allocatable?.memory_mib),
       ) &&
       isAtLeastWithTolerance(
-        Number(device.available?.core_units),
+        Number(device[source]?.core_units),
         Number(device.allocatable?.core_units),
       ),
   );
@@ -299,11 +306,6 @@ export function countFullCardAvailableDevicesByProduct(
   for (const nodeStatus of Object.values(nodeResources)) {
     for (const device of nodeStatus.devices ?? []) {
       const current = result.get(device.product) ?? 0;
-      if (!hasFullCardAvailabilitySignals(device)) {
-        result.set(device.product, current);
-        continue;
-      }
-
       result.set(
         device.product,
         current + (isDeviceAvailableForFullCardAllocation(device) ? 1 : 0),
@@ -576,8 +578,9 @@ export function addBackEndpointDeviceAllocationsToNodeResources(
 const getDeviceFractionalGpuSlotCapacity = (
   device: DeviceResource,
   requestedPerReplica: number,
+  source: DeviceCapacitySource,
 ) => {
-  const availableCoreUnits = toFiniteNumber(device.available?.core_units);
+  const availableCoreUnits = toFiniteNumber(device[source]?.core_units);
   const requiredCoreUnits = getFractionalGpuCoreRequirement(
     requestedPerReplica,
     device.allocatable?.core_units,
@@ -601,9 +604,10 @@ const canDeviceSatisfyVgpuRequest = (
   device: DeviceResource,
   memoryMiBPerCard: number,
   coreUnitsPerCard: number,
+  source: DeviceCapacitySource,
 ) => {
-  const availableMemoryMiB = toFiniteNumber(device.available?.memory_mib) ?? 0;
-  const availableCoreUnits = toFiniteNumber(device.available?.core_units) ?? 0;
+  const availableMemoryMiB = toFiniteNumber(device[source]?.memory_mib) ?? 0;
+  const availableCoreUnits = toFiniteNumber(device[source]?.core_units) ?? 0;
 
   if (!canSchedule(device) || memoryMiBPerCard <= 0) {
     return false;
@@ -627,6 +631,7 @@ export function calculatePhysicalCardUsageForRequest(
   nodeResources: Record<string, NodeResourceStatus> | null | undefined,
   options: PhysicalCardUsageOptions,
 ) {
+  const source = options.deviceCapacity ?? "available";
   const requested = Math.max(
     0,
     Number(options.requestedPerReplica || 0) *
@@ -656,6 +661,7 @@ export function calculatePhysicalCardUsageForRequest(
         const devicePlacementCapacity = getDeviceFractionalGpuSlotCapacity(
           device,
           Number(options.requestedPerReplica || 0),
+          source,
         );
         if (devicePlacementCapacity > 0) {
           available += 1;
@@ -666,12 +672,13 @@ export function calculatePhysicalCardUsageForRequest(
 
       const canSatisfyRequest =
         (options.allocationMode === "full" &&
-          isDeviceAvailableForFullCardAllocation(device)) ||
+          isDeviceAvailableForFullCardAllocation(device, source)) ||
         (options.allocationMode === "vgpu" &&
           canDeviceSatisfyVgpuRequest(
             device,
             memoryMiBPerCard,
             coreUnitsPerCard,
+            source,
           ));
 
       if (canSatisfyRequest) {
@@ -719,6 +726,7 @@ type GpuPlacementCapacity = {
 };
 
 type GpuPlacementOptions = {
+  deviceCapacity?: DeviceCapacitySource;
   allocationMode: GpuPlacementAllocationMode;
   coreUnitsPerCard?: number | null;
   cpuPerReplica?: number | null;
@@ -1324,10 +1332,11 @@ const buildPlacementSnapshot = (
       }
 
       matchingDeviceCount += 1;
+      const capacity = device[options.deviceCapacity ?? "available"];
       const totalMemoryMiB = toFiniteNumber(device.allocatable?.memory_mib);
-      const availableMemoryMiB = toFiniteNumber(device.available?.memory_mib);
+      const availableMemoryMiB = toFiniteNumber(capacity?.memory_mib);
       const totalCoreUnits = toFiniteNumber(device.allocatable?.core_units);
-      const availableCoreUnits = toFiniteNumber(device.available?.core_units);
+      const availableCoreUnits = toFiniteNumber(capacity?.core_units);
       const memoryRequired = options.allocationMode !== "fractional";
       const coreRequired =
         options.allocationMode !== "vgpu" ||
@@ -1713,6 +1722,7 @@ export function calculateGpuPlacementCapacity(
 export function sumMatchingDeviceAvailableResources(
   nodeResources: Record<string, NodeResourceStatus> | null | undefined,
   selectedAccelerator?: SelectedAccelerator | null,
+  source: DeviceCapacitySource = "available",
 ) {
   let memoryMiB = 0;
   let coreUnits = 0;
@@ -1733,8 +1743,8 @@ export function sumMatchingDeviceAvailableResources(
         continue;
       }
 
-      memoryMiB += toFiniteNumber(device.available?.memory_mib) ?? 0;
-      coreUnits += toFiniteNumber(device.available?.core_units) ?? 0;
+      memoryMiB += toFiniteNumber(device[source]?.memory_mib) ?? 0;
+      coreUnits += toFiniteNumber(device[source]?.core_units) ?? 0;
     }
   }
 
@@ -1958,6 +1968,7 @@ export function buildGpuDeviceResourceRows(
 export function calculateVgpuCardCapacity(
   nodeResources: Record<string, NodeResourceStatus> | null | undefined,
   options: {
+    deviceCapacity?: DeviceCapacitySource;
     selectedAccelerator?: SelectedAccelerator | null;
     memoryMiBPerCard?: number | null;
     coreUnitsPerCard?: number | null;
@@ -2000,8 +2011,9 @@ export function calculateVgpuCardCapacity(
       }
 
       matchingDeviceCount += 1;
-      const availableMemoryMiB = Number(device.available?.memory_mib || 0);
-      const availableCoreUnits = Number(device.available?.core_units || 0);
+      const capacity = device[options.deviceCapacity ?? "available"];
+      const availableMemoryMiB = Number(capacity?.memory_mib || 0);
+      const availableCoreUnits = Number(capacity?.core_units || 0);
       if (availableMemoryMiB <= 0 || availableCoreUnits <= 0) {
         continue;
       }
@@ -2032,6 +2044,7 @@ export function calculateVgpuCardCapacity(
 export function calculateVgpuMemoryBoundaryMiB(
   nodeResources: Record<string, NodeResourceStatus> | null | undefined,
   options: {
+    deviceCapacity?: DeviceCapacitySource;
     selectedAccelerator?: SelectedAccelerator | null;
     requestedCardCount?: number | null;
     coreUnitsPerCard?: number | null;
@@ -2066,8 +2079,9 @@ export function calculateVgpuMemoryBoundaryMiB(
         continue;
       }
 
-      const availableMemoryMiB = Number(device.available?.memory_mib || 0);
-      const availableCoreUnits = Number(device.available?.core_units || 0);
+      const capacity = device[options.deviceCapacity ?? "available"];
+      const availableMemoryMiB = Number(capacity?.memory_mib || 0);
+      const availableCoreUnits = Number(capacity?.core_units || 0);
       if (availableMemoryMiB <= 0 || availableCoreUnits <= 0) continue;
 
       devices.push({ availableCoreUnits, availableMemoryMiB });

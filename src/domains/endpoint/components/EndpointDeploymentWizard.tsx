@@ -31,6 +31,7 @@ import {
   endpointWizardIssues,
   LAST_ENDPOINT_STEP,
 } from "@/domains/endpoint/lib/endpoint-wizard";
+import { placementSummary } from "@/domains/endpoint/lib/placement";
 import {
   CAPACITY_METRIC_LABELS,
   type EndpointReviewContext,
@@ -109,7 +110,11 @@ function DeploymentSummary<T extends FieldValues>({
       className="rounded-lg border bg-[var(--nt-fill-neutral-white)] p-4 xl:sticky xl:top-4 xl:self-start"
       aria-label={t("endpoints.wizard.summary.title")}
     >
-      <Tabs defaultValue="weights">
+      <Tabs
+        defaultValue={
+          placementSummary(values.spec?.placement) ? "configuration" : "weights"
+        }
+      >
         <TabsList
           className="grid w-full grid-cols-2"
           aria-label={t("endpoints.wizard.summary.title")}
@@ -180,8 +185,10 @@ function CatalogOriginValue({
 
 function ReviewRisks({
   reviewContext,
+  constrained,
 }: {
   reviewContext: EndpointReviewContext;
+  constrained: boolean;
 }) {
   const { t } = useTranslation();
   const risks: Array<{ key: string; content: ReactNode }> = [];
@@ -255,10 +262,12 @@ function ReviewRisks({
       {capacity && capacity.length > 0 && (
         <div className="mt-3">
           <h3 className="text-xs font-medium text-muted-foreground">
-            {t(
-              "endpoints.wizard.review.capacity",
-              "Request vs available capacity",
-            )}
+            {constrained
+              ? t("endpoints.placement.precheck")
+              : t(
+                  "endpoints.wizard.review.capacity",
+                  "Request vs available capacity",
+                )}
           </h3>
           <div className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {capacity.map((metric) => {
@@ -288,7 +297,9 @@ function ReviewRisks({
                       {labels.unit && ` ${t(labels.unit)}`}
                     </dd>
                     <dt className="text-muted-foreground">
-                      {t("endpoints.wizard.review.available", "Available")}
+                      {constrained
+                        ? t("endpoints.placement.scope")
+                        : t("endpoints.wizard.review.available", "Available")}
                     </dt>
                     <dd className="text-right font-medium tabular-nums">
                       {capacityValue(metric.available)}
@@ -333,6 +344,7 @@ function ReviewStep<T extends FieldValues>({
   const summary = endpointReviewSummary(values);
   const cache = values.spec.kv_cache;
   const advanced = values.spec.deployment_options?.scheduler?.type;
+  const placement = placementSummary(values.spec.placement);
   const resourceIssues = issues.filter(
     (issue) => issue.step === EndpointStep.resources,
   );
@@ -358,6 +370,11 @@ function ReviewStep<T extends FieldValues>({
         <>
           {summary.resources.cluster ?? <EmptyValue />} ·{" "}
           {t("endpoints.wizard.review.resources", summary.resources)}
+          {placement && (
+            <span className="block break-all">
+              {t("endpoints.placement.title")} · {placement}
+            </span>
+          )}
         </>
       ),
     },
@@ -518,7 +535,10 @@ function ReviewStep<T extends FieldValues>({
           </div>
         </section>
 
-        <ReviewRisks reviewContext={reviewContext} />
+        <ReviewRisks
+          reviewContext={reviewContext}
+          constrained={Boolean(placement)}
+        />
 
         <section className="px-4 py-3">
           <h2 className="text-sm font-semibold">
