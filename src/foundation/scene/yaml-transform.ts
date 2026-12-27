@@ -109,27 +109,6 @@ export function kindToResourceType(kind: string): string {
   return parts.join("_");
 }
 
-/**
- * Parse a YAML string (possibly multi-document) into an array of YamlResource objects.
- * Non-resource documents (missing apiVersion/kind) are silently skipped.
- */
-export function parseYamlDocuments(content: string): YamlResource[] {
-  const resources: YamlResource[] = [];
-
-  yaml.loadAll(content, (doc) => {
-    if (
-      doc &&
-      typeof doc === "object" &&
-      "apiVersion" in doc &&
-      "kind" in doc
-    ) {
-      resources.push(doc as YamlResource);
-    }
-  });
-
-  return resources;
-}
-
 /** A non-empty document of an import, at its 1-based position in the input. */
 type ImportDocument =
   | { position: number; resource: YamlResource }
@@ -195,18 +174,10 @@ export function transformResourceForImport(
 
 /** The fields an importable resource needs that `doc` lacks. */
 function invalidResourceFields(doc: unknown): string[] {
-  const { apiVersion, kind, metadata } = (doc ?? {}) as Partial<YamlResource>;
+  const { apiVersion, kind, metadata } = doc as Partial<YamlResource>;
   const invalid: string[] = [];
   if (!apiVersion) invalid.push("apiVersion");
   if (!kind || typeof kind !== "string") invalid.push("kind");
   if (!metadata?.name) invalid.push("metadata.name");
   return invalid;
-}
-
-/**
- * Type guard: check that a parsed YAML document has the minimum fields
- * required to be a valid importable resource (apiVersion, kind, metadata.name).
- */
-export function isValidYamlResource(doc: unknown): doc is YamlResource {
-  return invalidResourceFields(doc).length === 0;
 }
