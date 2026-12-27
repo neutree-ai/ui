@@ -102,6 +102,23 @@ describe("user creation", () => {
       });
     },
   );
+
+  it("reports the HTTP status of a refused creation", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(JSON.stringify({ error: "refused" }), { status: 400 }),
+        ),
+    );
+    await expect(
+      dataProvider(client as never).create({
+        resource: "user_profiles",
+        variables: {},
+      }),
+    ).rejects.toMatchObject({ message: "refused", statusCode: 400 });
+  });
 });
 
 describe("soft-delete payloads", () => {

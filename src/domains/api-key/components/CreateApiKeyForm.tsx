@@ -27,6 +27,7 @@ import {
 import type { ApiKey } from "@/domains/api-key/types";
 import {
   ALL_WORKSPACES,
+  isValidWorkspace,
   useWorkspace,
   useWorkspaceOptions,
 } from "@/foundation/hooks/use-workspace";
@@ -201,6 +202,11 @@ export const CreateApiKeyForm = ({
           {...form}
           name="workspace"
           label={t("common.fields.workspace")}
+          rules={{
+            validate: (value) =>
+              isValidWorkspace(value) ||
+              t("common.validation.workspaceRequired"),
+          }}
         >
           <FormCombobox
             placeholder={t("api_keys.placeholders.selectWorkspace")}

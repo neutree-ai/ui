@@ -184,6 +184,16 @@ describe("useRoleAssignmentForm", () => {
     setup();
   });
 
+  it("refuses to create without a name", async () => {
+    render(<TestForm />);
+    act(() => formRef?.setValue("spec.user_id", "u-1"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await screen.findByText("common.validation.nameRequired");
+    expect(refineForm.onFinish).not.toHaveBeenCalled();
+  });
+
   describe("scope", () => {
     it("builds a global spec", async () => {
       render(<TestForm />);
@@ -383,7 +393,7 @@ describe("useRoleAssignmentForm", () => {
 
     it.each([
       { name: "policy", role: "viewer" },
-      { name: "", role: "" },
+      { name: "policy", role: "" },
     ])(
       "sends create name=$name and role=$role unchanged",
       async ({ name, role }) => {
@@ -447,6 +457,7 @@ describe("useRoleAssignmentForm", () => {
 
     it("sends a Team subject and scope, then clears both on switching", async () => {
       render(<TestForm />);
+      act(() => formRef?.setValue("metadata.name", "policy"));
       selectKind(TEAM);
       fireEvent.click(screen.getByTestId("team-field-mock"));
       selectScope(TEAM_SCOPE);

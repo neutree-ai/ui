@@ -46,6 +46,27 @@ function Harness({
 const getTrigger = () => screen.getByRole("combobox");
 
 describe("FormCombobox", () => {
+  it("puts focus on the trigger when a submit finds the field empty", async () => {
+    function RequiredHarness() {
+      const form = useForm<FieldValues>({ defaultValues: { task: "" } });
+      return (
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(vi.fn())}>
+            <FormFieldGroup {...form} name="task" rules={{ required: "empty" }}>
+              <FormCombobox options={OPTIONS} />
+            </FormFieldGroup>
+            <button type="submit">Save</button>
+          </form>
+        </Form>
+      );
+    }
+    render(<RequiredHarness />);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await screen.findByText("empty");
+    expect(document.activeElement).toBe(getTrigger());
+  });
+
   it.each([
     { fieldValue: null, shown: "Select task" },
     { fieldValue: undefined, shown: "Select task" },

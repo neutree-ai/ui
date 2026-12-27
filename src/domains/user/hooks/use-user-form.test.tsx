@@ -76,6 +76,16 @@ describe("useUserForm", () => {
     });
   });
 
+  it("refuses to create without a name", async () => {
+    const { result } = renderCreate();
+    typePasswords("password123", "password123");
+
+    await act(() => result.current.form.handleSubmit(refineForm.onFinish)());
+
+    screen.getByText("common.validation.nameRequired");
+    expect(refineForm.onFinish).not.toHaveBeenCalled();
+  });
+
   it("submits create values and forwards the returned id, department and teams", async () => {
     const onCreated = vi.fn();
     const { result } = renderForm(

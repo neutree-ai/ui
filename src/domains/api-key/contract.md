@@ -135,7 +135,7 @@ supplies `isProjectTeam`; usage fields, permissions and key writes are unchanged
 ## Descriptions
 
 `CreateApiKeyForm` and `ApiKeyLimitsCard` require a trimmed-nonblank human name of at most 63 characters; transmitted
-create text is not trimmed. Workspace has no required rule. Description and Project are optional.
+create text is not trimmed. Workspace is required (`isValidWorkspace`, `common.validation.workspaceRequired`). Description and Project are optional.
 `ApiKeyPolicyFields` validates positive integer rates, token amounts and overlap (`api_keys.limits.*` errors).
 `list_invokable_models` supplies pinned choices; personal RPC failures fall back to readable endpoints.
 Wildcard and unavailable entries retain their identities. Application choices have no fallback.

@@ -7,6 +7,7 @@ import {
   profileEmail,
   profileIdentitySource,
 } from "@/foundation/role/user-identity";
+import { requiredText } from "@/foundation/role/validate";
 import FormCardGrid from "@/foundation/scene/FormCardGrid";
 import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
 import { EMPTY_VALUE } from "@/foundation/type/EmptyValue";
@@ -112,6 +113,7 @@ export const useUserForm = ({
             {...form}
             name="name"
             label={translate("common.fields.name")}
+            rules={requiredText(translate("common.validation.nameRequired"))}
           >
             <Input
               placeholder={translate("user_profiles.placeholders.userName")}

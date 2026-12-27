@@ -35,8 +35,8 @@ function makeWorkspace(display_name: string | null) {
 }
 
 describe("useWorkspaceForm payloads", () => {
-  it.each(["research", "", "Invalid Name", " research "])(
-    "submits create name %j without trimming or client rejection",
+  it.each(["research", "Invalid Name", " research "])(
+    "submits create name %j without trimming or a format check",
     async (name) => {
       const { result } = renderWorkspace("create");
       fireEvent.change(screen.getByLabelText("common.fields.name"), {
@@ -52,6 +52,18 @@ describe("useWorkspaceForm payloads", () => {
       });
     },
   );
+
+  it.each(["", "  "])("refuses to create with name %j", async (name) => {
+    const { result } = renderWorkspace("create");
+    fireEvent.change(screen.getByLabelText("common.fields.name"), {
+      target: { value: name },
+    });
+
+    await act(() => result.current.form.handleSubmit(refineForm.onFinish)());
+
+    screen.getByText("common.validation.nameRequired");
+    expect(refineForm.onFinish).not.toHaveBeenCalled();
+  });
 
   it.each(["Research", "", null])(
     "reopens display name %j and preserves the loaded record on untouched submit",

@@ -44,6 +44,8 @@ vi.mock("@/foundation/hooks/use-copy-to-clipboard", () => ({
 vi.mock("@/foundation/hooks/use-workspace", () => ({
   ALL_WORKSPACES: "_all_",
   useWorkspace: () => ({ current: "_all_", isLoading: false }),
+  isValidWorkspace: (workspace: string) =>
+    Boolean(workspace) && workspace !== "_all_",
   useWorkspaceOptions: () => ({ workspaces: [], isLoading: false }),
 }));
 
@@ -116,6 +118,15 @@ describe("CreateApiKeyForm", () => {
     });
     await screen.findByText("created-secret");
     expect(screen.queryByTestId("field-name")).toBeNull();
+  });
+
+  it("refuses to create without a workspace and keeps the input", async () => {
+    render(<CreateApiKeyForm onClose={vi.fn()} />);
+    submitNamed("my-key");
+
+    await screen.findByText("common.validation.workspaceRequired");
+    expect(mutateAsync).not.toHaveBeenCalled();
+    screen.getByDisplayValue("my-key");
   });
 
   it("creates an application key without a project", async () => {

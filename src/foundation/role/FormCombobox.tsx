@@ -84,7 +84,7 @@ type ComboboxProps = ComponentPropsWithoutRef<typeof Command> & {
 };
 
 export const FormCombobox = forwardRef<
-  ElementRef<typeof Command>,
+  ElementRef<typeof Button>,
   ComboboxProps
 >(({ ...props }, ref) => {
   const { t } = useTranslation();
@@ -119,6 +119,8 @@ export const FormCombobox = forwardRef<
   // swallow the props and ref it injects.
   const trigger = (
     <Button
+      // A failed submit focuses the field through this ref.
+      ref={ref}
       disabled={props.disabled}
       variant="outline"
       role="combobox"
@@ -160,7 +162,7 @@ export const FormCombobox = forwardRef<
         )}
       </PopoverTrigger>
       <PopoverContent className="w-[400px] max-w-full p-0">
-        <Command className="rounded-lg border shadow-md" ref={ref}>
+        <Command className="rounded-lg border shadow-md">
           <CommandInput
             value={search}
             onValueChange={setSearch}

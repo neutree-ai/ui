@@ -72,6 +72,7 @@ requires nonblank lowercase DNS-style names allowing dots, at most 63 characters
 ## Descriptions
 
 - Email has native `type="email"` validation; name/email placeholders use `user_profiles.placeholders.*`.
+- Name on create is required and nonblank (`requiredText`, `common.validation.nameRequired`); it is not trimmed.
 - Password minimum six (`user_profiles.validation.passwordMinLength`); no required rule on password itself.
   Confirmation is required and must match (`pages.auth.errors.confirmPasswordRequired|confirmPasswordNotMatch`).
 - External email: `user_profiles.hints.externalEmail`; hidden email placeholder is `EMPTY_VALUE`.
@@ -107,8 +108,8 @@ uses `orgUnitAssignmentMode` for source locks; memberships are separate.
 
 ## Error mapping
 
-Profile failures: `src/foundation/contract.md`, “Error toast path”. No User field mapping. Auth JSON `error` becomes
-provider code 20001; name/email/password requirements surface through this toast path. Profile codes: 10001/10003/10004
+Profile failures: `src/foundation/contract.md`, “Error toast path”. No User field mapping. Auth JSON `error` keeps
+the HTTP status as its code; email/password requirements surface through this toast path. Profile codes: 10001/10003/10004
 name, 10265 rename, 10260 external email; deletion 10130; permission failures. Membership failures use
 `ORGANIZATION_ERROR_KEYS` or unknown. Team failures use `user_profiles.teams.errors.createdNotAssigned`; successes are
 retained.
@@ -120,9 +121,9 @@ retained.
    API: `v1.Metadata.DisplayName` (`api/v1/basic_types.go`) is writable and preserved by
    `update_metadata_update_timestamp_column` (`019_annotations`). Users cannot change a local human name here.
    Ticket: TBD
-2. Missing or invalid names and missing emails have no client field error.
-   UI: `src/domains/user/hooks/use-user-form.tsx:useUserForm` has no name/email required or name-pattern rule.
-   API: `CreateUserRequest` requires email, `createUser` requires username, and
+2. Invalid names and missing emails have no client field error.
+   UI: `src/domains/user/hooks/use-user-form.tsx:useUserForm` has no email required or name-pattern rule.
+   API: `CreateUserRequest` requires email, and
    `api.validate_metadata_name` (`004_required_fields`) rejects invalid names. Users can submit incomplete data
    and receive a generic creation toast instead of a field error. Ticket: TBD
 3. Email synchronization failures are not visible on the User pages.
