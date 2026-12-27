@@ -3118,9 +3118,14 @@
 			"successfullyCreated": "Successfully created",
 			"skippedExisting": "Skipped (already exists)",
 			"importMore": "Import More",
+			"document": "Document {{position}}",
+			"namedDocument": "Document {{position}} ({{name}})",
 			"errors": {
 				"processingYamlContent": "Error processing YAML content",
-				"invalidResourceStructure": "Invalid resource structure",
+				"syntaxError": "Syntax error",
+				"syntaxErrorAt": "Line {{line}}, column {{column}}: {{reason}}. Nothing was imported.",
+				"noDocuments": "No resources found in the YAML content.",
+				"invalidFields": "Missing or invalid: {{fields}}",
 				"creatingResource": "Error creating {{resourceType}} \"{{resourceName}}\"",
 				"duringYamlImport": "Error during YAML import",
 				"readingFile": "Error reading file",
@@ -4113,6 +4118,9 @@
 			"perpetual": "Perpetual",
 			"subscription": "Subscription"
 		}
+	},
+	"yaml": {
+		"title": "YAML"
 	},
 	"url": {
 		"title": "URL"

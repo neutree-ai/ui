@@ -8,6 +8,7 @@ import {
   isValidYamlResource,
   kindToResourceType,
   parseYamlDocuments,
+  readImportDocuments,
   serializeToYaml,
   transformEntityForExport,
   transformResourceForImport,
@@ -270,6 +271,53 @@ metadata:
 
   it("returns empty array for empty content", () => {
     expect(parseYamlDocuments("")).toHaveLength(0);
+  });
+});
+
+// --- readImportDocuments ---
+
+describe("readImportDocuments", () => {
+  it("tells resources from invalid documents, keeping their positions", () => {
+    const valid = {
+      apiVersion: "v1",
+      kind: "Role",
+      metadata: { name: "ok" },
+    };
+    const input = `${JSON.stringify(valid)}
+---
+apiVersion: v1
+metadata:
+  name: no-kind
+---
+# only a comment
+---
+apiVersion: v1
+kind: 12
+metadata: {}
+---
+hello`;
+
+    expect(readImportDocuments(input)).toEqual({
+      documents: [
+        { position: 1, resource: valid },
+        { position: 2, name: "no-kind", invalidFields: ["kind"] },
+        { position: 4, invalidFields: ["kind", "metadata.name"] },
+        {
+          position: 5,
+          invalidFields: ["apiVersion", "kind", "metadata.name"],
+        },
+      ],
+    });
+  });
+
+  it("locates a syntax error in the whole input", () => {
+    expect(readImportDocuments("a: 1\n---\nfoo: [1\nbar: 2\n")).toEqual({
+      syntaxError: {
+        reason: "missed comma between flow collection entries",
+        line: 4,
+        column: 1,
+      },
+    });
   });
 });
 
