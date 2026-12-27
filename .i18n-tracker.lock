@@ -72,7 +72,7 @@
   "src/components/ui/tabs.tsx": "6cd5c6af4dbb5b0da98a8633f03b2ca6",
   "src/components/ui/textarea.tsx": "49de87cc890a281c5ba1946dce9091dd",
   "src/components/ui/tooltip.tsx": "2b88acea3e6c62b11a82708e6f450de3",
-  "src/pages/oem-config/show.tsx": "856b7a55226360f895eaa0c40116f2ff",
+  "src/pages/oem-config/show.tsx": "747ed3c3f3b0686b2e5087cc7d345f3e",
   "src/pages/oem-config/use-oem-config-form.tsx": "84cff779ee7e010279ab5514236ccb25",
   "src/pages/license/show.tsx": "11bf8cf72196c9a7a0b374f754e5173d",
   "vitest.config.ts": "68e065e538579bdf87470a68b121d95c",
