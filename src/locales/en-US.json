@@ -3835,6 +3835,7 @@
 	"oem_configs": {
 		"title": "Customize Appearance",
 		"description": "Customize your application's appearance",
+		"loadFailed": "The appearance settings could not be loaded.",
 		"fields": {
 			"brandName": "Brand Name",
 			"mainLogo": "Main Logo",
@@ -3853,7 +3854,8 @@
 			"uploadLogo": "Upload Logo",
 			"uploadCollapsedLogo": "Upload Collapsed Logo",
 			"resetToDefault": "Reset to Default",
-			"saveConfiguration": "Save Configuration"
+			"saveConfiguration": "Save Configuration",
+			"retry": "Retry"
 		},
 		"labels": {
 			"optional": "(Optional)"
