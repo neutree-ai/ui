@@ -46,9 +46,10 @@ Cancelled and Deleted neutral (`lib/phases.ts`).
 
 ### Failure reasons
 
-`InvalidSource`, `NotConfigured`, `NoMatchingRequests`, `ContentTooLarge`, `JobFailed`. Each has a sentence that says
-what happened and what to do (`lib/failure.ts`); an unlisted reason reads as a generic failure. `Cancelled` is the
-reason of a cancelled dataset and is not shown: the phase says it.
+`InvalidSource`, `NotConfigured`, `NoMatchingRequests`, `ContentTooLarge`, `ImageNotFound` (the registry of the cluster
+does not have the image of the build job), `JobFailed`. Each has a sentence that says what happened and what to do
+(`lib/failure.ts`); an unlisted reason reads as a generic failure. `Cancelled` is the reason of a cancelled dataset and
+is not shown: the phase says it.
 
 ## Summary
 

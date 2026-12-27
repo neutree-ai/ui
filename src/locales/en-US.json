@@ -4554,6 +4554,7 @@
 			"notConfigured": "Access log storage or the external address is not configured. Contact an administrator.",
 			"noMatchingRequests": "No successful requests match the selected conditions. Change the filters or the time range, then create a new dataset.",
 			"contentTooLarge": "The dataset exceeds the size limit. Use a shorter time range or fewer requests.",
+			"imageNotFound": "The image registry of the cluster does not contain the llm-bench image, which is required to build datasets. Ask an administrator to import the llm-bench package into this registry with the command neutree-cli import tool, then create a new dataset.",
 			"jobFailed": "An error occurred while building the dataset. Create a new dataset, or contact an administrator if it happens again.",
 			"unknown": "The dataset could not be built. Create a new dataset, or contact an administrator if it happens again."
 		},

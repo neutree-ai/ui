@@ -4,6 +4,7 @@ const FAILURE_TEXT: Record<string, string> = {
   NotConfigured: "datasets.failure.notConfigured",
   NoMatchingRequests: "datasets.failure.noMatchingRequests",
   ContentTooLarge: "datasets.failure.contentTooLarge",
+  ImageNotFound: "datasets.failure.imageNotFound",
   JobFailed: "datasets.failure.jobFailed",
 };
 
