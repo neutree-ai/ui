@@ -23,7 +23,8 @@ Aggregates are server-owned/read-only; inputs are user-owned. Wizard progress is
 ## Roles
 
 - Counts are raw numbers. Loading shows a skeleton; missing cluster data stays blank, endpoint data becomes zero.
-- `ResourceResultList` shows Created/Skipped/errors; progress counts success and skipped equally. No lifecycle tone.
+- `ResourceResultList` shows Created/Skipped/errors; progress counts success and skipped equally. Rows take their colors
+  from `STATUS_TONE` by result, not by lifecycle phase.
 - Grafana owns units/missing data. Embed: `getOverviewDashboardProps` / `buildGrafanaDashboardUrl`;
   tests: `src/foundation/grafana/grafana-dashboard-configs.test.ts`, `grafana-dashboard-url.test.ts`.
 
