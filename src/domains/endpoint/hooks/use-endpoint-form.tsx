@@ -1131,7 +1131,7 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
   const clusterGpuResourcesPanel = (
     <EndpointClusterGpuResourcesPanel
       resourceInfo={inventory}
-      policies={selectedCluster?.spec.nodes ?? []}
+      nodeSpecs={selectedCluster?.spec.nodes ?? []}
       schedulingNodeResources={reusableNodeResources}
       currentCluster={currentCluster}
       nodeCount={

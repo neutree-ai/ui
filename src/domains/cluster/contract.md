@@ -70,7 +70,7 @@ Masking and credential export: `src/foundation/contract.md`, “Masked fields”
   Restore removes only this cluster's request, including for missing nodes. GPU edits preserve `disable`.
   Neutree exclusively manages node and GPU cordons. The confirmation covers the impact on
   other applications. Scheduling failures appear in `status.error_message`.
-  `GET /api/v1/accelerators/capabilities` maps accelerator types to compatibility rules. New GPU restrictions
+  `GET /api/v1/system/info` maps accelerator types to compatibility rules in `capabilities.accelerators`. New GPU restrictions
   require a discovered node with exactly one accelerator type supporting `device_cordon`, matching
   `cluster_types`, a running version at or above `min_cluster_version` (including prereleases), virtualization when
   `requires_virtualization` is true, and an explicit `unschedulable=false` from the plugin. A missing capability or failed lookup still allows
@@ -129,7 +129,8 @@ Masking and credential export: `src/foundation/contract.md`, “Masked fields”
 - ssh provider `validateNodeIps`: head IP required (`ipRequired`), valid (`invalidIPAddress`), not among workers
   (`ipDuplicated`); workers checked on add (`validateSingleIp`). `router.*`: no cpu / memory format rule (API checks).
 - `accelerator_virtualization.enabled`: disabled unless `isAcceleratorVirtualizationSupported(version)` (above
-  `v1.0.1`), and unticked when the version stops supporting it.
+  `v1.0.1`), and unticked when the version stops supporting it. Clear cordons on present devices in
+  a separate update and wait for scheduling to resume before disabling virtualization.
 - Cache dialog (`lib/zcache-form.ts`): capacity `isValidCacheCapacity` (whole GiB, 1 to int32 max); an enabled cache
   needs at least one target node (`registerZCacheTargetNodes`); enabling fills capacity 1 unless a valid one is typed
   (`setZCacheEnabled`). A node is locked while endpoints use the cache if the service applied it

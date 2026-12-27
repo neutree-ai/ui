@@ -4,6 +4,8 @@
  * implementation instead of copy-pasted duplicates.
  */
 
+import type { ClusterNodeSpec } from "@/foundation/types/resource-types";
+
 /** Sum a running memory/core pool total, preserving `null` when both sides are null. */
 export const mergePoolTotals = (
   current: { total: number | null; available: number | null },
@@ -26,14 +28,25 @@ export const getDeviceOrder = (order: number | null | undefined) =>
 
 export type GpuSchedulingState = "allowed" | "blocked" | "applying" | "unknown";
 
+export function getNodeSpec(
+  nodeSpecs: ClusterNodeSpec[] | null | undefined,
+  nodeName: string,
+) {
+  return nodeSpecs?.find((nodeSpec) => nodeSpec.name === nodeName);
+}
+
 export function gpuSchedulingState(
   unschedulable: boolean | null | undefined,
-  requested?: boolean,
+  desiredUnschedulable?: boolean,
 ): GpuSchedulingState | undefined {
-  if (unschedulable == null && requested == null) return undefined;
-  const blocked = unschedulable === true;
-  if (requested != null && blocked !== requested) return "applying";
-  return blocked ? "blocked" : "allowed";
+  if (unschedulable == null && desiredUnschedulable == null) return undefined;
+  const actualUnschedulable = unschedulable === true;
+  if (
+    desiredUnschedulable != null &&
+    actualUnschedulable !== desiredUnschedulable
+  )
+    return "applying";
+  return actualUnschedulable ? "blocked" : "allowed";
 }
 
 /** Sort devices by order (nulls last), then by uuid. */

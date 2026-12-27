@@ -82,7 +82,7 @@ it("displays pending device policies without counting idle devices as available"
         makeGpuDevice("GPU-free", FULL_T4, { unschedulable: false }),
       ]),
     }),
-    policies: [{ name: "worker", cordon_devices: ["GPU-free"] }],
+    nodeSpecs: [{ name: "worker", cordon_devices: ["GPU-free"] }],
   });
   screen.getByText("clusters.cordon.applying");
   screen.getByText("clusters.options.usableForRequest 0");

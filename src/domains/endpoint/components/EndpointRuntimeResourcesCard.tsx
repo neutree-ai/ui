@@ -76,7 +76,7 @@ import type {
 import type { ResourceSpec } from "@/foundation/types/serving-types";
 
 type Props = {
-  policies?: ClusterNodeSpec[];
+  nodeSpecs?: ClusterNodeSpec[];
   resources: EndpointResourceStatus | null | undefined;
   requestedResources?: ResourceSpec | null;
   clusterResourceInfo?: ClusterResourceInfo | null;
@@ -1276,7 +1276,7 @@ function AllocationCompositionLegend({
 }
 
 function GpuResourceCard({
-  policies,
+  nodeSpecs,
   device,
   index,
   clusterDevice,
@@ -1298,7 +1298,7 @@ function GpuResourceCard({
   onDeviceObservationRetry,
   onDetailsOpenChange,
 }: {
-  policies?: ClusterNodeSpec[];
+  nodeSpecs?: ClusterNodeSpec[];
   device: EndpointGpuResourceGroup;
   index: number;
   clusterDevice?: DeviceResource;
@@ -1386,7 +1386,7 @@ function GpuResourceCard({
     coreUnits: allocatedCoreUnits || requestedCorePerCard,
     healthy,
     schedulingState: deviceSchedulingState(
-      policies,
+      nodeSpecs,
       device.nodeId,
       device.uuid,
       clusterDevice?.unschedulable,
@@ -1679,7 +1679,7 @@ function fallbackSummary(
 }
 
 export default function EndpointRuntimeResourcesCard({
-  policies,
+  nodeSpecs,
   resources,
   requestedResources,
   clusterResourceInfo,
@@ -1870,7 +1870,7 @@ export default function EndpointRuntimeResourcesCard({
                       );
                       return (
                         <GpuResourceCard
-                          policies={policies}
+                          nodeSpecs={nodeSpecs}
                           activeReplicaKey={activeReplicaKey}
                           clusterResourceInfo={clusterResourceInfo}
                           device={device}

@@ -11,8 +11,8 @@ import {
   isAcceleratorVirtualizationSupported,
 } from "./accelerator-virtualization";
 import {
-  blockedCount,
   cordonAvailability,
+  cordonedDeviceCount,
   cordonRows,
   cordonUpdate,
   deviceCordon,
@@ -106,7 +106,7 @@ describe("cluster device cordons", () => {
         unschedulable: true,
       }),
     ];
-    expect(blockedCount(devices, "Tesla-T4")).toBe(1);
+    expect(cordonedDeviceCount(devices, "Tesla-T4")).toBe(1);
   });
   it.each([
     ["v1.3.0", "upgrade"],

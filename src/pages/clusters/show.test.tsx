@@ -16,6 +16,7 @@ const { useShowMock } = vi.hoisted(() => ({
 const systemCapabilities = vi.hoisted(() => ({
   cacheProviders: ["zcache"] as string[],
   grafanaUrl: null as string | null,
+  systemInfoError: null as Error | null,
   canEdit: true,
 }));
 
@@ -31,15 +32,22 @@ vi.mock("@/foundation/hooks/use-has-permission", () => ({
 vi.mock("@refinedev/core", () => ({
   useShow: useShowMock,
   useCustom: ({ url }: { url: string }) => ({
+    error: url === "/system/info" ? systemCapabilities.systemInfoError : null,
     data:
-      url === "/accelerators/capabilities"
+      url === "/system/info"
         ? {
             data: {
-              nvidia_gpu: {
-                device_cordon: {
-                  cluster_types: ["kubernetes"],
-                  min_cluster_version: "1.3.1-0",
-                  requires_virtualization: true,
+              grafana_url: systemCapabilities.grafanaUrl,
+              capabilities: {
+                cluster_cache_providers: systemCapabilities.cacheProviders,
+                accelerators: {
+                  nvidia_gpu: {
+                    device_cordon: {
+                      cluster_types: ["kubernetes"],
+                      min_cluster_version: "1.3.1-0",
+                      requires_virtualization: true,
+                    },
+                  },
                 },
               },
             },
@@ -137,16 +145,6 @@ vi.mock("@/foundation/scene/Table", () => {
 vi.mock("@/foundation/scene/metadata-columns", () => ({
   useMetadataColumns: () => ({ name: null, creation_timestamp: null }),
 }));
-vi.mock("@/foundation/hooks/use-system-api", () => ({
-  useSystemApi: () => ({
-    grafanaUrl: systemCapabilities.grafanaUrl,
-    systemInfo: {
-      capabilities: {
-        cluster_cache_providers: systemCapabilities.cacheProviders,
-      },
-    },
-  }),
-}));
 
 import { ClustersShow } from "./show";
 
@@ -191,6 +189,7 @@ describe("ClustersShow", () => {
     window.localStorage.clear();
     systemCapabilities.cacheProviders = ["zcache"];
     systemCapabilities.grafanaUrl = null;
+    systemCapabilities.systemInfoError = null;
     systemCapabilities.canEdit = true;
   });
 
@@ -232,7 +231,10 @@ describe("ClustersShow", () => {
     ).toBeNull();
   });
 
-  it("allows withdrawal without offering new restrictions for an unsupported accelerator", () => {
+  it("allows withdrawal but ignores cached accelerator capabilities after a failed system info refresh", () => {
+    systemCapabilities.systemInfoError = new Error(
+      "Failed to refresh system info",
+    );
     showCluster({
       spec: { nodes: [{ name: "worker", cordon_devices: ["gpu-a"] }] },
       status: {
@@ -240,13 +242,7 @@ describe("ClustersShow", () => {
         resource_info: {
           node_resources: {
             worker: makeNodeResources({
-              allocatable: {
-                cpu: 8,
-                memory: 16,
-                accelerator_groups: {
-                  custom_gpu: { quantity: 2, product_groups: null },
-                },
-              },
+              allocatable: makeResourceInfo(8, 16, { "Tesla-T4": 2 }),
               devices: [
                 makeGpuDevice("gpu-a", null, { unschedulable: true }),
                 makeGpuDevice("gpu-b", null, { unschedulable: false }),

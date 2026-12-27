@@ -1,5 +1,8 @@
 import type { EndpointClusterRef } from "@/domains/endpoint/types";
-import { gpuSchedulingState } from "@/foundation/accelerator/device-resource-utils";
+import {
+  getNodeSpec,
+  gpuSchedulingState,
+} from "@/foundation/accelerator/device-resource-utils";
 import {
   countFullCardAvailableDevicesByProduct,
   countPhysicalDevicesByProduct,
@@ -18,50 +21,49 @@ export function placementInventory(
 ) {
   if (!info?.node_resources || !cluster?.spec.nodes?.length) return info;
   const nodes = { ...info.node_resources };
-  for (const policy of cluster.spec.nodes) {
-    const node = nodes[policy.name];
-    if (!node) continue;
-    const { excluded, blocked } = nodePlacement(node, policy);
-    nodes[policy.name] = {
-      ...node,
-      unschedulable: excluded,
-      devices: node.devices?.map((device) =>
-        blocked.has(device.uuid) ? { ...device, unschedulable: true } : device,
+  for (const nodeSpec of cluster.spec.nodes) {
+    const nodeResource = nodes[nodeSpec.name];
+    if (!nodeResource) continue;
+    const { unschedulable, cordonedDeviceIDs } = nodePlacement(
+      nodeResource,
+      nodeSpec,
+    );
+    nodes[nodeSpec.name] = {
+      ...nodeResource,
+      unschedulable,
+      devices: nodeResource.devices?.map((device) =>
+        cordonedDeviceIDs.has(device.uuid)
+          ? { ...device, unschedulable: true }
+          : device,
       ),
     };
   }
   return { ...info, node_resources: nodes };
 }
 
-export function nodePolicy(
-  policies: EndpointClusterRef["spec"]["nodes"],
-  name: string,
-) {
-  return policies?.find((policy) => policy.name === name);
-}
-
 export function nodePlacement(
-  node: NodeResourceStatus | undefined,
-  policy?: ClusterNodeSpec,
+  nodeResource: NodeResourceStatus | undefined,
+  nodeSpec?: ClusterNodeSpec,
 ) {
   return {
-    excluded: node?.unschedulable === true || policy?.disable === true,
-    blocked: new Set(policy?.cordon_devices ?? []),
+    unschedulable:
+      nodeResource?.unschedulable === true || nodeSpec?.disable === true,
+    cordonedDeviceIDs: new Set(nodeSpec?.cordon_devices ?? []),
   };
 }
 
 export function deviceSchedulingState(
-  policies: EndpointClusterRef["spec"]["nodes"],
-  name: string,
+  nodeSpecs: EndpointClusterRef["spec"]["nodes"],
+  nodeName: string,
   uuid: string,
   unschedulable: boolean | null | undefined,
 ) {
-  const requested =
-    nodePolicy(policies, name)?.cordon_devices?.includes(uuid) ?? false;
-  if (unschedulable == null && !requested) return undefined;
+  const desiredUnschedulable =
+    getNodeSpec(nodeSpecs, nodeName)?.cordon_devices?.includes(uuid) ?? false;
+  if (unschedulable == null && !desiredUnschedulable) return undefined;
   return gpuSchedulingState(
     unschedulable,
-    policies == null ? undefined : requested,
+    nodeSpecs == null ? undefined : desiredUnschedulable,
   );
 }
 

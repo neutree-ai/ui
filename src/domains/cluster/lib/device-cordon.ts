@@ -1,14 +1,15 @@
 import { compareVersions } from "compare-versions";
-import type {
-  AcceleratorCapabilities,
-  Cluster,
-  FeatureCompatibility,
-} from "@/domains/cluster/types";
+import type { Cluster } from "@/domains/cluster/types";
 import {
   compareDevicesByOrderThenUuid,
+  getNodeSpec,
   gpuSchedulingState,
 } from "@/foundation/accelerator/device-resource-utils";
 import type { DeviceResource } from "@/foundation/types/resource-types";
+import type {
+  AcceleratorCapabilities,
+  FeatureCompatibility,
+} from "@/foundation/types/system-types";
 import { isKubernetesCluster } from "./cluster-type";
 import { observedGpuFromDevice } from "./observed-gpu";
 
@@ -32,54 +33,56 @@ export function cordonAvailability(
   return "enabled";
 }
 
-function nodePolicy(cluster: Cluster, name: string) {
-  return cluster.spec.nodes?.find((node) => node.name === name);
+export function cordonSelection(cluster: Cluster, nodeName: string) {
+  return getNodeSpec(cluster.spec.nodes, nodeName)?.cordon_devices ?? [];
 }
 
-export function cordonSelection(cluster: Cluster, name: string) {
-  return nodePolicy(cluster, name)?.cordon_devices ?? [];
-}
-
-export function nodeScheduling(cluster: Cluster, name: string) {
-  const requested = nodePolicy(cluster, name)?.disable === true;
-  const info = cluster.status?.resource_info;
-  const node = info?.node_resources?.[name];
+export function nodeScheduling(cluster: Cluster, nodeName: string) {
+  const desiredUnschedulable =
+    getNodeSpec(cluster.spec.nodes, nodeName)?.disable === true;
+  const nodeResource =
+    cluster.status?.resource_info?.node_resources?.[nodeName];
   const editable =
     isKubernetesCluster(cluster) &&
-    (requested || (node != null && !node.unschedulable));
+    (desiredUnschedulable ||
+      (nodeResource != null && !nodeResource.unschedulable));
   return {
-    requested,
+    desiredUnschedulable,
     editable,
-    state: node
-      ? gpuSchedulingState(node.unschedulable, requested)
+    state: nodeResource
+      ? gpuSchedulingState(nodeResource.unschedulable, desiredUnschedulable)
       : ("unknown" as const),
-    excluded: requested || node?.unschedulable === true,
+    unschedulable: desiredUnschedulable || nodeResource?.unschedulable === true,
   };
 }
 
-export function lastSchedulingNode(cluster: Cluster, name: string) {
+export function lastSchedulingNode(cluster: Cluster, nodeName: string) {
   return !Object.entries(
     cluster.status?.resource_info?.node_resources ?? {},
   ).some(
-    ([other, node]) =>
-      other !== name &&
-      node.ready !== false &&
-      !node.unschedulable &&
-      !nodePolicy(cluster, other)?.disable,
+    ([otherNodeName, nodeResource]) =>
+      otherNodeName !== nodeName &&
+      nodeResource.ready !== false &&
+      !nodeResource.unschedulable &&
+      !getNodeSpec(cluster.spec.nodes, otherNodeName)?.disable,
   );
 }
 
 export function missingCordonNodes(cluster: Cluster) {
-  const inventory = cluster.status?.resource_info?.node_resources;
+  const nodeResources = cluster.status?.resource_info?.node_resources;
   return (cluster.spec.nodes ?? [])
     .filter(
-      (node) =>
-        node.cordon_devices?.length && !inventory?.[node.name]?.devices?.length,
+      (nodeSpec) =>
+        nodeSpec.cordon_devices?.length &&
+        !nodeResources?.[nodeSpec.name]?.devices?.length,
     )
-    .map((node) => node.name);
+    .map((nodeSpec) => nodeSpec.name);
 }
 
-export function blockedCount(devices: DeviceResource[], product: string) {
+export function cordonedDeviceCount(
+  devices: DeviceResource[],
+  product: string,
+) {
   return devices.filter(
     (device) => device.product === product && device.unschedulable === true,
   ).length;
@@ -87,13 +90,13 @@ export function blockedCount(devices: DeviceResource[], product: string) {
 
 export function deviceCordon(
   device: DeviceResource,
-  requested: string[],
+  cordonedDeviceIDs: string[],
   choices: string[],
 ) {
-  const selected = requested.includes(device.uuid);
+  const desiredUnschedulable = cordonedDeviceIDs.includes(device.uuid);
   return {
-    state: gpuSchedulingState(device.unschedulable, selected),
-    restore: selected,
+    state: gpuSchedulingState(device.unschedulable, desiredUnschedulable),
+    restore: desiredUnschedulable,
     editable: choices.includes(device.uuid),
   };
 }
@@ -101,13 +104,13 @@ export function deviceCordon(
 export function selectionChanged(
   before: Cluster,
   latest: Cluster,
-  name: string,
+  nodeName: string,
 ) {
-  const original = cordonSelection(before, name);
-  const current = cordonSelection(latest, name);
+  const original = cordonSelection(before, nodeName);
+  const current = cordonSelection(latest, nodeName);
   return (
-    (nodePolicy(before, name)?.disable === true) !==
-      (nodePolicy(latest, name)?.disable === true) ||
+    (getNodeSpec(before.spec.nodes, nodeName)?.disable === true) !==
+      (getNodeSpec(latest.spec.nodes, nodeName)?.disable === true) ||
     original.length !== current.length ||
     original.some((uuid) => !current.includes(uuid))
   );
@@ -115,23 +118,26 @@ export function selectionChanged(
 
 export function nodeDeviceCordons(
   cluster: Cluster,
-  name: string,
+  nodeName: string,
   capabilities?: AcceleratorCapabilities,
 ) {
-  const selected = cordonSelection(cluster, name);
-  const node = cluster.status?.resource_info?.node_resources?.[name];
-  const types = Object.keys(node?.allocatable?.accelerator_groups ?? {});
+  const cordonedDeviceIDs = cordonSelection(cluster, nodeName);
+  const nodeResource =
+    cluster.status?.resource_info?.node_resources?.[nodeName];
+  const types = Object.keys(
+    nodeResource?.allocatable?.accelerator_groups ?? {},
+  );
   const rule =
     types.length === 1 ? capabilities?.[types[0]]?.device_cordon : undefined;
   const state = cordonAvailability(cluster, rule);
   const choices = new Set<string>();
-  let showCordon = selected.length > 0;
-  for (const device of node?.devices ?? []) {
+  let showCordon = cordonedDeviceIDs.length > 0;
+  for (const device of nodeResource?.devices ?? []) {
     if (state === "enabled" || device.unschedulable != null) showCordon = true;
     if (state === "enabled" && device.unschedulable === false)
       choices.add(device.uuid);
   }
-  for (const uuid of selected) choices.add(uuid);
+  for (const uuid of cordonedDeviceIDs) choices.add(uuid);
   const notice =
     state === "hidden" || state === "enabled"
       ? undefined
@@ -139,18 +145,18 @@ export function nodeDeviceCordons(
   return { choices: [...choices], showCordon, notice };
 }
 
-export function cordonRows(cluster: Cluster, name: string) {
+export function cordonRows(cluster: Cluster, nodeName: string) {
   const devices =
-    cluster.status?.resource_info?.node_resources?.[name]?.devices ?? [];
-  const missing = new Set(cordonSelection(cluster, name));
+    cluster.status?.resource_info?.node_resources?.[nodeName]?.devices ?? [];
+  const missing = new Set(cordonSelection(cluster, nodeName));
   const rows = [...devices]
     .sort(compareDevicesByOrderThenUuid)
     .map((device, index) => {
-      const requested = missing.delete(device.uuid);
+      const desiredUnschedulable = missing.delete(device.uuid);
       return {
         uuid: device.uuid,
-        gpu: observedGpuFromDevice(name, device, index),
-        state: gpuSchedulingState(device.unschedulable, requested),
+        gpu: observedGpuFromDevice(nodeName, device, index),
+        state: gpuSchedulingState(device.unschedulable, desiredUnschedulable),
       };
     });
   return [
@@ -165,22 +171,25 @@ export function cordonRows(cluster: Cluster, name: string) {
 
 export function cordonUpdate(
   cluster: Cluster,
-  name: string,
-  selected: string[] | boolean,
+  nodeName: string,
+  desiredCordons: string[] | boolean,
 ) {
   const spec = structuredClone(cluster.spec);
-  const existing = nodePolicy(cluster, name);
-  const disable = typeof selected === "boolean" ? selected : existing?.disable;
-  const devices =
-    typeof selected === "boolean"
+  const existing = getNodeSpec(cluster.spec.nodes, nodeName);
+  const disable =
+    typeof desiredCordons === "boolean" ? desiredCordons : existing?.disable;
+  const cordonedDeviceIDs =
+    typeof desiredCordons === "boolean"
       ? (existing?.cordon_devices ?? [])
-      : [...selected].sort();
-  spec.nodes = (spec.nodes ?? []).filter((node) => node.name !== name);
-  if (disable || devices.length)
+      : [...desiredCordons].sort();
+  spec.nodes = (spec.nodes ?? []).filter(
+    (nodeSpec) => nodeSpec.name !== nodeName,
+  );
+  if (disable || cordonedDeviceIDs.length)
     spec.nodes.push({
-      name,
+      name: nodeName,
       ...(disable ? { disable } : {}),
-      cordon_devices: devices,
+      cordon_devices: cordonedDeviceIDs,
     });
   const config = spec.config.kubernetes_config;
   if (config && !config.kubeconfig) delete config.kubeconfig;

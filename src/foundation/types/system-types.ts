@@ -1,5 +1,19 @@
+export type FeatureCompatibility = {
+  cluster_types: string[];
+  min_cluster_version: string;
+  requires_virtualization: boolean;
+};
+
+export type AcceleratorCapabilities = Record<
+  string,
+  { device_cordon?: FeatureCompatibility }
+>;
+
 export interface SystemInfo {
-  capabilities?: { cluster_cache_providers?: string[] };
+  capabilities?: {
+    cluster_cache_providers?: string[];
+    accelerators?: AcceleratorCapabilities;
+  };
   grafana_url?: string;
   version: string;
 }

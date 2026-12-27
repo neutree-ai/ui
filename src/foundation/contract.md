@@ -337,6 +337,10 @@ error. These gates decide what the UI offers; the server checks every request.
 
 ## Accelerator resources
 
+`useSystemApi` reads accelerator compatibility from `GET /api/v1/system/info` alongside
+`capabilities.cluster_cache_providers`. `capabilities.accelerators` is keyed by accelerator
+type. Each feature declares `cluster_types`, `min_cluster_version` and `requires_virtualization`.
+
 `NodeResourceStatus.unschedulable` reflects the Kubernetes Node flag independently of readiness.
 An observed node flag that differs from the requested policy is displayed as applying.
 Inventory and current resource usage include cordoned nodes.
