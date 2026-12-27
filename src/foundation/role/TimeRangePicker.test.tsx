@@ -1,29 +1,27 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { minuteWindow } from "@/domains/ai-traces/lib/time-window";
-import { TraceTimeRangePicker } from "./TraceTimeRangePicker";
+import { minuteWindow } from "@/foundation/role/time-window";
+import { TimeRangePicker } from "./TimeRangePicker";
 
 const day = { start: "2026-12-11", end: "2026-12-11" };
 
 function openPicker() {
   const onChange = vi.fn();
-  render(
-    <TraceTimeRangePicker value={minuteWindow(day)} onChange={onChange} />,
-  );
+  render(<TimeRangePicker value={minuteWindow(day)} onChange={onChange} />);
   fireEvent.click(screen.getByRole("button", { name: /Dec 11/ }));
   return onChange;
 }
 
 const applyButton = () =>
-  screen.getByRole("button", { name: "ai_traces.timeRange.apply" });
+  screen.getByRole("button", { name: "common.timeRange.apply" });
 
-describe("TraceTimeRangePicker", () => {
+describe("TimeRangePicker", () => {
   it("commits a quick pick with its preset", () => {
     const onChange = openPicker();
 
     fireEvent.click(
       screen.getByRole("button", {
-        name: "ai_traces.timeRange.lastMinutes:15",
+        name: "common.timeRange.lastMinutes:15",
       }),
     );
 
@@ -33,10 +31,10 @@ describe("TraceTimeRangePicker", () => {
   it("narrows the picked days to the applied times", () => {
     const onChange = openPicker();
 
-    fireEvent.change(screen.getByLabelText("ai_traces.timeRange.startTime"), {
+    fireEvent.change(screen.getByLabelText("common.timeRange.startTime"), {
       target: { value: "10:15" },
     });
-    fireEvent.change(screen.getByLabelText("ai_traces.timeRange.endTime"), {
+    fireEvent.change(screen.getByLabelText("common.timeRange.endTime"), {
       target: { value: "10:30" },
     });
     fireEvent.click(applyButton());
@@ -55,5 +53,17 @@ describe("TraceTimeRangePicker", () => {
     expect(onChange).toHaveBeenCalledWith(
       minuteWindow({ start: "2026-12-03", end: "2026-12-05" }),
     );
+  });
+
+  it("does not submit the form it sits in", () => {
+    const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
+    render(
+      <form onSubmit={onSubmit}>
+        <TimeRangePicker value={minuteWindow(day)} onChange={vi.fn()} />
+      </form>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Dec 11/ }));
+    fireEvent.click(applyButton());
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });

@@ -13,6 +13,7 @@ export type PermissionDependencyRule = {
  *  @see use-permission-dependencies.test.ts "WORKSPACED_RESOURCES guard" */
 export const WORKSPACED_RESOURCES = new Set([
   "cluster",
+  "dataset",
   "endpoint",
   "external_endpoint",
   "image_registry",

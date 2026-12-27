@@ -19,6 +19,15 @@ export const formatToDecimal = (
   return Number.isNaN(n) ? null : n.toFixed(precision);
 };
 
+/** A 0-1 ratio as a percentage (`0.2368` -> `23.7%`); null when missing. */
+export const formatRatio = (
+  ratio: number | null | undefined,
+  precision = 1,
+): string | null =>
+  ratio == null || !Number.isFinite(ratio)
+    ? null
+    : `${(ratio * 100).toFixed(precision)}%`;
+
 const BYTE_UNITS = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
 
 /** Format a raw byte count in binary units. Returns null for a missing value —

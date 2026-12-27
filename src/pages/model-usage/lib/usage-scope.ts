@@ -1,11 +1,11 @@
 import type { GroupUsageFilter } from "@/domains/api-key/hooks/use-group-usage";
 import type { KeyUsageFilter } from "@/domains/api-key/hooks/use-workspace-usage";
-import { apiKeyLabelParts } from "@/domains/api-key/lib/api-key-label";
 import type { ApiUsageRecord, GroupUsageRecord } from "@/domains/api-key/types";
 import {
   type OrgTreeNode,
   orgUnitAncestors,
 } from "@/domains/organization/lib/org-tree";
+import { apiKeyLabelParts } from "@/foundation/api-key-reference/api-key-label";
 import { displayName } from "@/foundation/role/display-name";
 import {
   aggregateSeries,

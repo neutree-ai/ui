@@ -79,7 +79,7 @@ import { BatchDeleteBar } from "@/foundation/scene/BatchDeleteBar";
 import type { DeleteConfirmation } from "@/foundation/scene/DeleteConfirmDialog";
 import { PaginationControls } from "@/foundation/scene/PaginationControls";
 import { userFilters } from "@/foundation/scene/permanent-filters";
-import { TableSearch } from "@/foundation/scene/TableSearch";
+import { searchFilter, TableSearch } from "@/foundation/scene/TableSearch";
 import { useColumnVisibility } from "@/foundation/scene/use-column-visibility";
 
 // ============================================================================
@@ -214,7 +214,8 @@ type TableProps<
   showHeader?: boolean;
   showColumnVisibility?: boolean;
   enableBatchDelete?: boolean;
-  searchField?: string;
+  /** One field, or several that any may match. */
+  searchField?: string | readonly string[];
   /** Shown instead of "No results." while no filter or search is applied. */
   emptyText?: ReactNode;
   /** Shown instead of the empty text when the list could not be loaded. */
@@ -702,14 +703,7 @@ export function Table<
           table={table}
           onSearch={
             searchField
-              ? (search) =>
-                  applyFilters([
-                    {
-                      field: searchField,
-                      operator: "contains",
-                      value: search || undefined,
-                    },
-                  ])
+              ? (search) => applyFilters([searchFilter(searchField, search)])
               : undefined
           }
           showColumnVisibility={showColumnVisibility}
@@ -745,7 +739,7 @@ export function Table<
                       const columnDef = header.column
                         .columnDef as CustomColumnDef<TData>;
                       return (
-                        <TableHead key={header.id}>
+                        <TableHead key={header.id} className="break-keep">
                           <div className="inline-flex flex-row items-center gap-x-2.5">
                             {header.isPlaceholder
                               ? null
@@ -799,7 +793,12 @@ export function Table<
                     }
                   >
                     {row.getVisibleCells().map((cell: Cell<TData, unknown>) => (
-                      <TableCell key={cell.id} className="text-nowrap">
+                      // Text that may wrap anywhere elsewhere would let the
+                      // column shrink to one character here.
+                      <TableCell
+                        key={cell.id}
+                        className="text-nowrap [&_*]:[overflow-wrap:normal]"
+                      >
                         {flexRender(
                           cell.column.columnDef.cell,
                           cell.getContext(),

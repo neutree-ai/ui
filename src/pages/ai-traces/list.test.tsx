@@ -3,15 +3,12 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import {
-  presetWindow,
-  type TraceWindow,
-} from "@/domains/ai-traces/lib/time-window";
-import {
   type AITrace,
   type AITraceFilterOptions,
   AITraceRequestError,
   fetchAITraceFilterOptions,
 } from "@/foundation/ai-traces/ai-traces";
+import { presetWindow, type TimeWindow } from "@/foundation/role/time-window";
 import { AITracesList } from "@/pages/ai-traces/list";
 
 const context = vi.hoisted(() => ({
@@ -84,8 +81,8 @@ vi.mock("@/foundation/scene/ListPage", () => ({
 }));
 
 const picker = vi.hoisted(() => ({ props: vi.fn() }));
-vi.mock("@/pages/ai-traces/components/TraceTimeRangePicker", () => ({
-  TraceTimeRangePicker: (props: unknown) => {
+vi.mock("@/foundation/role/TimeRangePicker", () => ({
+  TimeRangePicker: (props: unknown) => {
     picker.props(props);
     return <button type="button">range</button>;
   },
@@ -222,9 +219,9 @@ describe("AITracesList endpoint and model filters", () => {
 
     expect(optionsOf("endpoint-filter")).toEqual([
       "ai_traces.filters.allEndpoints",
-      "cloud-gatewayexternal-endpoint",
-      "qwen3-chatendpoint",
-      "qwen3-chatexternal-endpoint",
+      "cloud-gatewayai_traces.endpointTypes.externalEndpoint",
+      "qwen3-chatai_traces.endpointTypes.endpoint",
+      "qwen3-chatai_traces.endpointTypes.externalEndpoint",
     ]);
   });
 
@@ -255,7 +252,11 @@ describe("AITracesList endpoint and model filters", () => {
       .find((node) => node.textContent === "ai_traces.filters.allTypes");
     if (!typeTrigger) throw new Error("endpoint type filter not found");
     fireEvent.click(typeTrigger);
-    fireEvent.click(screen.getByRole("option", { name: "external-endpoint" }));
+    fireEvent.click(
+      screen.getByRole("option", {
+        name: "ai_traces.endpointTypes.externalEndpoint",
+      }),
+    );
 
     const query = lastOptionsQuery();
     expect(query.queryKey[1]).toMatchObject({
@@ -273,7 +274,9 @@ describe("AITracesList endpoint and model filters", () => {
 
     fireEvent.click(screen.getByTestId("endpoint-filter"));
     fireEvent.click(
-      screen.getByRole("option", { name: "qwen3-chatexternal-endpoint" }),
+      screen.getByRole("option", {
+        name: "qwen3-chatai_traces.endpointTypes.externalEndpoint",
+      }),
     );
 
     expect(lastQueryArgs()).toMatchObject({ endpoint_name: "qwen3-chat" });
@@ -285,7 +288,9 @@ describe("AITracesList endpoint and model filters", () => {
 
     fireEvent.click(screen.getByTestId("endpoint-filter"));
     fireEvent.click(
-      screen.getByRole("option", { name: "cloud-gatewayexternal-endpoint" }),
+      screen.getByRole("option", {
+        name: "cloud-gatewayai_traces.endpointTypes.externalEndpoint",
+      }),
     );
     fireEvent.click(screen.getByTestId("model-filter"));
     fireEvent.click(screen.getByRole("option", { name: "gpt-5" }));
@@ -439,8 +444,8 @@ describe("AITracesList refresh", () => {
     vi.setSystemTime(new Date("2026-12-11T10:00:00.000Z"));
     renderList();
     type PickerProps = {
-      value: TraceWindow;
-      onChange: (w: TraceWindow) => void;
+      value: TimeWindow;
+      onChange: (w: TimeWindow) => void;
     };
     const pickerProps = () => picker.props.mock.lastCall?.[0] as PickerProps;
     act(() => pickerProps().onChange(presetWindow({ minutes: 15 })));

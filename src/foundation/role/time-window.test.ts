@@ -5,7 +5,7 @@ import {
   minuteWindow,
   presetWindow,
   refreshedWindow,
-  type TracePreset,
+  type TimePreset,
   windowDays,
   windowTimes,
 } from "./time-window";
@@ -14,7 +14,7 @@ import {
 const now = dayjs("2026-12-11T10:31:20.500Z");
 
 describe("presetWindow", () => {
-  it.each<{ preset: TracePreset; start: string; end: string }>([
+  it.each<{ preset: TimePreset; start: string; end: string }>([
     {
       preset: { minutes: 15 },
       start: "2026-12-11T10:16:20.500Z",

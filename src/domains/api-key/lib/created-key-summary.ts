@@ -1,5 +1,5 @@
-import { apiKeyLabelParts } from "@/domains/api-key/lib/api-key-label";
 import type { ApiKey, ApiKeyProject } from "@/domains/api-key/types";
+import { apiKeyLabelParts } from "@/foundation/api-key-reference/api-key-label";
 
 /** Where a key was filed: no Project, a listed Project, or an id not in the list. */
 type CreatedKeyProject =

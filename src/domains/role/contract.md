@@ -64,7 +64,8 @@ Spec and permissions are nullable (`001_rbac`); UI types require both.
 
 - `ALL_RULES`: CRUD adds same-resource read except model delete; model operations add registry read, push also
   adds model read. Workspaced non-read actions add workspace read. Assignment adds the related membership read;
-  workspace usage and model invocation add workspace read. Comments cite model-alias RLS and member-row reads.
+  workspace usage and model invocation add workspace read.
+  Comments cite model-alias RLS and member-row reads.
 - Backfill keeps old roles consistent with newer UI rules (original field comment).
 - `PermissionsTree:hiddenResources` hides static-node groups; reason unknown.
 - `PermissionsTreeField` appends `missingDependencies` on load, so saving an untouched role also stores the
@@ -75,12 +76,15 @@ Spec and permissions are nullable (`001_rbac`); UI types require both.
 ## Permission coverage
 
 All `api.permission_action` definitions were compared with `types.ts:ALL_PERMISSIONS`:
-91 backend values, 81 UI choices, no UI-only values; ten missing values below.
+95 backend values, 85 UI choices, no UI-only values; ten missing values below.
 Full coverage: initial CRUD (`001_rbac`), catalog (`006`), system admin (`008`), profiles (`033`),
 model operations (`042`), external endpoints (`052`), traces (`060`), workspace usage (`064`), identity sources (`104`),
-organization reads/assignment (`119`), tenancy permissions (`130`) and billing (`144`, `billing:manage`, group
-label `permissions.resources.billing`; selecting it adds workspace read) and alerts (`157_alert_permission`: `alert:read`,
-`alert_receiver:read|create|update|delete`; receivers are global, so their writes add no workspace read). Partial coverage is listed below.
+organization reads/assignment (`119`), tenancy permissions (`130`), billing (`144`, `billing:manage`, group
+label `permissions.resources.billing`; selecting it adds workspace read), alerts (`157_alert_permission`: `alert:read`,
+`alert_receiver:read|create|update|delete`; receivers are global, so their writes add no workspace read) and datasets
+(`dataset:*`). Creating a dataset also needs endpoint trace-read; its label says so, but no rule selects a sensitive
+permission.
+Partial coverage is listed below.
 
 | enum migration | backend values missing from picker |
 |---|---|

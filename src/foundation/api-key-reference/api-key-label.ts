@@ -1,4 +1,11 @@
-import type { ApiKeySummary } from "@/domains/api-key/types";
+import type { Metadata } from "@/foundation/types/basic-types";
+
+/** The part of an API key that names it, picks it or finds it. */
+export type ApiKeySummary = {
+  id: string;
+  metadata?: Partial<Pick<Metadata, "name" | "display_name">> | null;
+  spec?: { description?: string | null } | null;
+};
 
 /**
  * What an API key shows wherever it is named: usage tables and charts, the

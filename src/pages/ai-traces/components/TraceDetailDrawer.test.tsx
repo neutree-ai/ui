@@ -34,7 +34,7 @@ vi.mock("@/foundation/ai-traces/ai-traces", () => ({
   fetchAITrace: vi.fn(),
 }));
 
-vi.mock("@/domains/api-key/components/ApiKeyLabel", () => ({
+vi.mock("@/foundation/api-key-reference/ApiKeyLabel", () => ({
   ApiKeyLabel: () => <span>api-key</span>,
 }));
 

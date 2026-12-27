@@ -22,6 +22,12 @@ describe("formatPermission", () => {
     );
   });
 
+  it("says what else creating a dataset needs", () => {
+    expect(formatPermission(t, "dataset:create")).toBe(
+      "permissions.labels.datasetCreate",
+    );
+  });
+
   it.each([
     [
       "service_account:create",

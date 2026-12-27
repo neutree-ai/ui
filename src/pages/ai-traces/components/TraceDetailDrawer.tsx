@@ -1,4 +1,3 @@
-import { useList } from "@refinedev/core";
 import { useQuery } from "@tanstack/react-query";
 import {
   ChevronDown,
@@ -26,8 +25,9 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { ApiKeyLabel } from "@/domains/api-key/components/ApiKeyLabel";
 import { type AITrace, fetchAITrace } from "@/foundation/ai-traces/ai-traces";
+import { endpointTypeLabel } from "@/foundation/ai-traces/endpoint-type";
+import { ApiKeyLink } from "@/foundation/api-key-reference/ApiKeyLink";
 import { Loader } from "@/foundation/components/Loader";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { cn } from "@/foundation/lib/utils";
@@ -828,6 +828,7 @@ const EndpointLink = ({
   type?: string;
   workspace?: string;
 }) => {
+  const { t } = useTranslation();
   if (!name) return <EmptyValue />;
   if (!workspace) return <span>{name}</span>;
   const resource =
@@ -844,7 +845,9 @@ const EndpointLink = ({
         {name}
       </ShowButton>
       {type ? (
-        <span className="text-xs text-muted-foreground ml-2">({type})</span>
+        <span className="text-xs text-muted-foreground ml-2">
+          ({endpointTypeLabel(type, t)})
+        </span>
       ) : null}
     </span>
   );
@@ -861,49 +864,6 @@ const WorkspaceLink = ({ name }: { name?: string }) => {
       className="!h-auto !p-0"
     >
       {name}
-    </ShowButton>
-  );
-};
-
-const ApiKeyLink = ({ id, workspace }: { id?: string; workspace?: string }) => {
-  // Resolve the technical name used by the resource detail route and retain
-  // the user-facing display name for the link label.
-  const { data } = useList<{
-    id: string;
-    metadata?: { name?: string; display_name?: string };
-    spec?: { description?: string };
-  }>({
-    resource: "api_keys",
-    pagination: { mode: "off" },
-    meta: { workspace },
-    queryOptions: { enabled: Boolean(workspace) },
-  });
-
-  if (!id) return <EmptyValue />;
-  if (!workspace) {
-    return <span className="font-mono text-xs">{id}</span>;
-  }
-
-  const apiKey = data?.data?.find((key) => key.id === id);
-  const name = apiKey?.metadata?.name;
-
-  if (!name) {
-    return <span className="font-mono text-xs">{id}</span>;
-  }
-
-  return (
-    <ShowButton
-      resource="api_keys"
-      recordItemId={name}
-      meta={{ workspace }}
-      variant="link"
-      className="!h-auto !min-h-0 max-w-full items-start !p-0 font-normal"
-    >
-      <ApiKeyLabel
-        name={name}
-        displayName={apiKey.metadata?.display_name}
-        description={apiKey.spec?.description}
-      />
     </ShowButton>
   );
 };

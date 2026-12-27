@@ -5,14 +5,11 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import {
-  apiKeyLabelDetails,
-  apiKeyLabelParts,
-} from "@/domains/api-key/lib/api-key-label";
 import { useIsTruncated } from "@/foundation/hooks/use-is-truncated";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { cn } from "@/foundation/lib/utils";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
+import { apiKeyLabelDetails, apiKeyLabelParts } from "./api-key-label";
 
 const INTERACTIVE = 'button, a, [role="option"], [role="combobox"]';
 

@@ -29,6 +29,7 @@ import {
   BookOpen,
   Cpu,
   Database,
+  FileStack,
   FileText,
   Globe,
   HardDrive,
@@ -354,6 +355,18 @@ const WorkspacesCreate = lazy(() =>
   })),
 );
 
+const DatasetsList = lazy(() =>
+  import("./pages/datasets/list").then((m) => ({ default: m.DatasetsList })),
+);
+const DatasetsCreate = lazy(() =>
+  import("./pages/datasets/create").then((m) => ({
+    default: m.DatasetsCreate,
+  })),
+);
+const DatasetsShow = lazy(() =>
+  import("./pages/datasets/show").then((m) => ({ default: m.DatasetsShow })),
+);
+
 export const resources: ResourceProps[] = [
   {
     name: "dashboard",
@@ -441,6 +454,20 @@ export const resources: ResourceProps[] = [
       workspaced: true,
       idColumnName: "metadata->name",
       parent: "model_service",
+    },
+  },
+  {
+    name: "datasets",
+    list: "/:workspace/datasets",
+    create: "/:workspace/datasets/create",
+    show: "/:workspace/datasets/show/:id",
+    meta: {
+      icon: <FileStack />,
+      workspaced: true,
+      idColumnName: "metadata->name",
+      parent: "model_service",
+      requiredPermission: "dataset:read",
+      permissionScope: "workspace",
     },
   },
   {
@@ -811,6 +838,18 @@ function App({ i18nProvider }: { i18nProvider: I18nProvider }) {
                   <Route path="show/:id" element={<EndpointsShow />} />
                   <Route path="edit/:id" element={<EndpointsEdit />} />
                   <Route path="create" element={<EndpointsCreate />} />
+                </Route>
+                <Route
+                  path="/:workspace/datasets"
+                  element={
+                    <PermissionGate permission="dataset:read" scope="workspace">
+                      <Outlet />
+                    </PermissionGate>
+                  }
+                >
+                  <Route index element={<DatasetsList />} />
+                  <Route path="create" element={<DatasetsCreate />} />
+                  <Route path="show/:id" element={<DatasetsShow />} />
                 </Route>
                 <Route path="/:workspace/external-endpoints">
                   <Route index element={<ExternalEndpointsList />} />

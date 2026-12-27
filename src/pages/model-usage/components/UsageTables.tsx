@@ -9,8 +9,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ApiKeyLabel } from "@/domains/api-key/components/ApiKeyLabel";
 import { usageDetailRow } from "@/domains/model-usage/lib/model-usage-display-detail";
+import { ApiKeyLabel } from "@/foundation/api-key-reference/ApiKeyLabel";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { MetricBar } from "@/foundation/role/MetricBar";
 import { formatTokens } from "@/foundation/role/unit";

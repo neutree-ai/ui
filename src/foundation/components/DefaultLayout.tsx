@@ -34,8 +34,9 @@ export const DefaultLayout = ({
       <AppSidebar logo={logo} />
       <div className="xl:max-h-dvh h-full !overflow-y-auto flex flex-col overflow-x-hidden grow">
         <header
+          // shrink-0: a page taller than the window must not squeeze the header.
           className={cn(
-            "sticky top-0 z-50 py-2 h-14 px-2 flex justify-end items-center border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60",
+            "sticky top-0 z-50 py-2 h-14 shrink-0 px-2 flex justify-end items-center border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60",
             navbar?.rightSide && "justify-between",
           )}
         >

@@ -1,4 +1,4 @@
-import { useList, useParsed } from "@refinedev/core";
+import { useParsed } from "@refinedev/core";
 import {
   useInfiniteQuery,
   useQuery,
@@ -23,36 +23,41 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  presetWindow,
-  refreshedWindow,
-  type TraceWindow,
-} from "@/domains/ai-traces/lib/time-window";
-import { ApiKeyLabel } from "@/domains/api-key/components/ApiKeyLabel";
-import type { ApiKeySummary } from "@/domains/api-key/types";
-import {
   type AITrace,
   type AITraceFilterParams,
   fetchAITraceFilterOptions,
   fetchAITraces,
   isAITraceForbidden,
 } from "@/foundation/ai-traces/ai-traces";
+import { EndpointTypeFilter } from "@/foundation/ai-traces/EndpointTypeFilter";
+import {
+  endpointNameOptions,
+  endpointTypeLabel,
+} from "@/foundation/ai-traces/endpoint-type";
+import { ApiKeyFilter } from "@/foundation/api-key-reference/ApiKeyFilter";
+import { ApiKeyLabel } from "@/foundation/api-key-reference/ApiKeyLabel";
+import { useApiKeys } from "@/foundation/api-key-reference/use-api-keys";
 import { Loader } from "@/foundation/components/Loader";
 import { ALL_WORKSPACES } from "@/foundation/hooks/use-workspace";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { cn } from "@/foundation/lib/utils";
+import { TimeRangePicker } from "@/foundation/role/TimeRangePicker";
 import Timestamp from "@/foundation/role/Timestamp";
+import {
+  presetWindow,
+  refreshedWindow,
+  type TimeWindow,
+} from "@/foundation/role/time-window";
 import { formatTokens } from "@/foundation/role/unit";
 import { EmptyState } from "@/foundation/scene/EmptyState";
 import { ListPage } from "@/foundation/scene/ListPage";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
 import { SearchFilter } from "@/foundation/type/SearchFilter";
-import { ApiKeyFilter } from "./components/ApiKeyFilter";
 import { LogForwardingButton } from "./components/LogForwardingButton";
 import { StatusCodeFilter } from "./components/StatusCodeFilter";
 import { TraceDetailDrawer } from "./components/TraceDetailDrawer";
 import { TraceExportButton } from "./components/TraceExportButton";
 import { TraceStatsChart } from "./components/TraceStatsChart";
-import { TraceTimeRangePicker } from "./components/TraceTimeRangePicker";
 import { StatusBadge } from "./status";
 
 const LIMIT = 50;
@@ -76,7 +81,7 @@ export const AITracesList = () => {
     () => (params?.api_key_id as string) ?? "",
   );
   const [finishReason, setFinishReason] = useState<string>("");
-  const [timeWindow, setTimeWindow] = useState<TraceWindow>(() =>
+  const [timeWindow, setTimeWindow] = useState<TimeWindow>(() =>
     presetWindow({ days: 7 }),
   );
   const scoped = Boolean(
@@ -86,13 +91,7 @@ export const AITracesList = () => {
 
   // Workspace's API keys — for both the filter dropdown and id→name resolution
   // in the table cell.
-  const { data: keysData } = useList<ApiKeySummary>({
-    resource: "api_keys",
-    pagination: { mode: "off" },
-    meta: { workspace },
-    queryOptions: { enabled: Boolean(workspace) },
-  });
-  const keys = keysData?.data ?? [];
+  const keys = useApiKeys(workspace);
   const keysById = new Map(keys.map((key) => [key.id, key]));
 
   const { start, end } = timeWindow;
@@ -112,13 +111,9 @@ export const AITracesList = () => {
     enabled: Boolean(workspace),
     retry: false,
   });
+  const endpointOptions = endpointNameOptions(filterOptions?.endpoints, t);
   // Records outlive the endpoint or model they name, so both filters also take
-  // a typed name. Endpoint names are unique only within a type, so each option
-  // shows its type.
-  const endpointOptions = (filterOptions?.endpoints ?? []).map((endpoint) => ({
-    value: endpoint.name,
-    tag: endpoint.type,
-  }));
+  // a typed name.
   const modelOptions = (filterOptions?.models ?? []).map((name) => ({
     value: name,
   }));
@@ -238,7 +233,7 @@ export const AITracesList = () => {
       )}
 
       <div className="mb-4 flex flex-wrap items-center gap-2 [&>button]:h-8 [&_input]:h-8 [&_[role=combobox]]:h-8">
-        <TraceTimeRangePicker
+        <TimeRangePicker
           className="h-8"
           value={timeWindow}
           onChange={setTimeWindow}
@@ -257,21 +252,7 @@ export const AITracesList = () => {
           value={endpointName}
           onChange={setEndpointName}
         />
-        <Select
-          value={endpointType || "all"}
-          onValueChange={(v) => setEndpointType(v === "all" ? "" : v)}
-        >
-          <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder={t("ai_traces.filters.endpointType")} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">
-              {t("ai_traces.filters.allTypes")}
-            </SelectItem>
-            <SelectItem value="endpoint">endpoint</SelectItem>
-            <SelectItem value="external-endpoint">external-endpoint</SelectItem>
-          </SelectContent>
-        </Select>
+        <EndpointTypeFilter value={endpointType} onChange={setEndpointType} />
         <StatusCodeFilter value={status} onChange={setStatus} />
         <SearchFilter
           allowTyped
@@ -391,7 +372,7 @@ export const AITracesList = () => {
                     {row.endpoint_name || <EmptyValue />}
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    {row.endpoint_type || ""}
+                    {endpointTypeLabel(row.endpoint_type, t)}
                   </div>
                 </TableCell>
                 <TableCell className="text-sm">
