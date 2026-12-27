@@ -36,7 +36,9 @@ export const useRoleForm = ({ action }: { action: "create" | "edit" }) => {
           {...form}
           name="metadata.name"
           label={translate("common.fields.name")}
-          rules={requiredText(translate("common.validation.nameRequired"))}
+          rules={{
+            validate: requiredText(translate("common.validation.nameRequired")),
+          }}
         >
           <Input
             placeholder={translate("roles.placeholders.roleName")}

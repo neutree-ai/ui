@@ -41,11 +41,9 @@ vi.mock("@/foundation/hooks/use-copy-to-clipboard", () => ({
   useCopyToClipboard: () => ({ copy: vi.fn(), copied: false }),
 }));
 
-vi.mock("@/foundation/hooks/use-workspace", () => ({
-  ALL_WORKSPACES: "_all_",
+vi.mock("@/foundation/hooks/use-workspace", async (importActual) => ({
+  ...(await importActual<object>()),
   useWorkspace: () => ({ current: "_all_", isLoading: false }),
-  isValidWorkspace: (workspace: string) =>
-    Boolean(workspace) && workspace !== "_all_",
   useWorkspaceOptions: () => ({ workspaces: [], isLoading: false }),
 }));
 

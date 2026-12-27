@@ -106,7 +106,7 @@ describe("requiredText", () => {
     { value: null, result: "required" },
     { value: undefined, result: "required" },
   ])("$value -> $result", ({ value, result }) => {
-    expect(requiredText("required").validate(value)).toBe(result);
+    expect(requiredText("required")(value)).toBe(result);
   });
 });
 

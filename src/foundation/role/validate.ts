@@ -27,11 +27,10 @@ export const RESOURCE_NAME_PATTERN = /^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$/;
 export const isValidResourceName = (name: string): boolean =>
   RESOURCE_NAME_PATTERN.test(name);
 
-/** Form rules for a text field that must not be blank; whitespace alone is blank. */
-export const requiredText = (message: string) => ({
-  validate: (value: string | null | undefined) =>
-    Boolean(value?.trim()) || message,
-});
+/** A `validate` rule for a text field that must not be blank; whitespace alone is blank. */
+export const requiredText =
+  (message: string) => (value: string | null | undefined) =>
+    Boolean(value?.trim()) || message;
 
 /** An http(s) URL with a host, or why the value is not one. */
 export function parseHttpUrl(

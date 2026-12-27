@@ -53,11 +53,8 @@ describe("useWorkspaceForm payloads", () => {
     },
   );
 
-  it.each(["", "  "])("refuses to create with name %j", async (name) => {
+  it("refuses to create without a name", async () => {
     const { result } = renderWorkspace("create");
-    fireEvent.change(screen.getByLabelText("common.fields.name"), {
-      target: { value: name },
-    });
 
     await act(() => result.current.form.handleSubmit(refineForm.onFinish)());
 

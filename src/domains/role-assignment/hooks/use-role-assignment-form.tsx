@@ -221,7 +221,9 @@ export const useRoleAssignmentForm = ({
           {...form}
           name="metadata.name"
           label={t("common.fields.name")}
-          rules={requiredText(t("common.validation.nameRequired"))}
+          rules={{
+            validate: requiredText(t("common.validation.nameRequired")),
+          }}
         >
           <Input
             placeholder={t("role_assignments.placeholders.policyName")}
