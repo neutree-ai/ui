@@ -60,6 +60,7 @@ Paths are relative to `src/domains/model-catalog/` unless prefixed.
   own labels, order and formatting.
 - Model/image/version selections: `CatalogModelSlots`, `lib/catalog-model-slots.ts` (also its version options,
   starting registry and slot labels: `engineVersionOptions`, `namedSlotRegistry`, `slotModelView`); tests beside both.
+  The model picker lists page by page like the endpoint form's (Endpoint contract, “Model picker”).
   Advanced argument aggregation: `modelCatalogEngineParameters`, tested in `lib/advanced-parameters.test.ts`.
 - Recipe detection/composition: shared `isRecipeShape`, `foundation/recipe`; tests beside those helpers.
 - YAML transforms: `src/foundation/contract.md`, “YAML import and export”.

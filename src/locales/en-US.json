@@ -1775,7 +1775,6 @@
 			"parameterCount": "{{count}} parameters",
 			"expandParameterValue": "Show the full value of {{name}}",
 			"rayDashboardNotAvailable": "Ray dashboard is not available.",
-			"fetching": "fetching...",
 			"modelNotFoundInRegistry": "Model not found in selected registry",
 			"saveAsCatalogSuccess": "Saved as catalog \"{{name}}\"",
 			"saveAsCatalogFailed": "Failed to save as catalog",
@@ -3094,12 +3093,14 @@
 				"select": "Select",
 				"clearSelection": "Clear selection",
 				"useCustomValue": "Use \"{{value}}\"",
+				"retry": "Retry",
 				"placeholders": {
 					"SearchPlaceholder": "Type a command or search...",
 					"SearchOrTypePlaceholder": "Search, or type a new value..."
 				},
 				"messages": {
-					"noResults": "No results found"
+					"noResults": "No results found",
+					"fetching": "fetching..."
 				},
 				"headings": {
 					"suggestions": "Suggestions"

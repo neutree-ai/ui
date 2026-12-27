@@ -8,7 +8,6 @@ import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Combobox as AsyncCombobox } from "@/components/ui/combobox";
-import { CommandLoading } from "@/components/ui/command";
 import { Input } from "@/components/ui/input";
 import { EndpointCatalogOrigin } from "@/domains/endpoint/components/EndpointCatalogOrigin";
 import { EndpointClusterGpuResourcesPanel } from "@/domains/endpoint/components/EndpointClusterGpuResourcesPanel";
@@ -129,8 +128,10 @@ import {
   MODEL_REGISTRY_SELECT,
   registryModelDelivery,
 } from "@/foundation/model-reference/model-registry-visibility";
+import { RegistryModelListFooter } from "@/foundation/model-reference/RegistryModelListFooter";
 import { registryModelLabel } from "@/foundation/model-reference/registry-model-display";
 import type { RegistryModelRef } from "@/foundation/model-reference/registry-models";
+import { useRegistryModelPages } from "@/foundation/model-reference/use-registry-model-pages";
 import { useRegistryModelVersion } from "@/foundation/model-reference/use-registry-model-version";
 import { useRegistryModels } from "@/foundation/model-reference/use-registry-models";
 import {
@@ -220,9 +221,9 @@ export function readRegistryModelQueryParams(): RegistryModelPreselection | null
   };
 }
 
-/** How many models the picker asks for. The dropdown searches server side, so
- * this bounds one response rather than the registry. */
-const MODEL_PICKER_PAGE_SIZE = 20;
+/** Bounds the exact-name lookup of the chosen model; the model picker pages on its
+ * own (`useRegistryModelPages`). */
+const MODEL_LOOKUP_PAGE_SIZE = 20;
 
 const formatOneDecimal = (value: number | null | undefined) => {
   const numberValue = Number(value ?? 0);
@@ -708,13 +709,10 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
     if (next) setUserVirtualization(form, next.value);
   };
 
-  const effectiveModelSearch = modelSearch || "";
-
-  const modelsData = useRegistryModels({
+  const modelList = useRegistryModelPages({
     workspace,
     registry: currentRegistry,
-    search: effectiveModelSearch || undefined,
-    limit: MODEL_PICKER_PAGE_SIZE,
+    search: modelSearch || undefined,
   });
 
   // Existence lookup for the currently selected model, keyed by the exact
@@ -728,7 +726,7 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
     workspace,
     registry: currentRegistry,
     search: currentModelName,
-    limit: MODEL_PICKER_PAGE_SIZE,
+    limit: MODEL_LOOKUP_PAGE_SIZE,
     enabled: Boolean(action === "create" && currentModelName),
   });
   const modelExistenceNames = useMemo<string[] | null>(() => {
@@ -1751,17 +1749,11 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
       customized={resolvedModelOverridden}
       registryOptions={modelRegistryOptions}
       registryLoading={modelRegistries.query.isLoading}
-      modelOptions={modelsData.models.map((model) => ({
+      modelOptions={modelList.models.map((model) => ({
         label: registryModelLabel(model),
         value: model.name,
       }))}
-      modelLoading={
-        modelsData.isFetching ? (
-          <CommandLoading className="px-2 py-1.5 text-muted-foreground">
-            {t("endpoints.messages.fetching")}
-          </CommandLoading>
-        ) : null
-      }
+      modelListFooter={<RegistryModelListFooter list={modelList} />}
       modelDisabled={!currentRegistry}
       allowReset={modelSourceMode === "catalog" && Boolean(selectedCatalog)}
       resetNotice={variantResetNotice}
@@ -1772,6 +1764,7 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
       onRegistryChange={handleResolvedModelRegistryChange}
       onModelChange={handleResolvedModelNameChange}
       onModelSearchChange={setModelSearch}
+      onModelListEnd={modelList.loadMore}
       onVersionInput={markResolvedModelCustomized}
       onFileInput={markResolvedModelCustomized}
     />
@@ -2058,16 +2051,11 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
                 >
                   <AsyncCombobox
                     placeholder={t("endpoints.placeholders.selectModel")}
-                    loading={
-                      modelsData.isFetching ? (
-                        <CommandLoading className="px-2 py-1.5 text-muted-foreground">
-                          {t("endpoints.messages.fetching")}
-                        </CommandLoading>
-                      ) : null
-                    }
+                    footer={<RegistryModelListFooter list={modelList} />}
+                    onEndReached={modelList.loadMore}
                     // Labelled by alias, valued by the physical name: the
                     // endpoint is stored against the name it is served under.
-                    options={modelsData.models.map((e) => ({
+                    options={modelList.models.map((e) => ({
                       label: registryModelLabel(e),
                       value: e.name,
                     }))}

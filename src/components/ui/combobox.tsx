@@ -15,7 +15,11 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { isScrolledToBottom } from "@/foundation/lib/stick-to-bottom";
 import { cn } from "@/foundation/lib/utils";
+
+/** How close to the end of the list, in pixels, counts as reaching it. */
+const END_REACHED_DISTANCE = 48;
 
 type ComboboxProps = {
   value?: string;
@@ -25,6 +29,10 @@ type ComboboxProps = {
   shouldFilter?: boolean;
   onSearchChange?: (search: string) => void;
   loading?: React.ReactNode;
+  /** Shown under the options: the state of a list that loads in pages. */
+  footer?: React.ReactNode;
+  /** Called while the list is scrolled at, or close to, its end. */
+  onEndReached?: () => void;
   triggerClassName?: string;
   popoverClassName?: string;
   allowUnselect?: boolean;
@@ -55,6 +63,8 @@ export const Combobox = forwardRef<ElementRef<typeof Command>, ComboboxProps>(
       allowUnselect = true,
       shouldFilter,
       loading,
+      footer,
+      onEndReached,
       onSearchChange,
       triggerClassName,
       popoverClassName,
@@ -121,7 +131,13 @@ export const Combobox = forwardRef<ElementRef<typeof Command>, ComboboxProps>(
               className="h-9"
               onValueChange={onSearchChange}
             />
-            <CommandList>
+            <CommandList
+              onScroll={({ currentTarget }) => {
+                if (isScrolledToBottom(currentTarget, END_REACHED_DISTANCE)) {
+                  onEndReached?.();
+                }
+              }}
+            >
               {loading || (
                 <CommandGroup>
                   {options.map((item) => (
@@ -149,6 +165,7 @@ export const Combobox = forwardRef<ElementRef<typeof Command>, ComboboxProps>(
                   ))}
                 </CommandGroup>
               )}
+              {footer}
             </CommandList>
           </Command>
         </PopoverContent>

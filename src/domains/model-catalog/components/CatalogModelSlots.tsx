@@ -18,13 +18,13 @@ import {
 import { useTranslation } from "@/foundation/lib/i18n";
 import { engineNeedsModelSpec } from "@/foundation/model-reference/engine-model-spec";
 import { registryUnavailability } from "@/foundation/model-reference/model-registry-availability";
+import { RegistryModelListFooter } from "@/foundation/model-reference/RegistryModelListFooter";
 import { registryModelLabel } from "@/foundation/model-reference/registry-model-display";
+import { useRegistryModelPages } from "@/foundation/model-reference/use-registry-model-pages";
 import { useRegistryModelVersion } from "@/foundation/model-reference/use-registry-model-version";
-import { useRegistryModels } from "@/foundation/model-reference/use-registry-models";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
 import type { Metadata } from "@/foundation/types/basic-types";
 
-const MODEL_PAGE_SIZE = 20;
 /**
  * Both columns hold a name, so they are sized alike rather than letting the
  * picker stretch to the page. The left one has to fit "registry / model" on one
@@ -205,11 +205,10 @@ function ModelSlotRows({
   // than seeded into state, so there is no render where the picker is empty.
   const registry = chosenRegistry ?? namedSlotRegistry(slots, registryRows);
 
-  const models = useRegistryModels({
+  const models = useRegistryModelPages({
     workspace,
     registry,
     search: search || undefined,
-    limit: MODEL_PAGE_SIZE,
     staleTime: MODEL_STALE_TIME,
   });
 
@@ -343,13 +342,15 @@ function ModelSlotRows({
                 onSearchChange={setSearch}
                 onChange={(value) => handlePick(slot, value)}
                 options={modelOptions}
+                footer={<RegistryModelListFooter list={models} />}
+                onEndReached={models.loadMore}
               />
             </div>
           );
         })}
       </div>
 
-      {models.error && (
+      {models.error && models.models.length === 0 && (
         <p className="text-xs text-destructive">
           {t("model_catalogs.models.listFailed")}
         </p>

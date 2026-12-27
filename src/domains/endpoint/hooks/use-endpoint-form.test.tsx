@@ -25,6 +25,15 @@ vi.mock("@refinedev/core", () => ({
 vi.mock("@/foundation/model-reference/use-registry-models", () => ({
   useRegistryModels: vi.fn(),
 }));
+// The dropdown's list answers from the same mock, as a single complete page.
+const loadMoreModels = vi.hoisted(() => vi.fn());
+vi.mock("@/foundation/model-reference/use-registry-model-pages", () => ({
+  useRegistryModelPages: (params: Parameters<typeof useRegistryModels>[0]) => ({
+    ...useRegistryModels(params),
+    loadMore: loadMoreModels,
+    retry: vi.fn(),
+  }),
+}));
 vi.mock("@/foundation/model-reference/use-registry-model-version", () => ({
   useRegistryModelVersion: vi.fn(),
 }));
@@ -2261,6 +2270,23 @@ describe("model picker", () => {
 
     expect(fieldValue(result, "spec.model.name")).toBe("Qwen/Qwen3-8B");
     expect(fieldValue(result, "spec.model.version")).toBe("");
+  });
+
+  it("asks for more models when the list is scrolled to its end", async () => {
+    vi.mocked(useRegistryModels).mockReturnValue(
+      registryModelsResult([qwen()]),
+    );
+    const { result } = renderEndpointForm("create", {
+      registries: [{ metadata: { name: "hf" } }],
+    });
+    setValues(result, { "spec.model.registry": "hf" });
+    await act(async () => {
+      openCombobox("spec.model.name");
+    });
+
+    fireEvent.scroll(screen.getByRole("listbox"));
+
+    expect(loadMoreModels).toHaveBeenCalled();
   });
 
   // The controller's field belongs to the combobox alone: a wrapper around it
