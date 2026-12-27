@@ -4726,6 +4726,7 @@
 			"requestsTooLong": "Every request in the dataset is longer than the model allows. Create a new benchmark with a dataset of shorter requests.",
 			"endpointUnreachable": "The cluster could not reach the endpoint, or the endpoint did not answer a check request. Check that the endpoint works, and ask an administrator whether the cluster can reach the external address of the platform.",
 			"noSuccessfulRequests": "No request succeeded. View the error in the table below, and check that the endpoint works.",
+			"imageNotFound": "The image registry of the cluster does not contain the llm-bench image, which is required to run benchmarks. Ask an administrator to import the llm-bench package into this registry with the command neutree-cli import tool, then create a new benchmark.",
 			"jobFailed": "The benchmark job failed. Create a new benchmark, or contact an administrator if it happens again.",
 			"unknown": "The benchmark did not finish. Create a new benchmark, or contact an administrator if it happens again."
 		},

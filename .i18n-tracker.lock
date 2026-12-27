@@ -908,7 +908,7 @@
   "src/domains/benchmark/testing/builders.ts": "35caad850b1ab121a44b13496c00ce0d",
   "src/domains/benchmark/lib/benchmark.ts": "575a4217742549d712d5a42467450503",
   "src/domains/benchmark/lib/detail-fields.tsx": "1a76e01dd8031907edeb936658a24446",
-  "src/domains/benchmark/lib/failure.ts": "547f24c1db1f447a3ea2cb64f7d1a87a",
+  "src/domains/benchmark/lib/failure.ts": "2e097f3c444e3e0076f6d71151a41744",
   "src/domains/benchmark/lib/format.ts": "c9cb18d6138833c91c5a092affa7d69c",
   "src/domains/benchmark/lib/level-chart.ts": "d4ef39f38ddbb2685bbb551630b61711",
   "src/domains/benchmark/lib/levels.ts": "ff2487f69e68bd84dd9f881fddc7e4b5",

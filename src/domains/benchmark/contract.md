@@ -49,8 +49,9 @@ progress block shows the stage and, while a level runs, its progress only.
 ### Failure reasons
 
 `InvalidTarget`, `NotConfigured`, `DatasetUnavailable`, `RequestsTooLong`, `EndpointUnreachable`,
-`NoSuccessfulRequests`, `JobFailed`. Each has a sentence that says what happened and what to do (`lib/failure.ts`); an
-unlisted reason reads as a generic failure.
+`NoSuccessfulRequests`, `ImageNotFound` (the registry of the cluster does not have the image of the benchmark job),
+`JobFailed`. Each has a sentence that says what happened and what to do (`lib/failure.ts`); an unlisted reason reads as
+a generic failure.
 
 ## Levels
 
