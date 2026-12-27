@@ -137,7 +137,9 @@ the name is plain text.
 
 ## Permissions
 
-`benchmark:read`, `benchmark:create`, `benchmark:update` (cancel), `benchmark:delete`. Creating also needs
+`benchmark:read`, `benchmark:create`, `benchmark:update` (cancel), `benchmark:delete`. The menu entry and the pages
+need `benchmark:read` in the workspace scope (`permissionScope: "workspace"`, `PermissionGate scope="workspace"`;
+Foundation "Menu and route permissions"). Creating also needs
 `endpoint:read`, `dataset:read` and the right to call the endpoint's model. The role editor names them and selects none
 of them for the user.
 
