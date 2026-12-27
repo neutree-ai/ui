@@ -5,7 +5,10 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { fetchAITraceFilterOptions } from "@/foundation/ai-traces/ai-traces";
 import { EndpointTypeFilter } from "@/foundation/ai-traces/EndpointTypeFilter";
-import { endpointNameOptions } from "@/foundation/ai-traces/endpoint-type";
+import {
+  ENDPOINT_TYPES,
+  endpointNameOptions,
+} from "@/foundation/ai-traces/endpoint-type";
 import { ApiKeyFilter } from "@/foundation/api-key-reference/ApiKeyFilter";
 import { useApiKeys } from "@/foundation/api-key-reference/use-api-keys";
 import {
@@ -92,6 +95,14 @@ export const useDatasetForm = () => {
   });
   const truncatedNotice = t("ai_traces.filters.optionsTruncated");
 
+  // Endpoint names are unique only within a type, and the API reads a name
+  // without a type as an endpoint. So a picked name always sets the type.
+  const setTypeOfEndpoint = (name: string) => {
+    if (!name || form.getValues("endpoint_type")) return;
+    const picked = options?.endpoints?.find((option) => option.name === name);
+    form.setValue("endpoint_type", picked?.type ?? ENDPOINT_TYPES[0]);
+  };
+
   return {
     form,
     fields: (
@@ -174,6 +185,7 @@ export const useDatasetForm = () => {
             name="endpoint_type"
             className="sm:col-span-2"
             label={t("ai_traces.filters.endpointType")}
+            rules={{ onChange: () => form.setValue("endpoint", "") }}
           >
             <EndpointTypeFilter className="w-full" />
           </FormFieldGroup>
@@ -182,6 +194,10 @@ export const useDatasetForm = () => {
             name="endpoint"
             className="sm:col-span-2"
             label={t("ai_traces.filters.endpoint")}
+            rules={{
+              onChange: (event: { target: { value: string } }) =>
+                setTypeOfEndpoint(event.target.value),
+            }}
           >
             <SearchFilter
               allowTyped

@@ -8,7 +8,10 @@ import type {
   DatasetRequestPage,
 } from "../types";
 
-/** A ready dataset never changes, so what was read stays valid. */
+/**
+ * A ready dataset never changes, so what was read stays valid. Its ID is part of
+ * the query key (through `meta`): a new dataset can reuse the name of a deleted one.
+ */
 const QUERY = {
   staleTime: Number.POSITIVE_INFINITY,
   // A refusal does not go away by asking again.
@@ -26,6 +29,7 @@ export const useDatasetRequests = (
   const { data, error, isLoading } = useCustom<DatasetRequestPage>({
     url: `${requestsUrl(dataset)}?offset=${offset}&limit=${pageSize}`,
     method: "get",
+    meta: { datasetId: dataset.id },
     queryOptions: { ...QUERY, keepPreviousData: true },
     errorNotification: false,
   });
@@ -45,6 +49,7 @@ export const useDatasetRequest = (
   const { data, error, isLoading } = useCustom<DatasetRequestDetail>({
     url: requestUrl(dataset, request),
     method: "get",
+    meta: { datasetId: dataset.id },
     queryOptions: { ...QUERY, enabled: request !== null },
     errorNotification: false,
   });

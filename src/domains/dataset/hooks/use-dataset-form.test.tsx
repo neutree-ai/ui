@@ -74,6 +74,36 @@ it("clears the filters of the workspace when it changes", async () => {
   expect(useQuery.mock.lastCall?.[0].queryKey[1].workspace).toBe("other");
 });
 
+it("takes the type of the picked endpoint when no type is chosen", () => {
+  useQuery.mockReturnValue({
+    data: { endpoints: [{ name: "hosted", type: "external-endpoint" }] },
+  });
+  const { result } = show();
+  pick("ai_traces.filters.endpoint", "hosted");
+  expect(result.current.form.getValues(["endpoint", "endpoint_type"])).toEqual([
+    "hosted",
+    "external-endpoint",
+  ]);
+});
+
+it("clears the endpoint when the type changes", () => {
+  const { result } = show();
+  pick("ai_traces.filters.endpoint", "chat");
+  expect(result.current.form.getValues("endpoint_type")).toBe("endpoint");
+  fireEvent.click(
+    screen.getByRole("combobox", { name: "ai_traces.filters.endpointType" }),
+  );
+  fireEvent.click(
+    screen.getByRole("option", {
+      name: "ai_traces.endpointTypes.externalEndpoint",
+    }),
+  );
+  expect(result.current.form.getValues(["endpoint", "endpoint_type"])).toEqual([
+    "",
+    "external-endpoint",
+  ]);
+});
+
 it("refuses a maximum above the limit", async () => {
   show();
   fillField("max_requests", 5001);

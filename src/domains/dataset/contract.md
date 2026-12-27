@@ -120,6 +120,8 @@ and facts that change how far a result can be trusted.
   found in the window's traces (`fetchAITraceFilterOptions`, narrowed by the chosen type), and the workspace's keys.
   A changed workspace clears endpoint, model and API key. The time range is the access-log picker
   (`foundation/role/TimeRangePicker`). "Last ..." presets move up to the moment of submit.
+  Picking an endpoint without a type sets its type, because the API reads a name without a type as an endpoint;
+  changing the type clears the endpoint.
 - Cancel: PATCH of the whole `spec` with `cancel: true`; `spec` is a composite column that PostgREST replaces whole.
   A PATCH that matches no row is an error, not a success. On a dataset that is already final the server accepts it
   without effect, and the refetch shows the phase.
