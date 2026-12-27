@@ -1,6 +1,7 @@
 import { CheckCircle, Circle, Loader2, XCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/foundation/lib/utils";
+import { STATUS_TONE, type StatusTone } from "@/foundation/role/status-tone";
 
 export type ResourceResultStatus =
   | "pending"
@@ -31,12 +32,12 @@ function StatusIcon({ status }: { status: ResourceResultStatus }) {
   }
 }
 
-const bgStyles: Record<ResourceResultStatus, string> = {
-  pending: "bg-gray-50 border-gray-200",
-  "in-progress": "bg-blue-50 border-blue-200",
-  success: "bg-green-50 border-green-200",
-  skipped: "bg-gray-50 border-gray-200",
-  error: "bg-red-50 border-red-200",
+const rowTones: Record<ResourceResultStatus, StatusTone> = {
+  pending: "neutral",
+  "in-progress": "outstanding",
+  success: "positive",
+  skipped: "neutral",
+  error: "serious",
 };
 
 interface ResourceResultListProps {
@@ -51,34 +52,36 @@ export function ResourceResultList({ items }: ResourceResultListProps) {
       {items.map((item) => (
         <div
           key={item.name}
-          className={cn("p-3 rounded-lg border", bgStyles[item.status])}
+          className={cn("p-3 rounded-lg", STATUS_TONE[rowTones[item.status]])}
         >
           <div className="flex items-start gap-3">
             <StatusIcon status={item.status} />
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 mb-1 text-secondary">
-                <span className="font-medium">{item.label}</span>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="font-medium text-foreground">
+                  {item.label}
+                </span>
                 <span className="text-sm text-muted-foreground">
                   {item.name}
                 </span>
               </div>
               {item.status === "success" && (
-                <div className="text-sm text-green-700">
+                <div className="text-sm">
                   {t("common.resourceResult.created")}
                 </div>
               )}
               {item.status === "skipped" && (
-                <div className="text-sm text-gray-500">
+                <div className="text-sm">
                   {t("common.resourceResult.skipped")}
                 </div>
               )}
               {item.status === "in-progress" && (
-                <div className="text-sm text-blue-600">
+                <div className="text-sm text-muted-foreground">
                   {t("common.resourceResult.creating")}
                 </div>
               )}
               {item.status === "error" && item.error && (
-                <div className="text-sm text-red-700 mt-1">
+                <div className="text-sm mt-1">
                   <strong>{t("common.resourceResult.error")}:</strong>{" "}
                   {item.error}
                 </div>
