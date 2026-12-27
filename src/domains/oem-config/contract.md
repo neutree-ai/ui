@@ -51,7 +51,10 @@ add no brand-name length, MIME, image-size, base64 or URL check.
   search, sort, filters, batch actions or separate create/edit routes.
 - Read (`useOemConfig`): list `oem_configs` with `metadata->>name` equal to default; first result is the config.
   No workspace filter, explicit sorter or polling interval. Loading hides the form.
-- Create (`useOemConfigForm`): selected when the list has no record; default headers/name are in Type.
+- Read failure (`show.tsx:OemConfigShow`): when the list, or the record load in edit, fails with nothing loaded, the
+  page shows `oem_configs.loadFailed` and a Retry that repeats the failed read, instead of the form, so nothing can be
+  saved. A failed background refetch keeps the loaded form.
+- Create (`useOemConfigForm`): selected when the list succeeds with no record; default headers/name are in Type.
   Mode is all; unsaved-change warning is enabled; Cancel is hidden.
 - Edit: selected when the list returns a record; Refine loads id default. The same three fields remain editable.
   There is no select adapter, submit transform, trimming or custom navigation.
@@ -104,7 +107,7 @@ Only collapsed logo says optional, but neither logo is required. Preview alterna
 
 Transport toast mechanics: `src/foundation/contract.md`, “Error toast path”. No OEM-specific code or field mapping.
 Possible SQL failures include 10001/10003/10004 name, 23505 singleton collision and system:admin policy refusal.
-`OemConfigShow`, `Logo`, `ThemedTitle` and `OemFavicon` ignore `useOemConfig` read errors.
+`Logo`, `ThemedTitle` and `OemFavicon` ignore `useOemConfig` read errors; `OemConfigShow` blocks on them (Scenes).
 
 ## Known deviations
 
