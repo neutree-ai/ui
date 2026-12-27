@@ -96,8 +96,9 @@ Paths are relative to `src/domains/model-catalog/` unless prefixed.
 
 ## Descriptions
 
-- Import: `parseYamlDocuments` / `isValidYamlResource` require apiVersion/kind/name, skip non-documents and reject
-  other kinds. No name-pattern or recipe validation. URL fetching requires browser CORS access.
+- Import: `readImportDocuments` (`src/foundation/contract.md`, “YAML import and export”) reads the input. A document
+  missing apiVersion/kind/name, or of another kind, is a failed row numbered by its position in the input; the others
+  are still imported. A syntax error or input without documents is a toast and imports nothing. No name-pattern or recipe validation. URL fetching requires browser CORS access.
 - Edit: `describeParseError` reports syntax, scalar/list, missing/non-mapping spec, wrong kind and differing
   non-empty name/workspace inline. Bare specs preserve metadata; documents replace labels/annotations,
   absent maps become `{}`, non-string entries disappear. Other metadata edits are ignored.
