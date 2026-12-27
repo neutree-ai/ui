@@ -51,7 +51,7 @@ type Props = {
   registryOptions: ComboboxOption[];
   registryLoading: boolean;
   modelOptions: { label: string; value: string }[];
-  modelLoading?: ReactNode;
+  modelListFooter?: ReactNode;
   modelDisabled: boolean;
   allowReset: boolean;
   resetNotice: VariantResetNotice | null;
@@ -62,6 +62,7 @@ type Props = {
   onRegistryChange: (value: string) => void;
   onModelChange: (value: string) => void;
   onModelSearchChange: (value: string) => void;
+  onModelListEnd: () => void;
   onVersionInput: () => void;
   onFileInput: () => void;
 };
@@ -85,7 +86,7 @@ export function EndpointResolvedModelEditor({
   registryOptions,
   registryLoading,
   modelOptions,
-  modelLoading,
+  modelListFooter,
   modelDisabled,
   allowReset,
   resetNotice,
@@ -96,6 +97,7 @@ export function EndpointResolvedModelEditor({
   onRegistryChange,
   onModelChange,
   onModelSearchChange,
+  onModelListEnd,
   onVersionInput,
   onFileInput,
 }: Props) {
@@ -141,7 +143,8 @@ export function EndpointResolvedModelEditor({
         <AsyncCombobox
           asField={false}
           placeholder={t("endpoints.placeholders.selectModel")}
-          loading={modelLoading}
+          footer={modelListFooter}
+          onEndReached={onModelListEnd}
           options={modelOptions}
           shouldFilter={false}
           onSearchChange={onModelSearchChange}
