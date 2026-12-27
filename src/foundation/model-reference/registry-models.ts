@@ -266,6 +266,41 @@ export async function fetchRegistryModels(
   };
 }
 
+/**
+ * The offset of the page after `pages`, or undefined at the end of the listing.
+ *
+ * An unknown total also ends it: a registry that cannot count what matched
+ * refuses an offset too (see `registryPagesFromOffset`). An empty page ends it
+ * whatever the total says, so a listing that shrank is not asked for forever.
+ */
+export function nextRegistryModelOffset(
+  pages: RegistryModelPage[],
+): number | undefined {
+  const last = pages.at(-1);
+
+  if (!last || last.total === null || last.models.length === 0) {
+    return undefined;
+  }
+
+  const loaded = pages.reduce((sum, page) => sum + page.models.length, 0);
+
+  return loaded < last.total ? loaded : undefined;
+}
+
+/** The models of all `pages` in order, each name once: a model added while the
+ * user scrolls shifts the rows, and the next page repeats one already listed. */
+export function mergeRegistryModelPages(
+  pages: RegistryModelPage[],
+): RegistryModel[] {
+  const byName = new Map<string, RegistryModel>();
+
+  for (const model of pages.flatMap((page) => page.models)) {
+    if (!byName.has(model.name)) byName.set(model.name, model);
+  }
+
+  return [...byName.values()];
+}
+
 export type RegistryModelRef = {
   workspace: string;
   registry: string;

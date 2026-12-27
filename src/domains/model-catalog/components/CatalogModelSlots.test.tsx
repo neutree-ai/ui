@@ -27,15 +27,13 @@ vi.mock("@refinedev/core", () => ({
   }),
 }));
 
-vi.mock("@/foundation/model-reference/use-registry-models", () => ({
-  useRegistryModels: () => ({
-    page: null,
+vi.mock("@/foundation/model-reference/use-registry-model-pages", () => ({
+  useRegistryModelPages: () => ({
     models: mocks.models,
-    total: null,
     isLoading: false,
-    isFetching: false,
     error: null,
-    refetch: vi.fn(),
+    loadMore: vi.fn(),
+    retry: vi.fn(),
   }),
 }));
 

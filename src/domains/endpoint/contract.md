@@ -102,6 +102,11 @@ type and a positive count); the form and submit transform both normalize `gpu` t
   `lib/endpoint-display-show.ts`; tests beside it.
 - Create/Edit: `EndpointDeploymentForm` / `useEndpointForm`; on-touch validation and final global validation. Replicas
   belong to the resources step, including review and server-error navigation; no catalog reapplication on edit.
+- Model picker: lists the registry's models 20 at a time (`useRegistryModelPages`), the next page when scrolled to the
+  end; the search is the server's, and a new search or registry starts at the first page. A registry that reports no
+  total (public) cannot be read from an offset, so it lists the first page only. A failed page shows the server's
+  message with Retry and keeps the models already listed. Whether the chosen model exists is a separate exact-name
+  lookup (`useRegistryModels`). Tests: `foundation/model-reference/{registry-models,use-registry-model-pages}.test.ts*`.
 - Create: manual unless model_catalog hash query; registry-model links prefill identity. Ordinary catalogs merge
   defaults; recipes compose variant/features. Cluster stays independent. The catalog preselect, the registry-model
   prefill are seeded once from this visit's fetch (`src/foundation/contract.md`, "Form seeding"), so a catalog saved

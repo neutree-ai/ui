@@ -2,8 +2,58 @@
 import { describe, expect, it } from "vitest";
 import {
   describeErrorBody,
+  mergeRegistryModelPages,
+  nextRegistryModelOffset,
   parseContentRangeTotal,
+  type RegistryModelPage,
 } from "@/foundation/model-reference/registry-models";
+
+const modelPage = (
+  total: number | null,
+  ...names: string[]
+): RegistryModelPage => ({
+  models: names.map((name) => ({ name, versions: [] })),
+  total,
+  limit: 2,
+  freshness: { timestamp: null, cached: false },
+});
+
+describe("nextRegistryModelOffset", () => {
+  it.each([
+    { case: "more to read", pages: [modelPage(3, "a", "b")], next: 2 },
+    {
+      case: "a short last page",
+      pages: [modelPage(3, "a", "b"), modelPage(3, "c")],
+      next: undefined,
+    },
+    {
+      case: "a full last page",
+      pages: [modelPage(2, "a", "b")],
+      next: undefined,
+    },
+    { case: "no models", pages: [modelPage(0)], next: undefined },
+    {
+      case: "an unknown total",
+      pages: [modelPage(null, "a", "b")],
+      next: undefined,
+    },
+    {
+      case: "an empty page below the total",
+      pages: [modelPage(3, "a", "b"), modelPage(3)],
+      next: undefined,
+    },
+  ])("$case -> $next", ({ pages, next }) => {
+    expect(nextRegistryModelOffset(pages)).toBe(next);
+  });
+});
+
+it("mergeRegistryModelPages lists a model repeated by the next page once", () => {
+  const merged = mergeRegistryModelPages([
+    modelPage(4, "a", "b"),
+    modelPage(4, "b", "c"),
+  ]);
+  expect(merged.map((model) => model.name)).toEqual(["a", "b", "c"]);
+});
 
 describe("parseContentRangeTotal", () => {
   it("reads the total out of a populated range", () => {

@@ -49,6 +49,7 @@ function Harness({ errorPath, ...overrides }: HarnessProps = {}) {
     onRegistryChange: vi.fn(),
     onModelChange: vi.fn(),
     onModelSearchChange: vi.fn(),
+    onModelListEnd: vi.fn(),
     onVersionInput: vi.fn(),
     onFileInput: vi.fn(),
     ...overrides,
