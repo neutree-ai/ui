@@ -12,9 +12,8 @@ import {
   benchmarkSorters,
   concurrencies,
   datasetLabel,
-  levelsOf,
+  peakThroughput,
 } from "@/domains/benchmark/lib/benchmark";
-import { topSpeed } from "@/domains/benchmark/lib/levels";
 import type { Benchmark } from "@/domains/benchmark/types";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { ListPage } from "@/foundation/scene/ListPage";
@@ -83,7 +82,7 @@ export const BenchmarksList = () => {
             cell={({ row }) => (
               <span className="tabular-nums">
                 <Figure
-                  value={topSpeed(levelsOf(row.original as Benchmark))}
+                  value={peakThroughput(row.original as Benchmark)}
                   format={(value) =>
                     t("benchmarks.values.speed", { value: format.speed(value) })
                   }

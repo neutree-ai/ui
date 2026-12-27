@@ -82,7 +82,7 @@ unless it is exactly that.
 `lib/summary.ts` turns the levels into three figures; `lib/thresholds.ts` holds the two fixed limits. A level counts
 when it is `completed` and at least 99% of its requests succeeded.
 
-- Peak throughput: the highest output throughput among the levels that count (also the list column).
+- Peak throughput: the highest output throughput among the levels that count (also the list column). Shown for a `Succeeded` benchmark only.
 - Turning point (on screen "Knee point"): the lowest concurrency that reaches 90% of the peak, shown as
   "Concurrency N". When that is the highest level that counts, throughput was still rising there (or a higher level
   went wrong), so the turning point lies at or above it: the figure reads "Concurrency ≥ N" (`risingUntil`). With no

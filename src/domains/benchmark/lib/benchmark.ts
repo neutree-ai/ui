@@ -3,7 +3,7 @@ import type { TFunction } from "i18next";
 import { displayName } from "@/foundation/role/display-name";
 import type { Benchmark, Level } from "../types";
 import { failureTextKey } from "./failure";
-import { hasRun, isMeasured } from "./levels";
+import { hasRun, isMeasured, topSpeed } from "./levels";
 import { benchmarkPhases } from "./phases";
 
 /** Newest first; `id` keeps pages apart when rows were created together. */
@@ -73,8 +73,11 @@ export const statusText = (benchmark: Benchmark, t: TFunction): string => {
 };
 
 /** Progress and results, one per level; empty before the start. */
-export const levelsOf = ({ status }: WithStatus): Level[] =>
-  status?.levels ?? [];
+const levelsOf = ({ status }: WithStatus): Level[] => status?.levels ?? [];
+
+/** Null until every level has ended: a peak of some levels says little. */
+export const peakThroughput = (benchmark: Benchmark): number | null =>
+  isSucceeded(benchmark) ? topSpeed(levelsOf(benchmark)) : null;
 
 /** What there is to show of the levels. */
 export const resultParts = (benchmark: Benchmark) => {

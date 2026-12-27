@@ -7,7 +7,13 @@ import {
   makeUnmeasuredLevel,
 } from "../testing/builders";
 import type { Level } from "../types";
-import { datasetLabel, resultParts, runStage, statusText } from "./benchmark";
+import {
+  datasetLabel,
+  peakThroughput,
+  resultParts,
+  runStage,
+  statusText,
+} from "./benchmark";
 import { hasTooManyFailures, levelOutcome, topSpeed } from "./levels";
 
 const t = ((key: string, values?: { number: number; total: number }) =>
@@ -101,6 +107,15 @@ describe("result parts", () => {
   ])("$name -> table $table, charts $charts", ({ given, table, charts }) => {
     expect(given).toEqual({ table, charts });
   });
+});
+
+it("has a peak only after a successful run", () => {
+  const levels = makeLevels(1000, 3000, 2000);
+  const peak = (phase: "Succeeded" | "Failed" | "Running") =>
+    peakThroughput(makeBenchmark({ status: { phase, levels } }));
+  expect(peak("Succeeded")).toBe(3000);
+  expect(peak("Failed")).toBeNull();
+  expect(peak("Running")).toBeNull();
 });
 
 it("takes the highest speed from the levels that count only", () => {
