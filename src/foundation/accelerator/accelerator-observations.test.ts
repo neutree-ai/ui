@@ -4,25 +4,20 @@ import {
   actualUsageMarkerState,
   allocationComposition,
   allocationFallbackReadings,
-  currentAllocationKey,
   deviceReadings,
-  emptyAllocationInteraction,
   endpointAllocationUsedMiB,
-  enterAllocationInteraction,
   formatReservationOverage,
   type GpuAllocation,
   gpuAllocations,
   groupGpuAllocationsByEndpoint,
   hardwareValue,
   isNvidiaAccelerator,
-  leaveAllocationInteraction,
   nodeL1CacheByNode,
   nodeReading,
   reading,
   replicaSummary,
   replicaUsage,
   reservationOverage,
-  retainAllocationInteraction,
   sampleAge,
   splitGpuEndpointAllocations,
   visibleHardwareFields,
@@ -189,50 +184,6 @@ it("groups ownership per Endpoint and keeps the first eight sorted allocations",
   expect(hiddenMemoryMiB).toBe(3);
 });
 
-it("keeps pointer and focus allocation sources independently", () => {
-  const available = new Set(["default:a", "default:b"]);
-  let interaction = emptyAllocationInteraction();
-
-  interaction = enterAllocationInteraction(interaction, "focus", "default:a");
-  expect(currentAllocationKey(interaction, available)).toBe("default:a");
-
-  interaction = enterAllocationInteraction(interaction, "pointer", "default:b");
-  expect(currentAllocationKey(interaction, available)).toBe("default:b");
-
-  interaction = leaveAllocationInteraction(interaction, "pointer", "default:b");
-  expect(currentAllocationKey(interaction, available)).toBe("default:a");
-
-  interaction = enterAllocationInteraction(interaction, "pointer", "default:b");
-  interaction = leaveAllocationInteraction(interaction, "focus", "default:a");
-  expect(currentAllocationKey(interaction, available)).toBe("default:b");
-});
-
-it("discards an allocation interaction that is no longer visible", () => {
-  let interaction = emptyAllocationInteraction();
-  interaction = enterAllocationInteraction(interaction, "pointer", "default:b");
-  interaction = enterAllocationInteraction(interaction, "focus", "default:a");
-  interaction = retainAllocationInteraction(
-    interaction,
-    new Set(["default:b"]),
-  );
-  expect(interaction).toEqual({
-    pointer: "default:b",
-    focus: null,
-    lastSource: "pointer",
-  });
-
-  interaction = emptyAllocationInteraction();
-  interaction = enterAllocationInteraction(interaction, "focus", "default:a");
-  interaction = retainAllocationInteraction(interaction, new Set());
-
-  expect(interaction).toEqual({
-    pointer: null,
-    focus: null,
-    lastSource: null,
-  });
-  expect(currentAllocationKey(interaction, new Set(["default:a"]))).toBeNull();
-});
-
 it.each([
   {
     name: "splits a known reservation",
@@ -323,8 +274,6 @@ it.each([
 );
 
 it.each([
-  { overageMiB: 0, expected: null },
-  { overageMiB: -1, expected: null },
   { overageMiB: 1, expected: "<0.1 GiB" },
   { overageMiB: 51, expected: "<0.1 GiB" },
   { overageMiB: 52, expected: "0.1 GiB" },

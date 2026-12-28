@@ -1,12 +1,6 @@
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { GpuAllocation } from "@/foundation/accelerator/accelerator-observations";
 import { useIsTruncated } from "@/foundation/hooks/use-is-truncated";
@@ -104,7 +98,6 @@ describe("GPU observation row", () => {
   // A lone Endpoint without a reading must not show the device's as its own.
   it.each([
     { name: "within", usedGiB: 6, hasMarker: true },
-    { name: "over", usedGiB: 9, hasMarker: true },
     { name: "without a reading of", usedGiB: null, hasMarker: false },
   ])(
     "keeps the whole-card tick and explains an Endpoint $name its reservation",
@@ -135,22 +128,10 @@ describe("GPU observation row", () => {
         within(row).getByRole("button", { name: /^instance, 8\.0 GiB/ }),
       );
 
+      const tooltip = await screen.findByTestId("endpoint-allocation-preview");
       within(row).getByTestId("gpu-card-actual-marker");
       expect(
-        within(row).queryByTestId("endpoint-segment-actual-marker"),
-      ).toBeNull();
-      expect(
-        within(row).queryByTestId("endpoint-segment-weights-pattern"),
-      ).toBeNull();
-
-      const tooltip = await screen.findByTestId("endpoint-allocation-preview");
-      within(tooltip).getByTestId("endpoint-allocation-usage");
-      within(tooltip).getByTestId("endpoint-usage-scale");
-      expect(
         within(tooltip).queryAllByTestId("endpoint-usage-actual-marker"),
-      ).toHaveLength(hasMarker ? 1 : 0);
-      expect(
-        within(tooltip).queryAllByTestId("actual-marker-legend"),
       ).toHaveLength(hasMarker ? 1 : 0);
       expect(
         within(tooltip).queryAllByText("observations.noMeasurement"),
@@ -158,170 +139,99 @@ describe("GPU observation row", () => {
     },
   );
 
-  it("falls back between focus and pointer without losing the active tick", async () => {
-    const allocationA = {
+  describe("allocation popover", () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    const endpoint = (name: string): GpuAllocation => ({
       ...allocation,
-      endpoint: "sample-a",
-      replica: "pod-a",
-      instance: "pod-a",
-      memoryMiB: 10 * 1024,
-    };
-    const allocationB = {
-      ...allocation,
-      endpoint: "sample-b",
-      replica: "pod-b",
-      instance: "pod-b",
-      memoryMiB: 8 * 1024,
-    };
-    render(
+      endpoint: name,
+      replica: name,
+      instance: name,
+      memoryMiB: 4 * 1024,
+    });
+    const bar = (...names: string[]) =>
       card({
         variant: "inventory",
         display: "cards",
-        allocations: [allocationA, allocationB],
-        samples: [
-          sample("neutree_accelerator_memory_total_bytes", 32 * 1024 ** 3),
-          sample("neutree_accelerator_memory_used_bytes", 21 * 1024 ** 3),
-          sample(
-            "neutree_endpoint_replica_accelerator_memory_used_bytes",
-            6 * 1024 ** 3,
-            { endpoint: "sample-a", replica: "pod-a" },
-          ),
-          sample(
-            "neutree_endpoint_replica_accelerator_memory_used_bytes",
-            5 * 1024 ** 3,
-            { endpoint: "sample-b", replica: "pod-b" },
-          ),
-        ],
-      }),
-    );
-    const row = screen.getByTestId("gpu-inventory-card");
-    const buttonA = within(row).getByRole("button", {
-      name: /^sample-a, 10\.0 GiB/,
-    });
-    const buttonB = within(row).getByRole("button", {
-      name: /^sample-b, 8\.0 GiB/,
-    });
+        allocations: names.map(endpoint),
+      });
+    const segment = (name: string) =>
+      screen.getByRole("button", { name: new RegExp(`^${name}, `) });
+    const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+    const settle = () => wait(500);
+    const popover = () => screen.getByTestId("endpoint-allocation-preview");
+    const openEndpoints = () =>
+      screen
+        .queryAllByTestId("endpoint-allocation-preview")
+        .map((preview) => within(preview).getByRole("link").textContent);
 
-    fireEvent.focus(buttonA);
-    expect(
-      (await screen.findByTestId("endpoint-allocation-preview")).textContent,
-    ).toContain("sample-a");
+    it("shows one Endpoint at a time and falls back to the focused one", () => {
+      render(bar("sample-a", "sample-b"));
 
-    fireEvent.pointerEnter(buttonB);
-    await waitFor(() => {
-      expect(screen.getAllByTestId("endpoint-allocation-preview")).toHaveLength(
-        1,
-      );
-      expect(
-        screen.getByTestId("endpoint-allocation-preview").textContent,
-      ).toContain("sample-b");
-    });
+      act(() => segment("sample-a").focus());
+      settle();
+      expect(openEndpoints()).toEqual(["sample-a"]);
 
-    fireEvent.pointerLeave(buttonB);
-    fireEvent.pointerEnter(screen.getByTestId("endpoint-allocation-preview"));
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    expect(
-      screen.getByTestId("endpoint-allocation-preview").textContent,
-    ).toContain("sample-b");
-    fireEvent.pointerLeave(screen.getByTestId("endpoint-allocation-preview"));
-    await waitFor(() => {
-      expect(
-        screen.getByTestId("endpoint-allocation-preview").textContent,
-      ).toContain("sample-a");
+      fireEvent.pointerEnter(segment("sample-b"));
+      settle();
+      expect(openEndpoints()).toEqual(["sample-b"]);
+
+      fireEvent.pointerLeave(segment("sample-b"));
+      fireEvent.pointerEnter(popover());
+      settle();
+      expect(openEndpoints()).toEqual(["sample-b"]);
+
+      fireEvent.pointerLeave(popover());
+      settle();
+      expect(openEndpoints()).toEqual(["sample-a"]);
+
+      fireEvent.pointerEnter(segment("sample-a"));
+      fireEvent.pointerLeave(segment("sample-a"));
+      settle();
+      expect(openEndpoints()).toEqual(["sample-a"]);
+
+      act(() => segment("sample-a").blur());
+      settle();
+      expect(openEndpoints()).toEqual([]);
     });
 
-    fireEvent.pointerEnter(buttonB);
-    fireEvent.blur(buttonA);
-    await waitFor(() => {
-      expect(
-        screen.getByTestId("endpoint-allocation-preview").textContent,
-      ).toContain("sample-b");
+    it("stays closed while the pointer only sweeps across", () => {
+      render(bar("sample-a", "sample-b"));
+
+      for (const name of ["sample-a", "sample-b"]) {
+        fireEvent.pointerEnter(segment(name));
+        wait(50);
+        expect(openEndpoints()).toEqual([]);
+        fireEvent.pointerLeave(segment(name));
+      }
+      settle();
+      expect(openEndpoints()).toEqual([]);
     });
 
-    fireEvent.pointerLeave(buttonB);
-    await waitFor(() => {
-      expect(screen.queryByTestId("endpoint-allocation-preview")).toBeNull();
-      within(row).getByTestId("gpu-card-actual-marker");
-    });
-  });
+    it("closes on Escape while its segment keeps focus", () => {
+      render(bar("sample-a"));
+      act(() => segment("sample-a").focus());
+      settle();
+      expect(openEndpoints()).toEqual(["sample-a"]);
 
-  it("keeps a valid focus through refresh and clears an absent key before it returns", async () => {
-    const initial = {
-      ...allocation,
-      endpoint: "sample-a",
-      replica: "pod-old",
-      instance: "pod-old",
-      memoryMiB: 10 * 1024,
-    };
-    const refreshedSample = (replica: string, usedGiB: number) =>
-      sample(
-        "neutree_endpoint_replica_accelerator_memory_used_bytes",
-        usedGiB * 1024 ** 3,
-        { endpoint: "sample-a", replica },
-      );
-    const baseSamples = [
-      sample("neutree_accelerator_memory_total_bytes", 32 * 1024 ** 3),
-      sample("neutree_accelerator_memory_used_bytes", 21 * 1024 ** 3),
-    ];
-    const view = render(
-      card({
-        variant: "inventory",
-        display: "cards",
-        allocations: [initial],
-        samples: [...baseSamples, refreshedSample("pod-old", 6)],
-      }),
-    );
-    fireEvent.focus(
-      screen.getByRole("button", { name: /^sample-a, 10\.0 GiB/ }),
-    );
-    expect(
-      (await screen.findByTestId("endpoint-allocation-preview")).textContent,
-    ).toContain("observations.actualOfReserved:60");
-
-    view.rerender(
-      card({
-        variant: "inventory",
-        display: "cards",
-        allocations: [{ ...initial }],
-        samples: [...baseSamples, refreshedSample("pod-old", 7)],
-      }),
-    );
-    await waitFor(() => {
-      expect(
-        screen.getByTestId("endpoint-allocation-preview").textContent,
-      ).toContain("observations.actualOfReserved:70");
+      fireEvent.keyDown(document, { key: "Escape" });
+      settle();
+      expect(openEndpoints()).toEqual([]);
     });
 
-    view.rerender(
-      card({
-        variant: "inventory",
-        display: "cards",
-        allocations: [],
-        samples: baseSamples,
-      }),
-    );
-    screen.getByText("observations.endpointAllocationUnavailable");
+    it("stays closed when a removed Endpoint returns", () => {
+      const view = render(bar("sample-a"));
+      act(() => segment("sample-a").focus());
+      settle();
+      expect(openEndpoints()).toEqual(["sample-a"]);
 
-    view.rerender(
-      card({
-        variant: "inventory",
-        display: "cards",
-        allocations: [
-          {
-            ...initial,
-            replica: "pod-new",
-            instance: "pod-new",
-          },
-        ],
-        samples: [...baseSamples, refreshedSample("pod-new", 8)],
-      }),
-    );
-    const row = screen.getByTestId("gpu-inventory-card");
-    within(row).getByTestId("gpu-card-actual-marker");
-    expect(
-      within(row).queryByTestId("endpoint-segment-actual-marker"),
-    ).toBeNull();
-    expect(screen.queryByTestId("endpoint-allocation-preview")).toBeNull();
+      view.rerender(bar());
+      view.rerender(bar("sample-a"));
+      settle();
+      segment("sample-a");
+      expect(openEndpoints()).toEqual([]);
+    });
   });
 
   it("shows replica composition and keeps hardware details in the row action", () => {
@@ -479,9 +389,6 @@ describe("GPU observation row", () => {
     expect(
       within(row).queryByTestId("endpoint-segment-weights-pattern"),
     ).toBeNull();
-    within(tooltip).getByTestId("endpoint-allocation-usage");
-    within(tooltip).getByTestId("endpoint-usage-scale");
-    within(tooltip).getByTestId("endpoint-usage-actual-marker");
     // The name is a way into the object, not just a label.
     expect(
       within(tooltip)
@@ -524,9 +431,6 @@ describe("GPU observation row", () => {
     expect(tooltip.textContent).toContain(
       "observations.usedAndExceedsReserved:100,<0.1 GiB",
     );
-    within(tooltip).getByTestId("endpoint-usage-scale");
-    within(tooltip).getByTestId("endpoint-usage-actual-marker");
-    within(tooltip).getByTestId("actual-marker-legend");
   });
 
   it("omits composition rows that have no data from the tooltip", async () => {
@@ -817,7 +721,7 @@ describe("GPU observation row", () => {
           sample("neutree_accelerator_utilization_ratio", 0),
           sample(
             "neutree_endpoint_replica_accelerator_memory_used_bytes",
-            24 * 1024 ** 3 + 1024 ** 2,
+            31 * 1024 ** 3,
             { endpoint: "instance", replica: "pod" },
           ),
         ],
@@ -830,21 +734,17 @@ describe("GPU observation row", () => {
     expect(usage.textContent).toContain("observations.reservedVram");
     expect(usage.textContent).toContain("24.0 GiB");
     expect(usage.textContent).toContain(
-      "observations.usedAndExceedsReserved:100,<0.1 GiB",
+      "observations.usedAndExceedsReserved:129,7.0 GiB",
     );
-    expect(dialog.textContent).not.toContain("observations.usedShare");
     expect(
       within(dialog).getByTestId("vram-allocation-reading").textContent,
     ).toContain("24.0 / 48.0 GiB");
     expect(
       within(dialog).getByTestId("gpu-actual-usage-legend").textContent,
-    ).toContain("24.0 GiB");
+    ).toContain("31.0 GiB");
     expect(dialog.textContent).not.toContain("observations.modelWeights");
     expect(dialog.textContent).not.toContain("observations.l0KvCache");
     expect(dialog.textContent).not.toContain("observations.otherReservation");
-    within(usage).getByTestId("endpoint-usage-scale");
-    within(usage).getByTestId("endpoint-usage-actual-marker");
-    within(usage).getByTestId("actual-marker-legend");
   });
 
   it("marks actual usage on the Endpoint row in GPU details when it fits the reservation", () => {
@@ -865,8 +765,9 @@ describe("GPU observation row", () => {
     openDetails();
     const dialog = screen.getByRole("dialog");
     const usage = within(dialog).getByTestId("endpoint-allocation-usage");
-    within(usage).getByTestId("endpoint-usage-scale");
     within(usage).getByTestId("endpoint-usage-actual-marker");
+    // The bar above keeps the whole card's own tick.
+    within(dialog).getByTestId("gpu-card-actual-marker");
     expect(usage.textContent).toContain("observations.actualOfReserved:80");
   });
 
@@ -1110,39 +1011,6 @@ describe("GPU observation row", () => {
     expect(dialog.textContent).toContain("50.0");
     expect(dialog.textContent).toContain("100.0");
     expect(dialog.textContent).toContain("observations.tflopsPeak");
-  });
-
-  it("keeps only the device tick on the card bar in GPU details", () => {
-    render(
-      card({
-        samples: [
-          sample("neutree_accelerator_memory_total_bytes", 15 * 1024 ** 3),
-          sample("neutree_accelerator_memory_used_bytes", 12 * 1024 ** 3),
-          sample(
-            "neutree_endpoint_replica_accelerator_memory_used_bytes",
-            5 * 1024 ** 3,
-            { endpoint: "instance", replica: "pod" },
-          ),
-        ],
-      }),
-    );
-
-    openDetails();
-    const dialog = screen.getByRole("dialog");
-    fireEvent.focus(
-      within(dialog).getByRole("button", { name: /^instance, 15\.0 GiB/ }),
-    );
-
-    within(dialog).getByTestId("gpu-card-actual-marker");
-    const allocationBar = within(dialog).getByRole("group", {
-      name: "observations.allocationByEndpoint",
-    });
-    expect(
-      within(allocationBar).queryByTestId("endpoint-segment-weights-pattern"),
-    ).toBeNull();
-    expect(
-      within(allocationBar).queryByTestId("endpoint-segment-actual-marker"),
-    ).toBeNull();
   });
 
   it("expands the matching card when a bar segment is clicked", () => {

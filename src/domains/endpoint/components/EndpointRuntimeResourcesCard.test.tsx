@@ -705,27 +705,6 @@ describe("EndpointRuntimeResourcesCard", () => {
         samples={[
           sample(
             "neutree_endpoint_replica_accelerator_memory_used_bytes",
-            9 * 1024 ** 3,
-            endpointLabels("gpu-node-01", "GPU-t4-01"),
-          ),
-        ]}
-      />,
-    );
-
-    const legend = screen.getByTestId("single-allocation-legend");
-    within(legend).getByText("observations.actualVramUsage");
-    within(legend).getByText("9.0 GiB");
-    within(legend).getByText("observations.exceedsReservedBy:1.0 GiB");
-  });
-
-  it("keeps a tiny positive overage from rounding to zero", () => {
-    render(
-      <EndpointRuntimeResourcesCard
-        endpointName="endpoint-abc"
-        resources={withReplicas(makeReplica())}
-        samples={[
-          sample(
-            "neutree_endpoint_replica_accelerator_memory_used_bytes",
             8 * 1024 ** 3 + 1024 ** 2,
             endpointLabels("gpu-node-01", "GPU-t4-01"),
           ),
@@ -734,6 +713,8 @@ describe("EndpointRuntimeResourcesCard", () => {
     );
 
     const legend = screen.getByTestId("single-allocation-legend");
+    within(legend).getByText("observations.actualVramUsage");
+    within(legend).getByText("8.0 GiB");
     within(legend).getByText("observations.exceedsReservedBy:<0.1 GiB");
   });
 

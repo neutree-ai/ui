@@ -39,6 +39,7 @@ import {
   formatReservationOverage,
   type GpuAllocation,
   reading,
+  reservationOverage,
 } from "@/foundation/accelerator/accelerator-observations";
 import { productPeakTflops } from "@/foundation/accelerator/accelerator-tflops";
 import {
@@ -397,12 +398,7 @@ function AllocationTooltip({
     actualMiB == null || allocation.memoryMiB <= 0
       ? null
       : Math.round((actualMiB / allocation.memoryMiB) * 100);
-  const actualExceedsReserved =
-    actualMiB != null && actualMiB > allocation.memoryMiB;
-  const overageMiB =
-    actualExceedsReserved && actualMiB != null
-      ? actualMiB - allocation.memoryMiB
-      : null;
+  const overage = reservationOverage(actualMiB, allocation.memoryMiB);
 
   return (
     <div className="w-64">
@@ -482,10 +478,10 @@ function AllocationTooltip({
             {actualPercent != null && (
               <span className="block text-[10px] font-normal text-muted-foreground">
                 <span className="block whitespace-nowrap">
-                  {actualExceedsReserved
+                  {overage
                     ? t("observations.usedAndExceedsReserved", {
                         percent: actualPercent,
-                        memory: formatReservationOverage(overageMiB ?? 0),
+                        memory: formatReservationOverage(overage.overageMiB),
                       })
                     : t("observations.actualOfReserved", {
                         percent: actualPercent,
@@ -1153,6 +1149,7 @@ function AllocationCompositionLegend({
   const weights = allocation.modelWeightsMiB;
   const cache = allocation.kvCacheCapacityMiB;
   const other = allocationComposition(allocation).otherMiB;
+  const overage = reservationOverage(actualMiB, allocation.memoryMiB);
   const actualUsageLegend = (
     <>
       <span className="inline-flex min-w-0 items-center gap-1.5">
@@ -1161,10 +1158,9 @@ function AllocationCompositionLegend({
             aria-hidden="true"
             className="h-3 w-0.5 shrink-0 rounded-full shadow-[0_0_0_1px_var(--nt-fill-neutral-white)]"
             style={{
-              backgroundColor:
-                actualMiB > allocation.memoryMiB
-                  ? "var(--nt-fill-serious-base)"
-                  : "var(--nt-text-neutral-super)",
+              backgroundColor: overage
+                ? "var(--nt-fill-serious-base)"
+                : "var(--nt-text-neutral-super)",
             }}
           />
         )}
@@ -1174,22 +1170,19 @@ function AllocationCompositionLegend({
         </strong>
       </span>
       {actualMiB == null && <span>{t("observations.noMeasurement")}</span>}
+      {overage && (
+        <span className="inline-flex min-w-0 items-center gap-1.5 text-[var(--nt-text-colorful-serious)]">
+          {t("observations.exceedsReservedBy", {
+            memory: formatReservationOverage(overage.overageMiB),
+          })}
+        </span>
+      )}
     </>
   );
 
   if (weights == null) {
-    if (actualMiB == null) {
-      return (
-        <div
-          className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[10px] leading-4 text-muted-foreground"
-          data-testid="single-allocation-legend"
-        >
-          {actualUsageLegend}
-        </div>
-      );
-    }
-    const unused = Math.max(0, allocation.memoryMiB - actualMiB);
-    const exceedsReserved = actualMiB > allocation.memoryMiB;
+    const unused =
+      actualMiB == null ? 0 : Math.max(0, allocation.memoryMiB - actualMiB);
 
     return (
       <div
@@ -1210,15 +1203,6 @@ function AllocationCompositionLegend({
             <strong className="whitespace-nowrap font-semibold tabular-nums text-foreground">
               {gibValue(unused)} GiB
             </strong>
-          </span>
-        )}
-        {exceedsReserved && (
-          <span className="inline-flex min-w-0 items-center gap-1.5 text-[var(--nt-text-colorful-serious)]">
-            {t("observations.exceedsReservedBy", {
-              memory: formatReservationOverage(
-                actualMiB - allocation.memoryMiB,
-              ),
-            })}
           </span>
         )}
       </div>
@@ -1282,13 +1266,6 @@ function AllocationCompositionLegend({
         </span>
       )}
       {actualUsageLegend}
-      {actualMiB != null && actualMiB > allocation.memoryMiB && (
-        <span className="inline-flex min-w-0 items-center gap-1.5 text-[var(--nt-text-colorful-serious)]">
-          {t("observations.exceedsReservedBy", {
-            memory: formatReservationOverage(actualMiB - allocation.memoryMiB),
-          })}
-        </span>
-      )}
     </div>
   );
 }

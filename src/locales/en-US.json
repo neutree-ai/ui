@@ -4391,7 +4391,6 @@
 		"openEndpoint": "Open {{endpoint}} endpoint",
 		"replicaCountLabel": "{{count}} replicas",
 		"replicaCountOfTotal": "{{onCard}} / {{total}} replicas",
-		"usedShare": "{{percent}}% used",
 		"usedAndExceedsReserved": "{{percent}}% used · Exceeds reserved by {{memory}}",
 		"exceedsReservedBy": "Exceeds reserved by {{memory}}",
 		"allocationExceedsPhysicalBy": "Allocation exceeds physical VRAM by {{memory}}",

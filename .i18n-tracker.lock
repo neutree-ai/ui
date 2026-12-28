@@ -231,7 +231,7 @@
   "src/components/ui/calendar.tsx": "02dd213f55b7d4d0c541f991ca231277",
   "src/domains/endpoint/lib/vgpu.ts": "814d4862148e8be6396076591b298f65",
   "src/domains/endpoint/lib/resource-status.ts": "7c8bdc73849ca002da0e11ab1d712890",
-  "src/domains/endpoint/components/EndpointRuntimeResourcesCard.tsx": "fd1bf5d25ca0f5285c471f89e3c4b1dc",
+  "src/domains/endpoint/components/EndpointRuntimeResourcesCard.tsx": "6a416490a5e40665ce978c684b55ac6d",
   "src/domains/cluster/lib/resource-status.ts": "35d911578f65ad13d4f5d33f65a4f9dd",
   "src/domains/endpoint/components/EndpointClusterGpuResourcesPanel.tsx": "e26ec2720335b9ce38db6d7a910f54c9",
   "src/domains/cluster/lib/accelerator-virtualization.ts": "1dd92e93bb75bf024bfce03beaaa5bec",
@@ -605,7 +605,7 @@
   "src/foundation/model-reference/use-workspace-models.ts": "730deb8bb9de78078e130248f6aa51f0",
   "src/foundation/grafana/grafana-dashboard-configs.ts": "2c95041cc9a3329dbad98ac279f3f25e",
   "src/foundation/cache-version/cache-versions.ts": "9cfd55dd9c18f61fce9bbdc66d54b816",
-  "src/foundation/accelerator/GpuObservationCard.tsx": "1a0f39ebf708da44a21151c55ba78325",
+  "src/foundation/accelerator/GpuObservationCard.tsx": "15ef3fc2c75d458ac7158505cad1bc15",
   "src/foundation/accelerator/device-resource-utils.ts": "7be0c31919e517221667a491023cf5a1",
   "src/domains/endpoint/lib/image-registry-content.ts": "763c93a0aa2850a32021b2e206776217",
   "src/domains/endpoint/hooks/use-image-repositories.ts": "d21b04dd0a0d9ab437ebe093df355f97",
@@ -613,7 +613,7 @@
   "src/domains/auth/lib/identity-sources.ts": "4100b4d07ce7a31c1629acb5facde47d",
   "src/domains/endpoint/lib/model-info-read.ts": "f6baff35755ab6adb86c5a91e8e6df85",
   "src/domains/model-catalog/lib/model-info-display.ts": "85788891ef612165c576f79dadd40567",
-  "src/foundation/accelerator/accelerator-observations.ts": "35983e629b355fe3de170941c195487e",
+  "src/foundation/accelerator/accelerator-observations.ts": "8fe7fc7e16db6c270d6f69410d5832b8",
   "src/foundation/accelerator/gpu-ownership.ts": "39f4c975ca5b6fa26d79a1666a66f06c",
   "src/foundation/ai-traces/ai-traces.ts": "36c9381b750cd6c5ca54ad09e72f7d93",
   "src/foundation/grafana/GrafanaDashboard.tsx": "a390f0d31d41dc45bac2c6f8640b8ddd",
@@ -936,5 +936,6 @@
   "src/domains/benchmark/components/CreateFailure.tsx": "17a53dcbc37539f77f52ac6124179a8e",
   "src/domains/benchmark/components/LevelsField.tsx": "f61cf7f39b6a7e3f4d66261caca5a3dc",
   "src/domains/benchmark/components/BenchmarkSummary.tsx": "2b0f5c8e38ae41c974cd2b1b262c3611",
-  "src/domains/benchmark/lib/summary.ts": "ed3df1c710580a584a19b9e98ac99bbe"
+  "src/domains/benchmark/lib/summary.ts": "ed3df1c710580a584a19b9e98ac99bbe",
+  "src/foundation/accelerator/use-allocation-preview.ts": "0c56e61490b36c995d7bc35a8c418eb2"
 }

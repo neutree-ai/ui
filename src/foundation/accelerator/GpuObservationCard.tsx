@@ -5,7 +5,7 @@ import {
   CircleCheck,
   Copy,
 } from "lucide-react";
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, type PointerEventHandler, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,23 +32,18 @@ import {
   actualUsageMarkerState,
   allocationComposition,
   allocationKey,
-  currentAllocationKey,
   deviceHardwareInfo,
   deviceReadings,
   type EndpointGpuAllocation,
-  emptyAllocationInteraction,
   endpointAllocationUsedMiB,
   endpointHref,
-  enterAllocationInteraction,
   formatReservationOverage,
   type GpuAllocation,
   hardwareValue,
-  leaveAllocationInteraction,
   type ObservedGpu,
   percentOf,
   replicaUsage,
   reservationOverage,
-  retainAllocationInteraction,
   sampleAge,
   splitGpuEndpointAllocations,
   visibleHardwareFields,
@@ -61,6 +56,7 @@ import {
   OWNER_WEIGHTS_TONE,
   ownerTone,
 } from "@/foundation/accelerator/gpu-ownership";
+import { useAllocationPreview } from "@/foundation/accelerator/use-allocation-preview";
 import { useCopyToClipboard } from "@/foundation/hooks/use-copy-to-clipboard";
 import { useIsTruncated } from "@/foundation/hooks/use-is-truncated";
 import { useTranslation } from "@/foundation/lib/i18n";
@@ -275,18 +271,6 @@ function EndpointUsageScale({
 }) {
   const composition = allocationComposition(allocation);
   const overage = reservationOverage(actualUsedMiB, allocation.memoryMiB);
-  const scaleMiB =
-    actualUsedMiB != null && actualUsedMiB > allocation.memoryMiB
-      ? actualUsedMiB
-      : allocation.memoryMiB;
-  const reservedPct = percentOf(allocation.memoryMiB, scaleMiB);
-  const actualPct =
-    actualUsedMiB != null ? percentOf(actualUsedMiB, scaleMiB) : null;
-  const markerState =
-    actualUsedMiB != null
-      ? actualUsageMarkerState(actualUsedMiB, allocation.memoryMiB)
-      : "hidden";
-
   return (
     <div
       data-testid="endpoint-usage-scale"
@@ -296,15 +280,19 @@ function EndpointUsageScale({
         <div
           className="relative h-full"
           style={{
-            width: `${reservedPct}%`,
+            width: `${overage?.reservedPct ?? 100}%`,
             backgroundColor: ownerTone(color, OWNER_SECONDARY_TONE),
           }}
         >
           {composition.known ? (
-            <EndpointCompositionPattern allocation={allocation} color={color} />
+            <EndpointCompositionPattern
+              weightsPct={composition.weightsPct}
+              kvPct={composition.kvPct}
+              color={color}
+            />
           ) : (
             actualUsedMiB != null &&
-            actualUsedMiB <= allocation.memoryMiB && (
+            !overage && (
               <span
                 className="absolute inset-y-0 left-0"
                 style={{
@@ -325,18 +313,12 @@ function EndpointUsageScale({
           />
         )}
       </div>
-      {markerState !== "hidden" && actualPct != null && (
-        <span
-          aria-hidden="true"
-          data-testid="endpoint-usage-actual-marker"
-          className="pointer-events-none absolute inset-y-px z-10 w-0.5 -translate-x-1/2 rounded-full [box-shadow:0_0_0_1px_var(--nt-fill-neutral-opaque-1)]"
-          style={{
-            left: `${actualPct}%`,
-            backgroundColor:
-              markerState === "over-reserved"
-                ? "var(--nt-fill-serious-base)"
-                : "var(--nt-text-neutral-super)",
-          }}
+      {actualUsedMiB != null && (
+        <ActualUsageTick
+          testId="endpoint-usage-actual-marker"
+          usedMiB={actualUsedMiB}
+          reservedMiB={allocation.memoryMiB}
+          totalMiB={overage ? actualUsedMiB : allocation.memoryMiB}
         />
       )}
     </div>
@@ -428,28 +410,24 @@ function EndpointAllocationUsage({
             columns === 3 ? "grid-cols-3" : "grid-cols-2",
           )}
         >
-          {allocation.modelWeightsMiB != null &&
-            metric(
-              t("observations.modelWeights"),
-              allocation.modelWeightsMiB,
-              "solid",
-            )}
-          {allocation.modelWeightsMiB != null &&
-            allocation.kvCacheCapacityMiB != null &&
+          {metric(
+            t("observations.modelWeights"),
+            allocation.modelWeightsMiB,
+            "solid",
+          )}
+          {allocation.kvCacheCapacityMiB != null &&
             metric(
               t("observations.l0KvCacheCapacity"),
               allocation.kvCacheCapacityMiB,
               "l0",
             )}
-          {remainingMiB != null && (
-            <div className={cn("min-w-0", columns === 2 && "col-span-2")}>
-              {metric(
-                t("observations.otherReservation"),
-                remainingMiB,
-                "remaining",
-              )}
-            </div>
-          )}
+          <div className={cn("min-w-0", columns === 2 && "col-span-2")}>
+            {metric(
+              t("observations.otherReservation"),
+              remainingMiB,
+              "remaining",
+            )}
+          </div>
         </div>
       )}
       <div className="mt-2.5 border-t border-[var(--nt-stroke-neutral-trans-2)] pt-2.5">
@@ -459,12 +437,9 @@ function EndpointAllocationUsage({
               <span
                 data-testid="actual-marker-legend"
                 aria-hidden="true"
-                className="h-3 w-0.5 shrink-0 rounded-full [box-shadow:0_0_0_1px_var(--nt-fill-neutral-opaque-1)]"
+                className={cn("h-3 shrink-0", ACTUAL_USAGE_MARKER_CLASS)}
                 style={{
-                  backgroundColor:
-                    markerState === "over-reserved"
-                      ? "var(--nt-fill-serious-base)"
-                      : "var(--nt-text-neutral-super)",
+                  backgroundColor: ACTUAL_USAGE_MARKER_COLOR[markerState],
                 }}
               />
             )}
@@ -497,21 +472,18 @@ function EndpointAllocationTooltip({
   allocation,
   color,
   actualUsedMiB,
-  onPointerEnter,
   onPointerLeave,
 }: {
   allocation: EndpointGpuAllocation;
   color: string;
   actualUsedMiB: number | null;
-  onPointerEnter: () => void;
-  onPointerLeave: () => void;
+  onPointerLeave: PointerEventHandler;
 }) {
   return (
     <HoverCardContent
       side="top"
       className="w-[300px] max-w-[calc(100vw-32px)] p-3"
       data-testid="endpoint-allocation-preview"
-      onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
     >
       <div className="min-w-0">
@@ -537,68 +509,47 @@ function EndpointAllocationTooltip({
   );
 }
 
+/** The weights and KV cache shares; the rest of the reservation is the track. */
 function EndpointCompositionPattern({
-  allocation,
+  weightsPct,
+  kvPct,
   color,
 }: {
-  allocation: EndpointGpuAllocation;
+  weightsPct: number;
+  kvPct: number;
   color: string;
 }) {
-  const {
-    known: hasComposition,
-    weightsPct,
-    kvPct,
-    otherPct: remainingPct,
-  } = allocationComposition(allocation);
   return (
     <>
-      {hasComposition && (
-        <>
-          {remainingPct > 0 && (
-            <span
-              data-testid="endpoint-segment-remaining-pattern"
-              className="pointer-events-none absolute inset-y-0 right-0"
-              style={{
-                width: `${remainingPct}%`,
-                backgroundColor: ownerTone(color, OWNER_SECONDARY_TONE),
-              }}
-            />
-          )}
-          {kvPct > 0 && (
-            <span
-              data-testid="endpoint-segment-kv-pattern"
-              className="pointer-events-none absolute inset-y-0"
-              style={{
-                left: `${weightsPct}%`,
-                width: `${kvPct}%`,
-                backgroundColor: "var(--nt-fill-neutral-white)",
-                backgroundImage: l0Pattern(color),
-              }}
-            />
-          )}
-          {weightsPct > 0 && (
-            <span
-              data-testid="endpoint-segment-weights-pattern"
-              className="pointer-events-none absolute inset-y-0 left-0"
-              style={{
-                width: `${weightsPct}%`,
-                backgroundColor: ownerTone(color, OWNER_WEIGHTS_TONE),
-              }}
-            />
-          )}
-          {[weightsPct, weightsPct + kvPct].map((left, index) =>
-            left > 0 && left < 100 ? (
-              <span
-                key={index}
-                className="pointer-events-none absolute inset-y-0 w-px"
-                style={{
-                  left: `${left}%`,
-                  backgroundColor: SEGMENT_DIVIDER,
-                }}
-              />
-            ) : null,
-          )}
-        </>
+      {kvPct > 0 && (
+        <span
+          className="pointer-events-none absolute inset-y-0"
+          style={{
+            left: `${weightsPct}%`,
+            width: `${kvPct}%`,
+            backgroundColor: "var(--nt-fill-neutral-white)",
+            backgroundImage: l0Pattern(color),
+          }}
+        />
+      )}
+      {weightsPct > 0 && (
+        <span
+          data-testid="endpoint-segment-weights-pattern"
+          className="pointer-events-none absolute inset-y-0 left-0"
+          style={{
+            width: `${weightsPct}%`,
+            backgroundColor: ownerTone(color, OWNER_WEIGHTS_TONE),
+          }}
+        />
+      )}
+      {[weightsPct, weightsPct + kvPct].map((left, index) =>
+        left > 0 && left < 100 ? (
+          <span
+            key={index}
+            className="pointer-events-none absolute inset-y-0 w-px"
+            style={{ left: `${left}%`, backgroundColor: SEGMENT_DIVIDER }}
+          />
+        ) : null,
       )}
     </>
   );
@@ -612,22 +563,25 @@ const ACTUAL_USAGE_MARKER_COLOR = {
 const ACTUAL_USAGE_MARKER_CLASS =
   "w-0.5 rounded-full [box-shadow:0_0_0_1px_var(--nt-fill-neutral-opaque-1)]";
 
-function GpuActualUsageMarker({
+/** Actual usage on a bar `totalMiB` wide, coloured against its reservation. */
+function ActualUsageTick({
+  testId,
   usedMiB,
-  allocatedMiB,
+  reservedMiB,
   totalMiB,
 }: {
+  testId: string;
   usedMiB: number;
-  allocatedMiB: number | null;
+  reservedMiB: number | null;
   totalMiB: number;
 }) {
-  const state = actualUsageMarkerState(usedMiB, allocatedMiB);
+  const state = actualUsageMarkerState(usedMiB, reservedMiB);
   if (state === "hidden") return null;
 
   return (
     <span
       aria-hidden="true"
-      data-testid="gpu-card-actual-marker"
+      data-testid={testId}
       className={cn(
         "pointer-events-none absolute inset-y-px z-20 -translate-x-1/2",
         ACTUAL_USAGE_MARKER_CLASS,
@@ -682,7 +636,6 @@ function ActualVramUsageLegend({
 }
 
 const MORE_ALLOCATION_KEY = "__gpu-allocation-more__";
-const ALLOCATION_POINTER_EXIT_MS = 80;
 
 function InventoryAllocationBar({
   device,
@@ -711,65 +664,19 @@ function InventoryAllocationBar({
   const { t } = useTranslation();
   const { visible, hidden, hiddenMemoryMiB } =
     splitGpuEndpointAllocations(allocations);
-  const [interaction, setInteraction] = useState(emptyAllocationInteraction);
-  const pointerExitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const availableKeys = new Set<string>();
-  for (const allocation of visible)
-    availableKeys.add(allocationKey(allocation));
-  if (hidden.length > 0) availableKeys.add(MORE_ALLOCATION_KEY);
-  const availableKeySignature = [...availableKeys].join("\u0000");
-  useLayoutEffect(() => {
-    const currentKeys = new Set(
-      availableKeySignature === "" ? [] : availableKeySignature.split("\u0000"),
-    );
-    setInteraction((current) =>
-      retainAllocationInteraction(current, currentKeys),
-    );
-  }, [availableKeySignature]);
-  useEffect(
-    () => () => {
-      if (pointerExitTimer.current != null)
-        clearTimeout(pointerExitTimer.current);
-    },
-    [],
-  );
-  const cancelPointerExit = () => {
-    if (pointerExitTimer.current == null) return;
-    clearTimeout(pointerExitTimer.current);
-    pointerExitTimer.current = null;
-  };
-  const enterPointer = (key: string) => {
-    cancelPointerExit();
-    setInteraction((current) =>
-      enterAllocationInteraction(current, "pointer", key),
-    );
-  };
-  const leavePointer = (key: string) => {
-    cancelPointerExit();
-    pointerExitTimer.current = setTimeout(() => {
-      pointerExitTimer.current = null;
-      setInteraction((current) =>
-        leaveAllocationInteraction(current, "pointer", key),
-      );
-    }, ALLOCATION_POINTER_EXIT_MS);
-  };
-  const enterFocus = (key: string) =>
-    setInteraction((current) =>
-      enterAllocationInteraction(current, "focus", key),
-    );
-  const leaveFocus = (key: string) =>
-    setInteraction((current) =>
-      leaveAllocationInteraction(current, "focus", key),
-    );
-  const activeAllocation = currentAllocationKey(interaction, availableKeys);
+  const preview = useAllocationPreview([
+    ...visible.map(allocationKey),
+    ...(hidden.length > 0 ? [MORE_ALLOCATION_KEY] : []),
+  ]);
   const reserved =
     device.allocatedMiB ??
     visible.reduce((sum, allocation) => sum + allocation.memoryMiB, 0) +
       hiddenMemoryMiB;
   const actualMarker =
     cardUsedMiB != null && total != null && total > 0 ? (
-      <GpuActualUsageMarker
-        allocatedMiB={reserved}
+      <ActualUsageTick
+        testId="gpu-card-actual-marker"
+        reservedMiB={reserved}
         totalMiB={total}
         usedMiB={cardUsedMiB}
       />
@@ -848,6 +755,7 @@ function InventoryAllocationBar({
 
   const bar = (
     <div
+      ref={preview.groupRef}
       role="group"
       aria-label={t("observations.allocationByEndpoint")}
       className={cn("h-2.5", GPU_BAR_TRACK_CLASS)}
@@ -878,17 +786,9 @@ function InventoryAllocationBar({
                 formatMiBAsGiB(allocation.memoryMiB) ??
                 t("observations.allocationUnknown")
               } ${t("observations.reservedLower")}`}
-              onPointerEnter={() => enterPointer(segmentKey)}
-              onPointerLeave={() => leavePointer(segmentKey)}
-              onFocus={() => enterFocus(segmentKey)}
-              onBlur={() => leaveFocus(segmentKey)}
-              onClick={() => {
-                if (mode === "select") {
-                  onSelect?.(segmentKey);
-                  return;
-                }
-                enterFocus(segmentKey);
-              }}
+              {...(mode === "select"
+                ? { onClick: () => onSelect?.(segmentKey) }
+                : preview.triggerProps(segmentKey))}
             >
               {(hidden.length > 0 || visible.length > 6) && (
                 <span
@@ -912,29 +812,19 @@ function InventoryAllocationBar({
           }
 
           return (
-            <HoverCard
-              key={segmentKey}
-              open={activeAllocation === segmentKey}
-              openDelay={120}
-              closeDelay={ALLOCATION_POINTER_EXIT_MS}
-            >
+            <HoverCard key={segmentKey} {...preview.cardProps(segmentKey)}>
               <HoverCardTrigger asChild>{button}</HoverCardTrigger>
               <EndpointAllocationTooltip
                 allocation={allocation}
                 color={color}
                 actualUsedMiB={actualUsedMiB}
-                onPointerEnter={() => enterPointer(segmentKey)}
-                onPointerLeave={() => leavePointer(segmentKey)}
+                {...preview.contentProps(segmentKey)}
               />
             </HoverCard>
           );
         })}
         {hidden.length > 0 && (
-          <HoverCard
-            open={activeAllocation === MORE_ALLOCATION_KEY}
-            openDelay={120}
-            closeDelay={ALLOCATION_POINTER_EXIT_MS}
-          >
+          <HoverCard {...preview.cardProps(MORE_ALLOCATION_KEY)}>
             <HoverCardTrigger asChild>
               <button
                 type="button"
@@ -952,10 +842,7 @@ function InventoryAllocationBar({
                     formatMiBAsGiB(hiddenMemoryMiB) ??
                     t("observations.allocationUnknown"),
                 })}
-                onPointerEnter={() => enterPointer(MORE_ALLOCATION_KEY)}
-                onPointerLeave={() => leavePointer(MORE_ALLOCATION_KEY)}
-                onFocus={() => enterFocus(MORE_ALLOCATION_KEY)}
-                onBlur={() => leaveFocus(MORE_ALLOCATION_KEY)}
+                {...preview.triggerProps(MORE_ALLOCATION_KEY)}
               >
                 <span
                   aria-hidden
@@ -969,8 +856,7 @@ function InventoryAllocationBar({
               side="top"
               className="max-w-md"
               data-testid="gpu-more-preview"
-              onPointerEnter={() => enterPointer(MORE_ALLOCATION_KEY)}
-              onPointerLeave={() => leavePointer(MORE_ALLOCATION_KEY)}
+              {...preview.contentProps(MORE_ALLOCATION_KEY)}
             >
               <p className="font-medium">
                 {t("observations.moreAllocations", { count: hidden.length })}
