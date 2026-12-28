@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { EndpointClusterRef } from "@/domains/endpoint/types";
 import {
   FULL_T4,
   makeGpuDevice,
@@ -13,12 +12,11 @@ import type {
   ResourceStatus,
 } from "@/foundation/types/resource-types";
 import {
-  cachePoolResources,
   deviceSchedulingState,
   findBestNodeForAccelerator,
+  getSchedulingResources,
   parseClusterResources,
-  placementInventory,
-  schedulingResources,
+  sumNodeResources,
 } from "./cluster-resources";
 
 it.each([
@@ -30,13 +28,13 @@ it.each([
   [false, null, undefined],
 ] as const)(
   "compares requested %s with observed unschedulable %s",
-  (requested, unschedulable, expected) => {
-    const nodes = requested
-      ? [{ name: "worker", cordon_devices: ["GPU-a"] }]
-      : [];
-    expect(deviceSchedulingState(nodes, "worker", "GPU-a", unschedulable)).toBe(
-      expected,
-    );
+  (desiredUnschedulable, observedUnschedulable, expected) => {
+    const nodeSpec = desiredUnschedulable
+      ? { name: "worker", cordon_devices: ["GPU-a"] }
+      : undefined;
+    expect(
+      deviceSchedulingState(nodeSpec, "GPU-a", observedUnschedulable),
+    ).toBe(expected);
   },
 );
 
@@ -49,16 +47,9 @@ it("excludes pending cordons from new placement without changing physical invent
       worker: makeNodeResources({ devices: [card, makeGpuDevice("GPU-b")] }),
     },
   };
-  const cluster = {
-    metadata: {} as EndpointClusterRef["metadata"],
-    spec: {
-      type: "kubernetes",
-      nodes: [{ name: "worker", cordon_devices: [card.uuid] }],
-    },
-    status: { resource_info: info },
-  };
+  const nodeSpecs = [{ name: "worker", cordon_devices: [card.uuid] }];
   const result = parseClusterResources(
-    schedulingResources(placementInventory(cluster)),
+    getSchedulingResources(info, nodeSpecs),
     (type) => type,
   );
   expect(result.acceleratorOptions[0]).toMatchObject({
@@ -75,29 +66,23 @@ it("keeps pending and external cordons in inventory but out of placement totals"
     available: resources,
     devices: [makeGpuDevice("GPU-a")],
   });
-  const inventory = placementInventory({
-    metadata: {} as EndpointClusterRef["metadata"],
-    spec: {
-      type: "kubernetes",
-      nodes: [{ name: "worker", disable: true, cordon_devices: [] }],
+  const inventory = {
+    allocatable: resources,
+    available: resources,
+    node_resources: {
+      worker,
+      external: { ...worker, unschedulable: true },
     },
-    status: {
-      resource_info: {
-        allocatable: resources,
-        available: resources,
-        node_resources: {
-          worker,
-          external: { ...worker, unschedulable: true },
-        },
-      },
-    },
-  });
-  expect(inventory?.node_resources?.worker.devices).toEqual(worker.devices);
-  expect(schedulingResources(inventory)).toMatchObject({
+  };
+  const candidates = getSchedulingResources(inventory, [
+    { name: "worker", disable: true },
+  ]);
+  expect(candidates).toMatchObject({
     allocatable: { cpu: 0, memory: 0 },
     available: { cpu: 0, memory: 0 },
   });
-  expect(schedulingResources(inventory)?.node_resources).toEqual({});
+  expect(candidates?.node_resources).toEqual({});
+  expect(Object.keys(inventory.node_resources)).toEqual(["worker", "external"]);
   expect(worker.unschedulable).toBeUndefined();
 });
 
@@ -572,8 +557,8 @@ it("preserves generic GPUs after cache-pool aggregation", () => {
   };
   const result = parseClusterResources(
     {
-      allocatable: cachePoolResources(nodes, "allocatable"),
-      available: cachePoolResources(nodes, "available"),
+      allocatable: sumNodeResources(nodes, "allocatable"),
+      available: sumNodeResources(nodes, "available"),
       node_resources: nodes,
     },
     mockTranslate,
@@ -601,7 +586,7 @@ it("sums vGPU product pools across cache-pool nodes", () => {
   };
 
   expect(
-    cachePoolResources(nodes, "available").accelerator_groups?.nvidia_gpu,
+    sumNodeResources(nodes, "available").accelerator_groups?.nvidia_gpu,
   ).toEqual({
     quantity: 2,
     product_groups: {},

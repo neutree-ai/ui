@@ -1,8 +1,4 @@
-import type { EndpointClusterRef } from "@/domains/endpoint/types";
-import {
-  getNodeSpec,
-  gpuSchedulingState,
-} from "@/foundation/accelerator/device-resource-utils";
+import { getSchedulingState } from "@/foundation/accelerator/device-resource-utils";
 import {
   countFullCardAvailableDevicesByProduct,
   countPhysicalDevicesByProduct,
@@ -15,76 +11,61 @@ import type {
   ResourceInfo,
 } from "@/foundation/types/resource-types";
 
-export function placementInventory(
-  cluster?: EndpointClusterRef,
-  info = cluster?.status?.resource_info,
+export function isNodeExcludedFromPlacement(
+  nodeResource: NodeResourceStatus | undefined,
+  nodeSpec?: ClusterNodeSpec,
 ) {
-  if (!info?.node_resources || !cluster?.spec.nodes?.length) return info;
-  const nodes = { ...info.node_resources };
-  for (const nodeSpec of cluster.spec.nodes) {
-    const nodeResource = nodes[nodeSpec.name];
-    if (!nodeResource) continue;
-    const { unschedulable, cordonedDeviceIDs } = nodePlacement(
-      nodeResource,
-      nodeSpec,
-    );
-    nodes[nodeSpec.name] = {
-      ...nodeResource,
-      unschedulable,
-      devices: nodeResource.devices?.map((device) =>
+  return nodeResource?.unschedulable === true || nodeSpec?.disable === true;
+}
+
+export function deviceSchedulingState(
+  nodeSpec: ClusterNodeSpec | undefined,
+  deviceID: string,
+  observedUnschedulable: boolean | null | undefined,
+) {
+  const desiredUnschedulable =
+    nodeSpec?.cordon_devices?.includes(deviceID) ?? false;
+  if (observedUnschedulable == null && !desiredUnschedulable) return undefined;
+  return getSchedulingState(observedUnschedulable, desiredUnschedulable);
+}
+
+export function getSchedulingResources(
+  inventory: ClusterResourceInfo | null | undefined,
+  nodeSpecs: ClusterNodeSpec[] | null | undefined,
+) {
+  if (!inventory?.node_resources) return inventory;
+
+  // Exclude requested restrictions immediately and keep observed ones until
+  // scheduling resumes. The resource panel still needs the original inventory.
+  const specsByName = new Map(nodeSpecs?.map((spec) => [spec.name, spec]));
+  const nodes = { ...inventory.node_resources };
+  let excludedNodes = false;
+  for (const [nodeName, node] of Object.entries(nodes)) {
+    const nodeSpec = specsByName.get(nodeName);
+    if (isNodeExcludedFromPlacement(node, nodeSpec)) {
+      delete nodes[nodeName];
+      excludedNodes = true;
+      continue;
+    }
+    if (!nodeSpec?.cordon_devices?.length) continue;
+    const cordonedDeviceIDs = new Set(nodeSpec.cordon_devices);
+    nodes[nodeName] = {
+      ...node,
+      devices: node.devices?.map((device) =>
         cordonedDeviceIDs.has(device.uuid)
           ? { ...device, unschedulable: true }
           : device,
       ),
     };
   }
-  return { ...info, node_resources: nodes };
-}
 
-export function nodePlacement(
-  nodeResource: NodeResourceStatus | undefined,
-  nodeSpec?: ClusterNodeSpec,
-) {
+  // Device restrictions affect placement per UUID, not physical capacity.
+  if (!excludedNodes) return { ...inventory, node_resources: nodes };
   return {
-    unschedulable:
-      nodeResource?.unschedulable === true || nodeSpec?.disable === true,
-    cordonedDeviceIDs: new Set(nodeSpec?.cordon_devices ?? []),
-  };
-}
-
-export function deviceSchedulingState(
-  nodeSpecs: EndpointClusterRef["spec"]["nodes"],
-  nodeName: string,
-  uuid: string,
-  unschedulable: boolean | null | undefined,
-) {
-  const desiredUnschedulable =
-    getNodeSpec(nodeSpecs, nodeName)?.cordon_devices?.includes(uuid) ?? false;
-  if (unschedulable == null && !desiredUnschedulable) return undefined;
-  return gpuSchedulingState(
-    unschedulable,
-    nodeSpecs == null ? undefined : desiredUnschedulable,
-  );
-}
-
-export function schedulingResources(
-  info: ClusterResourceInfo | null | undefined,
-) {
-  if (
-    !info?.node_resources ||
-    !Object.values(info.node_resources).some((node) => node.unschedulable)
-  )
-    return info;
-  const nodes = Object.fromEntries(
-    Object.entries(info.node_resources).filter(
-      ([, node]) => !node.unschedulable,
-    ),
-  );
-  return {
-    ...info,
+    ...inventory,
     node_resources: nodes,
-    allocatable: cachePoolResources(nodes, "allocatable"),
-    available: cachePoolResources(nodes, "available"),
+    allocatable: sumNodeResources(nodes, "allocatable"),
+    available: sumNodeResources(nodes, "available"),
   };
 }
 
@@ -467,9 +448,8 @@ export function findBestNodeForAccelerator(
   };
 }
 
-// Sum only the eligible nodes; keeping cluster-wide totals would overstate
-// capacity when inference must colocate with a node-local cache.
-export function cachePoolResources(
+// Scheduling restrictions and node-local caches can both limit eligible nodes.
+export function sumNodeResources(
   nodes: Record<string, NodeResourceStatus>,
   field: "allocatable" | "available",
 ): ResourceInfo {

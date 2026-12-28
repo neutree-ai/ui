@@ -299,6 +299,7 @@ describe("EndpointRuntimeResourcesCard", () => {
     };
     render(
       <EndpointRuntimeResourcesCard
+        nodeSpecs={[{ name: "gpu-node-01", cordon_devices: ["GPU-t4-01"] }]}
         clusterResourceInfo={clusterResourceInfo}
         endpointName="endpoint-abc"
         resources={withReplicas(makeReplica())}

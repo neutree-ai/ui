@@ -25,13 +25,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  buildSchedulingPatch,
   cordonRows,
-  cordonSelection,
-  cordonUpdate,
-  lastSchedulingNode,
+  getSchedulingAction,
+  hasSchedulingConfigChanged,
+  isLastSchedulableNode,
   nodeDeviceCordons,
-  nodeScheduling,
-  selectionChanged,
+  type SchedulingChange,
 } from "@/domains/cluster/lib/device-cordon";
 import type { Cluster } from "@/domains/cluster/types";
 import { getErrorMessage } from "@/foundation/scene/error-message";
@@ -40,8 +40,7 @@ import type { AcceleratorCapabilities } from "@/foundation/types/system-types";
 export type CordonTarget = {
   cluster: Cluster;
   nodeName: string;
-  deviceID?: string;
-  isNode?: boolean;
+  change: SchedulingChange;
 };
 
 export function SchedulingEditor({
@@ -53,58 +52,61 @@ export function SchedulingEditor({
   capabilities?: AcceleratorCapabilities;
   onClose: () => void;
 }) {
-  const { cluster, nodeName, deviceID, isNode } = target;
+  const { cluster, nodeName, change } = target;
   const { t } = useTranslation();
   const { mutateAsync } = useCustomMutation();
   const dataProvider = useDataProvider();
   const [isLoading, setLoading] = useState(false);
   const invalidate = useInvalidate();
   const [error, setError] = useState("");
-  const originalDeviceIDs = cordonSelection(cluster, nodeName);
-  const { choices } = nodeDeviceCordons(cluster, nodeName, capabilities);
+  const originalDeviceIDs =
+    change.kind === "devices" ? change.cordonedDeviceIDs : [];
+  const { editableDeviceIDs } = nodeDeviceCordons(
+    cluster,
+    nodeName,
+    capabilities,
+  );
   const [cordonedDeviceIDs, setCordonedDeviceIDs] = useState(
     () => new Set(originalDeviceIDs),
   );
-  const changed = choices.some(
+  const changed = editableDeviceIDs.some(
     (id) => cordonedDeviceIDs.has(id) !== originalDeviceIDs.includes(id),
   );
-  const restore = isNode
-    ? nodeScheduling(cluster, nodeName).desiredUnschedulable
-    : deviceID && originalDeviceIDs.includes(deviceID);
-  const label = isNode
-    ? restore
-      ? t("clusters.cordon.resumeNode")
-      : t("clusters.cordon.disableNode")
-    : deviceID
-      ? restore
-        ? t("clusters.cordon.resume")
-        : t("clusters.cordon.block")
-      : t("clusters.cordon.manage");
+  const { label, impact, success } = getSchedulingAction(change);
+
   async function save() {
     if (isLoading) return;
     setLoading(true);
     setError("");
-    const next = new Set(cordonedDeviceIDs);
-    if (deviceID) {
-      if (restore) next.delete(deviceID);
-      else next.add(deviceID);
-    }
+    const update =
+      change.kind === "devices"
+        ? { ...change, cordonedDeviceIDs: [...cordonedDeviceIDs] }
+        : change;
     try {
       const { data: latest } = await dataProvider().getOne<Cluster>({
         resource: "clusters",
         id: cluster.id,
       });
-      if (!latest || selectionChanged(cluster, latest, nodeName))
+      if (
+        !latest ||
+        hasSchedulingConfigChanged(cluster, latest, nodeName, update)
+      )
         throw new Error(t("clusters.cordon.conflict"));
-      if (!isNode) {
-        const allowed = new Set(
-          nodeDeviceCordons(latest, nodeName, capabilities).choices,
+      if (update.kind !== "node") {
+        const { editableDeviceIDs } = nodeDeviceCordons(
+          latest,
+          nodeName,
+          capabilities,
         );
-        if ([...next].some((id) => !allowed.has(id)))
+        const devices =
+          update.kind === "device"
+            ? [update.deviceID]
+            : update.cordonedDeviceIDs;
+        if (devices.some((id) => !editableDeviceIDs.includes(id)))
           throw new Error(t("clusters.cordon.conflict"));
       }
       const result = await mutateAsync({
-        ...cordonUpdate(latest, nodeName, isNode ? !restore : [...next]),
+        ...buildSchedulingPatch(latest, nodeName, update),
         method: "patch",
         meta: { headers: { Prefer: "return=representation" } },
         successNotification: false,
@@ -112,9 +114,7 @@ export function SchedulingEditor({
       });
       if (!Array.isArray(result.data) || result.data.length !== 1)
         throw new Error(t("clusters.cordon.conflict"));
-      toast.success(
-        isNode ? t("clusters.cordon.nodeSaved") : t("clusters.cordon.saved"),
-      );
+      toast.success(t(success));
       onClose();
     } catch (cause) {
       setError(getErrorMessage(cause, t("clusters.cordon.conflict")));
@@ -137,29 +137,19 @@ export function SchedulingEditor({
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>
-            {label} · {nodeName}
+            {t(label)} · {nodeName}
           </DialogTitle>
-          <DialogDescription>
-            {isNode
-              ? restore
-                ? t("clusters.cordon.restoreNodeImpact")
-                : t("clusters.cordon.nodeImpact")
-              : deviceID
-                ? restore
-                  ? t("clusters.cordon.restoreImpact")
-                  : t("clusters.cordon.impact")
-                : t("clusters.cordon.manageImpact")}
-          </DialogDescription>
+          <DialogDescription>{t(impact)}</DialogDescription>
         </DialogHeader>
-        {isNode ? (
-          !restore &&
-          lastSchedulingNode(cluster, nodeName) && (
+        {change.kind === "node" ? (
+          change.action === "disable" &&
+          isLastSchedulableNode(cluster, nodeName) && (
             <p className="text-sm text-amber-700">
               {t("clusters.cordon.lastNode")}
             </p>
           )
-        ) : deviceID ? (
-          <code className="break-all text-xs">{deviceID}</code>
+        ) : change.kind === "device" ? (
+          <code className="break-all text-xs">{change.deviceID}</code>
         ) : (
           <div className="max-h-[50vh] overflow-auto rounded-md border">
             <Table>
@@ -176,7 +166,7 @@ export function SchedulingEditor({
               <TableBody>
                 {cordonRows(cluster, nodeName).map(
                   ({ uuid: id, gpu, state }) => {
-                    const editable = choices.includes(id);
+                    const editable = editableDeviceIDs.includes(id);
                     const gpuName = gpu
                       ? `${t("clusters.fields.gpuNumber")} ${gpu.index} · ${gpu.product}`
                       : t("clusters.cordon.missing");
@@ -224,7 +214,7 @@ export function SchedulingEditor({
           </p>
         )}
         <DialogFooter>
-          {!isNode && !deviceID && choices.length > 1 && (
+          {change.kind === "devices" && editableDeviceIDs.length > 1 && (
             <div className="flex items-center gap-4 sm:mr-auto">
               <Button
                 variant="link"
@@ -238,9 +228,10 @@ export function SchedulingEditor({
                 variant="link"
                 className="p-0"
                 disabled={
-                  isLoading || cordonedDeviceIDs.size === choices.length
+                  isLoading ||
+                  cordonedDeviceIDs.size === editableDeviceIDs.length
                 }
-                onClick={() => setCordonedDeviceIDs(new Set(choices))}
+                onClick={() => setCordonedDeviceIDs(new Set(editableDeviceIDs))}
               >
                 {t("clusters.cordon.disableAll")}
               </Button>
@@ -250,10 +241,10 @@ export function SchedulingEditor({
             {t("buttons.cancel")}
           </Button>
           <Button
-            disabled={isLoading || (!isNode && !deviceID && !changed)}
+            disabled={isLoading || (change.kind === "devices" && !changed)}
             onClick={save}
           >
-            {isNode || deviceID ? label : t("buttons.save")}
+            {change.kind === "devices" ? t("buttons.save") : t(label)}
           </Button>
         </DialogFooter>
       </DialogContent>

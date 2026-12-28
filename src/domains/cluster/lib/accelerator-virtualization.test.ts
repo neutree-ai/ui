@@ -11,15 +11,16 @@ import {
   isAcceleratorVirtualizationSupported,
 } from "./accelerator-virtualization";
 import {
+  buildSchedulingPatch,
   cordonAvailability,
   cordonedDeviceCount,
   cordonRows,
-  cordonUpdate,
   deviceCordon,
+  hasSchedulingConfigChanged,
   missingCordonNodes,
   nodeDeviceCordons,
   nodeScheduling,
-  selectionChanged,
+  type SchedulingChange,
 } from "./device-cordon";
 
 const makeCluster = (overrides: Partial<Cluster> = {}): Cluster =>
@@ -42,34 +43,98 @@ describe("cluster device cordons", () => {
     min_cluster_version: "1.3.1-0",
     requires_virtualization: true,
   };
+  const disableNode: SchedulingChange = { kind: "node", action: "disable" };
+  const clearDevices: SchedulingChange = {
+    kind: "devices",
+    cordonedDeviceIDs: [],
+  };
   it("updates node and GPU policies independently on the same worker", () => {
     const cluster = makeCluster();
     cluster.spec.nodes = [{ name: "worker", cordon_devices: ["GPU-a"] }];
     const disabled = {
       ...cluster,
-      ...cordonUpdate(cluster, "worker", true).values,
+      ...buildSchedulingPatch(cluster, "worker", disableNode).values,
     };
-    expect(selectionChanged(cluster, disabled, "worker")).toBe(true);
+    expect(
+      hasSchedulingConfigChanged(cluster, disabled, "worker", disableNode),
+    ).toBe(true);
+    expect(
+      hasSchedulingConfigChanged(cluster, disabled, "worker", clearDevices),
+    ).toBe(false);
     expect(disabled.spec.nodes).toEqual([
       { name: "worker", disable: true, cordon_devices: ["GPU-a"] },
     ]);
-    expect(cordonUpdate(disabled, "worker", false).values.spec.nodes).toEqual(
-      cluster.spec.nodes,
-    );
-    expect(cordonUpdate(disabled, "worker", []).values.spec.nodes).toEqual([
-      { name: "worker", disable: true, cordon_devices: [] },
+    expect(
+      buildSchedulingPatch(disabled, "worker", {
+        kind: "node",
+        action: "resume",
+      }).values.spec.nodes,
+    ).toEqual(cluster.spec.nodes);
+    expect(
+      buildSchedulingPatch(disabled, "worker", clearDevices).values.spec.nodes,
+    ).toEqual([{ name: "worker", disable: true, cordon_devices: [] }]);
+  });
+
+  it("keeps concurrent edits to other devices when changing one GPU", () => {
+    const before = makeCluster();
+    before.spec.nodes = [{ name: "worker", cordon_devices: ["GPU-a"] }];
+    const disableDevice: SchedulingChange = {
+      kind: "device",
+      deviceID: "GPU-b",
+      disable: true,
+    };
+    const latest = {
+      ...before,
+      ...buildSchedulingPatch(before, "worker", disableDevice).values,
+    };
+    const resumeDevice: SchedulingChange = {
+      kind: "device",
+      deviceID: "GPU-a",
+      disable: false,
+    };
+    expect(
+      hasSchedulingConfigChanged(before, latest, "worker", resumeDevice),
+    ).toBe(false);
+    expect(
+      hasSchedulingConfigChanged(before, latest, "worker", disableDevice),
+    ).toBe(true);
+    expect(
+      hasSchedulingConfigChanged(before, latest, "worker", clearDevices),
+    ).toBe(true);
+    expect(
+      hasSchedulingConfigChanged(before, latest, "worker", disableNode),
+    ).toBe(false);
+    expect(
+      buildSchedulingPatch(latest, "worker", resumeDevice).values.spec.nodes,
+    ).toEqual([{ name: "worker", cordon_devices: ["GPU-b"] }]);
+    expect(
+      buildSchedulingPatch(latest, "worker", disableNode).values.spec.nodes,
+    ).toEqual([
+      { name: "worker", disable: true, cordon_devices: ["GPU-a", "GPU-b"] },
     ]);
   });
 
+  it("withdraws the request for a removed node without promising to resume scheduling", () => {
+    const cluster = makeCluster();
+    cluster.spec.nodes = [{ name: "removed", disable: true }];
+    expect(nodeScheduling(cluster, "removed").action).toBe("withdraw");
+    expect(
+      buildSchedulingPatch(cluster, "removed", {
+        kind: "node",
+        action: "withdraw",
+      }).values.spec.nodes,
+    ).toEqual([]);
+  });
+
   it.each([
-    [false, false, "allowed", true],
-    [true, false, "applying", true],
-    [true, true, "blocked", true],
-    [false, true, "applying", false],
-    [false, undefined, "allowed", true],
+    [false, false, "allowed", "disable"],
+    [true, false, "applying", "withdraw"],
+    [true, true, "blocked", "resume"],
+    [false, true, "applying", undefined],
+    [false, undefined, "allowed", "disable"],
   ] as const)(
     "reports node policy %s and observed unschedulable %s",
-    (disable, unschedulable, state, editable) => {
+    (disable, unschedulable, state, action) => {
       const cluster = makeCluster();
       if (disable)
         cluster.spec.nodes = [{ name: "worker", disable, cordon_devices: [] }];
@@ -87,7 +152,8 @@ describe("cluster device cordons", () => {
       };
       expect(nodeScheduling(cluster, "worker")).toMatchObject({
         state,
-        editable,
+        action,
+        excludedFromPlacement: disable || unschedulable === true,
       });
     },
   );
@@ -174,9 +240,9 @@ describe("cluster device cordons", () => {
       },
     };
     const catalog = { nvidia_gpu: { device_cordon: rule } };
-    expect(nodeDeviceCordons(cluster, "worker", catalog).choices).toEqual([
-      "GPU-a",
-    ]);
+    expect(
+      nodeDeviceCordons(cluster, "worker", catalog).editableDeviceIDs,
+    ).toEqual(["GPU-a"]);
   });
   it("limits choices to owned or available cards and keeps detached nodes restorable", () => {
     const cluster = makeCluster();
@@ -215,20 +281,18 @@ describe("cluster device cordons", () => {
       "disabled",
     );
     cluster.spec.accelerator_virtualization = { enabled: true };
-    expect(nodeDeviceCordons(cluster, "worker").choices).toEqual([
+    expect(nodeDeviceCordons(cluster, "worker").editableDeviceIDs).toEqual([
       "GPU-a",
       "GPU-missing",
     ]);
     expect(
       nodeDeviceCordons(cluster, "worker", {
         nvidia_gpu: { device_cordon: rule },
-      }).choices,
+      }).editableDeviceIDs,
     ).toEqual(["GPU-a", "GPU-missing"]);
-    expect(nodeDeviceCordons(cluster, "worker", catalog).choices).toEqual([
-      "GPU-b",
-      "GPU-a",
-      "GPU-missing",
-    ]);
+    expect(
+      nodeDeviceCordons(cluster, "worker", catalog).editableDeviceIDs.sort(),
+    ).toEqual(["GPU-a", "GPU-b", "GPU-missing"]);
     expect(
       cordonRows(cluster, "worker").map(({ uuid, gpu }) => [uuid, gpu?.index]),
     ).toEqual([
@@ -254,7 +318,11 @@ describe("cluster device cordons", () => {
       { name: "other", cordon_devices: ["GPU-b"] },
       { name: "worker", cordon_devices: ["GPU-a"] },
     ];
-    const { url, values } = cordonUpdate(cluster, "worker", []);
+    const { url, values } = buildSchedulingPatch(
+      cluster,
+      "worker",
+      clearDevices,
+    );
     expect(values.spec.nodes).toEqual([
       { name: "other", cordon_devices: ["GPU-b"] },
     ]);
@@ -265,9 +333,15 @@ describe("cluster device cordons", () => {
       new URLSearchParams(url.split("?")[1]).get("metadata->>update_timestamp"),
     ).toBe(`eq.${cluster.metadata.update_timestamp}`);
     const latest = { ...cluster, ...values };
-    expect(selectionChanged(cluster, latest, "worker")).toBe(true);
-    expect(selectionChanged(cluster, latest, "other")).toBe(false);
-    expect(cordonUpdate(latest, "other", []).values.spec.nodes).toEqual([]);
+    expect(
+      hasSchedulingConfigChanged(cluster, latest, "worker", clearDevices),
+    ).toBe(true);
+    expect(
+      hasSchedulingConfigChanged(cluster, latest, "other", clearDevices),
+    ).toBe(false);
+    expect(
+      buildSchedulingPatch(latest, "other", clearDevices).values.spec.nodes,
+    ).toEqual([]);
   });
   it.each([
     { requested: true, unschedulable: true, state: "blocked" },

@@ -1,10 +1,9 @@
 import { useMemo } from "react";
 import {
-  cachePoolResources,
   findBestNodeForAccelerator,
+  getSchedulingResources,
   parseClusterResources,
-  placementInventory,
-  schedulingResources,
+  sumNodeResources,
 } from "@/domains/endpoint/lib/cluster-resources";
 import {
   findEndpointCluster,
@@ -45,13 +44,13 @@ export function useEndpointClusterResources({
     return {
       ...info,
       node_resources: nodes,
-      allocatable: cachePoolResources(nodes, "allocatable"),
-      available: cachePoolResources(nodes, "available"),
+      allocatable: sumNodeResources(nodes, "allocatable"),
+      available: sumNodeResources(nodes, "available"),
     };
   }, [selectedCluster, cacheEnabled]);
   const schedulingResourceInfo = useMemo(
-    () => schedulingResources(placementInventory(selectedCluster, inventory)),
-    [inventory, selectedCluster],
+    () => getSchedulingResources(inventory, selectedCluster?.spec.nodes),
+    [inventory, selectedCluster?.spec.nodes],
   );
 
   const { summary: clusterResources, acceleratorOptions } = useMemo(() => {

@@ -150,7 +150,9 @@ Deployment GPU cards keep scheduling permission separate from request fit. A dis
 allocation does not show an allocated label. Runtime GPU cards and their details show the cluster's
 reported scheduling policy independently of hardware health. The form and runtime cards compare
 the observed `unschedulable` flag with the requested policy. They show `Applying` during a mismatch.
-Only placement calculations overlay pending restrictions on the observed resource data.
+The absence of a node policy means scheduling is requested. A GPU that is still blocked then shows `Applying`.
+`getSchedulingResources` applies pending node and device restrictions to placement candidates while
+keeping the inventory shown in the resource panel unchanged.
 
 Shared placement/observations: `src/foundation/contract.md`, “Accelerator resources”. The form's request rules live in
 `lib/endpoint-form-capacity.ts`: `endpointFormCluster` (cluster type, vGPU support, node count),

@@ -43,17 +43,18 @@ import {
   reservationOverage,
 } from "@/foundation/accelerator/accelerator-observations";
 import { productPeakTflops } from "@/foundation/accelerator/accelerator-tflops";
+import { getNodeSpec } from "@/foundation/accelerator/device-resource-utils";
 import {
   CopyUuidButton,
   GpuDetailsSheet,
 } from "@/foundation/accelerator/GpuObservationCard";
-import { GpuSchedulingStatus } from "@/foundation/accelerator/GpuSchedulingStatus";
 import {
   l0Pattern,
   OWNER_SECONDARY_TONE,
   OWNER_WEIGHTS_TONE,
   ownerTone,
 } from "@/foundation/accelerator/gpu-ownership";
+import { SchedulingStatus } from "@/foundation/accelerator/SchedulingStatus";
 import { cn } from "@/foundation/lib/utils";
 import {
   CHART_CATEGORY_COUNT,
@@ -1276,7 +1277,7 @@ function AllocationCompositionLegend({
 }
 
 function GpuResourceCard({
-  nodeSpecs,
+  nodeSpec,
   device,
   index,
   clusterDevice,
@@ -1298,7 +1299,7 @@ function GpuResourceCard({
   onDeviceObservationRetry,
   onDetailsOpenChange,
 }: {
-  nodeSpecs?: ClusterNodeSpec[];
+  nodeSpec?: ClusterNodeSpec;
   device: EndpointGpuResourceGroup;
   index: number;
   clusterDevice?: DeviceResource;
@@ -1386,8 +1387,7 @@ function GpuResourceCard({
     coreUnits: allocatedCoreUnits || requestedCorePerCard,
     healthy,
     schedulingState: deviceSchedulingState(
-      nodeSpecs,
-      device.nodeId,
+      nodeSpec,
       device.uuid,
       clusterDevice?.unschedulable,
     ),
@@ -1443,7 +1443,7 @@ function GpuResourceCard({
                 )}
               </span>
             )}
-            <GpuSchedulingStatus state={observedGpu.schedulingState} />
+            <SchedulingStatus state={observedGpu.schedulingState} />
             <CopyUuidButton index={index} size="sm" uuid={device.uuid} />
           </div>
           {showProduct && (
@@ -1870,7 +1870,7 @@ export default function EndpointRuntimeResourcesCard({
                       );
                       return (
                         <GpuResourceCard
-                          nodeSpecs={nodeSpecs}
+                          nodeSpec={getNodeSpec(nodeSpecs, node.nodeId)}
                           activeReplicaKey={activeReplicaKey}
                           clusterResourceInfo={clusterResourceInfo}
                           device={device}

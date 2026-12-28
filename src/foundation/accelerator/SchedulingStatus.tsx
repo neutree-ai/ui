@@ -1,7 +1,7 @@
 import { CircleCheck, CircleMinus, Clock3, HelpCircle } from "lucide-react";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { cn } from "@/foundation/lib/utils";
-import type { GpuSchedulingState } from "./device-resource-utils";
+import type { SchedulingState } from "./device-resource-utils";
 
 const statuses = {
   allowed: {
@@ -26,7 +26,7 @@ const statuses = {
   },
 };
 
-export function GpuSchedulingStatus({ state }: { state?: GpuSchedulingState }) {
+export function SchedulingStatus({ state }: { state?: SchedulingState }) {
   const { t } = useTranslation();
   if (!state) return null;
   const { icon: Icon, label, color } = statuses[state];

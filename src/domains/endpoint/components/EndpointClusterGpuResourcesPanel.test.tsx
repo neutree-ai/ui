@@ -259,6 +259,9 @@ describe("EndpointClusterGpuResourcesPanel", () => {
 
   it("distinguishes scheduling policy from health, occupancy and request fit", () => {
     renderPanel({
+      nodeSpecs: [
+        { name: "node-a", cordon_devices: ["a-disabled", "c-unhealthy"] },
+      ],
       resourceInfo: cluster({
         "node-a": node([
           makeGpuDevice("a-disabled", FULL_T4, { unschedulable: true }),

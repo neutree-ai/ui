@@ -358,7 +358,7 @@ Cluster snapshots include replica accelerator metrics only with Endpoint read ac
 are queried on Endpoint snapshots only. `role/ObservationStatus` shows the general notice
 (`observations.resourceStatus.*`); the GPU details sheet uses `observations.status.*`.
 
-`GpuSchedulingStatus` shows scheduling independently of health. `ObservedGpu.schedulingState` carries the
+`SchedulingStatus` shows node and GPU scheduling independently of health. `ObservedGpu.schedulingState` carries the
 read-only state into the shared details sheet. Callers with a requested policy can show pending changes
 and unconfirmed observations. Without either policy or observation, no scheduling label is shown.
 

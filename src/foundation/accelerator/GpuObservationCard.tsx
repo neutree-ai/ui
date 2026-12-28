@@ -55,7 +55,6 @@ import {
   visibleHardwareFields,
 } from "@/foundation/accelerator/accelerator-observations";
 import { peakTflops } from "@/foundation/accelerator/accelerator-tflops";
-import { GpuSchedulingStatus } from "@/foundation/accelerator/GpuSchedulingStatus";
 import { buildPoolUsage } from "@/foundation/accelerator/gpu-device-resources";
 import {
   l0Pattern,
@@ -63,6 +62,7 @@ import {
   OWNER_WEIGHTS_TONE,
   ownerTone,
 } from "@/foundation/accelerator/gpu-ownership";
+import { SchedulingStatus } from "@/foundation/accelerator/SchedulingStatus";
 import { useAllocationPreview } from "@/foundation/accelerator/use-allocation-preview";
 import { useCopyToClipboard } from "@/foundation/hooks/use-copy-to-clipboard";
 import { useIsTruncated } from "@/foundation/hooks/use-is-truncated";
@@ -1414,7 +1414,7 @@ export function GpuDetailsSheet({
           </SheetTitle>
           <SheetDescription className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
             <DeviceHealth device={device} />
-            <GpuSchedulingStatus state={device.schedulingState} />
+            <SchedulingStatus state={device.schedulingState} />
             <span className="break-all">{device.node}</span>
             <span aria-hidden className="text-muted-foreground">
               ·

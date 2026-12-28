@@ -480,6 +480,8 @@
 			"disableNode": "Disable node scheduling",
 			"resumeNode": "Enable node scheduling",
 			"cancelNode": "Withdraw node policy",
+			"cancelNodeImpact": "Withdraw the request to disable scheduling on this node. Individual GPU scheduling settings will stay unchanged.",
+			"nodeRequestWithdrawn": "Request to disable node scheduling withdrawn.",
 			"nodeExcluded": "Node excluded from new placements",
 			"nodeImpact": "This Kubernetes node will stop accepting new scheduled pods, including pods from other applications. Running inference replicas will keep their resources.",
 			"restoreNodeImpact": "Resume node scheduling and keep individual GPU policies. Check for other maintenance and wait for pending GPU restrictions to take effect first.",

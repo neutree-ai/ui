@@ -31,6 +31,9 @@ vi.mock("@/foundation/hooks/use-has-permission", () => ({
 
 vi.mock("@refinedev/core", () => ({
   useShow: useShowMock,
+  useCustomMutation: () => ({ mutateAsync: vi.fn() }),
+  useDataProvider: () => vi.fn(),
+  useInvalidate: () => vi.fn(),
   useCustom: ({ url }: { url: string }) => ({
     error: url === "/system/info" ? systemCapabilities.systemInfoError : null,
     data:
@@ -229,6 +232,21 @@ describe("ClustersShow", () => {
     expect(
       screen.queryByRole("button", { name: "clusters.cordon.resumeNode" }),
     ).toBeNull();
+  });
+
+  it("confirms withdrawal without promising to resume scheduling on a missing node", () => {
+    showCluster({
+      spec: { nodes: [{ name: "removed", disable: true }] },
+      status: { resource_info: { node_resources: {} } },
+    });
+    render(<ClustersShow />);
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /removed.*clusters.cordon.cancelNode/,
+      }),
+    );
+    screen.getByRole("dialog", { name: /clusters.cordon.cancelNode.*removed/ });
+    screen.getByText("clusters.cordon.cancelNodeImpact");
   });
 
   it("allows withdrawal but ignores cached accelerator capabilities after a failed system info refresh", () => {

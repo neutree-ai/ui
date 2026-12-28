@@ -3,7 +3,7 @@ import type { Cluster } from "@/domains/cluster/types";
 import {
   compareDevicesByOrderThenUuid,
   getNodeSpec,
-  gpuSchedulingState,
+  getSchedulingState,
 } from "@/foundation/accelerator/device-resource-utils";
 import type { DeviceResource } from "@/foundation/types/resource-types";
 import type {
@@ -12,6 +12,49 @@ import type {
 } from "@/foundation/types/system-types";
 import { isKubernetesCluster } from "./cluster-type";
 import { observedGpuFromDevice } from "./observed-gpu";
+
+export const nodeSchedulingActions = {
+  disable: {
+    label: "clusters.cordon.disableNode",
+    impact: "clusters.cordon.nodeImpact",
+    success: "clusters.cordon.nodeSaved",
+  },
+  withdraw: {
+    label: "clusters.cordon.cancelNode",
+    impact: "clusters.cordon.cancelNodeImpact",
+    success: "clusters.cordon.nodeRequestWithdrawn",
+  },
+  resume: {
+    label: "clusters.cordon.resumeNode",
+    impact: "clusters.cordon.restoreNodeImpact",
+    success: "clusters.cordon.nodeSaved",
+  },
+} as const;
+
+type NodeSchedulingAction = keyof typeof nodeSchedulingActions;
+
+export type SchedulingChange =
+  | { kind: "node"; action: NodeSchedulingAction }
+  | { kind: "device"; deviceID: string; disable: boolean }
+  | { kind: "devices"; cordonedDeviceIDs: string[] };
+
+export function getSchedulingAction(change: SchedulingChange) {
+  if (change.kind === "node") return nodeSchedulingActions[change.action];
+  if (change.kind === "devices") {
+    return {
+      label: "clusters.cordon.manage",
+      impact: "clusters.cordon.manageImpact",
+      success: "clusters.cordon.saved",
+    };
+  }
+  return {
+    label: change.disable ? "clusters.cordon.block" : "clusters.cordon.resume",
+    impact: change.disable
+      ? "clusters.cordon.impact"
+      : "clusters.cordon.restoreImpact",
+    success: "clusters.cordon.saved",
+  };
+}
 
 export function cordonAvailability(
   cluster: Cluster,
@@ -42,21 +85,25 @@ export function nodeScheduling(cluster: Cluster, nodeName: string) {
     getNodeSpec(cluster.spec.nodes, nodeName)?.disable === true;
   const nodeResource =
     cluster.status?.resource_info?.node_resources?.[nodeName];
-  const editable =
-    isKubernetesCluster(cluster) &&
-    (desiredUnschedulable ||
-      (nodeResource != null && !nodeResource.unschedulable));
+  // A pending request can be withdrawn even if the node has left the cluster.
+  // Only a node that actually stopped accepting workloads needs to resume.
+  let action: NodeSchedulingAction | undefined;
+  if (isKubernetesCluster(cluster)) {
+    if (desiredUnschedulable)
+      action = nodeResource?.unschedulable ? "resume" : "withdraw";
+    else if (nodeResource && !nodeResource.unschedulable) action = "disable";
+  }
   return {
-    desiredUnschedulable,
-    editable,
+    action,
     state: nodeResource
-      ? gpuSchedulingState(nodeResource.unschedulable, desiredUnschedulable)
+      ? getSchedulingState(nodeResource.unschedulable, desiredUnschedulable)
       : ("unknown" as const),
-    unschedulable: desiredUnschedulable || nodeResource?.unschedulable === true,
+    excludedFromPlacement:
+      desiredUnschedulable || nodeResource?.unschedulable === true,
   };
 }
 
-export function lastSchedulingNode(cluster: Cluster, nodeName: string) {
+export function isLastSchedulableNode(cluster: Cluster, nodeName: string) {
   return !Object.entries(
     cluster.status?.resource_info?.node_resources ?? {},
   ).some(
@@ -91,26 +138,36 @@ export function cordonedDeviceCount(
 export function deviceCordon(
   device: DeviceResource,
   cordonedDeviceIDs: string[],
-  choices: string[],
+  editableDeviceIDs: string[],
 ) {
   const desiredUnschedulable = cordonedDeviceIDs.includes(device.uuid);
   return {
-    state: gpuSchedulingState(device.unschedulable, desiredUnschedulable),
-    restore: desiredUnschedulable,
-    editable: choices.includes(device.uuid),
+    state: getSchedulingState(device.unschedulable, desiredUnschedulable),
+    desiredUnschedulable,
+    editable: editableDeviceIDs.includes(device.uuid),
   };
 }
 
-export function selectionChanged(
+export function hasSchedulingConfigChanged(
   before: Cluster,
   latest: Cluster,
   nodeName: string,
+  change: SchedulingChange,
 ) {
+  // Compare only the policy the user edited. A bulk edit replaces the whole
+  // device list, while a single-device edit can keep concurrent changes to other GPUs.
+  if (change.kind === "node")
+    return (
+      (getNodeSpec(before.spec.nodes, nodeName)?.disable === true) !==
+      (getNodeSpec(latest.spec.nodes, nodeName)?.disable === true)
+    );
   const original = cordonSelection(before, nodeName);
   const current = cordonSelection(latest, nodeName);
+  if (change.kind === "device")
+    return (
+      original.includes(change.deviceID) !== current.includes(change.deviceID)
+    );
   return (
-    (getNodeSpec(before.spec.nodes, nodeName)?.disable === true) !==
-      (getNodeSpec(latest.spec.nodes, nodeName)?.disable === true) ||
     original.length !== current.length ||
     original.some((uuid) => !current.includes(uuid))
   );
@@ -130,19 +187,20 @@ export function nodeDeviceCordons(
   const rule =
     types.length === 1 ? capabilities?.[types[0]]?.device_cordon : undefined;
   const state = cordonAvailability(cluster, rule);
-  const choices = new Set<string>();
+  // Existing restrictions must remain removable even after a GPU disappears
+  // or its plugin stops reporting a scheduling state.
+  const editableDeviceIDs = new Set(cordonedDeviceIDs);
   let showCordon = cordonedDeviceIDs.length > 0;
   for (const device of nodeResource?.devices ?? []) {
     if (state === "enabled" || device.unschedulable != null) showCordon = true;
     if (state === "enabled" && device.unschedulable === false)
-      choices.add(device.uuid);
+      editableDeviceIDs.add(device.uuid);
   }
-  for (const uuid of cordonedDeviceIDs) choices.add(uuid);
   const notice =
     state === "hidden" || state === "enabled"
       ? undefined
       : ({ state, version: rule?.min_cluster_version } as const);
-  return { choices: [...choices], showCordon, notice };
+  return { editableDeviceIDs: [...editableDeviceIDs], showCordon, notice };
 }
 
 export function cordonRows(cluster: Cluster, nodeName: string) {
@@ -156,7 +214,7 @@ export function cordonRows(cluster: Cluster, nodeName: string) {
       return {
         uuid: device.uuid,
         gpu: observedGpuFromDevice(nodeName, device, index),
-        state: gpuSchedulingState(device.unschedulable, desiredUnschedulable),
+        state: getSchedulingState(device.unschedulable, desiredUnschedulable),
       };
     });
   return [
@@ -169,19 +227,24 @@ export function cordonRows(cluster: Cluster, nodeName: string) {
   ];
 }
 
-export function cordonUpdate(
+export function buildSchedulingPatch(
   cluster: Cluster,
   nodeName: string,
-  desiredCordons: string[] | boolean,
+  change: SchedulingChange,
 ) {
   const spec = structuredClone(cluster.spec);
   const existing = getNodeSpec(cluster.spec.nodes, nodeName);
   const disable =
-    typeof desiredCordons === "boolean" ? desiredCordons : existing?.disable;
-  const cordonedDeviceIDs =
-    typeof desiredCordons === "boolean"
-      ? (existing?.cordon_devices ?? [])
-      : [...desiredCordons].sort();
+    change.kind === "node" ? change.action === "disable" : existing?.disable;
+  let cordonedDeviceIDs = existing?.cordon_devices ?? [];
+  if (change.kind === "device") {
+    const updated = new Set(cordonedDeviceIDs);
+    if (change.disable) updated.add(change.deviceID);
+    else updated.delete(change.deviceID);
+    cordonedDeviceIDs = [...updated].sort();
+  } else if (change.kind === "devices") {
+    cordonedDeviceIDs = [...change.cordonedDeviceIDs].sort();
+  }
   spec.nodes = (spec.nodes ?? []).filter(
     (nodeSpec) => nodeSpec.name !== nodeName,
   );

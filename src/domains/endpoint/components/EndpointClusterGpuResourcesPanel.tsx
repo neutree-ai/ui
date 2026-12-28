@@ -19,10 +19,9 @@ import {
 } from "@/components/ui/tooltip";
 import {
   deviceSchedulingState,
-  nodePlacement,
+  isNodeExcludedFromPlacement,
 } from "@/domains/endpoint/lib/cluster-resources";
 import { getNodeSpec } from "@/foundation/accelerator/device-resource-utils";
-import { GpuSchedulingStatus } from "@/foundation/accelerator/GpuSchedulingStatus";
 import {
   buildGpuCardResourceRows,
   buildGpuDeviceResourceRows,
@@ -36,6 +35,7 @@ import {
   GPU_USAGE_TEXT_CLASS,
   type GpuDeviceResourceRow,
 } from "@/foundation/accelerator/gpu-device-resources";
+import { SchedulingStatus } from "@/foundation/accelerator/SchedulingStatus";
 import { useCopyToClipboard } from "@/foundation/hooks/use-copy-to-clipboard";
 import { useIsTruncated } from "@/foundation/hooks/use-is-truncated";
 import { cn } from "@/foundation/lib/utils";
@@ -479,7 +479,7 @@ function GpuDeviceCard({
   const { Icon, statusClassName } = GPU_AVAILABILITY[availability];
   const showAvailability =
     availability !== "allocated" ||
-    (!row.nodeUnschedulable &&
+    (!row.nodeExcludedFromPlacement &&
       !row.unschedulable &&
       row.schedulingState !== "applying" &&
       row.schedulingState !== "unknown") ||
@@ -547,7 +547,7 @@ function GpuDeviceCard({
         ) : (
           productLabel
         )}
-        <GpuSchedulingStatus state={row.schedulingState} />
+        <SchedulingStatus state={row.schedulingState} />
       </div>
       <div className="grid gap-2.5">
         <GpuMeterRow
@@ -677,7 +677,7 @@ function EndpointClusterResourceSummary({
 type UsableGpuDeviceRow = GpuDeviceResourceRow & {
   schedulingState: ReturnType<typeof deviceSchedulingState>;
   fitsRequest: boolean;
-  nodeUnschedulable: boolean;
+  nodeExcludedFromPlacement: boolean;
 };
 
 const groupNodesWithGpuRows = (
@@ -713,9 +713,10 @@ const groupNodesWithGpuRows = (
 
   return nodeNames.map((nodeName) => {
     const nodeStatus = nodeResources?.[nodeName];
-    const { unschedulable, cordonedDeviceIDs } = nodePlacement(
+    const nodeSpec = getNodeSpec(nodeSpecs, nodeName);
+    const excludedFromPlacement = isNodeExcludedFromPlacement(
       nodeStatus,
-      getNodeSpec(nodeSpecs, nodeName),
+      nodeSpec,
     );
     const schedulingNodeStatus =
       schedulingNodeResources?.[nodeName] ?? nodeStatus;
@@ -723,22 +724,21 @@ const groupNodesWithGpuRows = (
       (row) => ({
         ...row,
         schedulingState: deviceSchedulingState(
-          nodeSpecs,
-          nodeName,
+          nodeSpec,
           row.uuid,
           row.unschedulable,
         ),
-        nodeUnschedulable: unschedulable,
+        nodeExcludedFromPlacement: excludedFromPlacement,
         fitsRequest:
-          !unschedulable &&
-          !cordonedDeviceIDs.has(row.uuid) &&
+          !excludedFromPlacement &&
+          !nodeSpec?.cordon_devices?.includes(row.uuid) &&
           isDeviceUsableForRequest(row, request, schedulingNodeStatus),
       }),
     );
 
     return {
       nodeName,
-      unschedulable,
+      excludedFromPlacement,
       rows: nodeRows,
       usableCount: nodeRows.filter((row) => row.fitsRequest).length,
       cpuSummary: summarizeResourcePool(nodeStatus, "cpu"),
@@ -867,10 +867,10 @@ function EndpointNodeResourceSummaries({
                 >
                   {group.nodeName}
                 </div>
-                {nodePlacement(
+                {isNodeExcludedFromPlacement(
                   nodeResources?.[group.nodeName],
                   getNodeSpec(nodeSpecs, group.nodeName),
-                ).unschedulable && (
+                ) && (
                   <Badge variant="outline">
                     {t("clusters.cordon.nodeExcluded")}
                   </Badge>
@@ -997,7 +997,7 @@ function EndpointVirtualizedNodeGpuResources({
                 >
                   {group.nodeName}
                 </div>
-                {group.unschedulable && (
+                {group.excludedFromPlacement && (
                   <Badge variant="outline">
                     {t("clusters.cordon.nodeExcluded")}
                   </Badge>

@@ -67,15 +67,18 @@ Masking and credential export: `src/foundation/contract.md`, “Masked fields”
   The Scheduling column shows node state. Node and GPU controls both require `cluster:update` in the
   cluster's workspace. Soft deletion still requires `cluster:delete`. A schedulable node can be
   cordoned on any Kubernetes cluster version, including CPU workers and non-virtualized clusters.
-  Restore removes only this cluster's request, including for missing nodes. GPU edits preserve `disable`.
+  A pending request can be withdrawn even if the node has disappeared. The editor offers to resume
+  scheduling only once the node reports that scheduling is disabled. GPU edits preserve `disable`.
   Neutree exclusively manages node and GPU cordons. The confirmation covers the impact on
   other applications. Scheduling failures appear in `status.error_message`.
   `GET /api/v1/system/info` maps accelerator types to compatibility rules in `capabilities.accelerators`. New GPU restrictions
   require a discovered node with exactly one accelerator type supporting `device_cordon`, matching
   `cluster_types`, a running version at or above `min_cluster_version` (including prereleases), virtualization when
   `requires_virtualization` is true, and an explicit `unschedulable=false` from the plugin. A missing capability or failed lookup still allows
-  withdrawal of existing requests. The editor re-reads the cluster, compares the selected node's policy and
-  PATCHes the latest spec with an update timestamp filter. Only one returned row indicates a successful save.
+  withdrawal of existing requests. The editor re-reads the cluster and checks only the edited scope.
+  A node edit compares `disable`, a single GPU edit compares the selected UUID's membership, and a bulk
+  edit compares the complete set of requested UUIDs for that node. Other changes are preserved in the latest
+  spec. The PATCH includes the latest update timestamp. Only one returned row indicates a successful save.
   A GPU shows `Applying` while the requested block or restore differs from its scheduling state.
   A missing flag allows placement but does not enable new restrictions. A missing GPU appears as `Unconfirmed`.
   Each GPU model's usage summary includes its blocked count when any devices of that model report `unschedulable=true`.

@@ -384,21 +384,13 @@ export const ClustersShow = () => {
                 capabilities={acceleratorCapabilities}
                 cluster={record}
                 canEdit={canEdit === true}
-                nodeResources={
-                  record.status?.resource_info?.node_resources ?? {}
-                }
                 l1CacheByNode={l1ByNode}
                 samples={observations.samples}
                 allocations={allocations}
                 gpuView={gpuView}
-                clusterResourceInfo={record.status?.resource_info}
                 tflopsOverrides={tflopsOverrides}
                 observationStatus={observations.status}
                 onObservationRetry={observations.refetch}
-                acceleratorTypes={Object.keys(
-                  record.status?.resource_info?.allocatable
-                    ?.accelerator_groups || {},
-                )}
                 t={t}
                 framed={false}
               />

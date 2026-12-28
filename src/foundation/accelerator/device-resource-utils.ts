@@ -26,7 +26,7 @@ export const mergePoolTotals = (
 export const getDeviceOrder = (order: number | null | undefined) =>
   typeof order === "number" && Number.isFinite(order) ? order : null;
 
-export type GpuSchedulingState = "allowed" | "blocked" | "applying" | "unknown";
+export type SchedulingState = "allowed" | "blocked" | "applying" | "unknown";
 
 export function getNodeSpec(
   nodeSpecs: ClusterNodeSpec[] | null | undefined,
@@ -35,18 +35,13 @@ export function getNodeSpec(
   return nodeSpecs?.find((nodeSpec) => nodeSpec.name === nodeName);
 }
 
-export function gpuSchedulingState(
-  unschedulable: boolean | null | undefined,
-  desiredUnschedulable?: boolean,
-): GpuSchedulingState | undefined {
-  if (unschedulable == null && desiredUnschedulable == null) return undefined;
-  const actualUnschedulable = unschedulable === true;
-  if (
-    desiredUnschedulable != null &&
-    actualUnschedulable !== desiredUnschedulable
-  )
-    return "applying";
-  return actualUnschedulable ? "blocked" : "allowed";
+export function getSchedulingState(
+  observedUnschedulable: boolean | null | undefined,
+  desiredUnschedulable: boolean,
+): SchedulingState {
+  const blocked = observedUnschedulable === true;
+  if (blocked !== desiredUnschedulable) return "applying";
+  return blocked ? "blocked" : "allowed";
 }
 
 /** Sort devices by order (nulls last), then by uuid. */

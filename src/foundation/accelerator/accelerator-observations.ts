@@ -1,7 +1,7 @@
 import { formatMiBAsGiB, formatToDecimal } from "@/foundation/role/unit";
 import type { EndpointResourceStatus } from "@/foundation/types/resource-types";
 import type { AcceleratorExtraField } from "./accelerator-extra-info";
-import type { GpuSchedulingState } from "./device-resource-utils";
+import type { SchedulingState } from "./device-resource-utils";
 
 export type AcceleratorSample = {
   metric: string;
@@ -51,7 +51,7 @@ export type ObservedGpu = {
   /** Core units still available on the device's resource pool. */
   availableCoreUnits?: number | null;
   healthy?: boolean;
-  schedulingState?: GpuSchedulingState;
+  schedulingState?: SchedulingState;
   peakFP16TFLOPS?: number | null;
 };
 
