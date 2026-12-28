@@ -11,13 +11,6 @@ import type {
   ResourceInfo,
 } from "@/foundation/types/resource-types";
 
-export function isNodeExcludedFromPlacement(
-  nodeResource: NodeResourceStatus | undefined,
-  nodeSpec?: ClusterNodeSpec,
-) {
-  return nodeResource?.unschedulable === true || nodeSpec?.disable === true;
-}
-
 export function deviceSchedulingState(
   nodeSpec: ClusterNodeSpec | undefined,
   deviceID: string,
@@ -42,7 +35,7 @@ export function getSchedulingResources(
   let excludedNodes = false;
   for (const [nodeName, node] of Object.entries(nodes)) {
     const nodeSpec = specsByName.get(nodeName);
-    if (isNodeExcludedFromPlacement(node, nodeSpec)) {
+    if (node.unschedulable || nodeSpec?.disable) {
       delete nodes[nodeName];
       excludedNodes = true;
       continue;

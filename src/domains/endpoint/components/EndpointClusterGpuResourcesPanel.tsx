@@ -17,10 +17,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import {
-  deviceSchedulingState,
-  isNodeExcludedFromPlacement,
-} from "@/domains/endpoint/lib/cluster-resources";
+import { deviceSchedulingState } from "@/domains/endpoint/lib/cluster-resources";
 import { getNodeSpec } from "@/foundation/accelerator/device-resource-utils";
 import {
   buildGpuCardResourceRows,
@@ -67,7 +64,7 @@ type Translate = (key: string, options?: Record<string, unknown>) => string;
 type EndpointClusterGpuResourcesPanelProps = {
   nodeSpecs?: ClusterNodeSpec[];
   resourceInfo: ClusterResourceInfo | null | undefined;
-  schedulingNodeResources?: ClusterResourceInfo["node_resources"];
+  schedulingNodeResources: ClusterResourceInfo["node_resources"] | undefined;
   currentCluster?: string | null;
   nodeCount?: number | null;
   selectedAccelerator?: SelectedAccelerator | null;
@@ -714,12 +711,10 @@ const groupNodesWithGpuRows = (
   return nodeNames.map((nodeName) => {
     const nodeStatus = nodeResources?.[nodeName];
     const nodeSpec = getNodeSpec(nodeSpecs, nodeName);
-    const excludedFromPlacement = isNodeExcludedFromPlacement(
-      nodeStatus,
-      nodeSpec,
-    );
-    const schedulingNodeStatus =
-      schedulingNodeResources?.[nodeName] ?? nodeStatus;
+    // Inventory keeps excluded nodes visible. Only the form's placement
+    // candidates include both pending restrictions and reusable allocations.
+    const schedulingNodeStatus = schedulingNodeResources?.[nodeName];
+    const excludedFromPlacement = !schedulingNodeStatus;
     const nodeRows: UsableGpuDeviceRow[] = (groups.get(nodeName) ?? []).map(
       (row) => ({
         ...row,
@@ -731,7 +726,6 @@ const groupNodesWithGpuRows = (
         nodeExcludedFromPlacement: excludedFromPlacement,
         fitsRequest:
           !excludedFromPlacement &&
-          !nodeSpec?.cordon_devices?.includes(row.uuid) &&
           isDeviceUsableForRequest(row, request, schedulingNodeStatus),
       }),
     );
@@ -760,7 +754,7 @@ function EndpointNodeResources({
 }: {
   nodeSpecs?: ClusterNodeSpec[];
   nodeResources: ClusterResourceInfo["node_resources"];
-  schedulingNodeResources?: ClusterResourceInfo["node_resources"];
+  schedulingNodeResources: ClusterResourceInfo["node_resources"] | undefined;
   selectedAccelerator?: SelectedAccelerator | null;
   hasGpuResources: boolean;
   request?: EndpointResourceRequestContext;
@@ -772,7 +766,7 @@ function EndpointNodeResources({
   if (!showDetailedGpuDevices) {
     return (
       <EndpointNodeResourceSummaries
-        nodeSpecs={nodeSpecs}
+        schedulingNodeResources={schedulingNodeResources}
         nodeResources={nodeResources}
         selectedAccelerator={selectedAccelerator}
         showGpuResources={hasGpuResources}
@@ -794,13 +788,13 @@ function EndpointNodeResources({
 }
 
 function EndpointNodeResourceSummaries({
-  nodeSpecs,
+  schedulingNodeResources,
   nodeResources,
   selectedAccelerator,
   showGpuResources,
   t,
 }: {
-  nodeSpecs?: ClusterNodeSpec[];
+  schedulingNodeResources: ClusterResourceInfo["node_resources"] | undefined;
   nodeResources: ClusterResourceInfo["node_resources"];
   selectedAccelerator?: SelectedAccelerator | null;
   showGpuResources: boolean;
@@ -867,10 +861,7 @@ function EndpointNodeResourceSummaries({
                 >
                   {group.nodeName}
                 </div>
-                {isNodeExcludedFromPlacement(
-                  nodeResources?.[group.nodeName],
-                  getNodeSpec(nodeSpecs, group.nodeName),
-                ) && (
+                {!schedulingNodeResources?.[group.nodeName] && (
                   <Badge variant="outline">
                     {t("clusters.cordon.nodeExcluded")}
                   </Badge>
@@ -900,7 +891,7 @@ function EndpointVirtualizedNodeGpuResources({
 }: {
   nodeSpecs?: ClusterNodeSpec[];
   nodeResources: ClusterResourceInfo["node_resources"];
-  schedulingNodeResources?: ClusterResourceInfo["node_resources"];
+  schedulingNodeResources: ClusterResourceInfo["node_resources"] | undefined;
   selectedAccelerator?: SelectedAccelerator | null;
   request?: EndpointResourceRequestContext;
   t: Translate;

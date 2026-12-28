@@ -10,7 +10,6 @@ import type {
   AcceleratorCapabilities,
   FeatureCompatibility,
 } from "@/foundation/types/system-types";
-import { isKubernetesCluster } from "./cluster-type";
 import { observedGpuFromDevice } from "./observed-gpu";
 
 export const nodeSchedulingActions = {
@@ -88,11 +87,9 @@ export function nodeScheduling(cluster: Cluster, nodeName: string) {
   // A pending request can be withdrawn even if the node has left the cluster.
   // Only a node that actually stopped accepting workloads needs to resume.
   let action: NodeSchedulingAction | undefined;
-  if (isKubernetesCluster(cluster)) {
-    if (desiredUnschedulable)
-      action = nodeResource?.unschedulable ? "resume" : "withdraw";
-    else if (nodeResource && !nodeResource.unschedulable) action = "disable";
-  }
+  if (desiredUnschedulable)
+    action = nodeResource?.unschedulable ? "resume" : "withdraw";
+  else if (nodeResource && !nodeResource.unschedulable) action = "disable";
   return {
     action,
     state: nodeResource

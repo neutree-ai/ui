@@ -15,6 +15,7 @@ import type {
   DeviceResource,
   NodeResourceStatus,
 } from "@/foundation/types/resource-types";
+import { getSchedulingResources } from "../lib/cluster-resources";
 import { makeResourceRequest } from "../testing/builders";
 import { EndpointClusterGpuResourcesPanel } from "./EndpointClusterGpuResourcesPanel";
 
@@ -59,11 +60,17 @@ function Panel(props: Omit<PanelProps, "t">) {
 
 // The device cards hang tooltips off product names; the app supplies the
 // TooltipProvider from its layout.
-const renderPanel = (props: Partial<Omit<PanelProps, "t">> = {}) =>
+const renderPanel = ({
+  resourceInfo = cluster(),
+  ...props
+}: Partial<Omit<PanelProps, "t">> = {}) =>
   render(
     <TooltipProvider delayDuration={0}>
       <Panel
-        resourceInfo={cluster()}
+        resourceInfo={resourceInfo}
+        schedulingNodeResources={
+          getSchedulingResources(resourceInfo, props.nodeSpecs)?.node_resources
+        }
         currentCluster="cluster-a"
         selectedAccelerator={T4}
         virtualizationEnabled={false}

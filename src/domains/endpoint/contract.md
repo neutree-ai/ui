@@ -151,8 +151,10 @@ allocation does not show an allocated label. Runtime GPU cards and their details
 reported scheduling policy independently of hardware health. The form and runtime cards compare
 the observed `unschedulable` flag with the requested policy. They show `Applying` during a mismatch.
 The absence of a node policy means scheduling is requested. A GPU that is still blocked then shows `Applying`.
-`getSchedulingResources` applies pending node and device restrictions to placement candidates while
-keeping the inventory shown in the resource panel unchanged.
+`getSchedulingResources` applies pending node and device restrictions to placement candidates.
+The panel uses these candidates for request fit, including before a request is configured.
+Editing credits the endpoint's current allocations without lifting restrictions. The original
+inventory remains visible even when no node is eligible.
 
 Shared placement/observations: `src/foundation/contract.md`, “Accelerator resources”. The form's request rules live in
 `lib/endpoint-form-capacity.ts`: `endpointFormCluster` (cluster type, vGPU support, node count),
