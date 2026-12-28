@@ -649,6 +649,25 @@ describe("EndpointRuntimeResourcesCard", () => {
     screen.getByText("observations.reservedOfPhysical 8.0 / 80.0 GiB");
   });
 
+  it("keeps missing Actual usage explicit without composition", () => {
+    render(
+      <EndpointRuntimeResourcesCard
+        endpointName="endpoint-abc"
+        resources={withReplicas(
+          makeReplica({
+            model_weights_mib: null,
+            kv_cache_capacity_mib: null,
+          }),
+        )}
+      />,
+    );
+
+    const legend = screen.getByTestId("single-allocation-legend");
+    within(legend).getByText("observations.actualVramUsage");
+    within(legend).getByText("observations.noMeasurement");
+    expect(screen.queryByText("observations.modelWeights")).toBeNull();
+  });
+
   it("omits the Endpoint qualifier when no other Endpoint shares the GPU", () => {
     render(
       <EndpointRuntimeResourcesCard
@@ -662,7 +681,7 @@ describe("EndpointRuntimeResourcesCard", () => {
     within(legend).getByText("8.0 GiB observations.reservedLower");
   });
 
-  it("keeps known composition when Actual usage is unavailable", () => {
+  it("keeps known composition and marks Actual usage unavailable", () => {
     render(
       <EndpointRuntimeResourcesCard
         endpointName="endpoint-abc"
@@ -674,9 +693,8 @@ describe("EndpointRuntimeResourcesCard", () => {
     within(legend).getByText("observations.modelWeights");
     within(legend).getByText("observations.l0KvCacheCapacity");
     within(legend).getByText("observations.otherReservation");
-    expect(
-      within(legend).queryByText("observations.actualVramUsage"),
-    ).toBeNull();
+    within(legend).getByText("observations.actualVramUsage");
+    within(legend).getByText("observations.noMeasurement");
   });
 
   it("shows the overage when Actual usage exceeds reservation", () => {
@@ -687,7 +705,7 @@ describe("EndpointRuntimeResourcesCard", () => {
         samples={[
           sample(
             "neutree_endpoint_replica_accelerator_memory_used_bytes",
-            9 * 1024 ** 3,
+            8 * 1024 ** 3 + 1024 ** 2,
             endpointLabels("gpu-node-01", "GPU-t4-01"),
           ),
         ]}
@@ -696,8 +714,8 @@ describe("EndpointRuntimeResourcesCard", () => {
 
     const legend = screen.getByTestId("single-allocation-legend");
     within(legend).getByText("observations.actualVramUsage");
-    within(legend).getByText("9.0 GiB");
-    within(legend).getByText("observations.exceedsReservedBy:1.0 GiB");
+    within(legend).getByText("8.0 GiB");
+    within(legend).getByText("observations.exceedsReservedBy:<0.1 GiB");
   });
 
   it("does not add a tooltip trigger when each GPU has one replica", () => {
@@ -1063,7 +1081,7 @@ describe("EndpointRuntimeResourcesCard", () => {
     );
     const dialog = screen.getByRole("dialog");
     expect(dialog.textContent).toContain("12.0");
-    expect(dialog.textContent).toContain("observations.usedShare:75");
+    expect(dialog.textContent).toContain("observations.actualOfReserved:75");
     expect(dialog.textContent).not.toContain("observations.status.no_data");
   });
 

@@ -1,4 +1,4 @@
-import { formatToDecimal } from "@/foundation/role/unit";
+import { formatMiBAsGiB, formatToDecimal } from "@/foundation/role/unit";
 import type { EndpointResourceStatus } from "@/foundation/types/resource-types";
 import type { AcceleratorExtraField } from "./accelerator-extra-info";
 
@@ -464,6 +464,12 @@ export function reservationOverage(
     overageMiB: usedMiB - reservedMiB,
     reservedPct: percentOf(reservedMiB, usedMiB),
   };
+}
+
+/** Keep a positive overage from rounding down to a misleading `0.0 GiB`. */
+export function formatReservationOverage(overageMiB: number): string | null {
+  const formatted = formatMiBAsGiB(overageMiB);
+  return formatted === "0.0 GiB" ? "<0.1 GiB" : formatted;
 }
 
 type Reservation = {

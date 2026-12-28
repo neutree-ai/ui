@@ -6,6 +6,7 @@ import {
   allocationFallbackReadings,
   deviceReadings,
   endpointAllocationUsedMiB,
+  formatReservationOverage,
   type GpuAllocation,
   gpuAllocations,
   groupGpuAllocationsByEndpoint,
@@ -269,6 +270,18 @@ it.each([
   "reservationOverage of $used used / $reserved reserved",
   ({ used, reserved, expected }) => {
     expect(reservationOverage(used, reserved)).toEqual(expected);
+  },
+);
+
+it.each([
+  { overageMiB: 1, expected: "<0.1 GiB" },
+  { overageMiB: 51, expected: "<0.1 GiB" },
+  { overageMiB: 52, expected: "0.1 GiB" },
+  { overageMiB: 1024, expected: "1.0 GiB" },
+])(
+  "formatReservationOverage of $overageMiB MiB -> $expected",
+  ({ overageMiB, expected }) => {
+    expect(formatReservationOverage(overageMiB)).toBe(expected);
   },
 );
 
