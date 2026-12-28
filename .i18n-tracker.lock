@@ -954,6 +954,6 @@
   "src/foundation/type/node-labels.ts": "f7083560ab9a78cd1944ffb5f5f4c9c2",
   "src/domains/endpoint/components/EndpointPlacementFields.tsx": "7f4c35e181bcfb68722edbf2279130e6",
   "src/domains/endpoint/components/EndpointPlacementSummary.tsx": "54c1cd5ed1b860e3bffcf2d042e4e07e",
-  "src/domains/endpoint/lib/placement.ts": "09d4f99c2d0b006e6bc957f7d3b345ce",
+  "src/domains/endpoint/lib/placement.ts": "c9b2978afa77d5bea10a153ee118fba4",
   "src/foundation/accelerator/feature-availability.ts": "cb276a5b3a5be21059485732f10e75a0"
 }

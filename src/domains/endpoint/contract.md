@@ -184,8 +184,8 @@ and `device_selector` (node and physical device IDs) independently or together.
 The effective pool is their intersection with template and cache constraints.
 Manual selection uses the accelerator plugin's `device_placement` rule from
 `GET /api/v1/system/info` under `capabilities.accelerators`, the running cluster version (minimum
-`v1.3.0` for HAMi device placement) and the
-managed HAMi component's readiness. The separate `device_cordon` gate does
+`v1.3.0` for HAMi device placement) and the cluster's virtualization setting.
+Component readiness does not control device choices. The separate `device_cordon` gate does
 not apply to placement. Existing selections remain removable if the rule is unavailable.
 The optional label picker reads the scheduling inventory. Values are unique
 per key and counted across nodes satisfying the other labels. Picking the same

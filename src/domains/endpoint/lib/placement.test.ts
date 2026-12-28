@@ -29,12 +29,7 @@ const nodes = {
 const cluster: EndpointClusterRef = {
   metadata: makeEndpoint().metadata,
   spec: { type: "kubernetes", accelerator_virtualization: { enabled: true } },
-  status: {
-    version: "v1.3.0",
-    component_status: {
-      accelerator_virtualization: { managed: true, phase: "Ready" },
-    },
-  },
+  status: { version: "v1.3.0" },
 };
 const rule = {
   cluster_types: ["kubernetes"],
@@ -50,7 +45,7 @@ const resources = {
 };
 
 describe("endpoint placement", () => {
-  it("checks the selected plugin and running version independently of cordon", () => {
+  it("uses plugin support and running version without requiring component status", () => {
     expect(placementDevices(cluster, resources, nodes, null, {})).toEqual([]);
     const newer = {
       nvidia_gpu: {

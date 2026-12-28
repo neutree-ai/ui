@@ -110,8 +110,6 @@ export function placementDevices(
   placement: Placement,
   capabilities: AcceleratorCapabilities | undefined,
 ) {
-  const component =
-    cluster?.status?.component_status?.accelerator_virtualization;
   const accelerator = resources?.accelerator;
   const supported =
     accelerator?.type &&
@@ -120,12 +118,6 @@ export function placementDevices(
       cluster,
       capabilities?.[accelerator.type]?.device_placement,
     ) === "enabled" &&
-    typeof component === "object" &&
-    component !== null &&
-    "phase" in component &&
-    component.phase === "Ready" &&
-    "managed" in component &&
-    component.managed === true &&
     Number(resources?.gpu) > 0;
   const options = new Map<string, PlacementDevice>();
   for (const group of placement?.device_selector ?? []) {
