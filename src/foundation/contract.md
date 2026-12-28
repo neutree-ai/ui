@@ -348,18 +348,19 @@ check. Tests:
 `foundation/accelerator/gpu-device-resources.test.ts`; callers retain their own validation policy.
 
 `actualUsageMarkerState` hides zero/negative actual VRAM, marks known reservation excess serious and otherwise uses the
-neutral marker. Missing readings stay empty; zero remains a numeric reading. The card's VRAM bar shows one actual tick at
-a time: the device's, on the physical scale. Hovering or focusing an Endpoint segment moves it into that segment, on the
-reservation's scale, only while the Endpoint has a reading that fits its reservation (equal fits); otherwise the
-device's tick stays. The details sheet's bar always keeps the device's tick, and the expanded Endpoint row shows its own
-usage. Usage past a reservation (`reservationOverage`) is drawn in the tooltip and that row on a scale as wide as the
-usage: the reservation's composition, then the excess in serious stripes. A positive excess that would round to
-`0.0 GiB` displays as `<0.1 GiB` (`formatReservationOverage`); the raw MiB value still decides whether excess exists.
+neutral marker. Missing readings stay empty; zero remains a numeric reading. The card's and GPU details bar's actual
+tick always uses the physical-card scale. Endpoint allocation segments remain categorical fills; hover and focus never
+subdivide them or change the tick's denominator. Endpoint composition and actual usage instead use
+`EndpointAllocationUsage` in the popover and expanded detail row: Reserved VRAM, endpoint-local scale, composition
+legend, then Actual VRAM usage. The local scale shows the reservation composition with actual usage marked on it. Usage
+past a reservation (`reservationOverage`) widens that scale to usage and appends serious stripes. A positive excess
+that would round to `0.0 GiB` displays as `<0.1 GiB` (`formatReservationOverage`); the raw MiB value still decides
+whether excess exists.
 Pointer and keyboard focus are tracked separately. The most recently entered valid source selects the active
 segment, leaving one source falls back to the other, and only that segment's tooltip is open. Keys removed from the
 visible segments or the More entry are discarded, so a later allocation with the same key does not revive stale
-interaction. The GPU details sheet labels the live reading as actual usage (observed VRAM / physical) and keeps the
-allocation reading (allocated / physical) separate.
+interaction. The GPU details sheet labels the physical live reading as actual usage (observed VRAM / physical) and
+keeps the allocation reading (allocated / physical) separate.
 An Endpoint segment's usage (`endpointAllocationUsedMiB`) sums its replicas' samples on that card and is unknown unless
 every replica has one; the expanded Endpoint row (`replicaUsage`) totals the replicas that report. The card's physical
 reading never stands in for either, even when the Endpoint has the card's only allocation.

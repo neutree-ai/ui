@@ -103,12 +103,12 @@ describe("GPU observation row", () => {
 
   // A lone Endpoint without a reading must not show the device's as its own.
   it.each([
-    { name: "within", usedGiB: 6, inSegment: true },
-    { name: "over", usedGiB: 9, inSegment: false },
-    { name: "without a reading of", usedGiB: null, inSegment: false },
+    { name: "within", usedGiB: 6, hasMarker: true },
+    { name: "over", usedGiB: 9, hasMarker: true },
+    { name: "without a reading of", usedGiB: null, hasMarker: false },
   ])(
-    "shows one actual tick for a focused Endpoint $name its reservation",
-    async ({ usedGiB, inSegment }) => {
+    "keeps the whole-card tick and explains an Endpoint $name its reservation",
+    async ({ usedGiB, hasMarker }) => {
       render(
         card({
           variant: "inventory",
@@ -135,15 +135,23 @@ describe("GPU observation row", () => {
         within(row).getByRole("button", { name: /^instance, 8\.0 GiB/ }),
       );
 
-      within(row).getByTestId(
-        inSegment ? "endpoint-segment-actual-marker" : "gpu-card-actual-marker",
-      );
-      expect(within(row).getAllByTestId(/-actual-marker$/)).toHaveLength(1);
-      // The tooltip's tick is the key to the segment's, so they come together.
+      within(row).getByTestId("gpu-card-actual-marker");
+      expect(
+        within(row).queryByTestId("endpoint-segment-actual-marker"),
+      ).toBeNull();
+      expect(
+        within(row).queryByTestId("endpoint-segment-weights-pattern"),
+      ).toBeNull();
+
       const tooltip = await screen.findByTestId("endpoint-allocation-preview");
+      within(tooltip).getByTestId("endpoint-allocation-usage");
+      within(tooltip).getByTestId("endpoint-usage-scale");
+      expect(
+        within(tooltip).queryAllByTestId("endpoint-usage-actual-marker"),
+      ).toHaveLength(hasMarker ? 1 : 0);
       expect(
         within(tooltip).queryAllByTestId("actual-marker-legend"),
-      ).toHaveLength(inSegment ? 1 : 0);
+      ).toHaveLength(hasMarker ? 1 : 0);
       expect(
         within(tooltip).queryAllByText("observations.noMeasurement"),
       ).toHaveLength(usedGiB == null ? 1 : 0);
@@ -445,10 +453,11 @@ describe("GPU observation row", () => {
     );
   });
 
-  it("shows composition in the tooltip and on the hovered segment", async () => {
+  it("keeps the card segment categorical and explains it in the tooltip", async () => {
     render(
       card({
         variant: "inventory",
+        display: "cards",
         samples: [
           sample(
             "neutree_endpoint_replica_accelerator_memory_used_bytes",
@@ -459,6 +468,7 @@ describe("GPU observation row", () => {
       }),
     );
 
+    const row = screen.getByTestId("gpu-inventory-card");
     fireEvent.focus(
       screen.getByRole("button", {
         name: /^instance, 15\.0 GiB/,
@@ -466,6 +476,12 @@ describe("GPU observation row", () => {
     );
 
     const tooltip = await screen.findByTestId("endpoint-allocation-preview");
+    expect(
+      within(row).queryByTestId("endpoint-segment-weights-pattern"),
+    ).toBeNull();
+    within(tooltip).getByTestId("endpoint-allocation-usage");
+    within(tooltip).getByTestId("endpoint-usage-scale");
+    within(tooltip).getByTestId("endpoint-usage-actual-marker");
     // The name is a way into the object, not just a label.
     expect(
       within(tooltip)
@@ -508,7 +524,9 @@ describe("GPU observation row", () => {
     expect(tooltip.textContent).toContain(
       "observations.usedAndExceedsReserved:100,<0.1 GiB",
     );
-    within(tooltip).getByTestId("endpoint-overage-scale");
+    within(tooltip).getByTestId("endpoint-usage-scale");
+    within(tooltip).getByTestId("endpoint-usage-actual-marker");
+    within(tooltip).getByTestId("actual-marker-legend");
   });
 
   it("omits composition rows that have no data from the tooltip", async () => {
@@ -808,10 +826,11 @@ describe("GPU observation row", () => {
 
     openDetails();
     const dialog = screen.getByRole("dialog");
-    expect(dialog.textContent).toContain("24.0 GiB");
-    expect(dialog.textContent).toContain("/ 24.0 GiB");
-    expect(dialog.textContent).toContain(
-      "observations.exceedsReservedBy:<0.1 GiB",
+    const usage = within(dialog).getByTestId("endpoint-allocation-usage");
+    expect(usage.textContent).toContain("observations.reservedVram");
+    expect(usage.textContent).toContain("24.0 GiB");
+    expect(usage.textContent).toContain(
+      "observations.usedAndExceedsReserved:100,<0.1 GiB",
     );
     expect(dialog.textContent).not.toContain("observations.usedShare");
     expect(
@@ -823,10 +842,9 @@ describe("GPU observation row", () => {
     expect(dialog.textContent).not.toContain("observations.modelWeights");
     expect(dialog.textContent).not.toContain("observations.l0KvCache");
     expect(dialog.textContent).not.toContain("observations.otherReservation");
-    within(dialog).getByTestId("endpoint-overage-scale");
-    expect(
-      within(dialog).queryByTestId("expanded-endpoint-actual-marker"),
-    ).toBeNull();
+    within(usage).getByTestId("endpoint-usage-scale");
+    within(usage).getByTestId("endpoint-usage-actual-marker");
+    within(usage).getByTestId("actual-marker-legend");
   });
 
   it("marks actual usage on the Endpoint row in GPU details when it fits the reservation", () => {
@@ -846,8 +864,10 @@ describe("GPU observation row", () => {
 
     openDetails();
     const dialog = screen.getByRole("dialog");
-    within(dialog).getByTestId("expanded-endpoint-actual-marker");
-    expect(within(dialog).queryByTestId("endpoint-overage-scale")).toBeNull();
+    const usage = within(dialog).getByTestId("endpoint-allocation-usage");
+    within(usage).getByTestId("endpoint-usage-scale");
+    within(usage).getByTestId("endpoint-usage-actual-marker");
+    expect(usage.textContent).toContain("observations.actualOfReserved:80");
   });
 
   it("labels the live VRAM summary as actual usage rather than allocation", () => {
@@ -1114,9 +1134,14 @@ describe("GPU observation row", () => {
     );
 
     within(dialog).getByTestId("gpu-card-actual-marker");
-    within(dialog).getByTestId("endpoint-segment-weights-pattern");
+    const allocationBar = within(dialog).getByRole("group", {
+      name: "observations.allocationByEndpoint",
+    });
     expect(
-      within(dialog).queryByTestId("endpoint-segment-actual-marker"),
+      within(allocationBar).queryByTestId("endpoint-segment-weights-pattern"),
+    ).toBeNull();
+    expect(
+      within(allocationBar).queryByTestId("endpoint-segment-actual-marker"),
     ).toBeNull();
   });
 

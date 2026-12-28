@@ -605,7 +605,7 @@
   "src/foundation/model-reference/use-workspace-models.ts": "730deb8bb9de78078e130248f6aa51f0",
   "src/foundation/grafana/grafana-dashboard-configs.ts": "2c95041cc9a3329dbad98ac279f3f25e",
   "src/foundation/cache-version/cache-versions.ts": "9cfd55dd9c18f61fce9bbdc66d54b816",
-  "src/foundation/accelerator/GpuObservationCard.tsx": "df5548028fe0eb50b432c6fff3990e62",
+  "src/foundation/accelerator/GpuObservationCard.tsx": "1a0f39ebf708da44a21151c55ba78325",
   "src/foundation/accelerator/device-resource-utils.ts": "7be0c31919e517221667a491023cf5a1",
   "src/domains/endpoint/lib/image-registry-content.ts": "763c93a0aa2850a32021b2e206776217",
   "src/domains/endpoint/hooks/use-image-repositories.ts": "d21b04dd0a0d9ab437ebe093df355f97",
