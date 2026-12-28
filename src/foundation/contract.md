@@ -339,7 +339,9 @@ error. These gates decide what the UI offers; the server checks every request.
 
 `useSystemApi` reads accelerator compatibility from `GET /api/v1/system/info` alongside
 `capabilities.cluster_cache_providers`. `capabilities.accelerators` is keyed by accelerator
-type. Each feature declares `cluster_types`, `min_cluster_version` and `requires_virtualization`.
+type. Each feature declares `cluster_types`, `min_cluster_version` and an optional
+`require_features` list. All listed cluster features must be enabled. An omitted or empty
+list adds no requirements. Features without a cluster setting need no explicit opt-in.
 
 `NodeResourceStatus.unschedulable` reflects the Kubernetes Node flag independently of readiness.
 An observed node flag that differs from the requested policy is displayed as applying.

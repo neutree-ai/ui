@@ -1,4 +1,3 @@
-import { compareVersions } from "compare-versions";
 import type { Cluster } from "@/domains/cluster/types";
 import {
   compareDevicesByOrderThenUuid,
@@ -6,10 +5,8 @@ import {
   getSchedulingState,
 } from "@/foundation/accelerator/device-resource-utils";
 import type { DeviceResource } from "@/foundation/types/resource-types";
-import type {
-  AcceleratorCapabilities,
-  FeatureCompatibility,
-} from "@/foundation/types/system-types";
+import type { AcceleratorCapabilities } from "@/foundation/types/system-types";
+import { getFeatureAvailability } from "./cluster-features";
 import { observedGpuFromDevice } from "./observed-gpu";
 
 export const nodeSchedulingActions = {
@@ -53,26 +50,6 @@ export function getSchedulingAction(change: SchedulingChange) {
       : "clusters.cordon.restoreImpact",
     success: "clusters.cordon.saved",
   };
-}
-
-export function cordonAvailability(
-  cluster: Cluster,
-  rule?: FeatureCompatibility,
-) {
-  if (!rule?.cluster_types.includes(cluster.spec.type)) return "hidden";
-  try {
-    const version = cluster.status?.version?.trim() ?? "";
-    if (compareVersions(version, rule.min_cluster_version) < 0)
-      return "upgrade";
-  } catch {
-    return "unknown";
-  }
-  if (
-    rule.requires_virtualization &&
-    !cluster.spec.accelerator_virtualization?.enabled
-  )
-    return "disabled";
-  return "enabled";
 }
 
 export function cordonSelection(cluster: Cluster, nodeName: string) {
@@ -183,7 +160,7 @@ export function nodeDeviceCordons(
   );
   const rule =
     types.length === 1 ? capabilities?.[types[0]]?.device_cordon : undefined;
-  const state = cordonAvailability(cluster, rule);
+  const state = getFeatureAvailability(cluster, rule);
   // Existing restrictions must remain removable even after a GPU disappears
   // or its plugin stops reporting a scheduling state.
   const editableDeviceIDs = new Set(cordonedDeviceIDs);

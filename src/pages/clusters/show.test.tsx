@@ -48,7 +48,7 @@ vi.mock("@refinedev/core", () => ({
                     device_cordon: {
                       cluster_types: ["kubernetes"],
                       min_cluster_version: "1.3.1-0",
-                      requires_virtualization: true,
+                      require_features: ["accelerator_virtualization"],
                     },
                   },
                 },

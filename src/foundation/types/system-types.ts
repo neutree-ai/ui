@@ -1,7 +1,9 @@
+export type Feature = string;
+
 export type FeatureCompatibility = {
   cluster_types: string[];
   min_cluster_version: string;
-  requires_virtualization: boolean;
+  require_features?: Feature[];
 };
 
 export type AcceleratorCapabilities = Record<

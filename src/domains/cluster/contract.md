@@ -73,8 +73,10 @@ Masking and credential export: `src/foundation/contract.md`, “Masked fields”
   other applications. Scheduling failures appear in `status.error_message`.
   `GET /api/v1/system/info` maps accelerator types to compatibility rules in `capabilities.accelerators`. New GPU restrictions
   require a discovered node with exactly one accelerator type supporting `device_cordon`, matching
-  `cluster_types`, a running version at or above `min_cluster_version` (including prereleases), virtualization when
-  `requires_virtualization` is true, and an explicit `unschedulable=false` from the plugin. A missing capability or failed lookup still allows
+  `cluster_types`, a running version at or above `min_cluster_version` (including prereleases),
+  all dependencies in `require_features` enabled, and an explicit `unschedulable=false` from the plugin.
+  The `accelerator_virtualization` dependency requires `spec.accelerator_virtualization.enabled=true`.
+  A missing capability or failed lookup still allows
   withdrawal of existing requests. The editor re-reads the cluster and checks only the edited scope.
   A node edit compares `disable`, a single GPU edit compares the selected UUID's membership, and a bulk
   edit compares the complete set of requested UUIDs for that node. Other changes are preserved in the latest

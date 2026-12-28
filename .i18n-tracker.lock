@@ -87,7 +87,7 @@
   "src/foundation/types/chat-types.ts": "c31082555c7146ce3cb384794d530d87",
   "src/foundation/types/license.ts": "e7cd2bf058d508b41b5521f5cee745a3",
   "src/foundation/types/serving-types.ts": "c194c0b8901a79ee35ac8b08eca24968",
-  "src/foundation/types/system-types.ts": "2c062dbfb0325a752fabe1998d59d3c1",
+  "src/foundation/types/system-types.ts": "7166780565e432cbca86aafdaef411e2",
   "src/foundation/providers/data-provider/index.ts": "3c7e446649f3b70f26b1a6be6f3dfd88",
   "src/foundation/providers/data-provider/utils/generate-filter.ts": "5d3bce54e997574b28f34e20392290be",
   "src/foundation/providers/data-provider/utils/handle-error.ts": "be5adb9acfc4090c82c78fff122c1223",
@@ -944,7 +944,8 @@
   "src/foundation/scene/ResourceTabs.tsx": "c5757ac796ad6a946c22cd7996424083",
   "src/foundation/scene/resource-nav.ts": "82526e62eb9fbe30ed949b3a847eb808",
   "src/domains/cluster/components/SshKeyFileButton.tsx": "b931a136f2db5de6e1e185485d2705bb",
-  "src/domains/cluster/lib/device-cordon.ts": "56ac52a3382b85e6344fc6579fe050a7",
+  "src/domains/cluster/lib/device-cordon.ts": "5f1d568c1e4f737da8a477586e5f27b3",
   "src/domains/cluster/components/SchedulingEditor.tsx": "e490a953ce85351ccdf6f1b772d5a760",
-  "src/foundation/accelerator/SchedulingStatus.tsx": "d9e2284b55f3ba79d315bb7c1d9977c0"
+  "src/foundation/accelerator/SchedulingStatus.tsx": "d9e2284b55f3ba79d315bb7c1d9977c0",
+  "src/domains/cluster/lib/cluster-features.ts": "55f86f6bf3756bd3195d82bd4dbf2e85"
 }
