@@ -76,7 +76,7 @@ export type InboxRowView = {
   errors: RegistryProblem[];
   warnings: RegistryProblem[];
   /** The `temp_files` warning, kept apart because it means the copy may still
-   * be running, and GGUF and `.bin` have no truncation check to catch that. */
+   * be running, and GGUF, `.strata` and `.bin` have no truncation check to catch that. */
   tempFiles: RegistryProblem | null;
   /** The server cannot move the directory (`claimable=false`). */
   unclaimable: boolean;
@@ -119,7 +119,13 @@ export function inboxRowView(entry: InboxEntry): InboxRowView {
   };
 }
 
-const KNOWN_FORMATS = new Set(["safetensors", "gguf", "bin", "unknown"]);
+const KNOWN_FORMATS = new Set([
+  "safetensors",
+  "gguf",
+  "strata",
+  "bin",
+  "unknown",
+]);
 
 /** A model format in the user's language where known, else the raw value. */
 export function inboxFormatLabel(

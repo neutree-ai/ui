@@ -73,6 +73,11 @@ describe("pathStructureWarnings", () => {
       want: [],
     },
     {
+      label: "strata needs no config or tokenizer",
+      paths: ["model-SQ-10.strata"],
+      want: [],
+    },
+    {
       label: "no weights at all",
       paths: ["README.md"],
       want: ["no_known_weights"],

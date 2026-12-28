@@ -968,6 +968,7 @@
 			"formats": {
 				"safetensors": "Safetensors",
 				"gguf": "GGUF",
+				"strata": "Strata",
 				"bin": "PyTorch .bin",
 				"unknown": "Unknown"
 			},
@@ -977,7 +978,7 @@
 				"unclaimable": "The platform has no permission to move this directory.",
 				"checkNfs": "Check the NFS export permissions described in this registry's edit form.",
 				"tempFiles": "Temporary files found. The copy may still be running.",
-				"tempFilesHint": "Import only after the copy has finished. GGUF and .bin files are not checked for truncation, so a half-copied model would be published as is."
+				"tempFilesHint": "Import only after the copy has finished. GGUF, .strata and .bin files are not checked for truncation, so a half-copied model would be published as is."
 			},
 			"import": "Import",
 			"form": {
@@ -1145,7 +1146,7 @@
 			"model_yaml_invalid": "model.yaml cannot be parsed",
 			"unreadable": "The directory cannot be read",
 			"temp_files": "Temporary or partial files will be published too",
-			"no_known_weights": "No .safetensors, .gguf or .bin weights found",
+			"no_known_weights": "No .safetensors, .gguf, .strata or .bin weights found",
 			"config_missing": "config.json is missing",
 			"tokenizer_missing": "No tokenizer file found",
 			"warnings": "Allowed with these warnings:"

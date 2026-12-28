@@ -189,6 +189,9 @@ describe("inboxFormatLabel", () => {
     expect(inboxFormatLabel("gguf", t)).toBe(
       "model_registries.inbox.formats.gguf",
     );
+    expect(inboxFormatLabel("strata", t)).toBe(
+      "model_registries.inbox.formats.strata",
+    );
     expect(inboxFormatLabel("onnx", t)).toBe("onnx");
   });
 });
