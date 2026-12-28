@@ -1063,7 +1063,7 @@ describe("EndpointRuntimeResourcesCard", () => {
     );
     const dialog = screen.getByRole("dialog");
     expect(dialog.textContent).toContain("12.0");
-    expect(dialog.textContent).toContain("observations.usedShare:75");
+    expect(dialog.textContent).toContain("observations.actualOfReserved:75");
     expect(dialog.textContent).not.toContain("observations.status.no_data");
   });
 
