@@ -114,11 +114,11 @@ export function isLastSchedulableNode(cluster: Cluster, nodeName: string) {
 
 export function missingCordonNodes(cluster: Cluster) {
   const nodeResources = cluster.status?.resource_info?.node_resources;
+  // A node row already offers withdrawal even when its last GPU has disappeared.
   return (cluster.spec.nodes ?? [])
     .filter(
       (nodeSpec) =>
-        nodeSpec.cordon_devices?.length &&
-        !nodeResources?.[nodeSpec.name]?.devices?.length,
+        nodeSpec.cordon_devices?.length && !nodeResources?.[nodeSpec.name],
     )
     .map((nodeSpec) => nodeSpec.name);
 }

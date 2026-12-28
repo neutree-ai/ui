@@ -944,7 +944,7 @@
   "src/foundation/scene/ResourceTabs.tsx": "c5757ac796ad6a946c22cd7996424083",
   "src/foundation/scene/resource-nav.ts": "82526e62eb9fbe30ed949b3a847eb808",
   "src/domains/cluster/components/SshKeyFileButton.tsx": "b931a136f2db5de6e1e185485d2705bb",
-  "src/domains/cluster/lib/device-cordon.ts": "ec97897016694440a6bd58b28413cc39",
+  "src/domains/cluster/lib/device-cordon.ts": "56ac52a3382b85e6344fc6579fe050a7",
   "src/domains/cluster/components/SchedulingEditor.tsx": "e490a953ce85351ccdf6f1b772d5a760",
   "src/foundation/accelerator/SchedulingStatus.tsx": "d9e2284b55f3ba79d315bb7c1d9977c0"
 }

@@ -248,6 +248,7 @@ describe("cluster device cordons", () => {
     const cluster = makeCluster();
     cluster.spec.nodes = [
       { name: "lost", cordon_devices: ["GPU-x"] },
+      { name: "empty", cordon_devices: ["GPU-y"] },
       { name: "worker", cordon_devices: ["GPU-a", "GPU-missing"] },
     ];
     cluster.status = {
@@ -258,6 +259,7 @@ describe("cluster device cordons", () => {
         allocatable: null,
         available: null,
         node_resources: {
+          empty: makeNodeResources({ devices: [] }),
           worker: makeNodeResources({
             allocatable: {
               cpu: 8,
@@ -301,6 +303,9 @@ describe("cluster device cordons", () => {
       ["external", 3],
       ["unknown", 4],
       ["GPU-missing", undefined],
+    ]);
+    expect(nodeDeviceCordons(cluster, "empty").editableDeviceIDs).toEqual([
+      "GPU-y",
     ]);
     expect(missingCordonNodes(cluster)).toEqual(["lost"]);
     cluster.spec.type = "ssh";

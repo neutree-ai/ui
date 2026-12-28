@@ -88,7 +88,8 @@ Masking and credential export: `src/foundation/contract.md`, “Masked fields”
   requested policy for editable devices. Read-only devices with blocked or unconfirmed scheduling
   show an inactive switch and their state. Turning an editable switch off adds that UUID to `cordon_devices` on save. Bulk actions affect only
   editable GPUs. A missing GPU with an existing policy remains listed by UUID for recovery.
-  Existing policy entries remain removable if a device disappears. The SSH inventory stays read-only.
+  Existing policy entries remain removable from the node row even after the last GPU disappears.
+  Only nodes missing from inventory need a separate withdrawal action. The SSH inventory stays read-only.
 
 - List: search `metadata->>name`, `defaultSorters`, batch delete; row actions edit, delete, `ClusterUpgradeAction`.
 - Show: header (`clusterHeaderFields`: type, version, image registry link, accelerator virtualization on kubernetes
