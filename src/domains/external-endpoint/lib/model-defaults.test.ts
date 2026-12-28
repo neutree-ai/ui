@@ -10,27 +10,73 @@ import {
 } from "./model-defaults";
 
 describe("model defaults", () => {
-  it("suggests Chat keys only when every resolved target supports Chat", () => {
+  it("suggests protocol-specific keys only when every resolved target supports that protocol", () => {
     const upstreams = [
       makeUpstream({ endpoint_ref: "local" }),
       makeUpstream({
         name: "b",
         upstream: { url: "", supported_protocols: ["openai.responses"] },
       }),
+      makeUpstream({
+        name: "c",
+        upstream: { url: "", supported_protocols: ["anthropic.messages"] },
+      }),
     ];
     const chat = makeTarget();
     const responses = makeTarget({ upstream: "b" });
-    const selected = routeTargetProtocols([chat, responses], upstreams);
-    expect(parameterSchema(undefined, [])).toHaveProperty("seed");
-    expect(
-      parameterSchema(undefined, routeTargetProtocols([chat], upstreams)),
-    ).toHaveProperty("seed");
-    expect(Object.keys(parameterSchema(undefined, selected)).sort()).toEqual([
+    const anthropic = makeTarget({ upstream: "c" });
+    expect(Object.keys(parameterSchema(undefined, [])).sort()).toEqual([
+      "frequency_penalty",
       "max_tokens",
+      "presence_penalty",
       "reasoning_effort",
+      "response_format",
+      "seed",
       "temperature",
       "top_p",
     ]);
+    expect(
+      parameterSchema(undefined, routeTargetProtocols([chat], upstreams)),
+    ).toHaveProperty("response_format");
+    expect(
+      Object.keys(
+        parameterSchema(
+          undefined,
+          routeTargetProtocols([responses], upstreams),
+        ),
+      ).sort(),
+    ).toEqual([
+      "max_tokens",
+      "reasoning",
+      "reasoning_effort",
+      "temperature",
+      "text",
+      "top_p",
+    ]);
+    expect(
+      Object.keys(
+        parameterSchema(
+          undefined,
+          routeTargetProtocols([anthropic], upstreams),
+        ),
+      ).sort(),
+    ).toEqual([
+      "max_tokens",
+      "output_config",
+      "reasoning_effort",
+      "temperature",
+      "thinking",
+      "top_k",
+      "top_p",
+    ]);
+    expect(
+      Object.keys(
+        parameterSchema(
+          undefined,
+          routeTargetProtocols([chat, responses], upstreams),
+        ),
+      ).sort(),
+    ).toEqual(["max_tokens", "reasoning_effort", "temperature", "top_p"]);
   });
 
   it("warns only for configured keys incompatible with a selected protocol", () => {
@@ -45,17 +91,26 @@ describe("model defaults", () => {
     ).toEqual(["stop", "stop_sequences"]);
   });
 
-  it("leaves hidden and nonstandard defaults intact as JSON", () => {
-    const defaults = Object.freeze({ seed: 7, reasoning_effort: "custom" });
+  it("keeps matching object controls and leaves nonstandard defaults intact as JSON", () => {
+    const defaults = Object.freeze({
+      seed: 7,
+      reasoning_effort: "custom",
+      thinking: { type: "enabled", budget_tokens: 2048 },
+      output_config: "custom",
+    });
     const schema = parameterSchema(defaults, [["anthropic.messages"]]);
     expect(schema).not.toHaveProperty("seed");
     expect(schema).not.toHaveProperty("reasoning_effort");
+    expect(schema).toHaveProperty("thinking.type", "object");
+    expect(schema).not.toHaveProperty("output_config");
     expect(parameterSchema(defaults, [])).toHaveProperty("seed");
   });
 
   it("rejects empty and reserved names regardless of case, but allows extensions", () => {
     expect(parameterKeyError("")).toBeDefined();
     expect(parameterKeyError("Stream_Options")).toBeDefined();
+    expect(parameterKeyError("N")).toBeDefined();
+    expect(parameterKeyError("item_reference")).toBeDefined();
     expect(parameterKeyError("tools_enabled")).toBeUndefined();
   });
 

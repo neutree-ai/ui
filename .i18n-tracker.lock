@@ -578,7 +578,7 @@
   "src/foundation/scene/InfoHint.tsx": "ca3c9ddc998311c54e918b5ea5407c66",
   "src/foundation/scene/MetadataTimestampMeta.tsx": "e5b070db43a8b9c74802b2157987b092",
   "src/foundation/scene/VariablesInput.tsx": "f6b343b54e94ae858c6a20b948c82eb7",
-  "src/foundation/scene/use-variables-input.ts": "9b417841a4e95b783d94003f01e7b7e5",
+  "src/foundation/scene/use-variables-input.ts": "daac29ddcb8b99d55512fc7438f28ae5",
   "src/foundation/token-quota/token-quota.ts": "adc8c5de9e69861a2d26d5b788ca0dc2",
   "src/foundation/oem-config/use-oem-config.ts": "8e6127cb2238f5f28b563387e930a7fb",
   "src/foundation/model-reference/ModelSourceBadge.tsx": "05249530168cc505199baf54d0e1c26a",
@@ -940,5 +940,5 @@
   "src/foundation/accelerator/use-allocation-preview.ts": "0c56e61490b36c995d7bc35a8c418eb2",
   "src/domains/external-endpoint/lib/upstream-protocols.ts": "423dfc9f9e59c29b4bdcdc0ee21e5478",
   "src/domains/external-endpoint/components/UpstreamProtocolsField.tsx": "1449af7368eb5c279e3fed64a53a8f02",
-  "src/domains/external-endpoint/lib/model-defaults.ts": "55d27930ddee364d1e35b8fa21eee8ce"
+  "src/domains/external-endpoint/lib/model-defaults.ts": "c75bbc6939c0ed30336fc1ef43228944"
 }

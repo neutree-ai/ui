@@ -38,7 +38,7 @@ export const DUPLICATE_KEY_ERROR = "components.variablesInput.duplicateKey";
  * `final`, so a row being typed is left alone) or a key already in `taken`.
  * An empty row has no error and is ignored.
  */
-export const strictDraftRowError = (
+const strictDraftRowError = (
   row: Pick<EditingRow, "key" | "value">,
   taken: (key: string) => boolean,
   final: boolean,

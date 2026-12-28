@@ -11,8 +11,10 @@ const reserved = new Set([
   "messages",
   "input",
   "stream_options",
+  "n",
   "conversation",
   "previous_response_id",
+  "item_reference",
   "background",
   "store",
   "tools",
@@ -55,6 +57,18 @@ const chatParameters: Schema = {
   presence_penalty: { type: "float" },
   frequency_penalty: { type: "float" },
   seed: { type: "integer" },
+  response_format: { type: "object" },
+};
+
+const anthropicParameters: Schema = {
+  top_k: { type: "integer" },
+  thinking: { type: "object" },
+  output_config: { type: "object" },
+};
+
+const responsesParameters: Schema = {
+  text: { type: "object" },
+  reasoning: { type: "object" },
 };
 
 export function routeTargetProtocols(
@@ -88,6 +102,16 @@ export function parameterSchema(
   };
   if (protocols.every((ids) => ids.includes("openai.chat")))
     Object.assign(schema, chatParameters);
+  if (
+    protocols.length > 0 &&
+    protocols.every((ids) => ids.includes("anthropic.messages"))
+  )
+    Object.assign(schema, anthropicParameters);
+  if (
+    protocols.length > 0 &&
+    protocols.every((ids) => ids.includes("openai.responses"))
+  )
+    Object.assign(schema, responsesParameters);
   for (const [key, { type }] of Object.entries(schema)) {
     const stored = defaults?.[key];
     if (stored === undefined) continue;
@@ -96,7 +120,11 @@ export function parameterSchema(
         ? reasoningEffortOptions.some(({ value }) => value === stored)
         : type === "integer"
           ? Number.isInteger(stored)
-          : typeof stored === "number";
+          : type === "object"
+            ? Boolean(
+                stored && typeof stored === "object" && !Array.isArray(stored),
+              )
+            : typeof stored === "number";
     if (!matches) delete schema[key];
   }
   return schema;

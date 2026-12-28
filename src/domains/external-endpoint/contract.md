@@ -87,10 +87,13 @@ deviations 1, 2).
 - Default parameters sit below each route's targets, collapsed initially. Show up to two key/value pills
   (objects as `{…}`, arrays as `[…]`) and a count of the rest. Suggestions always include cross-protocol
   `temperature`, `top_p`, `max_tokens`, and `reasoning_effort`; OpenAI Chat-only `presence_penalty`,
-  `frequency_penalty`, and `seed` appear when every selected target supports OpenAI Chat or no target is
-  selected. Other keys and stored values outside these suggestions use JSON literals. Reopening and saving
-  preserves omitted, null and explicit values. Selected Anthropic Messages or OpenAI Responses targets
-  produce a non-blocking warning for configured incompatible parameters. Removing the last parameter writes `{}`.
+  `frequency_penalty`, `seed`, and `response_format` appear when every selected target supports OpenAI Chat
+  or no target is selected; Anthropic Messages-only `top_k`, `thinking`, and `output_config` appear when
+  every selected target supports Anthropic Messages; OpenAI Responses-only `text` and `reasoning` appear when
+  every selected target supports OpenAI Responses. Other keys and stored values outside these suggestions use
+  JSON literals. Reopening and saving preserves omitted, null and explicit values. Selected Anthropic
+  Messages or OpenAI Responses targets produce a non-blocking warning for configured incompatible parameters.
+  Removing the last parameter writes `{}`.
 - Create (`use-external-endpoint-form.tsx`): `mode: "all"`; one blank fixed route, no upstream; switching an upstream
   between external and endpoint_ref resets the other kind's fields.
 - Form rules live in `lib/external-endpoint-form-routes.ts` (routes, model sources) and
@@ -134,9 +137,9 @@ deviations 1, 2).
 ## Descriptions
 
 - Default parameters: reject empty names and, ignoring case, `model`, `stream`, `messages`, `input`,
-  `stream_options`, `conversation`, `previous_response_id`, `background`, `store`, `tools`. Values must be
-  valid JSON with finite numbers and integers in [-9007199254740991, 9007199254740991] at every depth.
-  Invalid drafts show inline errors and block submission even when collapsed.
+  `stream_options`, `n`, `conversation`, `previous_response_id`, `item_reference`, `background`, `store`,
+  `tools`. Values must be valid JSON with finite numbers and integers in [-9007199254740991, 9007199254740991]
+  at every depth. Invalid drafts show inline errors and block submission even when collapsed.
 
 - `metadata.name`: only `required` (`validation.nameRequired`). `metadata.workspace`: required, `isValidWorkspace`.
 - `spec.timeout`: `NumberInput`, unit s / min, empty = nil (default); validated 1..2147483646 ms (`getTimeoutError`). `upstreams[].name`: unique at submit only. `upstream.url`: required
