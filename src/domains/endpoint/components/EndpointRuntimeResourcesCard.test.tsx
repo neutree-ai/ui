@@ -649,6 +649,25 @@ describe("EndpointRuntimeResourcesCard", () => {
     screen.getByText("observations.reservedOfPhysical 8.0 / 80.0 GiB");
   });
 
+  it("keeps missing Actual usage explicit without composition", () => {
+    render(
+      <EndpointRuntimeResourcesCard
+        endpointName="endpoint-abc"
+        resources={withReplicas(
+          makeReplica({
+            model_weights_mib: null,
+            kv_cache_capacity_mib: null,
+          }),
+        )}
+      />,
+    );
+
+    const legend = screen.getByTestId("single-allocation-legend");
+    within(legend).getByText("observations.actualVramUsage");
+    within(legend).getByText("observations.noMeasurement");
+    expect(screen.queryByText("observations.modelWeights")).toBeNull();
+  });
+
   it("omits the Endpoint qualifier when no other Endpoint shares the GPU", () => {
     render(
       <EndpointRuntimeResourcesCard
@@ -662,7 +681,7 @@ describe("EndpointRuntimeResourcesCard", () => {
     within(legend).getByText("8.0 GiB observations.reservedLower");
   });
 
-  it("keeps known composition when Actual usage is unavailable", () => {
+  it("keeps known composition and marks Actual usage unavailable", () => {
     render(
       <EndpointRuntimeResourcesCard
         endpointName="endpoint-abc"
@@ -674,9 +693,8 @@ describe("EndpointRuntimeResourcesCard", () => {
     within(legend).getByText("observations.modelWeights");
     within(legend).getByText("observations.l0KvCacheCapacity");
     within(legend).getByText("observations.otherReservation");
-    expect(
-      within(legend).queryByText("observations.actualVramUsage"),
-    ).toBeNull();
+    within(legend).getByText("observations.actualVramUsage");
+    within(legend).getByText("observations.noMeasurement");
   });
 
   it("shows the overage when Actual usage exceeds reservation", () => {

@@ -1153,9 +1153,41 @@ function AllocationCompositionLegend({
   const weights = allocation.modelWeightsMiB;
   const cache = allocation.kvCacheCapacityMiB;
   const other = allocationComposition(allocation).otherMiB;
+  const actualUsageLegend = (
+    <>
+      <span className="inline-flex min-w-0 items-center gap-1.5">
+        {actualMiB != null && (
+          <span
+            aria-hidden="true"
+            className="h-3 w-0.5 shrink-0 rounded-full shadow-[0_0_0_1px_var(--nt-fill-neutral-white)]"
+            style={{
+              backgroundColor:
+                actualMiB > allocation.memoryMiB
+                  ? "var(--nt-fill-serious-base)"
+                  : "var(--nt-text-neutral-super)",
+            }}
+          />
+        )}
+        <span>{t("observations.actualVramUsage")}</span>
+        <strong className="whitespace-nowrap font-semibold tabular-nums text-foreground">
+          {actualMiB == null ? <EmptyValue /> : `${gibValue(actualMiB)} GiB`}
+        </strong>
+      </span>
+      {actualMiB == null && <span>{t("observations.noMeasurement")}</span>}
+    </>
+  );
 
   if (weights == null) {
-    if (actualMiB == null) return null;
+    if (actualMiB == null) {
+      return (
+        <div
+          className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[10px] leading-4 text-muted-foreground"
+          data-testid="single-allocation-legend"
+        >
+          {actualUsageLegend}
+        </div>
+      );
+    }
     const unused = Math.max(0, allocation.memoryMiB - actualMiB);
     const exceedsReserved = actualMiB > allocation.memoryMiB;
 
@@ -1164,21 +1196,7 @@ function AllocationCompositionLegend({
         className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[10px] leading-4 text-muted-foreground"
         data-testid="single-allocation-legend"
       >
-        <span className="inline-flex min-w-0 items-center gap-1.5">
-          <span
-            aria-hidden="true"
-            className="h-3 w-0.5 shrink-0 rounded-full shadow-[0_0_0_1px_var(--nt-fill-neutral-white)]"
-            style={{
-              backgroundColor: exceedsReserved
-                ? "var(--nt-fill-serious-base)"
-                : "var(--nt-text-neutral-super)",
-            }}
-          />
-          <span>{t("observations.actualVramUsage")}</span>
-          <strong className="whitespace-nowrap font-semibold tabular-nums text-foreground">
-            {gibValue(actualMiB)} GiB
-          </strong>
-        </span>
+        {actualUsageLegend}
         {unused > 0 && (
           <span className="inline-flex min-w-0 items-center gap-1.5">
             <span
@@ -1263,24 +1281,7 @@ function AllocationCompositionLegend({
           </strong>
         </span>
       )}
-      {actualMiB != null && (
-        <span className="inline-flex min-w-0 items-center gap-1.5">
-          <span
-            aria-hidden="true"
-            className="h-3 w-0.5 shrink-0 rounded-full shadow-[0_0_0_1px_var(--nt-fill-neutral-white)]"
-            style={{
-              backgroundColor:
-                actualMiB > allocation.memoryMiB
-                  ? "var(--nt-fill-serious-base)"
-                  : "var(--nt-text-neutral-super)",
-            }}
-          />
-          <span>{t("observations.actualVramUsage")}</span>
-          <strong className="whitespace-nowrap font-semibold tabular-nums text-foreground">
-            {gibValue(actualMiB)} GiB
-          </strong>
-        </span>
-      )}
+      {actualUsageLegend}
       {actualMiB != null && actualMiB > allocation.memoryMiB && (
         <span className="inline-flex min-w-0 items-center gap-1.5 text-[var(--nt-text-colorful-serious)]">
           {t("observations.exceedsReservedBy", {

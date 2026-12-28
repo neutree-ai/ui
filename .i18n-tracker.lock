@@ -231,7 +231,7 @@
   "src/components/ui/calendar.tsx": "02dd213f55b7d4d0c541f991ca231277",
   "src/domains/endpoint/lib/vgpu.ts": "814d4862148e8be6396076591b298f65",
   "src/domains/endpoint/lib/resource-status.ts": "7c8bdc73849ca002da0e11ab1d712890",
-  "src/domains/endpoint/components/EndpointRuntimeResourcesCard.tsx": "8cd6f02bb9147fc8a70a1bac84d7e9eb",
+  "src/domains/endpoint/components/EndpointRuntimeResourcesCard.tsx": "fd1bf5d25ca0f5285c471f89e3c4b1dc",
   "src/domains/cluster/lib/resource-status.ts": "35d911578f65ad13d4f5d33f65a4f9dd",
   "src/domains/endpoint/components/EndpointClusterGpuResourcesPanel.tsx": "e26ec2720335b9ce38db6d7a910f54c9",
   "src/domains/cluster/lib/accelerator-virtualization.ts": "1dd92e93bb75bf024bfce03beaaa5bec",
