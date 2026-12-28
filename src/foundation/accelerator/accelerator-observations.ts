@@ -424,9 +424,9 @@ type EndpointRef = { workspace: string; endpoint: string };
 export const allocationKey = (allocation: EndpointRef) =>
   `${allocation.workspace}:${allocation.endpoint}`;
 
-export type AllocationInteractionSource = "pointer" | "focus";
+type AllocationInteractionSource = "pointer" | "focus";
 
-export type AllocationInteractionState = {
+type AllocationInteractionState = {
   pointer: string | null;
   focus: string | null;
   lastSource: AllocationInteractionSource | null;
