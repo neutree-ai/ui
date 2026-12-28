@@ -36,6 +36,7 @@ import {
   type AcceleratorSample,
   allocationComposition,
   allocationFallbackReadings,
+  formatReservationOverage,
   type GpuAllocation,
   reading,
 } from "@/foundation/accelerator/accelerator-observations";
@@ -484,7 +485,7 @@ function AllocationTooltip({
                   {actualExceedsReserved
                     ? t("observations.usedAndExceedsReserved", {
                         percent: actualPercent,
-                        memory: formatMemoryGiB(overageMiB),
+                        memory: formatReservationOverage(overageMiB ?? 0),
                       })
                     : t("observations.actualOfReserved", {
                         percent: actualPercent,
@@ -1196,7 +1197,9 @@ function AllocationCompositionLegend({
         {exceedsReserved && (
           <span className="inline-flex min-w-0 items-center gap-1.5 text-[var(--nt-text-colorful-serious)]">
             {t("observations.exceedsReservedBy", {
-              memory: formatMemoryGiB(actualMiB - allocation.memoryMiB),
+              memory: formatReservationOverage(
+                actualMiB - allocation.memoryMiB,
+              ),
             })}
           </span>
         )}
@@ -1281,7 +1284,7 @@ function AllocationCompositionLegend({
       {actualMiB != null && actualMiB > allocation.memoryMiB && (
         <span className="inline-flex min-w-0 items-center gap-1.5 text-[var(--nt-text-colorful-serious)]">
           {t("observations.exceedsReservedBy", {
-            memory: formatMemoryGiB(actualMiB - allocation.memoryMiB),
+            memory: formatReservationOverage(actualMiB - allocation.memoryMiB),
           })}
         </span>
       )}
