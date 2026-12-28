@@ -5,7 +5,7 @@ import {
   CircleCheck,
   Copy,
 } from "lucide-react";
-import { Fragment, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,17 +32,23 @@ import {
   actualUsageMarkerState,
   allocationComposition,
   allocationKey,
+  currentAllocationKey,
   deviceHardwareInfo,
   deviceReadings,
   type EndpointGpuAllocation,
+  emptyAllocationInteraction,
   endpointAllocationUsedMiB,
   endpointHref,
+  enterAllocationInteraction,
+  formatReservationOverage,
   type GpuAllocation,
   hardwareValue,
+  leaveAllocationInteraction,
   type ObservedGpu,
   percentOf,
   replicaUsage,
   reservationOverage,
+  retainAllocationInteraction,
   sampleAge,
   splitGpuEndpointAllocations,
   visibleHardwareFields,
@@ -301,10 +307,14 @@ function EndpointAllocationTooltip({
   allocation,
   color,
   actualUsedMiB,
+  onPointerEnter,
+  onPointerLeave,
 }: {
   allocation: EndpointGpuAllocation;
   color: string;
   actualUsedMiB: number | null;
+  onPointerEnter: () => void;
+  onPointerLeave: () => void;
 }) {
   const { t } = useTranslation();
   const remainingMiB = allocationComposition(allocation).otherMiB;
@@ -313,7 +323,7 @@ function EndpointAllocationTooltip({
       ? (actualUsedMiB / allocation.memoryMiB) * 100
       : null;
   const overage = reservationOverage(actualUsedMiB, allocation.memoryMiB);
-  const overageMemory = overage && formatMiBAsGiB(overage.overageMiB);
+  const overageMemory = overage && formatReservationOverage(overage.overageMiB);
   const hasComposition = allocation.modelWeightsMiB != null;
   const metric = (
     label: string,
@@ -354,6 +364,8 @@ function EndpointAllocationTooltip({
       side="top"
       className="w-[300px] max-w-[calc(100vw-32px)] p-3"
       data-testid="endpoint-allocation-preview"
+      onPointerEnter={onPointerEnter}
+      onPointerLeave={onPointerLeave}
     >
       <div className="min-w-0">
         {/* The name is the way into the object: the same link the sheet's list
@@ -628,6 +640,9 @@ function ActualVramUsageLegend({
   );
 }
 
+const MORE_ALLOCATION_KEY = "__gpu-allocation-more__";
+const ALLOCATION_POINTER_EXIT_MS = 80;
+
 function InventoryAllocationBar({
   device,
   allocations,
@@ -653,9 +668,59 @@ function InventoryAllocationBar({
   showActualLegend?: boolean;
 }) {
   const { t } = useTranslation();
-  const [activeAllocation, setActiveAllocation] = useState<string | null>(null);
   const { visible, hidden, hiddenMemoryMiB } =
     splitGpuEndpointAllocations(allocations);
+  const [interaction, setInteraction] = useState(emptyAllocationInteraction);
+  const pointerExitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const availableKeys = new Set<string>();
+  for (const allocation of visible)
+    availableKeys.add(allocationKey(allocation));
+  if (hidden.length > 0) availableKeys.add(MORE_ALLOCATION_KEY);
+  const availableKeySignature = [...availableKeys].join("\u0000");
+  useLayoutEffect(() => {
+    const currentKeys = new Set(
+      availableKeySignature === "" ? [] : availableKeySignature.split("\u0000"),
+    );
+    setInteraction((current) =>
+      retainAllocationInteraction(current, currentKeys),
+    );
+  }, [availableKeySignature]);
+  useEffect(
+    () => () => {
+      if (pointerExitTimer.current != null)
+        clearTimeout(pointerExitTimer.current);
+    },
+    [],
+  );
+  const cancelPointerExit = () => {
+    if (pointerExitTimer.current == null) return;
+    clearTimeout(pointerExitTimer.current);
+    pointerExitTimer.current = null;
+  };
+  const enterPointer = (key: string) => {
+    cancelPointerExit();
+    setInteraction((current) =>
+      enterAllocationInteraction(current, "pointer", key),
+    );
+  };
+  const leavePointer = (key: string) => {
+    cancelPointerExit();
+    pointerExitTimer.current = setTimeout(() => {
+      pointerExitTimer.current = null;
+      setInteraction((current) =>
+        leaveAllocationInteraction(current, "pointer", key),
+      );
+    }, ALLOCATION_POINTER_EXIT_MS);
+  };
+  const enterFocus = (key: string) =>
+    setInteraction((current) =>
+      enterAllocationInteraction(current, "focus", key),
+    );
+  const leaveFocus = (key: string) =>
+    setInteraction((current) =>
+      leaveAllocationInteraction(current, "focus", key),
+    );
+  const activeAllocation = currentAllocationKey(interaction, availableKeys);
   const reserved =
     device.allocatedMiB ??
     visible.reduce((sum, allocation) => sum + allocation.memoryMiB, 0) +
@@ -792,16 +857,16 @@ function InventoryAllocationBar({
                 formatMiBAsGiB(allocation.memoryMiB) ??
                 t("observations.allocationUnknown")
               } ${t("observations.reservedLower")}`}
-              onMouseEnter={() => setActiveAllocation(segmentKey)}
-              onMouseLeave={() => setActiveAllocation(null)}
-              onFocus={() => setActiveAllocation(segmentKey)}
-              onBlur={() => setActiveAllocation(null)}
+              onPointerEnter={() => enterPointer(segmentKey)}
+              onPointerLeave={() => leavePointer(segmentKey)}
+              onFocus={() => enterFocus(segmentKey)}
+              onBlur={() => leaveFocus(segmentKey)}
               onClick={() => {
                 if (mode === "select") {
                   onSelect?.(segmentKey);
                   return;
                 }
-                setActiveAllocation(segmentKey);
+                enterFocus(segmentKey);
               }}
             >
               {(hidden.length > 0 || visible.length > 6) && (
@@ -835,18 +900,29 @@ function InventoryAllocationBar({
           }
 
           return (
-            <HoverCard key={segmentKey} openDelay={120} closeDelay={80}>
+            <HoverCard
+              key={segmentKey}
+              open={activeAllocation === segmentKey}
+              openDelay={120}
+              closeDelay={ALLOCATION_POINTER_EXIT_MS}
+            >
               <HoverCardTrigger asChild>{button}</HoverCardTrigger>
               <EndpointAllocationTooltip
                 allocation={allocation}
                 color={color}
                 actualUsedMiB={actualUsedMiB}
+                onPointerEnter={() => enterPointer(segmentKey)}
+                onPointerLeave={() => leavePointer(segmentKey)}
               />
             </HoverCard>
           );
         })}
         {hidden.length > 0 && (
-          <HoverCard openDelay={120} closeDelay={80}>
+          <HoverCard
+            open={activeAllocation === MORE_ALLOCATION_KEY}
+            openDelay={120}
+            closeDelay={ALLOCATION_POINTER_EXIT_MS}
+          >
             <HoverCardTrigger asChild>
               <button
                 type="button"
@@ -864,8 +940,10 @@ function InventoryAllocationBar({
                     formatMiBAsGiB(hiddenMemoryMiB) ??
                     t("observations.allocationUnknown"),
                 })}
-                onMouseEnter={() => setActiveAllocation(null)}
-                onFocus={() => setActiveAllocation(null)}
+                onPointerEnter={() => enterPointer(MORE_ALLOCATION_KEY)}
+                onPointerLeave={() => leavePointer(MORE_ALLOCATION_KEY)}
+                onFocus={() => enterFocus(MORE_ALLOCATION_KEY)}
+                onBlur={() => leaveFocus(MORE_ALLOCATION_KEY)}
               >
                 <span
                   aria-hidden
@@ -879,6 +957,8 @@ function InventoryAllocationBar({
               side="top"
               className="max-w-md"
               data-testid="gpu-more-preview"
+              onPointerEnter={() => enterPointer(MORE_ALLOCATION_KEY)}
+              onPointerLeave={() => leavePointer(MORE_ALLOCATION_KEY)}
             >
               <p className="font-medium">
                 {t("observations.moreAllocations", { count: hidden.length })}
@@ -1032,13 +1112,8 @@ function AllocationVram({
     actual != null && reserved != null && reserved > 0
       ? Math.min(100, (actual / reserved) * 100)
       : null;
-  const actualExceedsReserved =
-    actual != null && reserved != null && actual > reserved;
-  const overageMiB =
-    actualExceedsReserved && actual != null && reserved != null
-      ? actual - reserved
-      : null;
-  const overageMemory = formatMiBAsGiB(overageMiB);
+  const overage = reservationOverage(actual, reserved ?? 0);
+  const overageMemory = overage && formatReservationOverage(overage.overageMiB);
   const unused =
     actual != null && reserved != null ? Math.max(0, reserved - actual) : null;
 
@@ -1762,7 +1837,8 @@ export function GpuDetailsSheet({
                                 allocation.memoryMiB,
                               );
                               const overageMemory =
-                                overage && formatMiBAsGiB(overage.overageMiB);
+                                overage &&
+                                formatReservationOverage(overage.overageMiB);
                               const weights = allocation.modelWeightsMiB;
                               const kv = allocation.kvCacheCapacityMiB;
                               const hasComposition = weights != null;

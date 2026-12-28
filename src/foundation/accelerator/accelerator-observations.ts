@@ -1,4 +1,4 @@
-import { formatToDecimal } from "@/foundation/role/unit";
+import { formatMiBAsGiB, formatToDecimal } from "@/foundation/role/unit";
 import type { EndpointResourceStatus } from "@/foundation/types/resource-types";
 import type { AcceleratorExtraField } from "./accelerator-extra-info";
 
@@ -424,6 +424,93 @@ type EndpointRef = { workspace: string; endpoint: string };
 export const allocationKey = (allocation: EndpointRef) =>
   `${allocation.workspace}:${allocation.endpoint}`;
 
+export type AllocationInteractionSource = "pointer" | "focus";
+
+export type AllocationInteractionState = {
+  pointer: string | null;
+  focus: string | null;
+  lastSource: AllocationInteractionSource | null;
+};
+
+export const emptyAllocationInteraction = (): AllocationInteractionState => ({
+  pointer: null,
+  focus: null,
+  lastSource: null,
+});
+
+/** Add or replace one input source without disturbing the other source. */
+export function enterAllocationInteraction(
+  state: AllocationInteractionState,
+  source: AllocationInteractionSource,
+  key: string,
+): AllocationInteractionState {
+  return { ...state, [source]: key, lastSource: source };
+}
+
+/** Release only the source that left, then fall back to the remaining source. */
+export function leaveAllocationInteraction(
+  state: AllocationInteractionState,
+  source: AllocationInteractionSource,
+  key: string,
+): AllocationInteractionState {
+  if (state[source] !== key) return state;
+  const other = source === "pointer" ? "focus" : "pointer";
+  return {
+    ...state,
+    [source]: null,
+    lastSource:
+      state.lastSource === source
+        ? state[other] != null
+          ? other
+          : null
+        : state.lastSource,
+  };
+}
+
+/** Keep interaction state only while both its keys and source are still valid. */
+export function retainAllocationInteraction(
+  state: AllocationInteractionState,
+  availableKeys: ReadonlySet<string>,
+): AllocationInteractionState {
+  const pointer =
+    state.pointer != null && availableKeys.has(state.pointer)
+      ? state.pointer
+      : null;
+  const focus =
+    state.focus != null && availableKeys.has(state.focus) ? state.focus : null;
+  const lastSource =
+    state.lastSource === "pointer" && pointer != null
+      ? "pointer"
+      : state.lastSource === "focus" && focus != null
+        ? "focus"
+        : pointer != null
+          ? "pointer"
+          : focus != null
+            ? "focus"
+            : null;
+  return pointer === state.pointer &&
+    focus === state.focus &&
+    lastSource === state.lastSource
+    ? state
+    : { pointer, focus, lastSource };
+}
+
+/** The most recently entered source still present on the card wins. */
+export function currentAllocationKey(
+  state: AllocationInteractionState,
+  availableKeys: ReadonlySet<string>,
+): string | null {
+  const sources =
+    state.lastSource === "pointer"
+      ? (["pointer", "focus"] as const)
+      : (["focus", "pointer"] as const);
+  for (const source of sources) {
+    const key = state[source];
+    if (key != null && availableKeys.has(key)) return key;
+  }
+  return null;
+}
+
 export const endpointHref = (allocation: EndpointRef) =>
   `/${encodeURIComponent(allocation.workspace)}/endpoints/show/${encodeURIComponent(allocation.endpoint)}`;
 
@@ -464,6 +551,13 @@ export function reservationOverage(
     overageMiB: usedMiB - reservedMiB,
     reservedPct: percentOf(reservedMiB, usedMiB),
   };
+}
+
+/** Keep a positive overage from rounding down to a misleading `0.0 GiB`. */
+export function formatReservationOverage(overageMiB: number): string | null {
+  if (!Number.isFinite(overageMiB) || overageMiB <= 0) return null;
+  const formatted = formatMiBAsGiB(overageMiB);
+  return formatted === "0.0 GiB" ? "<0.1 GiB" : formatted;
 }
 
 type Reservation = {
