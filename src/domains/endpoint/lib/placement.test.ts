@@ -57,7 +57,10 @@ describe("endpoint placement", () => {
     );
     expect(
       placementDevices(cluster, resources, nodes, null, capabilities),
-    ).toHaveLength(2);
+    ).toMatchObject([
+      { node: "worker", id: "card-a", unavailable: false },
+      { node: "worker", id: "card-b", unavailable: false },
+    ]);
   });
 
   it("retains a blocked selection for removal without counting it as capacity", () => {
@@ -71,7 +74,7 @@ describe("endpoint placement", () => {
       device_selector: [{ node: "worker", ids: ["card-a", "card-b"] }],
     };
     const devices = placementDevices(
-      cluster,
+      { ...cluster, status: { version: "v1.4.0" } },
       resources,
       inventory,
       selection,
@@ -231,21 +234,30 @@ describe("endpoint placement", () => {
     });
   });
 
-  it("keeps missing devices removable and hides unconfigured choices without HAMi", () => {
+  it("keeps missing devices removable without a placement rule", () => {
     const selected = toggleDevice(labels, "other", "missing");
     expect(
-      placementDevices(cluster, resources, {}, selected, undefined),
+      placementDevices(cluster, resources, nodes, selected, undefined),
     ).toEqual([
       { node: "other", id: "missing", selected: true, unavailable: true },
     ]);
+  });
+
+  it.each([
+    ["the running version is missing", { ...cluster, status: {} }],
+    [
+      "virtualization is disabled",
+      {
+        ...cluster,
+        spec: {
+          ...cluster.spec,
+          accelerator_virtualization: { enabled: false },
+        },
+      },
+    ],
+  ])("hides new device choices when %s", (_, target) => {
     expect(
-      placementDevices(
-        { ...cluster, status: {} },
-        resources,
-        nodes,
-        null,
-        capabilities,
-      ),
+      placementDevices(target, resources, nodes, null, capabilities),
     ).toEqual([]);
   });
 });
