@@ -113,6 +113,8 @@ type and a positive count); the form and submit transform both normalize `gpu` t
   accelerator keeps both values and shows a full-width notice on Resources and Runtime; Next stays available, Review
   counts the conflict once under Runtime, and submit blocks and returns there. When the engine supports none of the
   cluster's accelerator types, Resources shows a non-blocking notice and the CPU path stays open.
+  Legacy catalog vendor type `nvidia` normalizes to the cluster resource type `nvidia_gpu` for compatibility and
+  inventory matching; older catalogs therefore do not produce a false conflict before the cluster is selected.
 - Edit: `normalizeEndpointRecordForForm` prefills; name/workspace/cluster locked; other loaded fields retained.
   `endpointReviewChanges` blocks unchanged Save.
 - Pause/resume: `EndpointPauseAction` asks first in a confirmation held by `EndpointPauseProvider` (outside the
