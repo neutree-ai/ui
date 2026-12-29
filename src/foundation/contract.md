@@ -322,7 +322,16 @@ the gate; `useScopedPermission`), and so does any other control that must agree 
   workspace picker, asked four at a time until the first grant. A grant in a workspace past that page counts once
   that workspace is selected. Each answer is kept 60 s.
 
-A menu group is listed while one of its entries may be: entries in the `workspace` scope are asked in that scope, the
+A resource with `hide: true` and another entry as its `parent` is a page of that entry (Log Forwarding under Access
+Log, Model Prices under Cost, Alert Rules and Alert Receivers under Alerts). It keeps its own URL, permission and
+route gate, and its pages keep the entry highlighted. The entry opens the first page the user may open, its own first,
+then the hidden ones in resource order; each is asked only after a no to the one before (`AppSidebar`). The entry's
+page leads to its hidden pages with a button, or with `scene/ResourceTabs.tsx`, which links all of them on each page:
+only the ones the user may open, and nothing when a single one is left. A breadcrumb level the user may not open stays
+as plain text (`AppBreadcrumbs`). All of them read the permission from the resource meta (`scene/resource-nav.ts`).
+Tests: `components/AppSidebar.test.tsx`, `components/AppBreadcrumbs.test.tsx`, `scene/ResourceTabs.test.tsx`.
+
+A menu group is listed while one of its entries, or of their hidden pages, may be: entries in the `workspace` scope are asked in that scope, the
 others in any scope. Every check is undecided while it loads, so no entry shows before its answer, and denies on an
 error. These gates decide what the UI offers; the server checks every request.
 

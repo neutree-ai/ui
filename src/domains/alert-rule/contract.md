@@ -5,7 +5,8 @@ Backend: Go route `GET /api/v1/alert-rules` (`internal/routes/alerts/rules.go`),
 Read-only: there is no create, edit, enable or disable. Permission `alert:read` checked with a global scope
 (`has_permission(uid, 'alert:read', NULL)`). The list is every rule neutree-core can run; the API cannot tell whether
 this deployment turned a rule on (the endpoint probe rule needs a gateway to probe through), so the page shows no
-runtime state. Refine resource `alert_rules`: not workspaced, route `/alert-rules`, under the Alerting group.
+runtime state. Refine resource `alert_rules`: not workspaced, route `/alert-rules`,
+a page of the Alerts menu entry, reached through `ResourceTabs` (Foundation "Menu and route permissions").
 
 The API returns identifiers and numbers only, no display text; the UI builds every sentence from i18n keys.
 

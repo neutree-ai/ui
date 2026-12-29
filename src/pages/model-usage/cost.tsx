@@ -1,5 +1,5 @@
 import { useParsed } from "@refinedev/core";
-import { BarChart3, Download, Loader2, RefreshCw } from "lucide-react";
+import { BarChart3, Download, Loader2, RefreshCw, Tag } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -572,6 +572,12 @@ export const BillingCostList = () => {
             <Link to={usagePath}>
               <BarChart3 className="size-4" />
               {t("billing_cost.viewUsage")}
+            </Link>
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <Link to={`/${encodeURIComponent(workspace)}/billing/prices`}>
+              <Tag className="size-4" />
+              {t("billing_prices.title")}
             </Link>
           </Button>
           <Button

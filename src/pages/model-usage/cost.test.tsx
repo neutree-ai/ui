@@ -308,6 +308,13 @@ it("asks a reader of their own keys for no scope", async () => {
   );
 });
 
+it.each([true, false])("leads to Model Prices, with no usage: %s", (empty) => {
+  api.empty = empty;
+  renderPage();
+  const link = screen.getByRole("link", { name: "billing_prices.title" });
+  expect(link.getAttribute("href")).toBe("/default/billing/prices");
+});
+
 it("names the last day with usage when the range has none", async () => {
   api.empty = true;
   renderPage();

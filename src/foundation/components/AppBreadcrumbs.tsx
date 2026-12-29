@@ -6,7 +6,7 @@ import {
 } from "@refinedev/core";
 import type { RefineBreadcrumbProps } from "@refinedev/ui-types";
 import { HomeIcon } from "lucide-react";
-import { type FC, Fragment } from "react";
+import { type FC, Fragment, type PropsWithChildren } from "react";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -17,11 +17,27 @@ import {
 } from "@/components/ui/breadcrumb";
 import { useWorkspace } from "@/foundation/hooks/use-workspace";
 import { cn } from "@/foundation/lib/utils";
+import { useResourcePermission } from "@/foundation/scene/resource-nav";
 import { Link } from "./Link";
 
 type BreadcrumbProps = RefineBreadcrumbProps & {
   record?: Record<string, any>;
   showCurrent?: boolean;
+};
+
+// A page the user may not open stays in the trail as plain text.
+const CrumbLink = ({ href, children }: PropsWithChildren<{ href: string }>) => {
+  const { resources } = useResource();
+  const { resource } = matchResourceFromRoute(href, resources);
+  const { allowed } = useResourcePermission(resource);
+
+  return allowed ? (
+    <BreadcrumbLink asChild href={href}>
+      <Link href={href}>{children}</Link>
+    </BreadcrumbLink>
+  ) : (
+    <span>{children}</span>
+  );
 };
 
 export const AppBreadcrumbs: FC<BreadcrumbProps> = ({
@@ -64,9 +80,7 @@ export const AppBreadcrumbs: FC<BreadcrumbProps> = ({
         <Fragment key={key}>
           <BreadcrumbItem>
             {href ? (
-              <BreadcrumbLink asChild href={href}>
-                <Link href={href}>{label}</Link>
-              </BreadcrumbLink>
+              <CrumbLink href={href}>{label}</CrumbLink>
             ) : (
               <BreadcrumbPage
                 className={cn(key === breadcrumbs.length - 1 && "font-bold")}

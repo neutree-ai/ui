@@ -53,6 +53,10 @@ vi.mock("@/foundation/scene/ListPage", () => ({
   ListPage: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 
+vi.mock("@/foundation/scene/ResourceTabs", () => ({
+  ResourceTabs: () => <nav data-testid="resource-tabs" />,
+}));
+
 vi.mock("@/foundation/hooks/use-workspace", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useWorkspace: () => ({ current: "team-a" }),
@@ -81,6 +85,11 @@ beforeEach(() => {
 });
 
 describe("AlertsList", () => {
+  it("offers the other alert pages", () => {
+    renderAt("/team-a/alerts");
+    screen.getByTestId("resource-tabs");
+  });
+
   it("keeps the state choice in the URL and passes it to the table", () => {
     renderAt("/team-a/alerts?endpoint=chat");
     const before = permanent();

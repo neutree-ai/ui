@@ -6,8 +6,8 @@ Backend: SQL tables and RPCs; no Go resource, controller or status. `api.billing
 Permission: `billing:manage` per workspace for writes; reads accept it or any usage read permission.
 Costs: api-server `GET /api/v1/billing/cost` (summary), `/cost/detail` (paged), `/cost/export` (CSV); the
 usage the caller reads in Model Usage, priced on the server.
-UI paths: `src/pages/billing/prices.tsx` (route `/:workspace/billing/prices`, menu Billing › Model Prices),
-`src/pages/model-usage/cost.tsx` (route `/:workspace/billing/cost`, menu Billing › Cost);
+UI paths: `src/pages/billing/prices.tsx` (route `/:workspace/billing/prices`, opened from the Cost page, breadcrumb back to it),
+`src/pages/model-usage/cost.tsx` (route `/:workspace/billing/cost`, menu Observability › Cost, with a Model Prices button);
 domain code below is relative to `src/domains/billing/`.
 
 ## Type
@@ -87,7 +87,7 @@ Prices display in plain decimals (`formatPrice`).
 `useHasWorkspacePermission("billing:manage", workspace)` (`has_permission` with the workspace). Without it row
 selection and the combined editor are disabled with a read-only hint; the list and history stay readable.
 A new version also needs metering on (server 10351), so both dialogs hide Pricing while Metering is off.
-The menu entry has no permission gate, like Model Usage; a reader without rights sees the 10350 message.
+The Cost menu entry and the Model Prices button have no permission gate, like Model Usage; a reader without rights sees the 10350 message.
 
 ## Error mapping
 

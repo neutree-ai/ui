@@ -22,6 +22,7 @@ import { alertNameText } from "@/foundation/alert/alert-labels";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { EmptyState } from "@/foundation/scene/EmptyState";
 import { ListPage } from "@/foundation/scene/ListPage";
+import { ResourceTabs } from "@/foundation/scene/ResourceTabs";
 
 export const AlertRulesList = () => {
   const { t } = useTranslation();
@@ -30,6 +31,7 @@ export const AlertRulesList = () => {
 
   return (
     <ListPage canCreate={false}>
+      <ResourceTabs />
       {isLoading ? (
         <Skeleton className="h-40 w-full" />
       ) : isError ? (

@@ -61,8 +61,8 @@ Resolved rows are kept 365 days. No acknowledge or silence. Built-in rules: `End
   summaries appear together. If the text fails, rows show with the alert name as summary and no error, and the text
   replaces it in place when a background retry succeeds. When the list fails to load, the table says `alerts.loadFailed` instead of the empty text (`Table` `errorText`). A new choice keeps the table and its search, and the current rows
   stay until the new ones arrive (see `foundation/contract.md` "Table filters"). Columns: state, alert name with summary (opens the drawer; search matches the raw alertname),
-  severity, endpoint, workspace, started, duration. Menu entry and route need `alert:read` in the workspace scope
-  (`permissionScope: "workspace"`, `PermissionGate scope="workspace"`; Foundation "Menu and route permissions"):
+  severity, endpoint, workspace, started, duration. `ResourceTabs` above the table leads to Alert Rules and Alert Receivers. The route needs `alert:read` in the workspace scope
+  (`permissionScope: "workspace"` in the resource meta, `PermissionGate scope="workspace"`; Foundation "Menu and route permissions"):
   a grant in the selected workspace, or in any listed workspace for all workspaces, as the API checks each row.
 - Deep link (`useAlertDeepLink`): `?alert=<id>` (`api.alerts.id`) opens the drawer for that alert, fetched with
   `useOne` (`id=eq.<id>`) alone, so the state, workspace and endpoint filters never hide it (a resolved alert opens

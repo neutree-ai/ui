@@ -1,4 +1,9 @@
-import { useMenu, useResource, useResourceParams } from "@refinedev/core";
+import {
+  type IResourceItem,
+  useMenu,
+  useResource,
+  useResourceParams,
+} from "@refinedev/core";
 import {
   Sidebar,
   SidebarContent,
@@ -12,16 +17,20 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import {
-  type PermissionScope,
   useHasAnyPermission,
   useHasWorkspacedPermission,
-  useScopedPermission,
 } from "@/foundation/hooks/use-has-permission";
 import { useWorkspace } from "@/foundation/hooks/use-workspace";
 import {
   buildMenuItemPaths,
   isMenuItemActive,
 } from "@/foundation/lib/sidebar-active";
+import {
+  childResources,
+  permissionScope,
+  requiredPermission,
+  useResourcePermission,
+} from "@/foundation/scene/resource-nav";
 
 type TreeMenuItem = ReturnType<typeof useMenu>["menuItems"][number];
 
@@ -44,46 +53,59 @@ type AppSidebarMenuItemProps = {
   state: "collapsed" | "expanded";
 };
 
-// Any one listed permission lists the entry, e.g. a Team admin on the organization.
-const requiredPermission = (item: TreeMenuItem) =>
-  item.meta?.requiredPermission as string | string[] | undefined;
-
-const permissionScope = (item: TreeMenuItem) =>
-  item.meta?.permissionScope as PermissionScope | undefined;
-
-// A resource whose meta names a requiredPermission is listed only for users
-// holding it in its `permissionScope` (and not while that is still being
-// checked, to avoid a flash).
+// useMenu drops hidden resources, so an entry's hidden pages come from all
+// resources.
 function AppSidebarMenuItem(props: AppSidebarMenuItemProps) {
-  const { allowed } = useScopedPermission(
-    requiredPermission(props.item),
-    permissionScope(props.item),
+  const { resources } = useResource();
+  const children = childResources(resources, props.item.name);
+  return (
+    <AppSidebarMenuEntry
+      {...props}
+      childPages={children}
+      targets={[props.item, ...children]}
+    />
   );
-  if (!allowed) {
-    return null;
-  }
-  return <AppSidebarMenuLink {...props} />;
 }
 
-function AppSidebarMenuLink({ item, state }: AppSidebarMenuItemProps) {
+type AppSidebarMenuEntryProps = AppSidebarMenuItemProps & {
+  childPages: IResourceItem[];
+  targets: IResourceItem[];
+};
+
+// Opens the first of `targets` the user may open. The next one is asked only
+// after a no, so the entry neither shows before an answer nor changes its link
+// when a later answer arrives first.
+function AppSidebarMenuEntry({
+  targets: [target, ...rest],
+  ...props
+}: AppSidebarMenuEntryProps) {
+  const { allowed } = useResourcePermission(target);
+  if (allowed) {
+    return <AppSidebarMenuLink {...props} list={target.list?.toString()} />;
+  }
+  return allowed === false && rest.length ? (
+    <AppSidebarMenuEntry {...props} targets={rest} />
+  ) : null;
+}
+
+function AppSidebarMenuLink({
+  item,
+  state,
+  childPages,
+  list,
+}: Omit<AppSidebarMenuEntryProps, "targets"> & { list?: string }) {
   const resourceParams = useResourceParams();
-  const { resources } = useResource();
   const { current: currentWorkspace } = useWorkspace();
   const { pathname } = useLocation();
   const currentPathname = String(pathname);
 
-  // useMenu drops hidden resources, so find the ones opened from this item's
-  // page among all resources.
-  const children = resources.filter(
-    (resource) => resource.meta?.parent === item.name,
-  );
   const paths = buildMenuItemPaths(
-    { ...item, children },
+    { ...item, children: childPages },
     currentWorkspace,
     resourceParams.id as string,
   );
 
-  const route = item.route?.replace(":workspace", currentWorkspace);
+  const route = list?.replace(":workspace", currentWorkspace);
 
   const isActive = isMenuItemActive(paths, currentPathname);
 
@@ -126,11 +148,11 @@ function AppSidebarMenuLink({ item, state }: AppSidebarMenuItemProps) {
 // Any one of the entries' permissions, when every entry names one; an entry
 // open to everyone keeps its group open too. A workspaced entry is asked as it
 // is; a global entry is covered by that check of the same permission.
-const groupPermissions = (items: TreeMenuItem[]) => {
+const groupPermissions = (items: IResourceItem[]) => {
   if (items.some((item) => requiredPermission(item) === undefined)) {
     return undefined;
   }
-  const permissionsOf = (entries: TreeMenuItem[]) => [
+  const permissionsOf = (entries: IResourceItem[]) => [
     ...new Set(entries.flatMap((item) => requiredPermission(item) ?? [])),
   ];
   const workspaced = permissionsOf(
@@ -152,7 +174,10 @@ const groupPermissions = (items: TreeMenuItem[]) => {
 // Gated by its entries, so its label never stands over an empty list.
 function AppSidebarGroup({ item, state }: AppSidebarMenuItemProps) {
   const children = item.children.filter((i) => !i.meta?.hide);
-  const gate = groupPermissions(children);
+  const { resources } = useResource();
+  const gate = groupPermissions(
+    children.flatMap((i) => [i, ...childResources(resources, i.name)]),
+  );
   const inAnyScope = useHasAnyPermission(gate?.inAnyScope);
   const workspaced = useHasWorkspacedPermission(gate?.workspaced);
   const allowed =

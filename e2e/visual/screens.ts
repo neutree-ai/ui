@@ -877,6 +877,7 @@ export const screens: Screen[] = [
         rpc: {
           billing_today: "2026-06-01",
           get_readable_usage_teams: [],
+          get_readable_usage_org_units: [],
         },
         custom: {
           "billing/cost": summary,
@@ -913,6 +914,12 @@ export const screens: Screen[] = [
       },
     },
     ready: "Endpoint Unavailable",
+  },
+  {
+    id: "alert-receivers",
+    route: "/alert-receivers",
+    data: { tables: { alert_receivers: [onCallReceiver] } },
+    ready: onCallReceiver.metadata.name,
   },
   {
     id: "alert-receiver-show",

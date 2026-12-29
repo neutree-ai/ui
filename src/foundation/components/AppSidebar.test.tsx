@@ -89,10 +89,39 @@ const alertingMenu = vi.hoisted(() => ({
   ],
 }));
 
+// A menu entry with a page of its own scope hidden under it.
+const reportsMenu = vi.hoisted(() => ({
+  name: "observability",
+  meta: { title: "Observability" },
+  children: [
+    {
+      name: "reports",
+      list: "/:workspace/reports",
+      meta: {
+        title: "Reports",
+        requiredPermission: "report:read",
+        permissionScope: "workspace",
+      },
+      children: [],
+    },
+  ],
+}));
+
+const reportTargets = vi.hoisted(() => ({
+  name: "report_targets",
+  list: "/report-targets",
+  meta: {
+    parent: "reports",
+    hide: true,
+    requiredPermission: "report_target:read",
+    permissionScope: "global",
+  },
+}));
+
 vi.mock("@refinedev/core", () => ({
-  useMenu: () => ({ menuItems: [settingsMenu, alertingMenu] }),
+  useMenu: () => ({ menuItems: [settingsMenu, alertingMenu, reportsMenu] }),
   useResourceParams: () => ({ id: undefined }),
-  useResource: () => ({ resources: [] }),
+  useResource: () => ({ resources: [reportTargets] }),
 }));
 
 import {
@@ -205,5 +234,29 @@ describe("AppSidebar permission gating", () => {
     permissionState({ "identity_source:read": undefined });
     renderSidebar();
     expect(screen.queryByText("Identity Sources")).toBeNull();
+  });
+
+  it.each([
+    [true, true, "/default/reports"],
+    [true, undefined, "/default/reports"],
+    [false, true, "/report-targets"],
+    // Not decided yet: no entry, even with the hidden page's yes at hand.
+    [undefined, true, undefined],
+    [false, undefined, undefined],
+    [false, false, undefined],
+  ])(
+    "own page allowed %s, hidden page allowed %s: the entry opens %s",
+    (own, hidden, href) => {
+      permissionState({ "report:read": own, "report_target:read": hidden });
+      renderSidebar();
+      const link = screen.queryByRole("link", { name: "Reports" });
+      expect(link?.getAttribute("href")).toBe(href);
+    },
+  );
+
+  it("hides the group when neither the entry nor its hidden page is allowed", () => {
+    permissionState({ "report:read": false, "report_target:read": false });
+    renderSidebar();
+    expect(screen.queryByText(/Observability/)).toBeNull();
   });
 });

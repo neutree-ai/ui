@@ -521,13 +521,18 @@ export const resources: ResourceProps[] = [
     },
   },
   {
-    name: "model_usage",
-    list: "/:workspace/model-usage",
+    name: "api_keys",
+    list: "/:workspace/api-keys",
+    show: "/:workspace/api-keys/show/:id",
     meta: {
-      icon: <BarChart3 />,
+      icon: <Key />,
       workspaced: true,
+      idColumnName: "metadata->name",
       parent: "model_gateway",
     },
+  },
+  {
+    name: "observability",
   },
   {
     name: "ai_traces",
@@ -535,7 +540,7 @@ export const resources: ResourceProps[] = [
     meta: {
       icon: <Activity />,
       workspaced: true,
-      parent: "model_gateway",
+      parent: "observability",
     },
   },
   {
@@ -553,15 +558,12 @@ export const resources: ResourceProps[] = [
     },
   },
   {
-    name: "billing",
-  },
-  {
-    name: "billing_prices",
-    list: "/:workspace/billing/prices",
+    name: "model_usage",
+    list: "/:workspace/model-usage",
     meta: {
-      icon: <Tag />,
+      icon: <BarChart3 />,
       workspaced: true,
-      parent: "billing",
+      parent: "observability",
     },
   },
   {
@@ -570,11 +572,18 @@ export const resources: ResourceProps[] = [
     meta: {
       icon: <Receipt />,
       workspaced: true,
-      parent: "billing",
+      parent: "observability",
     },
   },
   {
-    name: "alerting",
+    name: "billing_prices",
+    list: "/:workspace/billing/prices",
+    meta: {
+      icon: <Tag />,
+      workspaced: true,
+      parent: "billing_cost",
+      hide: true,
+    },
   },
   {
     name: "alerts",
@@ -582,7 +591,7 @@ export const resources: ResourceProps[] = [
     meta: {
       icon: <BellRing />,
       workspaced: true,
-      parent: "alerting",
+      parent: "observability",
       requiredPermission: "alert:read",
       // Read per workspace, as the alert's workspace column is checked.
       permissionScope: "workspace",
@@ -594,7 +603,8 @@ export const resources: ResourceProps[] = [
     list: "/alert-rules",
     meta: {
       icon: <ListChecks />,
-      parent: "alerting",
+      parent: "alerts",
+      hide: true,
       // The API checks the grant globally.
       requiredPermission: "alert:read",
       permissionScope: "global",
@@ -610,13 +620,26 @@ export const resources: ResourceProps[] = [
     meta: {
       icon: <Webhook />,
       idColumnName: "metadata->name",
-      parent: "alerting",
+      parent: "alerts",
+      hide: true,
       requiredPermission: "alert_receiver:read",
       permissionScope: "global",
     },
   },
   {
     name: "access_control",
+  },
+  {
+    name: "workspaces",
+    list: "/workspaces",
+    create: "/workspaces/create",
+    edit: "/workspaces/edit/:id",
+    show: "/workspaces/show/:id",
+    meta: {
+      icon: <LayoutTemplate />,
+      idColumnName: "metadata->name",
+      parent: "access_control",
+    },
   },
   {
     name: "user_profiles",
@@ -666,27 +689,17 @@ export const resources: ResourceProps[] = [
     },
   },
   {
-    name: "workspaces",
-    list: "/workspaces",
-    create: "/workspaces/create",
-    edit: "/workspaces/edit/:id",
-    show: "/workspaces/show/:id",
+    name: "identity_sources",
+    list: "/identity-sources",
+    create: "/identity-sources/create",
+    edit: "/identity-sources/edit/:id",
+    show: "/identity-sources/show/:id",
     meta: {
-      icon: <LayoutTemplate />,
-      idColumnName: "metadata->name",
+      icon: <ShieldCheck />,
       parent: "access_control",
-    },
-  },
-
-  {
-    name: "api_keys",
-    list: "/:workspace/api-keys",
-    show: "/:workspace/api-keys/show/:id",
-    meta: {
-      icon: <Key />,
-      workspaced: true,
       idColumnName: "metadata->name",
-      parent: "access_control",
+      // Global and admin-only: hidden from users without it.
+      requiredPermission: "identity_source:read",
     },
   },
   {
@@ -700,20 +713,6 @@ export const resources: ResourceProps[] = [
   //     parent: "settings",
   //   },
   // },
-  {
-    name: "identity_sources",
-    list: "/identity-sources",
-    create: "/identity-sources/create",
-    edit: "/identity-sources/edit/:id",
-    show: "/identity-sources/show/:id",
-    meta: {
-      icon: <ShieldCheck />,
-      parent: "settings",
-      idColumnName: "metadata->name",
-      // Global and admin-only: hidden from users without it.
-      requiredPermission: "identity_source:read",
-    },
-  },
   {
     name: "oem_configs",
     list: "/oem-configs",

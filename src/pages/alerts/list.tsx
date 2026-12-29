@@ -23,6 +23,7 @@ import { useTranslation } from "@/foundation/lib/i18n";
 import { PhaseStatus } from "@/foundation/role/PhaseStatus";
 import Timestamp from "@/foundation/role/Timestamp";
 import { ListPage } from "@/foundation/scene/ListPage";
+import { ResourceTabs } from "@/foundation/scene/ResourceTabs";
 import { Table } from "@/foundation/scene/Table";
 import { useServerLocales } from "@/foundation/server-locale/use-server-locales";
 
@@ -35,6 +36,7 @@ export const AlertsList = () => {
 
   return (
     <ListPage canCreate={false}>
+      <ResourceTabs />
       <Table
         enableSorting
         searchField="alertname"
