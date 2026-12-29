@@ -1,14 +1,14 @@
-export type Feature = string;
+export type Capability = string;
 
-export type FeatureCompatibility = {
+export type CapabilityRequirements = {
   cluster_types: string[];
   min_cluster_version: string;
-  require_features?: Feature[];
+  requires?: Capability[];
 };
 
 export type AcceleratorCapabilities = Record<
   string,
-  { device_cordon?: FeatureCompatibility }
+  { device_cordon?: CapabilityRequirements }
 >;
 
 export interface SystemInfo {

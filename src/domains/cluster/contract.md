@@ -71,10 +71,10 @@ Masking and credential export: `src/foundation/contract.md`, “Masked fields”
   scheduling only once the node reports that scheduling is disabled. GPU edits preserve `disable`.
   Neutree exclusively manages node and GPU cordons. The confirmation covers the impact on
   other applications. Scheduling failures appear in `status.error_message`.
-  `GET /api/v1/system/info` maps accelerator types to compatibility rules in `capabilities.accelerators`. New GPU restrictions
+  `GET /api/v1/system/info` maps accelerator types to capability requirements in `capabilities.accelerators`. New GPU restrictions
   require a discovered node with exactly one accelerator type supporting `device_cordon`, matching
   `cluster_types`, a running version at or above `min_cluster_version` (including prereleases),
-  all dependencies in `require_features` enabled, and an explicit `unschedulable=false` from the plugin.
+  all dependencies in `requires` enabled, and an explicit `unschedulable=false` from the plugin.
   The `accelerator_virtualization` dependency requires `spec.accelerator_virtualization.enabled=true`.
   A missing capability or failed lookup still allows
   withdrawal of existing requests. The editor re-reads the cluster and checks only the edited scope.

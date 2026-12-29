@@ -10,7 +10,10 @@ import {
   isAcceleratorVirtualizationEnabled,
   isAcceleratorVirtualizationSupported,
 } from "./accelerator-virtualization";
-import { getFeatureAvailability, isFeatureEnabled } from "./cluster-features";
+import {
+  getCapabilityAvailability,
+  isCapabilityEnabled,
+} from "./cluster-capabilities";
 import {
   buildSchedulingPatch,
   cordonedDeviceCount,
@@ -38,10 +41,10 @@ const makeCluster = (overrides: Partial<Cluster> = {}): Cluster =>
   }) as Cluster;
 
 describe("cluster device cordons", () => {
-  const rule = {
+  const requirements = {
     cluster_types: ["kubernetes"],
     min_cluster_version: "1.3.1-0",
-    require_features: ["accelerator_virtualization"],
+    requires: ["accelerator_virtualization"],
   };
   const disableNode: SchedulingChange = { kind: "node", action: "disable" };
   const clearDevices: SchedulingChange = {
@@ -186,28 +189,31 @@ describe("cluster device cordons", () => {
     });
     cluster.spec.version = "v1.4.0";
     cluster.spec.accelerator_virtualization = { enabled: true };
-    expect(getFeatureAvailability(cluster, rule)).toBe(expected);
+    expect(getCapabilityAvailability(cluster, requirements)).toBe(expected);
   });
   it("uses the provider's version floor and virtualization requirement", () => {
     const cluster = makeCluster({
       status: { version: "v1.4.0", image: null, dashboard_url: null },
     });
-    expect(isFeatureEnabled(cluster, "device_cordon")).toBe(true);
-    expect(getFeatureAvailability(cluster)).toBe("hidden");
-    expect(getFeatureAvailability(cluster, rule)).toBe("disabled");
+    expect(isCapabilityEnabled(cluster, "device_cordon")).toBe(true);
+    expect(getCapabilityAvailability(cluster)).toBe("hidden");
+    expect(getCapabilityAvailability(cluster, requirements)).toBe("disabled");
     const physical = {
       cluster_types: ["kubernetes"],
       min_cluster_version: "1.4.0",
     };
-    expect(getFeatureAvailability(cluster, physical)).toBe("enabled");
+    expect(getCapabilityAvailability(cluster, physical)).toBe("enabled");
     expect(
-      getFeatureAvailability(cluster, {
+      getCapabilityAvailability(cluster, {
         ...physical,
         min_cluster_version: "1.4.1",
       }),
     ).toBe("upgrade");
     expect(
-      getFeatureAvailability(cluster, { ...physical, cluster_types: ["ssh"] }),
+      getCapabilityAvailability(cluster, {
+        ...physical,
+        cluster_types: ["ssh"],
+      }),
     ).toBe("hidden");
   });
   it("allows only withdrawal when a node reports multiple accelerator types", () => {
@@ -239,7 +245,7 @@ describe("cluster device cordons", () => {
         },
       },
     };
-    const catalog = { nvidia_gpu: { device_cordon: rule } };
+    const catalog = { nvidia_gpu: { device_cordon: requirements } };
     expect(
       nodeDeviceCordons(cluster, "worker", catalog).editableDeviceIDs,
     ).toEqual(["GPU-a"]);
@@ -278,7 +284,7 @@ describe("cluster device cordons", () => {
         },
       },
     };
-    const catalog = { custom_gpu: { device_cordon: rule } };
+    const catalog = { custom_gpu: { device_cordon: requirements } };
     expect(nodeDeviceCordons(cluster, "worker", catalog).notice?.state).toBe(
       "disabled",
     );
@@ -289,7 +295,7 @@ describe("cluster device cordons", () => {
     ]);
     expect(
       nodeDeviceCordons(cluster, "worker", {
-        nvidia_gpu: { device_cordon: rule },
+        nvidia_gpu: { device_cordon: requirements },
       }).editableDeviceIDs,
     ).toEqual(["GPU-a", "GPU-missing"]);
     expect(
@@ -309,7 +315,7 @@ describe("cluster device cordons", () => {
     ]);
     expect(missingCordonNodes(cluster)).toEqual(["lost"]);
     cluster.spec.type = "ssh";
-    expect(getFeatureAvailability(cluster, rule)).toBe("hidden");
+    expect(getCapabilityAvailability(cluster, requirements)).toBe("hidden");
   });
   it("restores one node without touching other policies, router settings, or credentials", () => {
     const cluster = makeCluster();

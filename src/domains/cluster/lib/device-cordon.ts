@@ -6,7 +6,7 @@ import {
 } from "@/foundation/accelerator/device-resource-utils";
 import type { DeviceResource } from "@/foundation/types/resource-types";
 import type { AcceleratorCapabilities } from "@/foundation/types/system-types";
-import { getFeatureAvailability } from "./cluster-features";
+import { getCapabilityAvailability } from "./cluster-capabilities";
 import { observedGpuFromDevice } from "./observed-gpu";
 
 export const nodeSchedulingActions = {
@@ -158,9 +158,9 @@ export function nodeDeviceCordons(
   const types = Object.keys(
     nodeResource?.allocatable?.accelerator_groups ?? {},
   );
-  const rule =
+  const requirements =
     types.length === 1 ? capabilities?.[types[0]]?.device_cordon : undefined;
-  const state = getFeatureAvailability(cluster, rule);
+  const state = getCapabilityAvailability(cluster, requirements);
   // Existing restrictions must remain removable even after a GPU disappears
   // or its plugin stops reporting a scheduling state.
   const editableDeviceIDs = new Set(cordonedDeviceIDs);
@@ -173,7 +173,7 @@ export function nodeDeviceCordons(
   const notice =
     state === "hidden" || state === "enabled"
       ? undefined
-      : ({ state, version: rule?.min_cluster_version } as const);
+      : ({ state, version: requirements?.min_cluster_version } as const);
   return { editableDeviceIDs: [...editableDeviceIDs], showCordon, notice };
 }
 
