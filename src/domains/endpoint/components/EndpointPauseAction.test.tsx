@@ -72,13 +72,7 @@ const endpointFor = ({ count, labels }: (typeof cases)[number]) =>
       labels: labels as Record<string, string>,
       annotations: { owner: "operator" },
     },
-    spec: {
-      replicas: { num: count },
-      placement: {
-        node_selector: { pool: "inference" },
-        device_selector: [{ node: "gpu-a", ids: ["GPU-a"] }],
-      },
-    },
+    spec: { replicas: { num: count } },
   });
 
 const openConfirm = (action: string) => {

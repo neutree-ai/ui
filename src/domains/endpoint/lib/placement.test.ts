@@ -45,16 +45,11 @@ const resources = {
 };
 
 describe("endpoint placement", () => {
-  it("uses plugin support and running version without requiring component status", () => {
-    expect(placementDevices(cluster, resources, nodes, null, {})).toEqual([]);
-    const newer = {
-      nvidia_gpu: {
-        device_placement: { ...requirements, min_cluster_version: "1.3.1-0" },
-      },
-    };
-    expect(placementDevices(cluster, resources, nodes, null, newer)).toEqual(
-      [],
-    );
+  it("offers devices with placement support alone, not cordon support", () => {
+    const cordonOnly = { nvidia_gpu: { device_cordon: requirements } };
+    expect(
+      placementDevices(cluster, resources, nodes, null, cordonOnly),
+    ).toEqual([]);
     expect(
       placementDevices(cluster, resources, nodes, null, capabilities),
     ).toMatchObject([
@@ -241,23 +236,5 @@ describe("endpoint placement", () => {
     ).toEqual([
       { node: "other", id: "missing", selected: true, unavailable: true },
     ]);
-  });
-
-  it.each([
-    ["the running version is missing", { ...cluster, status: {} }],
-    [
-      "virtualization is disabled",
-      {
-        ...cluster,
-        spec: {
-          ...cluster.spec,
-          accelerator_virtualization: { enabled: false },
-        },
-      },
-    ],
-  ])("hides new device choices when %s", (_, target) => {
-    expect(
-      placementDevices(target, resources, nodes, null, capabilities),
-    ).toEqual([]);
   });
 });

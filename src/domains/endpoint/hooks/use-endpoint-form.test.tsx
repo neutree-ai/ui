@@ -58,7 +58,7 @@ import type {
 import { useWorkspace } from "@/foundation/hooks/use-workspace";
 import { useRegistryModelVersion } from "@/foundation/model-reference/use-registry-model-version";
 import { useRegistryModels } from "@/foundation/model-reference/use-registry-models";
-import { selectOption } from "@/foundation/testing/interactions";
+import { fillField, selectOption } from "@/foundation/testing/interactions";
 import { refineForm } from "@/foundation/testing/refine-form";
 import { renderForm } from "@/foundation/testing/render-form";
 import {
@@ -1127,6 +1127,48 @@ describe("vGPU split inputs", () => {
         })
         .hasAttribute("max"),
     ).toBe(false);
+  });
+});
+
+describe("placement after resource changes", () => {
+  const labels = { node_selector: { pool: "inference" } };
+
+  it.each([
+    {
+      action: "switching clusters",
+      change: () => selectOption("spec.cluster", /plain-gpu/),
+      expected: null,
+    },
+    {
+      action: "changing the GPU model",
+      change: () => selectOption("spec.resources.accelerator", /NVIDIA-L20/),
+      expected: labels,
+    },
+    {
+      action: "requesting zero cards",
+      change: () => fillField("spec.resources.gpu", 0),
+      expected: labels,
+    },
+  ])("submits placement after $action", async ({ change, expected }) => {
+    const cluster = plainGpuCluster({
+      name: "source",
+      extraProducts: { [L20]: 1 },
+    });
+    cluster.spec.accelerator_virtualization = { enabled: true };
+    const { result } = renderEndpointForm("create", {
+      clusters: [cluster, plainGpuCluster()],
+    });
+    setValues(result, {
+      "spec.cluster": "source",
+      "spec.resources": formResources({}),
+      "spec.placement": {
+        ...labels,
+        device_selector: [{ node: "node-a", ids: ["GPU-free"] }],
+      },
+    });
+
+    change();
+    expect(await submit(result)).toHaveProperty("spec.placement", expected);
   });
 });
 
@@ -2868,7 +2910,6 @@ describe("endpoint write payloads", () => {
 
   it.each([
     { path: "spec.replicas.num", value: "3", sent: 3 },
-    { path: "spec.placement", value: null, sent: null },
     { path: "spec.model.version", value: "", sent: "" },
     { path: "spec.model.file", value: "", sent: "" },
     { path: "spec.variables", value: null, sent: null },
@@ -2891,7 +2932,6 @@ describe("endpoint write payloads", () => {
     "edits $path without changing sibling payload fields",
     async ({ path, value, sent }) => {
       const stored = storedEndpoint();
-      stored.spec.placement = { node_selector: { pool: "inference" } };
       const { result } = reopen(stored);
       setValues(result, { [path]: value });
       const expected = structuredClone(stored);
