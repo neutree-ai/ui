@@ -319,13 +319,38 @@ describe("useClusterForm", () => {
       expect(payload.spec.config.kubernetes_config.kubeconfig).toBe("");
     });
 
-    it("encodes an SSH key typed on create with a trailing newline", async () => {
+    const renderSshCreate = () => {
       registry.versions = ["v1.1.0"];
       const rendered = renderCluster("create");
       act(() => {
         rendered.result.current.form.setValue("metadata.name", "c1");
         rendered.result.current.form.setValue("spec.image_registry", "reg");
       });
+      return rendered;
+    };
+
+    it("submits the SSH key from a file with the same line breaks as pasted text", async () => {
+      const rendered = renderSshCreate();
+      const file = new File(["first line\r\nsecond line"], "id_ed25519");
+      fireEvent.change(screen.getByLabelText("clusters.actions.loadSshKey"), {
+        target: { files: [file] },
+      });
+      const textarea = screen.getByLabelText<HTMLTextAreaElement>(
+        "clusters.fields.sshPrivateKey",
+      );
+      await waitFor(() =>
+        expect(textarea.value).toBe("first line\nsecond line"),
+      );
+
+      const payload = await submit(rendered);
+
+      expect(payload.spec.config.ssh_config.auth.ssh_private_key).toBe(
+        btoa("first line\nsecond line\n"),
+      );
+    });
+
+    it("encodes an SSH key typed on create with a trailing newline", async () => {
+      const rendered = renderSshCreate();
       fireEvent.change(screen.getByLabelText("clusters.fields.sshPrivateKey"), {
         target: { value: "key-content" },
       });

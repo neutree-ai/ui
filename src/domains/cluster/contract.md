@@ -72,7 +72,10 @@ Masking and credential export: `src/foundation/contract.md`, “Masked fields”
   `system capabilities.cluster_cache_providers` containing `zcache`. Secrets not shown.
 - Create (`use-cluster-form.tsx`): `mode: "all"`; payload `transformClusterValues(values, false)`. Switching type
   replaces `spec.config` with that type's defaults. Versions come from `/clusters/available_versions` for workspace,
-  registry and type; the newest is selected, cleared when none.
+  registry and type; the newest is selected, cleared when none. For static nodes, the user can paste the SSH
+  private key or load a local file into the same editable field. Both paths use LF line endings.
+  The form disables submission while reading the file.
+  An empty or unreadable file leaves the current text intact.
 - Edit: locked name, workspace, type, image registry, version, head IP, ssh user. SSH model cache fields stay locked for versions <= v1.0.0 or unknown/invalid versions.
   Cache editing uses `status.version`, falling back to `spec.version` when absent; Kubernetes and supported SSH edits warn about
   instance redeployment, service interruption, re-downloads and no automatic cache-file migration.
