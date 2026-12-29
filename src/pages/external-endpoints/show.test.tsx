@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { useShowMock } = vi.hoisted(() => ({ useShowMock: vi.fn() }));
 
 vi.mock("@refinedev/core", () => ({
+  useCustom: () => ({ data: undefined, isLoading: false }),
+  useGetIdentity: () => ({ data: undefined }),
   useShow: useShowMock,
   useNavigation: () => ({
     editUrl: (resource: string, name: string) => `/edit/${resource}/${name}`,

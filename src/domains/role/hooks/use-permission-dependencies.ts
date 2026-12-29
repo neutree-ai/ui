@@ -17,6 +17,7 @@ export const WORKSPACED_RESOURCES = new Set([
   "dataset",
   "endpoint",
   "external_endpoint",
+  "gateway_policy",
   "image_registry",
   "model_registry",
   "model_catalog",

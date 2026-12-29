@@ -76,7 +76,8 @@ Spec and permissions are nullable (`001_rbac`); UI types require both.
 ## Permission coverage
 
 All `api.permission_action` definitions were compared with `types.ts:ALL_PERMISSIONS`:
-99 backend values, 89 UI choices, no UI-only values; ten missing values below.
+101 backend values, 91 UI choices including gateway_policy:read and gateway_policy:write
+from #841 migration 170, no UI-only values; ten missing values below.
 Full coverage: initial CRUD (`001_rbac`), catalog (`006`), system admin (`008`), profiles (`033`),
 model operations (`042`), external endpoints (`052`), traces (`060`), workspace usage (`064`), identity sources (`104`),
 organization reads/assignment (`119`), tenancy permissions (`130`), billing (`144`, `billing:manage`, group

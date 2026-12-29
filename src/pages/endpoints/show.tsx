@@ -39,6 +39,8 @@ import {
 import type { Endpoint } from "@/domains/endpoint/types";
 import { resolvePlayground } from "@/domains/engine/lib/resolve-capabilities";
 import type { Engine } from "@/domains/engine/types";
+import { EffectivePoliciesCard } from "@/domains/gateway-policy/components/EffectivePoliciesCard";
+import { policyTarget } from "@/domains/gateway-policy/lib/policies";
 import { gpuAllocations as collectGpuAllocations } from "@/foundation/accelerator/accelerator-observations";
 import {
   parseTflops,
@@ -249,6 +251,7 @@ export const EndpointsShow: React.FC<IResourceComponentsProps> = () => {
   );
   const playground = resolvePlayground(engineVersion, record.spec.model?.task);
 
+  const target = policyTarget(record.metadata, "endpoint");
   return (
     <EndpointActionProviders>
       <ShowPage
@@ -342,6 +345,7 @@ export const EndpointsShow: React.FC<IResourceComponentsProps> = () => {
                 cacheConfigured && usesZCache(record.spec.kv_cache)
               }
             />
+            {target && <EffectivePoliciesCard {...target} />}
             {!inactive && (
               <EndpointRuntimeResourcesCard
                 {...runtimeCardIdentity(record)}
