@@ -469,7 +469,6 @@ export const useClusterForm = ({ action }: { action: "create" | "edit" }) => {
           {...form}
           name={SSH_PRIVATE_KEY}
           label={t("clusters.fields.sshPrivateKey")}
-          className={isEdit ? undefined : "sm:col-span-3"}
           labelAccessory={
             !isEdit && (
               <>
@@ -485,11 +484,14 @@ export const useClusterForm = ({ action }: { action: "create" | "edit" }) => {
                   variant="link"
                   size="sm"
                   className="ml-auto h-auto p-0"
+                  title={t("clusters.actions.loadSshKey")}
                   disabled={readingKey}
                   onClick={() => keyInput.current?.click()}
                 >
                   <Upload />
-                  {t("clusters.actions.loadSshKey")}
+                  <span className="sm:sr-only xl:not-sr-only">
+                    {t("clusters.actions.loadSshKey")}
+                  </span>
                 </Button>
               </>
             )
