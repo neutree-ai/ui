@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -10,12 +10,11 @@ import {
 } from "@/components/ui/dialog";
 import { FormControl, FormItem, FormLabel } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { FormSelect } from "@/foundation/role/FormSelect";
 import type { UpstreamType } from "../lib/derive-upstream-type";
 import { quickUpstream } from "../lib/external-endpoint-form-upstreams";
-import { resolveUpstreamProtocols } from "../lib/get-upstream-model-request";
+import { resolveUpstreamProtocols } from "../lib/upstream-protocols";
 import type { UpstreamSpec } from "../types";
 import { type EndpointOption, EndpointRefSelect } from "./EndpointRefSelect";
 import UpstreamNameLabel from "./UpstreamNameLabel";
@@ -42,8 +41,6 @@ export default function QuickUpstreamDialog({
   const [url, setUrl] = useState("");
   const [endpointRef, setEndpointRef] = useState("");
   const [credential, setCredential] = useState("");
-
-  const protocolId = useId();
   const [protocols, setProtocols] = useState(() => resolveUpstreamProtocols());
 
   const reset = () => {
@@ -152,16 +149,17 @@ export default function QuickUpstreamDialog({
           </FormItem>
           {type === "external" && (
             <>
-              <div className="grid gap-2 text-sm text-muted-foreground">
-                <Label htmlFor={protocolId}>
+              <FormItem className="grid gap-2 space-y-0 text-sm text-muted-foreground">
+                <FormLabel>
                   {t("external_endpoints.fields.supportedProtocols")}
-                </Label>
-                <UpstreamProtocolsField
-                  id={protocolId}
-                  value={protocols}
-                  onChange={setProtocols}
-                />
-              </div>
+                </FormLabel>
+                <FormControl>
+                  <UpstreamProtocolsField
+                    value={protocols}
+                    onChange={setProtocols}
+                  />
+                </FormControl>
+              </FormItem>
               <div className="grid gap-2 text-sm text-muted-foreground">
                 {t("external_endpoints.fields.credential")}
                 <Input

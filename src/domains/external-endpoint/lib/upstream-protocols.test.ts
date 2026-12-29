@@ -1,14 +1,17 @@
 import type { TFunction } from "i18next";
 import { expect, it } from "vitest";
 import { makeUpstream } from "../testing/fixtures";
-import { resolveUpstreamProtocols } from "./get-upstream-model-request";
-import { protocolOptions, upstreamTypeSummary } from "./upstream-protocols";
+import {
+  protocolOptions,
+  resolveUpstreamProtocols,
+  upstreamProtocols,
+} from "./upstream-protocols";
 
 const t = ((key: string, args?: { protocol: string }) =>
   args?.protocol ?? key) as TFunction;
 const chat = "openai.chat";
 const responses = "openai.responses";
-const messages = "anthropic.messages";
+const messages = "anthropic.messages" as const;
 
 it.each([{ value: undefined }, { value: null }, { value: [] }])(
   "resolves $value to Chat without a custom option",
@@ -33,10 +36,10 @@ it.each([
   expect(selectedOption).toMatchObject({ ids, subtitle: path });
 });
 
-it("treats a pending internal selection as internal only in the form", () => {
-  const row = makeUpstream({ endpoint_ref: "" });
-  expect(upstreamTypeSummary(row, t, "form")).toBe(
-    "external_endpoints.options.upstreamTypeEndpointRef",
-  );
-  expect(upstreamTypeSummary(row, t, "show")).toContain("protocolOpenaiChat");
+it.each([
+  { name: "an internal endpoint", entry: { endpoint_ref: "" }, ids: [chat] },
+  { name: "an external URL", entry: {}, ids: [messages] },
+])("resolves the protocols of $name", ({ entry, ids }) => {
+  const upstream = { url: "", supported_protocols: [messages] };
+  expect(upstreamProtocols(makeUpstream({ upstream, ...entry }))).toEqual(ids);
 });

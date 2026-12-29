@@ -3208,7 +3208,8 @@
 			"noSchemaKeys": "No schema keys available",
 			"jsonLiteral": "JSON value, e.g. 0.7, \"text\" or [1, 2]",
 			"valueRequired": "Enter a value.",
-			"invalidJsonValue": "Enter a valid JSON value",
+			"invalidJsonValue": "Enter a valid JSON object or array",
+			"invalidJsonLiteral": "Enter a valid JSON value",
 			"invalidPatternValue": "Enter a value in the required format",
 			"incompleteRow": "Enter both a key and a value, or clear the row.",
 			"duplicateKey": "This key is already in the list."

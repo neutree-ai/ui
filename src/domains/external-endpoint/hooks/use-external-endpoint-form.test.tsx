@@ -20,7 +20,11 @@ import type {
   ExternalEndpointSpec,
   ModelRoute,
 } from "@/domains/external-endpoint/types";
-import { fillField, selectOption } from "@/foundation/testing/interactions";
+import {
+  fillField,
+  pickOption,
+  selectOption,
+} from "@/foundation/testing/interactions";
 import { refineForm } from "@/foundation/testing/refine-form";
 import { renderForm } from "@/foundation/testing/render-form";
 import { useExternalEndpointForm } from "./use-external-endpoint-form";
@@ -761,6 +765,37 @@ describe("quick-create channel", () => {
     expect(submitted().upstreams.map((u) => u.model_mapping)).toEqual([{}, {}]);
   });
 
+  it("creates the channel with the chosen protocol and suggests its defaults", async () => {
+    const view = renderEndpointForm({ spec: {} });
+    const dialog = openQuickCreate();
+    change(
+      dialog.getByPlaceholderText(
+        "external_endpoints.placeholders.upstreamUrl",
+      ),
+      "https://new.example",
+    );
+    pickOption(
+      dialog.getByLabelText("external_endpoints.fields.supportedProtocols"),
+      /protocolAnthropicMessages/,
+    );
+    fireEvent.click(dialog.getByRole("button", { name: "buttons.save" }));
+    fireEvent.click(
+      screen.getByText("external_endpoints.sections.defaultParameters"),
+    );
+    fireEvent.focus(
+      screen.getByPlaceholderText("components.variablesInput.selectOrTypeKey"),
+    );
+    screen.getByRole("option", { name: "thinking" });
+    await submit(view);
+
+    expect(
+      submitted().upstreams.find((u) => u.name === "new-provider")?.upstream,
+    ).toEqual({
+      url: "https://new.example",
+      supported_protocols: ["anthropic.messages"],
+    });
+  });
+
   it("creates an endpoint reference only for an offered instance", async () => {
     const view = renderEndpointForm({ spec: {} });
     const dialog = openQuickCreate();
@@ -955,9 +990,6 @@ describe("upstream credentials on edit", () => {
     await submit(view);
 
     expect(submitted()).toEqual(makeExternalEndpoint(stored).spec);
-    expect(
-      submitted().upstreams[0].upstream?.supported_protocols,
-    ).toBeUndefined();
   });
 
   it("sends only the typed credential, on its own upstream", async () => {

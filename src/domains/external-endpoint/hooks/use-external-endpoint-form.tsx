@@ -74,7 +74,10 @@ import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
 import { useRefineFieldArray } from "@/foundation/scene/use-refine-field-array";
 import UpstreamNameLabel from "../components/UpstreamNameLabel";
 import { getUpstreamModelRequest } from "../lib/get-upstream-model-request";
-import { upstreamTypeSummary } from "../lib/upstream-protocols";
+import {
+  externalTypeLabel,
+  upstreamProtocols,
+} from "../lib/upstream-protocols";
 
 export const useExternalEndpointForm = ({
   action,
@@ -386,10 +389,6 @@ export const useExternalEndpointForm = ({
             className="col-span-4"
           >
             <ModelRouteEditor
-              upstreams={upstreams?.map((row, index) => ({
-                ...row,
-                name: storedNames[index],
-              }))}
               focusModel={focusModel}
               modelSources={modelSources}
               onModelSourceChange={handleModelSourceChange}
@@ -402,6 +401,7 @@ export const useExternalEndpointForm = ({
               providers={fields.map((field, index) => ({
                 value: field.name,
                 label: routeUpstreamLabel(upstreams?.[index], field.name),
+                protocols: upstreamProtocols(upstreams?.[index]),
                 modelListRequest: getUpstreamModelRequest(
                   upstreams?.[index],
                   currentWorkspace,
@@ -464,7 +464,14 @@ export const useExternalEndpointForm = ({
                       index: index + 1,
                     })
                   }
-                  summary={upstreamTypeSummary(upstreams?.[index], t, "form")}
+                  summary={
+                    currentType === "endpoint_ref"
+                      ? t("external_endpoints.options.upstreamTypeEndpointRef")
+                      : externalTypeLabel(
+                          upstreams?.[index]?.upstream?.supported_protocols,
+                          t,
+                        )
+                  }
                   actions={
                     <Button
                       type="button"

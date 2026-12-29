@@ -1,7 +1,10 @@
-import type { Schema } from "@/foundation/scene/use-variables-input";
-import type { ModelRoute, UpstreamProtocol, UpstreamSpec } from "../types";
-import { deriveUpstreamType } from "./derive-upstream-type";
-import { resolveUpstreamProtocols } from "./get-upstream-model-request";
+import type {
+  Schema,
+  SchemaProperty,
+} from "@/foundation/scene/use-variables-input";
+import type { ModelRoute, UpstreamProtocol } from "../types";
+import { targetProvider } from "./model-route-view";
+import { resolveUpstreamProtocols } from "./upstream-protocols";
 
 type Defaults = ModelRoute["default_parameters"];
 
@@ -53,95 +56,97 @@ export const reasoningEffortOptions = [
   "max",
 ].map((value) => ({ label: value, value }));
 
-const chatParameters: Schema = {
-  presence_penalty: { type: "float" },
-  frequency_penalty: { type: "float" },
-  seed: { type: "integer" },
-  response_format: { type: "object" },
+/** Suggested for every target; the gateway converts these between protocols. */
+const commonParameters: Schema = {
+  temperature: { type: "float" },
+  top_p: { type: "float" },
+  max_tokens: { type: "integer" },
+  reasoning_effort: { type: "string" },
 };
 
-const anthropicParameters: Schema = {
-  top_k: { type: "integer" },
-  thinking: { type: "object" },
-  output_config: { type: "object" },
+/** Suggested only when every target speaks the protocol. */
+const protocolParameters: Record<UpstreamProtocol, Schema> = {
+  "openai.chat": {
+    presence_penalty: { type: "float" },
+    frequency_penalty: { type: "float" },
+    seed: { type: "integer" },
+    response_format: { type: "object" },
+  },
+  "openai.responses": {
+    text: { type: "object" },
+    reasoning: { type: "object" },
+  },
+  "anthropic.messages": {
+    top_k: { type: "integer" },
+    thinking: { type: "object" },
+    output_config: { type: "object" },
+  },
 };
 
-const responsesParameters: Schema = {
-  text: { type: "object" },
-  reasoning: { type: "object" },
+/** Configured parameters that draw a warning when a target speaks the protocol. */
+const unsupportedParameters: Record<UpstreamProtocol, string[]> = {
+  "openai.chat": [],
+  "openai.responses": ["stop", "stop_sequences"],
+  "anthropic.messages": Object.keys(protocolParameters["openai.chat"]),
 };
 
-export function routeTargetProtocols(
+/** The protocols of each target whose upstream is chosen. */
+export const routeTargetProtocols = (
+  providers: { value: string; protocols?: UpstreamProtocol[] }[],
   targets: ModelRoute["targets"],
-  upstreams: UpstreamSpec[],
-) {
-  const protocols: UpstreamProtocol[][] = [];
-  for (const { upstream } of targets) {
-    if (!upstream) continue;
-    const entry = upstreams.find((row) => row.name === upstream);
-    if (!entry) continue;
-    protocols.push(
-      deriveUpstreamType(entry) === "endpoint_ref"
-        ? ["openai.chat"]
-        : resolveUpstreamProtocols(entry.upstream?.supported_protocols),
-    );
+) =>
+  targets.flatMap((target) => {
+    const protocols = targetProvider(providers, target)?.protocols;
+    return protocols ? [protocols] : [];
+  });
+
+/** Whether a suggested parameter's own input can show the stored value unchanged. */
+function fitsInput(key: string, type: SchemaProperty["type"], stored: unknown) {
+  if (key === "reasoning_effort")
+    return reasoningEffortOptions.some(({ value }) => value === stored);
+  switch (type) {
+    case "integer":
+      return Number.isInteger(stored);
+    case "float":
+      return typeof stored === "number";
+    default:
+      return !!stored && typeof stored === "object" && !Array.isArray(stored);
   }
-  return protocols;
 }
 
-// Suggestions never coerce a provider-specific value to fit a control.
+/**
+ * The parameters to suggest: the common ones and those of the protocols every
+ * target speaks (OpenAI Chat while no target is chosen). A parameter whose
+ * stored value does not fit its input is left out, so it is edited as JSON.
+ */
 export function parameterSchema(
   defaults: Defaults,
-  protocols: UpstreamProtocol[][],
+  targetProtocols: UpstreamProtocol[][],
 ): Schema {
-  const schema: Schema = {
-    temperature: { type: "float" },
-    top_p: { type: "float" },
-    max_tokens: { type: "integer" },
-    reasoning_effort: { type: "string" },
-  };
-  if (protocols.every((ids) => ids.includes("openai.chat")))
-    Object.assign(schema, chatParameters);
-  if (
-    protocols.length > 0 &&
-    protocols.every((ids) => ids.includes("anthropic.messages"))
-  )
-    Object.assign(schema, anthropicParameters);
-  if (
-    protocols.length > 0 &&
-    protocols.every((ids) => ids.includes("openai.responses"))
-  )
-    Object.assign(schema, responsesParameters);
-  for (const [key, { type }] of Object.entries(schema)) {
-    const stored = defaults?.[key];
-    if (stored === undefined) continue;
-    const matches =
-      type === "string"
-        ? reasoningEffortOptions.some(({ value }) => value === stored)
-        : type === "integer"
-          ? Number.isInteger(stored)
-          : type === "object"
-            ? Boolean(
-                stored && typeof stored === "object" && !Array.isArray(stored),
-              )
-            : typeof stored === "number";
-    if (!matches) delete schema[key];
+  const spoken = targetProtocols.length
+    ? targetProtocols
+    : [resolveUpstreamProtocols()];
+  const schema = { ...commonParameters };
+  for (const [id, parameters] of Object.entries(protocolParameters)) {
+    if (spoken.every((ids) => ids.includes(id as UpstreamProtocol)))
+      Object.assign(schema, parameters);
   }
-  return schema;
+  return Object.fromEntries(
+    Object.entries(schema).filter(([key, { type }]) => {
+      const stored = defaults?.[key];
+      return stored === undefined || fitsInput(key, type, stored);
+    }),
+  );
 }
 
 export function incompatibleConfiguredParameters(
   defaults: Defaults,
-  protocols: UpstreamProtocol[][],
+  targetProtocols: UpstreamProtocol[][],
 ) {
-  const selected = protocols.flat();
-  return Object.keys(defaults ?? {}).filter(
-    (key) =>
-      (selected.includes("anthropic.messages") &&
-        Object.hasOwn(chatParameters, key)) ||
-      (selected.includes("openai.responses") &&
-        (key === "stop" || key === "stop_sequences")),
+  const unsupported = new Set(
+    targetProtocols.flat().flatMap((id) => unsupportedParameters[id] ?? []),
   );
+  return Object.keys(defaults ?? {}).filter((key) => unsupported.has(key));
 }
 
 export function parameterSummary(defaults: Defaults) {

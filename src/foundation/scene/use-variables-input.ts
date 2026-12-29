@@ -28,6 +28,7 @@ export interface EditingRow {
 }
 
 const INVALID_JSON_ERROR = "components.variablesInput.invalidJsonValue";
+const INVALID_LITERAL_ERROR = "components.variablesInput.invalidJsonLiteral";
 const INVALID_PATTERN_ERROR = "components.variablesInput.invalidPatternValue";
 
 export const INCOMPLETE_ROW_ERROR = "components.variablesInput.incompleteRow";
@@ -188,7 +189,7 @@ export function useVariablesInput({
       try {
         parsed = JSON.parse(raw);
       } catch {
-        return { error: INVALID_JSON_ERROR };
+        return { error: type ? INVALID_JSON_ERROR : INVALID_LITERAL_ERROR };
       }
       if (
         (type === "array" && !Array.isArray(parsed)) ||

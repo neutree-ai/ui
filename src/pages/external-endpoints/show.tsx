@@ -15,6 +15,7 @@ import {
   externalEndpointPhases,
   upstreamPhases,
 } from "@/domains/external-endpoint/lib/phases";
+import { externalTypeLabel } from "@/domains/external-endpoint/lib/upstream-protocols";
 import type { ExternalEndpoint } from "@/domains/external-endpoint/types";
 import { Loader } from "@/foundation/components/Loader";
 import { useTranslation } from "@/foundation/lib/i18n";
@@ -168,7 +169,11 @@ export const ExternalEndpointsShow = () => {
                               {upstream.name}
                             </span>
                             <span className="rounded-md bg-background px-2 py-1 text-xs text-muted-foreground shadow-sm">
-                              {upstream.typeSummary(t)}
+                              {upstream.internal
+                                ? t(
+                                    "external_endpoints.options.upstreamTypeInternal",
+                                  )
+                                : externalTypeLabel(upstream.protocols, t)}
                             </span>
                             {status && (
                               <PhaseStatus

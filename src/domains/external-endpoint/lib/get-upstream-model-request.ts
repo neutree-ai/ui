@@ -1,10 +1,5 @@
-import type { UpstreamProtocol, UpstreamSpec } from "../types";
-
-export function resolveUpstreamProtocols(
-  protocols?: readonly UpstreamProtocol[] | null,
-): UpstreamProtocol[] {
-  return protocols?.length ? [...protocols] : ["openai.chat"];
-}
+import type { UpstreamSpec } from "../types";
+import { resolveUpstreamProtocols } from "./upstream-protocols";
 
 export function externalProbe(entry: UpstreamSpec) {
   return {

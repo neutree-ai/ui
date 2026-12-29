@@ -10,41 +10,24 @@ import { useTranslation } from "@/foundation/lib/i18n";
 import { protocolOptions } from "../lib/upstream-protocols";
 import type { UpstreamProtocol } from "../types";
 
-type Props = Pick<
+type Props = Omit<
   ComponentPropsWithoutRef<typeof SelectTrigger>,
-  | "id"
-  | "aria-describedby"
-  | "aria-invalid"
-  | "aria-label"
-  | "onBlur"
-  | "disabled"
+  "value" | "onChange"
 > & {
   value?: UpstreamProtocol[] | null;
   onChange?: (value: UpstreamProtocol[]) => void;
 };
 
 const UpstreamProtocolsField = forwardRef<HTMLButtonElement, Props>(
-  function UpstreamProtocolsField(
-    { value, onChange, id, onBlur, disabled, ...aria },
-    ref,
-  ) {
+  function UpstreamProtocolsField({ value, onChange, ...triggerProps }, ref) {
     const { t } = useTranslation();
     const { options, selectedOption } = protocolOptions(value, t);
     return (
       <Select
         value={selectedOption.value}
         onValueChange={(next) => onChange?.([...options[Number(next)].ids])}
-        disabled={disabled}
       >
-        <SelectTrigger
-          ref={ref}
-          id={id}
-          onBlur={onBlur}
-          disabled={disabled}
-          aria-label={aria["aria-label"]}
-          aria-invalid={aria["aria-invalid"]}
-          aria-describedby={aria["aria-describedby"]}
-        >
+        <SelectTrigger ref={ref} {...triggerProps}>
           <SelectValue>{selectedOption.label}</SelectValue>
         </SelectTrigger>
         <SelectContent>

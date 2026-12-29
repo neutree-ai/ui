@@ -589,6 +589,69 @@ describe("useVariablesInput", () => {
   });
 });
 
+describe("useVariablesInput in JSON mode", () => {
+  const schema: Schema = {
+    count: { type: "integer" },
+    ratio: { type: "float" },
+    list: { type: "array" },
+  };
+  const saveRow = (key: string, raw: string) => {
+    const onChange = vi.fn();
+    const { result } = renderHook(() =>
+      useVariablesInput({
+        value: { taken: 1 },
+        onChange,
+        schema,
+        unknownValueMode: "json",
+        validateKey: (name) => (name === "reserved" ? "bad key" : undefined),
+        validateValue: (value) => (value === 13 ? "bad value" : undefined),
+      }),
+    );
+    const { id } = result.current.editingRows[0];
+    fillEditingRow(result, id, key, raw);
+    act(() => {
+      result.current.saveEditingRow(id);
+    });
+    return { onChange, error: result.current.editingRowErrors[id] };
+  };
+
+  it.each([
+    { key: "vendor", raw: '"true"', saved: "true" },
+    { key: "vendor", raw: "true", saved: true },
+    { key: "vendor", raw: "null", saved: null },
+    { key: "vendor", raw: "1.5", saved: 1.5 },
+    { key: "vendor", raw: '{"ok":false}', saved: { ok: false } },
+    { key: "count", raw: "2", saved: 2 },
+    { key: "ratio", raw: "0.5", saved: 0.5 },
+    { key: "list", raw: "[1]", saved: [1] },
+  ])("saves $key $raw", ({ key, raw, saved }) => {
+    const { onChange } = saveRow(key, raw);
+    expect(onChange).toHaveBeenCalledWith({ taken: 1, [key]: saved });
+  });
+
+  it.each([
+    { key: "vendor", raw: "text", error: "invalidJsonLiteral" },
+    { key: "vendor", raw: "", error: "valueRequired" },
+    { key: "taken", raw: "2", error: "duplicateKey" },
+    { key: "count", raw: "1.5", error: "invalidPatternValue" },
+    { key: "ratio", raw: "x", error: "invalidPatternValue" },
+    { key: "list", raw: "{}", error: "invalidJsonValue" },
+  ])("refuses $key $raw: $error", ({ key, raw, error }) => {
+    const result = saveRow(key, raw);
+    expect(result.error).toBe(`components.variablesInput.${error}`);
+    expect(result.onChange).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { key: "reserved", raw: "1", error: "bad key" },
+    { key: "vendor", raw: "13", error: "bad value" },
+  ])("refuses what the caller refuses: $error", ({ key, raw, error }) => {
+    const result = saveRow(key, raw);
+    expect(result.error).toBe(error);
+    expect(result.onChange).not.toHaveBeenCalled();
+  });
+});
+
 describe("useVariablesInput with strict rows", () => {
   it.each([
     {

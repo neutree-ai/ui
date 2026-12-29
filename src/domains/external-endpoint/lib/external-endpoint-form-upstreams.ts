@@ -4,7 +4,7 @@ import type {
   UpstreamSpec,
 } from "@/domains/external-endpoint/types";
 import type { BaseStatus } from "@/foundation/types/basic-types";
-import { resolveUpstreamProtocols } from "./get-upstream-model-request";
+import { resolveUpstreamProtocols } from "./upstream-protocols";
 
 /** A new external upstream: bearer auth, empty URL and credential, no mapping. */
 export const blankExternalUpstream = (): UpstreamSpec => ({

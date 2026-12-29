@@ -99,7 +99,38 @@ describe("route", () => {
       expect(beforeSubmit()).toBe(false);
     });
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    screen.getByText("components.variablesInput.invalidJsonValue");
+    screen.getByText("components.variablesInput.invalidJsonLiteral");
+  });
+
+  it("warns about a default the target's protocol does not support", () => {
+    renderEditor([makeRoute({ default_parameters: { seed: 1 } })], {
+      providers: [
+        { label: "a", value: "a", protocols: ["anthropic.messages"] },
+      ],
+    });
+    fireEvent.click(screen.getByRole("button", { name: /seed: 1/ }));
+    screen.getByText(/defaultParametersWarning:seed/);
+  });
+
+  it.each([
+    { key: "model", raw: "1", error: "reservedParameter" },
+    { key: "vendor", raw: "9007199254740992", error: "unsafeParameterNumber" },
+  ])("refuses the default $key = $raw", ({ key, raw, error }) => {
+    const { onChange } = renderEditor([makeRoute()]);
+    fireEvent.click(
+      screen.getByText("external_endpoints.sections.defaultParameters"),
+    );
+    change(
+      screen.getByPlaceholderText("components.variablesInput.selectOrTypeKey"),
+      key,
+    );
+    const input = screen.getByPlaceholderText(
+      "components.variablesInput.jsonLiteral",
+    );
+    change(input, raw);
+    fireEvent.blur(input);
+    screen.getByText(`external_endpoints.validation.${error}`);
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it("commits a suggested effort and clears the last default", () => {

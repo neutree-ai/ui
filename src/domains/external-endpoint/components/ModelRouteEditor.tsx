@@ -52,7 +52,7 @@ import {
   type RouteStrategy,
 } from "../lib/route-strategy";
 import { getRouteStrategyError } from "../lib/validate-route-strategy";
-import type { ModelRoute, ModelRouteTarget, UpstreamSpec } from "../types";
+import type { ModelRoute, ModelRouteTarget, UpstreamProtocol } from "../types";
 import UpstreamModelInput, {
   UpstreamConnectionWarning,
 } from "./UpstreamModelInput";
@@ -66,8 +66,8 @@ type Props = {
     label: string;
     value: string;
     modelListRequest?: ReturnType<typeof getUpstreamModelRequest>;
+    protocols?: UpstreamProtocol[];
   }[];
-  upstreams?: UpstreamSpec[];
   onQuickCreate?: (routeIndex: number, targetIndex: number) => void;
   focusModel?: string;
   /**
@@ -163,7 +163,6 @@ export default function ModelRouteEditor({
   value = [],
   onChange,
   providers,
-  upstreams = [],
   onQuickCreate,
   focusModel,
   modelSources,
@@ -732,7 +731,7 @@ export default function ModelRouteEditor({
             )}
             <DefaultParameters
               value={route.default_parameters}
-              protocols={routeTargetProtocols(route.targets, upstreams)}
+              protocols={routeTargetProtocols(providers, route.targets)}
               onChange={(default_parameters) =>
                 updateRoute(index, { ...route, default_parameters })
               }

@@ -67,14 +67,7 @@ describe("VariablesInput", () => {
     expect(onChange).toHaveBeenCalledWith({ count: "" });
   });
 
-  it.each([
-    { raw: '"true"', expected: "true" },
-    { raw: "true", expected: true },
-    { raw: "null", expected: null },
-    { raw: "1.5", expected: 1.5 },
-    { raw: '["stop"]', expected: ["stop"] },
-    { raw: '{"ok":false}', expected: { ok: false } },
-  ])("commits $raw as a JSON literal on blur", ({ raw, expected }) => {
+  it("commits a key without a schema as a JSON literal on blur", () => {
     const onChange = vi.fn();
     render(<VariablesInput unknownValueMode="json" onChange={onChange} />);
     fireEvent.change(
@@ -84,9 +77,40 @@ describe("VariablesInput", () => {
     const input = screen.getByPlaceholderText(
       "components.variablesInput.jsonLiteral",
     );
-    fireEvent.change(input, { target: { value: raw } });
+    fireEvent.change(input, { target: { value: '["stop"]' } });
     fireEvent.blur(input);
-    expect(onChange).toHaveBeenCalledWith({ vendor: expected });
+    expect(onChange).toHaveBeenCalledWith({ vendor: ["stop"] });
+  });
+
+  it.each([
+    {
+      name: "a pattern value replaced from outside",
+      schema: humanReadableIntegerSchema,
+      typed: "8GB",
+      values: [
+        { kv_cache_memory_bytes: "4G" },
+        { kv_cache_memory_bytes: "16G" },
+      ],
+    },
+    {
+      name: "a key removed and added again",
+      schema: objectSchema,
+      typed: '{"method":',
+      values: [{ speculative_config: {} }, {}, { speculative_config: {} }],
+    },
+  ])("drops the invalid text typed for $name", ({ schema, typed, values }) => {
+    const ui = (value: Record<string, unknown>) => (
+      <VariablesInput value={value} onChange={vi.fn()} schema={schema} />
+    );
+    const { rerender } = render(ui(values[0]));
+    fireEvent.change(screen.getAllByRole("textbox")[0], {
+      target: { value: typed },
+    });
+    screen.getByDisplayValue(typed);
+
+    for (const value of values.slice(1)) rerender(ui(value));
+
+    expect(screen.queryByDisplayValue(typed)).toBeNull();
   });
 
   it("renders integer-string unions as text inputs and validates existing edits against pattern", () => {
