@@ -3,8 +3,8 @@ import type {
   EndpointPlacement,
   ResourceSpec,
 } from "@/domains/endpoint/types";
+import { getCapabilityAvailability } from "@/foundation/accelerator/capability-availability";
 import { getDeviceOrder } from "@/foundation/accelerator/device-resource-utils";
-import { getCapabilityAvailability } from "@/foundation/accelerator/feature-availability";
 import { compareNodeLabels } from "@/foundation/type/node-labels";
 import type { ClusterResourceInfo } from "@/foundation/types/resource-types";
 import type { AcceleratorCapabilities } from "@/foundation/types/system-types";

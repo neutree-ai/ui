@@ -182,11 +182,12 @@ Use the latest CLI when updating endpoints. The UI ships with the API.
 Kubernetes accepts `spec.placement.node_selector` (all labels must match)
 and `device_selector` (node and physical device IDs) independently or together.
 The effective pool is their intersection with template and cache constraints.
-Manual selection uses the accelerator plugin's `device_placement` rule from
+Manual selection uses the plugin's `device_placement` requirements from
 `GET /api/v1/system/info` under `capabilities.accelerators`, the running cluster version (minimum
-`v1.3.0` for HAMi device placement) and the cluster's virtualization setting.
+`v1.3.0` for HAMi device placement) and the dependencies in `requires`. HAMi requires
+accelerator virtualization to be enabled.
 Component readiness does not control device choices. The separate `device_cordon` gate does
-not apply to placement. Existing selections remain removable if the rule is unavailable.
+not apply to placement. Existing selections remain removable if the capability is unavailable.
 The optional label picker reads the scheduling inventory. Values are unique
 per key and counted across nodes satisfying the other labels. Picking the same
 key replaces its value. Empty values match only nodes carrying the key.

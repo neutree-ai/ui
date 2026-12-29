@@ -31,12 +31,12 @@ const cluster: EndpointClusterRef = {
   spec: { type: "kubernetes", accelerator_virtualization: { enabled: true } },
   status: { version: "v1.3.0" },
 };
-const rule = {
+const requirements = {
   cluster_types: ["kubernetes"],
   min_cluster_version: "v1.3.0",
   requires: ["accelerator_virtualization"],
 };
-const capabilities = { nvidia_gpu: { device_placement: rule } };
+const capabilities = { nvidia_gpu: { device_placement: requirements } };
 const resources = {
   cpu: 2,
   memory: 4,
@@ -49,7 +49,7 @@ describe("endpoint placement", () => {
     expect(placementDevices(cluster, resources, nodes, null, {})).toEqual([]);
     const newer = {
       nvidia_gpu: {
-        device_placement: { ...rule, min_cluster_version: "1.3.1-0" },
+        device_placement: { ...requirements, min_cluster_version: "1.3.1-0" },
       },
     };
     expect(placementDevices(cluster, resources, nodes, null, newer)).toEqual(
@@ -234,7 +234,7 @@ describe("endpoint placement", () => {
     });
   });
 
-  it("keeps missing devices removable without a placement rule", () => {
+  it("keeps missing devices removable without placement requirements", () => {
     const selected = toggleDevice(labels, "other", "missing");
     expect(
       placementDevices(cluster, resources, nodes, selected, undefined),

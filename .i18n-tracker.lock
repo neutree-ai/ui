@@ -37,7 +37,7 @@
   "src/pages/dashboard/Dashboard.tsx": "427e96c20584bd2186437850572eb3c8",
   "src/pages/clusters/create.tsx": "67a79a7950c8b343068dc11fbdc33098",
   "src/pages/clusters/edit.tsx": "c84926d389c03552a44c1f2c6dcbb0f8",
-  "src/pages/clusters/list.tsx": "c04c20eee9f6da0b58f562ec41fb37d7",
+  "src/pages/clusters/list.tsx": "5de273039621c087111f0cbafd60f84d",
   "src/pages/clusters/show.tsx": "dfd0679258c5d50b9ba37ac83b367d30",
   "src/pages/api-keys/list.tsx": "35b3f5c23e78a327bd86157ef014c9e9",
   "src/pages/api-keys/show.tsx": "1736e842c5570544a2387c8622c8a2f1",
@@ -652,7 +652,7 @@
   "src/foundation/endpoint-phase/endpoint-phases.ts": "f65b7cede0632002bdefe60fdff6af4a",
   "src/foundation/role/PhaseStatus.tsx": "597cc6ef5412c8ee50a89a4c30e8b1ec",
   "src/foundation/role/phases.ts": "099ff8b227aa9bdbbf7b198569fadc21",
-  "src/domains/cluster/lib/detail-fields.tsx": "c54e122cbcfd52490b68a2de6a906541",
+  "src/domains/cluster/lib/detail-fields.tsx": "d3bdc7fbf309c9d23871f3197f014e25",
   "src/domains/endpoint/lib/detail-fields.tsx": "19fbfe619f87024396ce7db75843a6af",
   "src/domains/engine/lib/detail-fields.ts": "b36ead389cfb1d1f4a6e4c4b5ff4b5a0",
   "src/domains/external-endpoint/lib/detail-fields.ts": "9ee23c54285404420382e49fb2efeded",
@@ -944,7 +944,7 @@
   "src/foundation/scene/ResourceTabs.tsx": "c5757ac796ad6a946c22cd7996424083",
   "src/foundation/scene/resource-nav.ts": "82526e62eb9fbe30ed949b3a847eb808",
   "src/domains/cluster/components/SshKeyFileButton.tsx": "b931a136f2db5de6e1e185485d2705bb",
-  "src/domains/cluster/lib/device-cordon.ts": "a4fe9d891c116928a7a81c12ec701ac1",
+  "src/domains/cluster/lib/device-cordon.ts": "7fdb00591d3aed17224f435c2bb390e0",
   "src/domains/cluster/components/SchedulingEditor.tsx": "17a4a3b3224f1b1ac974e338ba780059",
   "src/foundation/accelerator/SchedulingStatus.tsx": "d9e2284b55f3ba79d315bb7c1d9977c0",
   "src/domains/cluster/components/NodeLabelEditor.tsx": "60107d30db61e54364aef3df45de7124",
@@ -954,6 +954,6 @@
   "src/foundation/type/node-labels.ts": "f7083560ab9a78cd1944ffb5f5f4c9c2",
   "src/domains/endpoint/components/EndpointPlacementFields.tsx": "7f4c35e181bcfb68722edbf2279130e6",
   "src/domains/endpoint/components/EndpointPlacementSummary.tsx": "54c1cd5ed1b860e3bffcf2d042e4e07e",
-  "src/domains/endpoint/lib/placement.ts": "c9b2978afa77d5bea10a153ee118fba4",
-  "src/foundation/accelerator/feature-availability.ts": "cb276a5b3a5be21059485732f10e75a0"
+  "src/domains/endpoint/lib/placement.ts": "b6551084dfb0b73b6a5ab456d8f78859",
+  "src/foundation/accelerator/capability-availability.ts": "cb276a5b3a5be21059485732f10e75a0"
 }

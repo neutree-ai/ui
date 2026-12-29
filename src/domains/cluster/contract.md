@@ -53,7 +53,7 @@ Masking and credential export: `src/foundation/contract.md`, “Masked fields”
 - Secret input: `omitEmptyUntouched` (`foundation/role/touched-fields.ts`), edit hint
   `common.messages.leaveEmptyToKeepValue`.
 - Columns `useMetadataColumns`; time `Timestamp`; empty marker `EmptyValue`; type label `ClusterType` (other values as
-  is); `getAccessModeLabel`; `isAcceleratorVirtualizationEnabled` (`foundation/accelerator/feature-availability.ts`); type checks
+  is); `getAccessModeLabel`; `isAcceleratorVirtualizationEnabled` (`foundation/accelerator/capability-availability.ts`); type checks
   `isSshCluster` / `isKubernetesCluster` (`lib/cluster-type.ts`).
 - Device observations and placement: `src/foundation/contract.md`, “Accelerator resources”.
 - Version (`ClusterVersion`, list and show): `status.version` (what runs); `Upgrading` adds `-> spec.version`

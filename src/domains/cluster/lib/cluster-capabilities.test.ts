@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   getCapabilityAvailability,
   isCapabilityEnabled,
-} from "@/foundation/accelerator/feature-availability";
+} from "@/foundation/accelerator/capability-availability";
 import { bareKubernetesCluster } from "../testing/visual-fixtures";
 
 const cluster = {

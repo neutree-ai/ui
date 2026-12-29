@@ -1,10 +1,10 @@
 import type { Cluster } from "@/domains/cluster/types";
+import { getCapabilityAvailability } from "@/foundation/accelerator/capability-availability";
 import {
   compareDevicesByOrderThenUuid,
   getNodeSpec,
   getSchedulingState,
 } from "@/foundation/accelerator/device-resource-utils";
-import { getCapabilityAvailability } from "@/foundation/accelerator/feature-availability";
 import type { DeviceResource } from "@/foundation/types/resource-types";
 import type { AcceleratorCapabilities } from "@/foundation/types/system-types";
 import { buildNodePolicyUpdate } from "./node-policy";
