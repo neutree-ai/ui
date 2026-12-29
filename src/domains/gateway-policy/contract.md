@@ -43,7 +43,7 @@ all other policies default closed. Only Request accepts Header Modifier and Syst
 - content_guardrail requires keywords or PII types. Keywords are 1–32 unique case-sensitive
   nonblank literals (1–64 UTF-8 bytes), action deny (initial) or audit. Only deny uses a
   nonblank 1–512 byte message. Blank uses the backend default "request blocked by content guardrail".
-  PII types are a nonempty subset of cn_phone and cn_id_card, action mask (initial) or audit.
+  PII types are a nonempty subset of email, credit_card, cn_phone and cn_id_card, action mask (initial) or audit.
   Disabled groups and their actions are omitted. Output denial stops remaining SSE chunks and
   records audit tags. Already sent tokens stay visible.
 - Input (initial) means request, output means both response and response_stream, both uses

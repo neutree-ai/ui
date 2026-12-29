@@ -12,7 +12,7 @@ export type PolicyScope =
 export type Stage = "ingress" | "request" | "response" | "response_stream";
 
 export type FailMode = "open" | "close";
-export type PiiType = "cn_phone" | "cn_id_card";
+export type PiiType = "email" | "credit_card" | "cn_phone" | "cn_id_card";
 export type GuardrailConfig = {
   keywords?: string[];
   keyword_action?: "deny" | "audit";

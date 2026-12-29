@@ -31,7 +31,12 @@ const protectedPrefixes = [
   "x-neutree-internal-",
   "x-consumer-",
 ];
-export const piiTypes: PiiType[] = ["cn_phone", "cn_id_card"];
+export const piiTypes: PiiType[] = [
+  "email",
+  "credit_card",
+  "cn_phone",
+  "cn_id_card",
+];
 
 export function prefixBytes(prefix: string) {
   return bytes.encode(prefix).length;

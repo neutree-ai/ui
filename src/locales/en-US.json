@@ -4012,8 +4012,10 @@
 			"deny": "Deny",
 			"mask": "Mask",
 			"audit": "Audit",
-			"cn_phone": "Chinese phone number",
-			"cn_id_card": "Chinese ID card"
+			"email": "Email address",
+			"credit_card": "Credit card number",
+			"cn_phone": "Phone number (China)",
+			"cn_id_card": "National ID card (China)"
 		},
 		"blocks": {
 			"text": "Text",
@@ -4109,7 +4111,7 @@
 		"descriptions": {
 			"header_modifier": "Send a tenant or business identifier to the upstream service in a request header.",
 			"system_prompt": "Add shared instructions, such as company guidelines, before each prompt.",
-			"content_guardrail": "Block keywords or mask phone and ID numbers in user input and model replies.",
+			"content_guardrail": "Detect keywords or sensitive information in user input and model replies.",
 			"custom": "Connect your own review or risk service to inspect or change traffic."
 		},
 		"api": {

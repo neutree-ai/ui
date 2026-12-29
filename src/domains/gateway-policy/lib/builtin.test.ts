@@ -1,6 +1,11 @@
 import { expect, it } from "vitest";
 import type { GuardrailConfig } from "@/domains/gateway-policy/types";
-import { builtinErrors, builtinPayload, pasteKeywords } from "./builtin";
+import {
+  builtinErrors,
+  builtinPayload,
+  pasteKeywords,
+  piiTypes,
+} from "./builtin";
 
 const base = { id: "Rule-1.v_2", fail_mode: "close" as const };
 const guard = (config: GuardrailConfig) => ({
@@ -36,7 +41,7 @@ it("accepts empty header values and rejects duplicate names and injected lines",
   });
 });
 it("measures prefix bytes and keeps significant whitespace", () => {
-  const prefix = ` ${"雪".repeat(1365)}`;
+  const prefix = ` ${"€".repeat(1365)}`;
   const prompt = (prefix: string) => ({
     ...base,
     builtin: "system_prompt" as const,
@@ -45,6 +50,9 @@ it("measures prefix bytes and keeps significant whitespace", () => {
   expect(builtinErrors(prompt(prefix))).toEqual({});
   expect(builtinPayload(prompt(prefix)).config).toEqual({ prefix });
   expect(builtinErrors(prompt(`${prefix}a`)).prefix).toBeDefined();
+});
+it("keeps global PII options before regional formats", () => {
+  expect(piiTypes).toEqual(["email", "credit_card", "cn_phone", "cn_id_card"]);
 });
 it.each<[GuardrailConfig, string]>([
   [{}, "detection"],
@@ -57,6 +65,7 @@ it.each<[GuardrailConfig, string]>([
     "deny_message",
   ],
   [{ pii_types: ["cn_phone", "cn_phone"], pii_action: "mask" }, "pii_types"],
+  [{ pii_types: ["email", "email"], pii_action: "mask" }, "pii_types"],
   [{ pii_types: ["cn_phone"] }, "pii_action"],
 ])("requires valid enabled groups %#", (config, field) => {
   expect(builtinErrors(guard(config))[field]).toBeDefined();
