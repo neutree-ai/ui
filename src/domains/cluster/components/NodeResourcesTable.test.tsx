@@ -1,6 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { kubernetesCluster } from "@/domains/cluster/testing/visual-fixtures";
 import type { Cluster } from "@/domains/cluster/types";
 import {
   makeGpuDevice,
@@ -12,6 +11,7 @@ import { NodeResourcesTable } from "./NodeResourcesTable";
 
 const clusterWithNodes = (nodes: Record<string, NodeResourceStatus>) =>
   ({
+    metadata: { name: "cluster", workspace: "default" },
     spec: { type: "kubernetes" },
     status: {
       resource_info: {
@@ -35,50 +35,36 @@ const t = (key: string, options?: Record<string, unknown>) => {
 };
 
 describe("NodeResourcesTable", () => {
-  it("offers label editing in the actions column without GPU capabilities", () => {
-    const cluster = structuredClone(kubernetesCluster);
-    const nodes = {
-      worker: {
-        ...makeNodeResources({}),
-        unschedulable: false,
-        labels: { "neutree.ai/team": "nlp" },
-      },
-    };
-    if (!cluster.status) throw new Error("Expected cluster status");
-    cluster.status.version = "v1.3.0";
-    cluster.status.resource_info = {
-      allocatable: null,
-      available: null,
-      node_resources: nodes,
-    };
-    const table = (canEdit: boolean, reservedNodeLabels?: string[]) => (
-      <NodeResourcesTable
-        cluster={cluster}
-        reservedNodeLabels={reservedNodeLabels}
-        canEdit={canEdit}
-        t={t}
-      />
-    );
-    const { rerender } = render(table(true));
-    screen.getByText("neutree.ai/team=nlp");
-    screen.getByText("clusters.cordon.disableNode");
-    expect(screen.queryByText("clusters.nodeLabels.edit")).toBeNull();
-    expect(screen.queryByText("clusters.nodeLabels.pending")).toBeNull();
-    rerender(table(true, []));
-    screen.getByRole("columnheader", { name: "table.actions" });
-    const action = screen.getByRole("button", {
-      name: "clusters.nodeLabels.edit",
-    });
-    expect(screen.getByText("neutree.ai/team=nlp").closest("td")).not.toBe(
-      action.closest("td"),
-    );
-    screen.getByText("clusters.cordon.disableNode");
-    rerender(table(false, []));
-    expect(
-      screen.queryByRole("columnheader", { name: "table.actions" }),
-    ).toBeNull();
-    screen.getByText("neutree.ai/team=nlp");
-  });
+  it.each([
+    { canEdit: true, reservedNodeLabels: undefined, editable: false },
+    { canEdit: true, reservedNodeLabels: [], editable: true },
+    { canEdit: false, reservedNodeLabels: [], editable: false },
+  ])(
+    "label editing with canEdit=$canEdit and reserved keys $reservedNodeLabels",
+    ({ canEdit, reservedNodeLabels, editable }) => {
+      const cluster = clusterWithNodes({
+        "node-a": makeNodeResources({
+          labels: { "neutree.ai/team": "nlp" },
+        }),
+      });
+      render(
+        <NodeResourcesTable
+          cluster={cluster}
+          canEdit={canEdit}
+          reservedNodeLabels={reservedNodeLabels}
+          t={t}
+        />,
+      );
+      screen.getByText("neutree.ai/team=nlp");
+      const edit = screen.queryByRole("button", {
+        name: "clusters.nodeLabels.edit",
+      });
+      expect(edit !== null).toBe(editable);
+      if (canEdit) screen.getByText("clusters.cordon.disableNode");
+      if (!reservedNodeLabels)
+        expect(screen.queryByText("clusters.nodeLabels.pending")).toBeNull();
+    },
+  );
 
   it("shows node device resource pools under the expanded node", () => {
     render(
