@@ -16,6 +16,25 @@ export type AITrace = {
   prompt_tokens?: number;
   completion_tokens?: number;
   total_tokens?: number;
+  estimated_prompt_tokens?: number;
+  estimated_completion_tokens?: number;
+  estimated_total_tokens?: number;
+  usage_source?:
+    | "provider_final"
+    | "provider_partial"
+    | "gateway_estimate"
+    | "unsettled"
+    | (string & {});
+  stream_state?:
+    | "completed"
+    | "downstream_interrupted"
+    | "upstream_incomplete"
+    | "gateway_failed"
+    | "incomplete_unknown"
+    | (string & {});
+  termination_signal?: string;
+  message_id?: string;
+  provider_request_id?: string;
   finish_reason?: string;
   stream?: boolean;
   user_agent?: string;
@@ -49,6 +68,7 @@ export type AITraceFilterParams = {
   endpoint_name?: string;
   endpoint_type?: string;
   status?: string;
+  stream_state?: string;
   model?: string;
   api_key_id?: string;
   finish_reason?: string;

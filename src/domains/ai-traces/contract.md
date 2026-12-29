@@ -26,7 +26,13 @@ No masked fields or secret writes; bodies return as stored.
 | `request_uri`, `user_agent` | strings | optional | captured request metadata |
 | `request_model`, `response_model` | strings | optional | distinct captured model names |
 | `upstream`, `upstream_model` | strings | optional | selected routing target |
-| `prompt_tokens`, `completion_tokens`, `total_tokens` | integers | optional | malformed or missing text omitted |
+| `prompt_tokens`, `completion_tokens`, `total_tokens` | integers | optional | provider-reported exact counts only; `total_tokens` omitted on `provider_partial`; all three omitted on `gateway_estimate` and `unsettled` |
+| `estimated_prompt_tokens`, `estimated_completion_tokens`, `estimated_total_tokens` | integers | optional | gateway character-based operational estimates when final provider usage is absent and output bytes > 0 |
+| `usage_source` | string | optional | `provider_final`, `provider_partial`, `gateway_estimate`, or `unsettled` |
+| `stream_state` | string | optional | `completed`, `downstream_interrupted`, `upstream_incomplete`, `gateway_failed`, or `incomplete_unknown`; omitted on non-streaming requests and pre-commit `4xx` business rejections |
+| `termination_signal` | string | optional | protocol or transport stream end signal (`done`, `message_stop`, `response_completed`, `response_incomplete`, `downstream_cancelled`, `downstream_write_error`, `provider_error`, `upstream_eof`, `upstream_timeout`, `connect_error`, `gateway_error`, `unknown`) |
+| `message_id` | string | optional | upstream response body identifier (`id`) |
+| `provider_request_id` | string | optional | upstream response header request identifier (`X-Request-Id` / `Request-Id`) |
 | `duration_ms` | integer milliseconds | optional | float text truncated to integer |
 | `finish_reason` | string | optional | captured response value |
 | `request_body`, `response_body` | strings | optional; detail only in UI | `traceStore.Get`; chunk reassembly |
@@ -38,13 +44,34 @@ No masked fields or secret writes; bodies return as stored.
 ## Roles
 
 - Time: `Timestamp`, explicit `YYYY-MM-DD HH:mm:ss`, in list and drawer; absolute time.
-- Tokens: shared `formatTokens` in list; `TokenSummary` uses browser-locale grouping for each exact count in detail.
-  Formatting tests: `src/foundation/role/unit.test.ts`.
+- Stream outcome (`src/domains/ai-traces/lib/trace-display.ts:describeStreamState`, `status.tsx:StreamOutcomeBadge`):
+  when `stream_state` is non-empty and not `completed`, a toned chip (`STATUS_TONE` `notice` for
+  `downstream_interrupted` and `incomplete_unknown`; `serious` for `upstream_incomplete` and `gateway_failed`) renders
+  next to HTTP `StatusBadge` in both list and detail so post-commit interrupted HTTP `200` streams do not read as plain
+  `200 OK`. Detail `MetaGrid` also shows the translated `stream_state` label (`completed` included, `EmptyValue` when
+  absent). Unknown future values render raw with `notice` tone.
+- Tokens and usage source (`describeTraceTokenCell`, `describeTraceTokenDetail`, `status.tsx:TraceUsageBadge`):
+  - `provider_final` or absent `usage_source`: exact `formatTokens(total_tokens)` in list (`EmptyValue` when absent)
+    and browser-locale grouped exact `prompt` / `completion` / `total` in detail.
+  - `provider_partial`: sum of present exact parts `(prompt_tokens ?? 0) + (completion_tokens ?? 0)` (`EmptyValue`
+    when neither is present) plus `Partial` (`notice`) chip in list; exact parts (`EmptyValue` for unknown parts) plus
+    `Partial` chip in detail, with any `estimated_*` counts shown only on a separate operational-reference line.
+  - `gateway_estimate`: `~` + `formatTokens(estimated_total_tokens)` (`EmptyValue` when absent) plus `Est.` (`neutral`)
+    chip in list; `~`-prefixed estimated breakdown (`EmptyValue` for missing parts) plus `Estimated` chip and a
+    non-billed operational note in detail.
+  - `unsettled`: `Unsettled` (`notice`) chip in list and detail (with pending-settlement note in detail), separating
+    unsettled metered calls from unmetered `4xx` rejections (`EmptyValue`).
+  Formatting tests: `src/foundation/role/unit.test.ts`, `src/domains/ai-traces/lib/trace-display.test.ts`.
 - Duration: `list.tsx:formatDuration` divides milliseconds by 1000, two decimals and ` s`; missing uses `EmptyValue`.
-- Throughput: `formatThroughput` divides completion tokens by total request seconds, one decimal; header owns tok/s.
-  Missing completion tokens or zero/missing duration uses `EmptyValue`; zero tokens with nonzero duration shows 0.0.
+- Throughput (`formatTraceThroughput`): divides completion tokens by total request seconds to one decimal (header owns
+  `Tok/s`) only when `usage_source === "provider_final"` (or legacy rows with absent `usage_source` and absent or
+  `completed` `stream_state`), `completion_tokens != null`, and `duration_ms > 0`; otherwise `EmptyValue` (zero tokens
+  with positive duration shows `0.0`).
 - HTTP status: `status.tsx:StatusBadge`, `statusDescription`, `statusShortLabel`; tests in `status.test.ts`.
   Zero shows `EmptyValue`; other codes remain numeric.
+- Signals and correlation IDs in detail: `finish_reason` and `termination_signal` render in monospace (`EmptyValue`
+  when absent); `message_id` and `provider_request_id` rows render in `MetaGrid` when non-empty as monospace values
+  with a clipboard copy action (`useCopyToClipboard`).
 - Empty strings and missing counts use `EmptyValue` (`-`); missing endpoint type is blank. Stream shows On or Off.
 - An endpoint type reads as the kind's name, "Endpoint" or "External endpoint", in the filter, the endpoint
   suggestions, the table and the drawer (`src/foundation/ai-traces/endpoint-type.ts`); an unknown type as recorded.
@@ -70,7 +97,7 @@ No masked fields or secret writes; bodies return as stored.
   caps at 90 buckets and counts through the following midnight.
 - Suggestions: `fetchAITraceFilterOptions` / `handleAITraceFilterOptions` apply workspace/start/end/endpoint_type only;
   options include retained traces.
-- Export (`TraceExportButton`): same six filters and time window as list, plus csv/jsonl; no list limit or cursor.
+- Export (`TraceExportButton`): same seven filters and time window as list, plus csv/jsonl; no list limit or cursor.
   `handleExportAITraces` exports metadata only, newest first, maximum 100000 rows; CSV includes a UTF-8 BOM.
 - Create/Edit/Delete/YAML: no UI or trace write routes. Log forwarding opens Log Sink management; its contract is
   `src/domains/log-sink/contract.md`. No submit transform applies.
@@ -86,9 +113,10 @@ body or sort is sent. `traceListQuery` trims inputs; `traceFilters.clauses` appl
 | `endpoint_name` | selected or typed full name | exact endpoint_name |
 | `endpoint_type` | endpoint or external-endpoint | exact endpoint_type; intersects permission scope |
 | `status` | selected numeric string | exact response_status; no status-class expansion |
+| `stream_state` | completed, downstream_interrupted, upstream_incomplete, gateway_failed, incomplete_unknown | exact stream_state |
 | `model` | selected or typed full name | exact request_model or response_model |
 | `api_key_id` | selected UUID or URL initial value | exact api_key_id |
-| `finish_reason` | stop, length, tool_calls, content_filter | exact finish_reason |
+| `finish_reason` | stop, length, tool_calls, content_filter, error | exact finish_reason |
 | `start`, `end` | local minute or day bounds, or a preset's instants, serialized to UTC ISO | VictoriaLogs start/end parameters |
 | `limit` | 50 | integer 1 through 500; otherwise default 50 |
 | `before` | previous next_before | replaces end; forwarded without timestamp adjustment |

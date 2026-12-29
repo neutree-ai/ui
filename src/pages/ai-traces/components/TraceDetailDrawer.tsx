@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import {
+  Check,
   ChevronDown,
   ChevronRight,
   ChevronUp,
+  Copy,
   Search as SearchIcon,
   WrapText,
   X,
@@ -25,16 +27,21 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import {
+  describeTraceMeta,
+  describeTraceTokenDetail,
+} from "@/domains/ai-traces/lib/trace-display";
 import { type AITrace, fetchAITrace } from "@/foundation/ai-traces/ai-traces";
 import { endpointTypeLabel } from "@/foundation/ai-traces/endpoint-type";
 import { ApiKeyLink } from "@/foundation/api-key-reference/ApiKeyLink";
 import { Loader } from "@/foundation/components/Loader";
+import { useCopyToClipboard } from "@/foundation/hooks/use-copy-to-clipboard";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { cn } from "@/foundation/lib/utils";
 import Timestamp from "@/foundation/role/Timestamp";
 import { ShowButton } from "@/foundation/scene/ShowButton";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
-import { StatusBadge } from "../status";
+import { StatusBadge, StreamOutcomeBadge, TraceUsageBadge } from "../status";
 
 type Props = {
   trace: AITrace | null;
@@ -59,6 +66,8 @@ export const TraceDetailDrawer = ({ trace, open, onOpenChange }: Props) => {
     enabled: open && Boolean(trace?.workspace && trace?.request_id),
   });
 
+  const activeTrace = trace && detail ? { ...trace, ...detail } : trace;
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -67,16 +76,18 @@ export const TraceDetailDrawer = ({ trace, open, onOpenChange }: Props) => {
       >
         <SheetHeader>
           <SheetTitle>{t("ai_traces.detail.title")}</SheetTitle>
-          <SheetDescription>{trace ? trace.request_id : null}</SheetDescription>
+          <SheetDescription>
+            {activeTrace ? activeTrace.request_id : null}
+          </SheetDescription>
         </SheetHeader>
 
-        {trace && (
+        {activeTrace && (
           <ScrollArea className="flex-1 -mx-6 px-6">
             {/* w-0 min-w-full pins the content to the viewport width so the
                 body's overflow-x-auto scrolls internally instead of widening
                 the drawer. */}
             <div className="w-0 min-w-full space-y-4 pb-6">
-              <MetaGrid trace={trace} />
+              <MetaGrid trace={activeTrace} />
               <Separator />
               {isLoading ? (
                 <div className="flex justify-center py-12">
@@ -89,13 +100,13 @@ export const TraceDetailDrawer = ({ trace, open, onOpenChange }: Props) => {
               ) : (
                 <>
                   <BodySection
-                    key={`${trace.request_id}-request`}
+                    key={`${activeTrace.request_id}-request`}
                     title={t("ai_traces.detail.request")}
                     body={detail?.request_body}
                     kind="request"
                   />
                   <BodySection
-                    key={`${trace.request_id}-response`}
+                    key={`${activeTrace.request_id}-response`}
                     title={t("ai_traces.detail.response")}
                     body={detail?.response_body}
                     kind="response"
@@ -112,13 +123,17 @@ export const TraceDetailDrawer = ({ trace, open, onOpenChange }: Props) => {
 
 const MetaGrid = ({ trace }: { trace: AITrace }) => {
   const { t } = useTranslation();
+  const meta = describeTraceMeta(trace, t);
   return (
     <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
       <MetaRow label={t("ai_traces.detail.time")}>
         <Timestamp timestamp={trace.time} format="YYYY-MM-DD HH:mm:ss" />
       </MetaRow>
       <MetaRow label={t("ai_traces.detail.status")}>
-        <StatusBadge status={trace.response_status} />
+        <span className="inline-flex flex-wrap items-center gap-1.5">
+          <StatusBadge status={trace.response_status} />
+          <StreamOutcomeBadge streamState={trace.stream_state} />
+        </span>
       </MetaRow>
       <MetaRow label={t("ai_traces.detail.endpoint")}>
         <EndpointLink
@@ -151,11 +166,41 @@ const MetaGrid = ({ trace }: { trace: AITrace }) => {
           </span>
         )}
       </MetaRow>
-      <MetaRow label={t("ai_traces.detail.tokens")}>
-        <TokenSummary trace={trace} />
+      <MetaRow label={t("ai_traces.detail.streamState")}>
+        {meta.streamStateLabel ?? <EmptyValue />}
+      </MetaRow>
+      <MetaRow label={t("ai_traces.detail.finishReason")}>
+        {meta.finishReason ? (
+          <code className="font-mono text-xs">{meta.finishReason}</code>
+        ) : (
+          <EmptyValue />
+        )}
+      </MetaRow>
+      <MetaRow label={t("ai_traces.detail.terminationSignal")}>
+        {meta.terminationSignal ? (
+          <code className="font-mono text-xs">{meta.terminationSignal}</code>
+        ) : (
+          <EmptyValue />
+        )}
+      </MetaRow>
+      <MetaRow label={t("ai_traces.detail.usageSource")}>
+        {meta.usageSourceLabel ?? <EmptyValue />}
       </MetaRow>
       <MetaRow label={t("ai_traces.detail.apiKey")}>
         <ApiKeyLink id={trace.api_key_id} workspace={trace.workspace} />
+      </MetaRow>
+      {meta.messageId ? (
+        <MetaRow label={t("ai_traces.detail.messageId")}>
+          <CopyableMonoId value={meta.messageId} />
+        </MetaRow>
+      ) : null}
+      {meta.providerRequestId ? (
+        <MetaRow label={t("ai_traces.detail.providerRequestId")}>
+          <CopyableMonoId value={meta.providerRequestId} />
+        </MetaRow>
+      ) : null}
+      <MetaRow label={t("ai_traces.detail.tokens")} className="col-span-2">
+        <TokenSummary trace={trace} />
       </MetaRow>
     </div>
   );
@@ -163,16 +208,48 @@ const MetaGrid = ({ trace }: { trace: AITrace }) => {
 
 const MetaRow = ({
   label,
+  className,
   children,
 }: {
   label: string;
+  className?: string;
   children: React.ReactNode;
 }) => (
-  <div className="flex flex-col">
+  <div className={cn("flex flex-col", className)}>
     <span className="text-xs text-muted-foreground">{label}</span>
     <span>{children}</span>
   </div>
 );
+
+const CopyableMonoId = ({ value }: { value: string }) => {
+  const { t } = useTranslation();
+  const { copy, copied } = useCopyToClipboard();
+  return (
+    <span className="inline-flex min-w-0 items-center gap-1">
+      <code className="break-all font-mono text-xs">{value}</code>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="size-5 shrink-0 text-muted-foreground"
+        title={t("ai_traces.detail.copy")}
+        aria-label={`${value} ${t("ai_traces.detail.copy")}`}
+        onClick={() =>
+          copy(value, {
+            successMessage: t("ai_traces.detail.copySuccess"),
+            errorMessage: t("ai_traces.detail.copyFailed"),
+          })
+        }
+      >
+        {copied ? (
+          <Check className="size-3.5" />
+        ) : (
+          <Copy className="size-3.5" />
+        )}
+      </Button>
+    </span>
+  );
+};
 
 type BodyKind = "request" | "response";
 type ViewMode = "formatted" | "raw";
@@ -802,20 +879,59 @@ const Highlighted = ({
   );
 };
 
-const TokenSummary = ({ trace }: { trace: AITrace }) => {
+const TokenBreakdownLine = ({
+  prompt,
+  completion,
+  total,
+}: {
+  prompt: string | null;
+  completion: string | null;
+  total: string | null;
+}) => {
   const { t } = useTranslation();
-  const fmt = (v?: number) => (v == null ? <EmptyValue /> : v.toLocaleString());
   return (
-    <span className="text-xs">
-      <span className="font-mono">{fmt(trace.prompt_tokens)}</span>{" "}
+    <span>
+      <span className="font-mono">{prompt ?? <EmptyValue />}</span>{" "}
       {t("ai_traces.detail.tokenParts.prompt")}
       <span className="text-muted-foreground"> · </span>
-      <span className="font-mono">{fmt(trace.completion_tokens)}</span>{" "}
+      <span className="font-mono">{completion ?? <EmptyValue />}</span>{" "}
       {t("ai_traces.detail.tokenParts.completion")}
       <span className="text-muted-foreground"> · </span>
-      <span className="font-mono">{fmt(trace.total_tokens)}</span>{" "}
+      <span className="font-mono">{total ?? <EmptyValue />}</span>{" "}
       {t("ai_traces.detail.tokenParts.total")}
     </span>
+  );
+};
+
+const TokenSummary = ({ trace }: { trace: AITrace }) => {
+  const { t } = useTranslation();
+  const detail = describeTraceTokenDetail(trace, t);
+  return (
+    <div className="flex flex-col gap-1 text-xs">
+      <div className="flex flex-wrap items-center gap-1.5">
+        {detail.primary ? (
+          <TokenBreakdownLine
+            prompt={detail.primary.prompt}
+            completion={detail.primary.completion}
+            total={detail.primary.total}
+          />
+        ) : null}
+        {detail.badge ? <TraceUsageBadge badge={detail.badge} /> : null}
+      </div>
+      {detail.opsEstimate ? (
+        <div className="text-muted-foreground">
+          <span>{detail.opsEstimate.label}: </span>
+          <TokenBreakdownLine
+            prompt={detail.opsEstimate.prompt}
+            completion={detail.opsEstimate.completion}
+            total={detail.opsEstimate.total}
+          />
+        </div>
+      ) : null}
+      {detail.note ? (
+        <div className="text-muted-foreground">{detail.note}</div>
+      ) : null}
+    </div>
   );
 };
 

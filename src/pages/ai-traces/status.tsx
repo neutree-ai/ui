@@ -4,7 +4,12 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import {
+  describeStreamState,
+  type TraceBadgeDisplay,
+} from "@/domains/ai-traces/lib/trace-display";
 import { useTranslation } from "@/foundation/lib/i18n";
+import { cn } from "@/foundation/lib/utils";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
 
 // Status codes with a maintained, gateway-accurate description (includes the
@@ -86,3 +91,53 @@ export const StatusBadge = ({ status }: { status: number }) => {
     </Tooltip>
   );
 };
+
+export const StreamOutcomeBadge = ({
+  streamState,
+}: {
+  streamState?: string;
+}) => {
+  const { t } = useTranslation();
+  const outcome = describeStreamState(streamState, t);
+  if (!outcome?.isAbnormal) return null;
+
+  const badge = (
+    <Badge
+      variant="outline"
+      className={cn(
+        "whitespace-nowrap",
+        outcome.toneClass,
+        outcome.description && "cursor-help",
+      )}
+    >
+      {outcome.label}
+    </Badge>
+  );
+
+  if (!outcome.description) return badge;
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{badge}</TooltipTrigger>
+      <TooltipContent className="max-w-[260px]">
+        {outcome.description}
+      </TooltipContent>
+    </Tooltip>
+  );
+};
+
+export const TraceUsageBadge = ({ badge }: { badge: TraceBadgeDisplay }) => (
+  <Tooltip>
+    <TooltipTrigger asChild>
+      <Badge
+        variant="outline"
+        className={cn("whitespace-nowrap cursor-help", badge.toneClass)}
+      >
+        {badge.label}
+      </Badge>
+    </TooltipTrigger>
+    <TooltipContent className="max-w-[260px]">
+      {badge.description}
+    </TooltipContent>
+  </Tooltip>
+);

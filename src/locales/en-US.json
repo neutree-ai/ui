@@ -3941,6 +3941,8 @@
 			"allStatuses": "All statuses",
 			"statusSearch": "Type or pick a status code",
 			"statusHint": "Enter a 3-digit status code (100–599).",
+			"streamState": "Stream state",
+			"allStreamStates": "All stream states",
 			"model": "Request model",
 			"allModels": "All models",
 			"modelSearch": "Search or enter a model name",
@@ -4018,12 +4020,24 @@
 			"stream": "Stream",
 			"streamOn": "Streaming",
 			"streamOff": "Non-streaming",
+			"streamState": "Stream state",
+			"finishReason": "Finish reason",
+			"terminationSignal": "Termination signal",
+			"usageSource": "Usage source",
+			"messageId": "Message ID",
+			"providerRequestId": "Provider request ID",
+			"copy": "Copy",
+			"copySuccess": "Copied to clipboard",
+			"copyFailed": "Failed to copy to clipboard",
 			"tokens": "Tokens",
 			"tokenParts": {
 				"prompt": "prompt",
 				"completion": "completion",
 				"total": "total"
 			},
+			"opsEstimateLabel": "Gateway estimate (ops reference only, not billed)",
+			"gatewayEstimateNote": "Operational estimate only — excluded from billing and quota until settled.",
+			"unsettledNote": "No provider usage reported — excluded from billing and quota until settled.",
 			"apiKey": "API key",
 			"request": "Request body",
 			"response": "Response body",
@@ -4067,6 +4081,37 @@
 		"endpointTypes": {
 			"endpoint": "Endpoint",
 			"externalEndpoint": "External endpoint"
+		},
+		"streamState": {
+			"completed": "Completed",
+			"downstream_interrupted": "Client disconnected",
+			"upstream_incomplete": "Upstream incomplete",
+			"gateway_failed": "Gateway failed",
+			"incomplete_unknown": "Incomplete"
+		},
+		"streamStateDesc": {
+			"completed": "Stream completed normally with a terminal protocol event.",
+			"downstream_interrupted": "Client cancelled or closed the connection before the stream completed.",
+			"upstream_incomplete": "Upstream stream ended early, timed out, or emitted an error before completion.",
+			"gateway_failed": "Gateway failed to establish or process the stream.",
+			"incomplete_unknown": "Stream ended without a terminal protocol event."
+		},
+		"usageSource": {
+			"provider_final": "Provider final",
+			"provider_partial": "Provider partial",
+			"gateway_estimate": "Gateway estimate",
+			"unsettled": "Unsettled"
+		},
+		"usageSourceDesc": {
+			"provider_partial": "Partial exact tokens reported by the provider before interruption (billable lower bound).",
+			"gateway_estimate": "Character-based gateway estimate for operational reference only; ledger usage remains unsettled.",
+			"unsettled": "No provider usage was reported before the request ended; pending settlement."
+		},
+		"usageBadge": {
+			"partial": "Partial",
+			"estimated": "Est.",
+			"estimatedFull": "Estimated",
+			"unsettled": "Unsettled"
 		}
 	},
 	"permissions": {

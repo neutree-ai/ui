@@ -94,5 +94,46 @@ describe("TraceDetailDrawer", () => {
       screen.getByText(value);
     }
     expect(screen.queryByText("ai_traces.routing.reason")).toBeNull();
+    expect(screen.queryByText("ai_traces.detail.messageId")).toBeNull();
+    expect(screen.queryByText("ai_traces.detail.providerRequestId")).toBeNull();
+  });
+
+  it("renders interrupted stream metadata, partial usage with separate ops estimate, and copyable correlation IDs", () => {
+    render(
+      <TooltipProvider>
+        <TraceDetailDrawer
+          trace={{
+            ...trace,
+            stream: true,
+            stream_state: "upstream_incomplete",
+            termination_signal: "upstream_eof",
+            finish_reason: "error",
+            usage_source: "provider_partial",
+            prompt_tokens: 5000,
+            estimated_completion_tokens: 120,
+            estimated_total_tokens: 5120,
+            message_id: "msg_01XYZ",
+            provider_request_id: "req_prov_42",
+          }}
+          open
+          onOpenChange={vi.fn()}
+        />
+      </TooltipProvider>,
+    );
+
+    expect(
+      screen.getAllByText("ai_traces.streamState.upstream_incomplete"),
+    ).toHaveLength(2);
+    screen.getByText("upstream_eof");
+    screen.getByText("error");
+    screen.getByText("ai_traces.usageSource.provider_partial");
+    screen.getByText("ai_traces.usageBadge.partial");
+    screen.getByText((5000).toLocaleString());
+    screen.getByText(`~${(120).toLocaleString()}`);
+    screen.getByText(`~${(5120).toLocaleString()}`);
+    screen.getByText("msg_01XYZ");
+    screen.getByText("req_prov_42");
+    screen.getByRole("button", { name: "msg_01XYZ ai_traces.detail.copy" });
+    screen.getByRole("button", { name: "req_prov_42 ai_traces.detail.copy" });
   });
 });

@@ -23,6 +23,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  describeStreamState,
+  describeTraceTokenCell,
+  formatTraceThroughput,
+  STREAM_STATE_OPTIONS,
+} from "@/domains/ai-traces/lib/trace-display";
+import {
   type AITrace,
   type AITraceFilterParams,
   fetchAITraceFilterOptions,
@@ -48,7 +54,6 @@ import {
   refreshedWindow,
   type TimeWindow,
 } from "@/foundation/role/time-window";
-import { formatTokens } from "@/foundation/role/unit";
 import { EmptyState } from "@/foundation/scene/EmptyState";
 import { ListPage } from "@/foundation/scene/ListPage";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
@@ -58,7 +63,7 @@ import { StatusCodeFilter } from "./components/StatusCodeFilter";
 import { TraceDetailDrawer } from "./components/TraceDetailDrawer";
 import { TraceExportButton } from "./components/TraceExportButton";
 import { TraceStatsChart } from "./components/TraceStatsChart";
-import { StatusBadge } from "./status";
+import { StatusBadge, StreamOutcomeBadge, TraceUsageBadge } from "./status";
 
 const LIMIT = 50;
 
@@ -74,6 +79,7 @@ export const AITracesList = () => {
   const [endpointName, setEndpointName] = useState("");
   const [endpointType, setEndpointType] = useState<string>("");
   const [status, setStatus] = useState<string>("");
+  const [streamState, setStreamState] = useState<string>("");
   const [model, setModel] = useState("");
   // Pre-fill the api-key filter from ?api_key_id=… so the API-key detail page's
   // "view call logs" link lands here scoped to that key.
@@ -85,7 +91,13 @@ export const AITracesList = () => {
     presetWindow({ days: 7 }),
   );
   const scoped = Boolean(
-    endpointName || endpointType || status || model || apiKeyId || finishReason,
+    endpointName ||
+      endpointType ||
+      status ||
+      streamState ||
+      model ||
+      apiKeyId ||
+      finishReason,
   );
   const [selected, setSelected] = useState<AITrace | null>(null);
 
@@ -126,6 +138,7 @@ export const AITracesList = () => {
     endpoint_name: endpointName || undefined,
     endpoint_type: endpointType || undefined,
     status: status || undefined,
+    stream_state: streamState || undefined,
     model: model || undefined,
     api_key_id: apiKeyId || undefined,
     finish_reason: finishReason || undefined,
@@ -254,6 +267,27 @@ export const AITracesList = () => {
         />
         <EndpointTypeFilter value={endpointType} onChange={setEndpointType} />
         <StatusCodeFilter value={status} onChange={setStatus} />
+        <Select
+          value={streamState || "all"}
+          onValueChange={(v) => setStreamState(v === "all" ? "" : v)}
+        >
+          <SelectTrigger
+            className="w-[180px]"
+            data-testid="stream-state-filter"
+          >
+            <SelectValue placeholder={t("ai_traces.filters.streamState")} />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">
+              {t("ai_traces.filters.allStreamStates")}
+            </SelectItem>
+            {STREAM_STATE_OPTIONS.map((option) => (
+              <SelectItem key={option} value={option}>
+                {describeStreamState(option, t)?.label ?? option}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <SearchFilter
           allowTyped
           className="w-[200px]"
@@ -282,6 +316,7 @@ export const AITracesList = () => {
             <SelectItem value="length">length</SelectItem>
             <SelectItem value="tool_calls">tool_calls</SelectItem>
             <SelectItem value="content_filter">content_filter</SelectItem>
+            <SelectItem value="error">error</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -348,84 +383,98 @@ export const AITracesList = () => {
                 </TableCell>
               </TableRow>
             )}
-            {items.map((row) => (
-              <TableRow
-                // request_id is unique only within a workspace; the All view
-                // mixes workspaces, so qualify the key to avoid collisions.
-                key={`${row.workspace}/${row.request_id}`}
-                className="cursor-pointer hover:bg-muted/50"
-                onClick={() => setSelected(row)}
-              >
-                <TableCell className="font-mono text-xs">
-                  <Timestamp
-                    timestamp={row.time}
-                    format="YYYY-MM-DD HH:mm:ss"
-                  />
-                </TableCell>
-                {isAllWorkspaces && (
-                  <TableCell className="text-sm truncate max-w-[140px]">
-                    {row.workspace || <EmptyValue />}
+            {items.map((row) => {
+              const tokenCell = describeTraceTokenCell(row, t);
+              const throughput = formatTraceThroughput(row);
+              return (
+                <TableRow
+                  // request_id is unique only within a workspace; the All view
+                  // mixes workspaces, so qualify the key to avoid collisions.
+                  key={`${row.workspace}/${row.request_id}`}
+                  className="cursor-pointer hover:bg-muted/50"
+                  onClick={() => setSelected(row)}
+                >
+                  <TableCell className="font-mono text-xs">
+                    <Timestamp
+                      timestamp={row.time}
+                      format="YYYY-MM-DD HH:mm:ss"
+                    />
                   </TableCell>
-                )}
-                <TableCell>
-                  <div className="text-sm">
-                    {row.endpoint_name || <EmptyValue />}
-                  </div>
-                  <div className="text-xs text-muted-foreground">
-                    {endpointTypeLabel(row.endpoint_type, t)}
-                  </div>
-                </TableCell>
-                <TableCell className="text-sm">
-                  {userAgentToApp(row.user_agent) || <EmptyValue />}
-                </TableCell>
-                <TableCell className="text-sm">
-                  {row.request_model || row.response_model || <EmptyValue />}
-                </TableCell>
-                <TableCell className="text-sm">
-                  {row.upstream || row.upstream_model ? (
-                    <>
-                      <div>{row.upstream || <EmptyValue />}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {row.upstream_model || <EmptyValue />}
-                      </div>
-                    </>
-                  ) : (
-                    <EmptyValue />
+                  {isAllWorkspaces && (
+                    <TableCell className="text-sm truncate max-w-[140px]">
+                      {row.workspace || <EmptyValue />}
+                    </TableCell>
                   )}
-                </TableCell>
-                <TableCell>
-                  <StatusBadge status={row.response_status} />
-                </TableCell>
-                <TableCell className="max-w-[140px] text-sm">
-                  <ApiKeyLabel
-                    name={keysById.get(row.api_key_id ?? "")?.metadata?.name}
-                    displayName={
-                      keysById.get(row.api_key_id ?? "")?.metadata?.display_name
-                    }
-                    description={
-                      keysById.get(row.api_key_id ?? "")?.spec?.description
-                    }
-                  />
-                </TableCell>
-                {/* Readings stay on one line: a wrapped value lifts its row
-                    out of the grid and reads as a second format in the same
-                    column. Tok/s names its unit in the header and leaves it
-                    out of the cells, so a longer reading widens the column
-                    instead of breaking inside it. */}
-                <TableCell className="text-right font-mono text-xs whitespace-nowrap">
-                  {formatTokens(row.total_tokens) ?? <EmptyValue />}
-                </TableCell>
-                <TableCell className="text-right font-mono text-xs whitespace-nowrap">
-                  {formatThroughput(row.completion_tokens, row.duration_ms)}
-                </TableCell>
-                <TableCell className="text-right font-mono text-xs whitespace-nowrap">
-                  {formatDuration(row.duration_ms)}
-                </TableCell>
-                <TableCell className="text-xs font-mono">
-                  {row.finish_reason || <EmptyValue />}
-                </TableCell>
-              </TableRow>
-            ))}
+                  <TableCell>
+                    <div className="text-sm">
+                      {row.endpoint_name || <EmptyValue />}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {endpointTypeLabel(row.endpoint_type, t)}
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-sm">
+                    {userAgentToApp(row.user_agent) || <EmptyValue />}
+                  </TableCell>
+                  <TableCell className="text-sm">
+                    {row.request_model || row.response_model || <EmptyValue />}
+                  </TableCell>
+                  <TableCell className="text-sm">
+                    {row.upstream || row.upstream_model ? (
+                      <>
+                        <div>{row.upstream || <EmptyValue />}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {row.upstream_model || <EmptyValue />}
+                        </div>
+                      </>
+                    ) : (
+                      <EmptyValue />
+                    )}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    <div className="inline-flex items-center gap-1.5">
+                      <StatusBadge status={row.response_status} />
+                      <StreamOutcomeBadge streamState={row.stream_state} />
+                    </div>
+                  </TableCell>
+                  <TableCell className="max-w-[140px] text-sm">
+                    <ApiKeyLabel
+                      name={keysById.get(row.api_key_id ?? "")?.metadata?.name}
+                      displayName={
+                        keysById.get(row.api_key_id ?? "")?.metadata
+                          ?.display_name
+                      }
+                      description={
+                        keysById.get(row.api_key_id ?? "")?.spec?.description
+                      }
+                    />
+                  </TableCell>
+                  {/* Readings stay on one line: a wrapped value lifts its row
+                      out of the grid and reads as a second format in the same
+                      column. Tok/s names its unit in the header and leaves it
+                      out of the cells, so a longer reading widens the column
+                      instead of breaking inside it. */}
+                  <TableCell className="text-right font-mono text-xs whitespace-nowrap">
+                    <span className="inline-flex items-center justify-end gap-1.5">
+                      {tokenCell.text ??
+                        (tokenCell.showEmptyValue ? <EmptyValue /> : null)}
+                      {tokenCell.badge ? (
+                        <TraceUsageBadge badge={tokenCell.badge} />
+                      ) : null}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-right font-mono text-xs whitespace-nowrap">
+                    {throughput ?? <EmptyValue />}
+                  </TableCell>
+                  <TableCell className="text-right font-mono text-xs whitespace-nowrap">
+                    {formatDuration(row.duration_ms)}
+                  </TableCell>
+                  <TableCell className="text-xs font-mono">
+                    {row.finish_reason || <EmptyValue />}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       </div>
@@ -460,20 +509,6 @@ function userAgentToApp(ua?: string): string {
   if (ua.includes("openrouter")) return "OpenRouter";
   const m = ua.match(/^[^/\s]+/);
   return m ? m[0] : ua.slice(0, 24);
-}
-
-// formatThroughput renders completion tokens per second as "X.X". The unit is
-// the column header's job; repeating "tok/s" in every row is what pushed the
-// larger readings past the width the column allows.
-function formatThroughput(
-  completionTokens?: number,
-  durationMs?: number,
-): React.ReactNode {
-  if (completionTokens == null || !durationMs) {
-    return <EmptyValue />;
-  }
-  const tps = completionTokens / (durationMs / 1000);
-  return tps.toFixed(1);
 }
 
 // formatDuration renders the request duration in seconds with 2 decimals.

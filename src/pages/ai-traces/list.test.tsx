@@ -350,6 +350,50 @@ describe("AITracesList readings column", () => {
     screen.getByText("155.2");
     expect(screen.queryByText(/tok\/s/)).toBeNull();
   });
+
+  it("distinguishes interrupted 200 streams with outcome and usage badges and suppresses untrustworthy throughput", () => {
+    listState.items = [
+      trace({
+        stream_state: "downstream_interrupted",
+        usage_source: "gateway_estimate",
+        prompt_tokens: undefined,
+        completion_tokens: undefined,
+        total_tokens: undefined,
+        estimated_total_tokens: 1250,
+        duration_ms: 4000,
+      }),
+    ];
+
+    renderList();
+
+    screen.getByText("200");
+    screen.getByText("ai_traces.streamState.downstream_interrupted");
+    screen.getByText("~1.25K");
+    screen.getByText("ai_traces.usageBadge.estimated");
+    expect(screen.queryByText("312.5")).toBeNull();
+  });
+});
+
+describe("AITracesList stream state filter", () => {
+  it("forwards stream_state to list and export queries and scopes out the overview chart", () => {
+    renderList();
+    screen.getByText("workspace-chart");
+
+    fireEvent.click(screen.getByTestId("stream-state-filter"));
+    fireEvent.click(
+      screen.getByRole("option", {
+        name: "ai_traces.streamState.downstream_interrupted",
+      }),
+    );
+
+    expect(lastQueryArgs()).toMatchObject({
+      stream_state: "downstream_interrupted",
+    });
+    expect(exportParams()).toMatchObject({
+      stream_state: "downstream_interrupted",
+    });
+    expect(screen.queryByText("workspace-chart")).toBeNull();
+  });
 });
 
 describe("AITracesList without trace permission", () => {
