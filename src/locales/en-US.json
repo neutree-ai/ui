@@ -2819,6 +2819,9 @@
 	"model_service": {
 		"title": "Model Service"
 	},
+	"evaluation": {
+		"title": "Evaluation"
+	},
 	"model_gateway": {
 		"title": "Model Gateway"
 	},

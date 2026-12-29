@@ -1,6 +1,6 @@
 {
   "vite.config.ts": "dcae711c26387fe932751f63e86da8fe",
-  "src/App.tsx": "199166808e4ea74a8dc67bb75a7eb4e6",
+  "src/App.tsx": "91d3614ab027e8a833ad609760099c24",
   "src/Root.tsx": "dd7ccc8e83bb3cb7f8c8fb879e4aa203",
   "src/index.tsx": "eea917dfd0f718cd42c34525bfc8cf21",
   "src/pages/workspaces/create.tsx": "2a3eaf3d1834a8877091d1c74ee4d2d3",

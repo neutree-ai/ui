@@ -1,6 +1,7 @@
 import { matchResourceFromRoute } from "@refinedev/core";
 import { describe, expect, it } from "vitest";
 import { resources } from "./App";
+import enUS from "./locales/en-US.json";
 
 describe("Log Forwarding resource", () => {
   it.each([
@@ -31,7 +32,31 @@ describe("Alerting resources", () => {
   });
 });
 
-describe("Model service resources", () => {
+describe("Evaluation resources", () => {
+  it("groups benchmarks and datasets between Model Service and Model Gateway", () => {
+    const groups = resources.filter((r) => !r.meta?.parent).map((r) => r.name);
+    const start = groups.indexOf("model_service");
+    expect(groups.slice(start, start + 3)).toEqual([
+      "model_service",
+      "evaluation",
+      "model_gateway",
+    ]);
+
+    const childrenOf = (parent: string) =>
+      resources.filter((r) => r.meta?.parent === parent).map((r) => r.name);
+    expect(childrenOf("evaluation")).toEqual(["benchmarks", "datasets"]);
+    expect(childrenOf("model_service")).toEqual([
+      "model_registries",
+      "model_catalogs",
+      "engines",
+      "endpoints",
+    ]);
+  });
+
+  it("has a title for the group", () => {
+    expect(enUS.evaluation.title).toBe("Evaluation");
+  });
+
   it.each([
     ["datasets", "dataset:read"],
     ["benchmarks", "benchmark:read"],
