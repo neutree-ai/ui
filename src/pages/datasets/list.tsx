@@ -65,7 +65,9 @@ export const DatasetsList = () => {
             id="source"
             enableHiding
             cell={({ row }) => (
-              <DatasetSource dataset={row.original as Dataset} />
+              <div className="max-w-56">
+                <DatasetSource dataset={row.original as Dataset} />
+              </div>
             )}
           />
           <Table.Column

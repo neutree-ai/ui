@@ -27,6 +27,16 @@ vi.mock("@/foundation/role/WorkspaceField", () => ({
     </button>
   ),
 }));
+vi.mock("@/foundation/role/TimeRangePicker", () => ({
+  TimeRangePicker: ({ onChange }: { onChange: (value: object) => void }) => (
+    <button
+      type="button"
+      onClick={() => onChange({ start: "2026-12-01", end: "2026-12-02" })}
+    >
+      other time range
+    </button>
+  ),
+}));
 
 import { useDatasetForm } from "./use-dataset-form";
 
@@ -57,12 +67,10 @@ const pick = (filter: string, option: string) => {
 it("clears the filters of the workspace when it changes", async () => {
   const { result } = show();
   const { setValue, getValues } = result.current.form;
+  pick("ai_traces.filters.endpointType", "endpointTypes.endpoint$");
   pick("ai_traces.filters.endpoint", "chat");
   pick("ai_traces.filters.model", "qwen");
-  act(() => {
-    setValue("endpoint_type", "endpoint");
-    setValue("api_key_id", "k1");
-  });
+  act(() => setValue("api_key_id", "k1"));
   expect(getValues("endpoint")).toBe("chat");
   expect(getValues("model")).toBe("qwen");
 
@@ -90,18 +98,134 @@ it("clears the endpoint when the type changes", () => {
   const { result } = show();
   pick("ai_traces.filters.endpoint", "chat");
   expect(result.current.form.getValues("endpoint_type")).toBe("endpoint");
-  fireEvent.click(
-    screen.getByRole("combobox", { name: "ai_traces.filters.endpointType" }),
-  );
-  fireEvent.click(
-    screen.getByRole("option", {
-      name: "ai_traces.endpointTypes.externalEndpoint",
-    }),
-  );
+  pick("ai_traces.filters.endpointType", "externalEndpoint");
   expect(result.current.form.getValues(["endpoint", "endpoint_type"])).toEqual([
     "",
     "external-endpoint",
   ]);
+});
+
+const loaded = (endpoint: string, model: string) => ({
+  data: { endpoints: [{ name: endpoint, type: "endpoint" }], models: [model] },
+  isSuccess: true,
+  isFetching: false,
+});
+
+it.each([
+  ["API key", "api_key_id", "k1"],
+  ["time range", "window", { start: "2026-12-01", end: "2026-12-02" }],
+])(
+  "drops names the log no longer lists once the options of a new %s load",
+  (_, field, value) => {
+    useQuery.mockReturnValue(loaded("chat", "qwen"));
+    const { result, rerender } = show();
+    const names = () => result.current.form.getValues(["endpoint", "model"]);
+    pick("ai_traces.filters.endpoint", "chat");
+    pick("ai_traces.filters.model", "qwen");
+
+    useQuery.mockReturnValue({ isSuccess: false, isFetching: true });
+    if (field === "window") {
+      fireEvent.click(screen.getByRole("button", { name: "other time range" }));
+    } else {
+      fireEvent.click(
+        screen.getByRole("combobox", { name: "ai_traces.filters.apiKey" }),
+      );
+      fireEvent.click(screen.getAllByRole("option")[1]);
+    }
+    expect(result.current.form.getValues(field)).toEqual(value);
+    expect(names()).toEqual(["chat", "qwen"]);
+
+    useQuery.mockReturnValue({ isSuccess: false, isFetching: false });
+    rerender();
+    expect(names()).toEqual(["chat", "qwen"]);
+
+    useQuery.mockReturnValue(loaded("chat", "llama"));
+    rerender();
+    expect(names()).toEqual(["chat", ""]);
+  },
+);
+
+it("drops the type a picked endpoint set when that endpoint is cleared", () => {
+  const { result } = show();
+  const names = () =>
+    result.current.form.getValues(["endpoint", "endpoint_type"]);
+  pick("ai_traces.filters.endpoint", "chat");
+  expect(names()).toEqual(["chat", "endpoint"]);
+  pick("ai_traces.filters.endpoint", "allEndpoints");
+  expect(names()).toEqual(["", ""]);
+
+  pick("ai_traces.filters.endpoint", "chat");
+  fireEvent.click(screen.getByRole("button", { name: "other workspace" }));
+  expect(names()).toEqual(["", ""]);
+});
+
+/** A log where k1 used only the external `hosted`; all keys list only `chat`. */
+const logOfTwoKeys = () => {
+  const answers = new Map<string, object>();
+  useQuery.mockImplementation(({ queryKey: [, args] }) => {
+    const { api_key_id, endpoint_type } = args;
+    const id = `${api_key_id}/${endpoint_type}`;
+    const [name, type, models] = api_key_id
+      ? ["hosted", "external-endpoint", ["qwen", "gpt"]]
+      : ["chat", "endpoint", ["qwen", "llama"]];
+    const matches = !endpoint_type || endpoint_type === type;
+    if (!answers.has(id)) {
+      answers.set(id, {
+        endpoints: matches ? [{ name, type }] : [],
+        models: matches ? models : [],
+      });
+    }
+    return { data: answers.get(id), isSuccess: true, isFetching: false };
+  });
+};
+const pickKey = () => {
+  fireEvent.click(
+    screen.getByRole("combobox", { name: "ai_traces.filters.apiKey" }),
+  );
+  fireEvent.click(screen.getAllByRole("option")[1]);
+};
+const TYPE = "ai_traces.filters.endpointType";
+
+it.each([
+  ["resets a type the endpoint set, keeps a listed model", [], "qwen", ""],
+  ["resets a type the endpoint set, drops an unlisted model", [], "llama", ""],
+  ["keeps a type picked by hand", ["endpointTypes.endpoint$"], "", "endpoint"],
+])("a new key without the endpoint: %s", (_, types, model, type) => {
+  logOfTwoKeys();
+  const { result } = show();
+  for (const name of types) pick(TYPE, name);
+  pick("ai_traces.filters.endpoint", "chat");
+  if (model) pick("ai_traces.filters.model", model);
+
+  pickKey();
+
+  expect(
+    result.current.form.getValues(["endpoint", "endpoint_type", "model"]),
+  ).toEqual(["", type, model === "qwen" ? "qwen" : ""]);
+});
+
+it("keeps a type changed by hand after an endpoint set one", () => {
+  logOfTwoKeys();
+  const { result } = show();
+  pick("ai_traces.filters.endpoint", "chat");
+  pick(TYPE, "externalEndpoint");
+  pick(TYPE, "endpointTypes.endpoint$");
+  pick("ai_traces.filters.endpoint", "chat");
+
+  pickKey();
+
+  expect(result.current.form.getValues(["endpoint", "endpoint_type"])).toEqual([
+    "",
+    "endpoint",
+  ]);
+});
+
+it("asks for the names of the chosen API key only", () => {
+  const { result } = show();
+  act(() => result.current.form.setValue("api_key_id", "k1"));
+  const { queryKey, keepPreviousData } = useQuery.mock.lastCall?.[0] ?? {};
+  expect(queryKey[1].api_key_id).toBe("k1");
+  expect(keepPreviousData).toBe(false);
 });
 
 it("refuses a maximum above the limit", async () => {

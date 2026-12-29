@@ -145,11 +145,12 @@ type AITraceFilterOptionsParams = {
   start?: string;
   end?: string;
   endpoint_type?: string;
+  api_key_id?: string;
 };
 
 // fetchAITraceFilterOptions lists the endpoint and model names found in the
-// traces of a window, for the list's name filters. Each list is capped, and
-// `*_truncated` says the cap was hit.
+// traces of a window, or in those of one API key, for name filters. Each list
+// is capped, and `*_truncated` says the cap was hit.
 export async function fetchAITraceFilterOptions(
   params: AITraceFilterOptionsParams,
   signal?: AbortSignal,

@@ -95,8 +95,12 @@ reassurance, no tooltips. What stays: input limits, error causes with the next s
 and facts that change how far a result can be trusted.
 
 - List: name (the display name only), workspace, status with the error on hover, source, requests, input and output
-  length P50, shared prefix, created. Source: the "Built-in" badge; else the endpoint, else the API key (the access
-  log's `ApiKeyLink`: its name, or the empty value once deleted, as the access-log table does), else "Access log".
+  length P50, shared prefix, created. Source: the "Built-in" badge; else "Access log" and every chosen filter, the kind
+  before the name: "Access log · API key my-key · Endpoint chat · Request model qwen". The order is the form's
+  (`sourceFilters` in `lib/dataset.ts`); no filter reads "Access log" alone. The endpoint's kind is its type, "Endpoint"
+  when no type is set, and a type without a name stands alone. The API key is the access log's `ApiKeyLink`: its name,
+  or the empty value when it is deleted or not visible, as the access-log table does. In the list the filters wrap and
+  a long name is cut, with the full name on hover.
   Built-in datasets first, then newest first, sorted by the server; a sorted column replaces that order. Search matches `metadata->>name` or
   `metadata->>display_name` (one PostgREST `or`, `TableSearch` with several fields), so the name the user sees is
   found. Row actions: cancel (while unfinished), delete; built-in rows have none. No batch delete: the shared
@@ -114,14 +118,21 @@ and facts that change how far a result can be trusted.
   log's drawer does.
 - Overview: for a built-in dataset one sentence of fact (`lib/intro.ts`), none for others; four headline figures;
   the source; two length charts.
-- Create: name, workspace; then time range, endpoint type, endpoint, model, API key and maximum requests. The four
+- Create: name, workspace; then time range, maximum requests, API key, endpoint type, endpoint and model. The four
   filters are the access log's own (`foundation/ai-traces` `EndpointTypeFilter`, `foundation/type/SearchFilter`,
   `foundation/api-key-reference` `ApiKeyFilter`), with its labels and its option sources: endpoint and model names
-  found in the window's traces (`fetchAITraceFilterOptions`, narrowed by the chosen type), and the workspace's keys.
+  found in the window's traces (`fetchAITraceFilterOptions`, narrowed by the chosen type and API key), and the
+  workspace's keys. While names load, none of the previous choice are offered. When the API key or the time range
+  changes and the new names have loaded, a picked endpoint or model that is not among them returns to all
+  (`unlistedNames` in `lib/dataset-form.ts`); it stays when the request fails or that list is truncated, and so does a
+  name picked after the change. A backend that does not know the `api_key_id`
+  parameter of filter-options ignores it and lists the names of all keys.
   A changed workspace clears endpoint, model and API key. The time range is the access-log picker
   (`foundation/role/TimeRangePicker`). "Last ..." presets move up to the moment of submit.
   Picking an endpoint without a type sets its type, because the API reads a name without a type as an endpoint;
-  changing the type clears the endpoint.
+  changing the type clears the endpoint. A type set this way returns to all types whenever its endpoint is cleared: by
+  the check above, by the user, or by a changed workspace. A type the user picked stays. When the check resets the
+  type, the names load again for all types and the model is checked against those.
 - Cancel: PATCH of the whole `spec` with `cancel: true`; `spec` is a composite column that PostgREST replaces whole.
   `DatasetActions.tsx` gives the texts; the dialog and the request are `foundation/scene/ResourceCancel.tsx`.
   A PATCH that matches no row is an error, not a success. On a dataset that is already final the server accepts it
