@@ -99,6 +99,10 @@ vi.mock("@refinedev/core", () => ({
       };
     },
   }),
+  useNavigation: () => ({
+    listUrl: (resource: string, meta: { workspace: string }) =>
+      `${resource}@${meta.workspace}`,
+  }),
   useParsed: () => ({ params: { workspace: "default" } }),
 }));
 
@@ -312,7 +316,7 @@ it.each([true, false])("leads to Model Prices, with no usage: %s", (empty) => {
   api.empty = empty;
   renderPage();
   const link = screen.getByRole("link", { name: "billing_prices.title" });
-  expect(link.getAttribute("href")).toBe("/default/billing/prices");
+  expect(link.getAttribute("href")).toBe("/billing_prices@default");
 });
 
 it("names the last day with usage when the range has none", async () => {

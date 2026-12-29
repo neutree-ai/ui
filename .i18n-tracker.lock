@@ -1,6 +1,6 @@
 {
   "vite.config.ts": "dcae711c26387fe932751f63e86da8fe",
-  "src/App.tsx": "70bb84f62d1295be3a02e02af2203f4f",
+  "src/App.tsx": "84d79a2ba6f2dcedfcbe856c1bda252d",
   "src/Root.tsx": "dd7ccc8e83bb3cb7f8c8fb879e4aa203",
   "src/index.tsx": "eea917dfd0f718cd42c34525bfc8cf21",
   "src/pages/workspaces/create.tsx": "2a3eaf3d1834a8877091d1c74ee4d2d3",
@@ -101,8 +101,8 @@
   "src/foundation/hooks/use-mobile.tsx": "21f0293b823c5298aa735fc013840cff",
   "src/foundation/hooks/use-system-api.ts": "47d26d7ac6fff15c368b82e5a8fcb66b",
   "src/foundation/hooks/use-workspace.ts": "5b75889be0a9bd6d0128003efe327f80",
-  "src/foundation/components/AppBreadcrumbs.tsx": "ab2e0d937aaae3c26a6c96c912d8d698",
-  "src/foundation/components/AppSidebar.tsx": "b96def21e5c084c31d67daf20d328f5f",
+  "src/foundation/components/AppBreadcrumbs.tsx": "13766f177d777555a00ce3473007e8e6",
+  "src/foundation/components/AppSidebar.tsx": "d313349338c6cf4695a7e7c3a1849b42",
   "src/foundation/components/BaseLayout.tsx": "64ddc4474cb6be136156ab722644c460",
   "src/foundation/components/DefaultLayout.tsx": "cfca8174507ac2bcbce11a40e69aa37d",
   "src/foundation/components/Link.tsx": "274ab18e160e72304ff04329e14e15e9",
@@ -770,7 +770,7 @@
   "src/domains/billing/hooks/use-cost.ts": "255e1c68185168b998ba526247a7dcd9",
   "src/domains/billing/components/CostAmount.tsx": "7c5a07e74bb8407f37e1d1d5f5d9f9f8",
   "src/domains/billing/components/CostDetail.tsx": "8c263b619225d6bc4ae026716ba478c8",
-  "src/pages/model-usage/cost.tsx": "682fcbcf1675d0a1cd74891bff585305",
+  "src/pages/model-usage/cost.tsx": "df3d3a7531b36ae27f186b85510c96b7",
   "src/pages/model-usage/lib/cost-scope.ts": "32baf1385f92334f3989a4dfe362a26f",
   "src/pages/model-usage/lib/use-day-drill.ts": "0ce97ee8e0cc61d226aa742df86fef09",
   "src/pages/model-usage/lib/use-scope-cost.ts": "e54213ebc234f20b13d50b78f61b067e",
@@ -941,6 +941,6 @@
   "src/domains/external-endpoint/lib/upstream-protocols.ts": "2d797bffe15054536a6b551acf313d19",
   "src/domains/external-endpoint/components/UpstreamProtocolsField.tsx": "0e6f006670edbda3cf1dea1a67547ad0",
   "src/domains/external-endpoint/lib/model-defaults.ts": "f7f2edece6bb340c1c46a8a4d76cc020",
-  "src/foundation/scene/ResourceTabs.tsx": "b95ae22cae64be50cc27e65f254703eb",
-  "src/foundation/scene/resource-nav.ts": "4c4e3c5329107099e8cd2ea40615484a"
+  "src/foundation/scene/ResourceTabs.tsx": "c5757ac796ad6a946c22cd7996424083",
+  "src/foundation/scene/resource-nav.ts": "82526e62eb9fbe30ed949b3a847eb808"
 }

@@ -1,4 +1,5 @@
 import {
+  type IResourceItem,
   matchResourceFromRoute,
   useBreadcrumb,
   useRefineContext,
@@ -17,7 +18,10 @@ import {
 } from "@/components/ui/breadcrumb";
 import { useWorkspace } from "@/foundation/hooks/use-workspace";
 import { cn } from "@/foundation/lib/utils";
-import { useResourcePermission } from "@/foundation/scene/resource-nav";
+import {
+  requiredPermission,
+  useResourcePermission,
+} from "@/foundation/scene/resource-nav";
 import { Link } from "./Link";
 
 type BreadcrumbProps = RefineBreadcrumbProps & {
@@ -25,20 +29,24 @@ type BreadcrumbProps = RefineBreadcrumbProps & {
   showCurrent?: boolean;
 };
 
-// A page the user may not open stays in the trail as plain text.
-const CrumbLink = ({ href, children }: PropsWithChildren<{ href: string }>) => {
-  const { resources } = useResource();
-  const { resource } = matchResourceFromRoute(href, resources);
-  const { allowed } = useResourcePermission(resource);
+type CrumbLinkProps = PropsWithChildren<{ href: string }>;
 
-  return allowed ? (
-    <BreadcrumbLink asChild href={href}>
-      <Link href={href}>{children}</Link>
-    </BreadcrumbLink>
+const CrumbLink = ({ href, children }: CrumbLinkProps) => (
+  <BreadcrumbLink asChild href={href}>
+    <Link href={href}>{children}</Link>
+  </BreadcrumbLink>
+);
+
+// A page the user may not open stays in the trail as plain text.
+const GatedCrumbLink = ({
+  resource,
+  ...props
+}: CrumbLinkProps & { resource: IResourceItem }) =>
+  useResourcePermission(resource).allowed ? (
+    <CrumbLink {...props} />
   ) : (
-    <span>{children}</span>
+    <span>{props.children}</span>
   );
-};
 
 export const AppBreadcrumbs: FC<BreadcrumbProps> = ({
   showHome = false,
@@ -68,6 +76,9 @@ export const AppBreadcrumbs: FC<BreadcrumbProps> = ({
   const BreadCrumbItems = visibleBreadcrumbs.map(
     ({ label: baseLabel, href }, key) => {
       let label = baseLabel;
+      const resource = href
+        ? matchResourceFromRoute(href, resources).resource
+        : undefined;
       if (
         !href &&
         baseLabel.toLowerCase() === "show" &&
@@ -80,7 +91,14 @@ export const AppBreadcrumbs: FC<BreadcrumbProps> = ({
         <Fragment key={key}>
           <BreadcrumbItem>
             {href ? (
-              <CrumbLink href={href}>{label}</CrumbLink>
+              // Most pages need no permission: ask nothing for them.
+              resource && requiredPermission(resource) ? (
+                <GatedCrumbLink href={href} resource={resource}>
+                  {label}
+                </GatedCrumbLink>
+              ) : (
+                <CrumbLink href={href}>{label}</CrumbLink>
+              )
             ) : (
               <BreadcrumbPage
                 className={cn(key === breadcrumbs.length - 1 && "font-bold")}

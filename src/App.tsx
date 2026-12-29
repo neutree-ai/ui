@@ -555,6 +555,7 @@ export const resources: ResourceProps[] = [
       idColumnName: "metadata->name",
       parent: "ai_traces",
       hide: true,
+      requiredPermission: "log_sink:read",
     },
   },
   {

@@ -1,4 +1,8 @@
-import { type IResourceItem, useResource } from "@refinedev/core";
+import {
+  type IResourceItem,
+  useNavigation,
+  useResource,
+} from "@refinedev/core";
 import { tabsListClassName, tabsTriggerClassName } from "@/components/ui/tabs";
 import { Link } from "@/foundation/components/Link";
 import { useWorkspace } from "@/foundation/hooks/use-workspace";
@@ -10,18 +14,19 @@ import {
 
 const ResourceTab = ({
   resource,
+  href,
   current,
 }: {
   resource: IResourceItem;
+  href: string;
   current: boolean;
 }) => {
-  const { current: workspace } = useWorkspace();
   const { allowed } = useResourcePermission(resource);
   if (!allowed) return null;
 
   return (
     <Link
-      href={resource.list?.toString().replace(":workspace", workspace)}
+      href={href}
       className={tabsTriggerClassName}
       data-state={current ? "active" : "inactive"}
       aria-current={current ? "page" : undefined}
@@ -38,6 +43,9 @@ const ResourceTab = ({
  */
 export const ResourceTabs = () => {
   const { resource, resources } = useResource();
+  const { listUrl } = useNavigation();
+  // The global pages have no workspace in their URL to carry over.
+  const { current: workspace } = useWorkspace();
   const entry = resource?.meta?.hide ? resource.meta.parent : resource?.name;
   const pages = [
     ...resources.filter(({ name }) => name === entry),
@@ -51,6 +59,7 @@ export const ResourceTabs = () => {
         <ResourceTab
           key={page.name}
           resource={page}
+          href={listUrl(page, { workspace })}
           current={page.name === resource?.name}
         />
       ))}

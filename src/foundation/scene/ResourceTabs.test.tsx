@@ -23,6 +23,10 @@ const resources = vi.hoisted(() => [
 const page = vi.hoisted(() => ({ name: "reports" }));
 
 vi.mock("@refinedev/core", () => ({
+  useNavigation: () => ({
+    listUrl: ({ list }: { list: string }, meta: { workspace: string }) =>
+      list.replace(":workspace", meta.workspace),
+  }),
   useResource: () => ({
     resource: resources.find(({ name }) => name === page.name),
     resources,

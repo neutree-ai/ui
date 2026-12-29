@@ -53,38 +53,29 @@ type AppSidebarMenuItemProps = {
   state: "collapsed" | "expanded";
 };
 
-// useMenu drops hidden resources, so an entry's hidden pages come from all
-// resources.
-function AppSidebarMenuItem(props: AppSidebarMenuItemProps) {
-  const { resources } = useResource();
-  const children = childResources(resources, props.item.name);
-  return (
-    <AppSidebarMenuEntry
-      {...props}
-      childPages={children}
-      targets={[props.item, ...children]}
-    />
-  );
-}
-
-type AppSidebarMenuEntryProps = AppSidebarMenuItemProps & {
-  childPages: IResourceItem[];
-  targets: IResourceItem[];
-};
-
-// Opens the first of `targets` the user may open. The next one is asked only
-// after a no, so the entry neither shows before an answer nor changes its link
-// when a later answer arrives first.
-function AppSidebarMenuEntry({
-  targets: [target, ...rest],
+// Opens the first of the entry's pages the user may open: its own, then the
+// hidden ones, which useMenu drops. The next one is asked only after a no, so
+// the entry neither shows before an answer nor changes its link when a later
+// answer arrives first.
+function AppSidebarMenuItem({
+  index = 0,
   ...props
-}: AppSidebarMenuEntryProps) {
+}: AppSidebarMenuItemProps & { index?: number }) {
+  const { resources } = useResource();
+  const childPages = childResources(resources, props.item.name);
+  const target = [props.item, ...childPages][index];
   const { allowed } = useResourcePermission(target);
   if (allowed) {
-    return <AppSidebarMenuLink {...props} list={target.list?.toString()} />;
+    return (
+      <AppSidebarMenuLink
+        {...props}
+        childPages={childPages}
+        list={target.list?.toString()}
+      />
+    );
   }
-  return allowed === false && rest.length ? (
-    <AppSidebarMenuEntry {...props} targets={rest} />
+  return allowed === false && index < childPages.length ? (
+    <AppSidebarMenuItem {...props} index={index + 1} />
   ) : null;
 }
 
@@ -93,7 +84,7 @@ function AppSidebarMenuLink({
   state,
   childPages,
   list,
-}: Omit<AppSidebarMenuEntryProps, "targets"> & { list?: string }) {
+}: AppSidebarMenuItemProps & { childPages: IResourceItem[]; list?: string }) {
   const resourceParams = useResourceParams();
   const { current: currentWorkspace } = useWorkspace();
   const { pathname } = useLocation();
