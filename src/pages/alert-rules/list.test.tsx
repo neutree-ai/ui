@@ -13,6 +13,10 @@ vi.mock("@/foundation/scene/ListPage", () => ({
   ListPage: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 
+vi.mock("@/foundation/scene/ResourceTabs", () => ({
+  ResourceTabs: () => <nav data-testid="resource-tabs" />,
+}));
+
 const serve = (state: Partial<ReturnType<typeof useAlertRules>>) =>
   vi.mocked(useAlertRules).mockReturnValue({
     rules: [],
@@ -24,6 +28,11 @@ const serve = (state: Partial<ReturnType<typeof useAlertRules>>) =>
 beforeEach(() => serve({}));
 
 describe("AlertRulesList", () => {
+  it("offers the other alert pages when there are no rules", () => {
+    render(<AlertRulesList />);
+    screen.getByTestId("resource-tabs");
+  });
+
   it("lists each rule with the alerts it emits", () => {
     serve({ rules: [makeAlertRule()] });
     render(<AlertRulesList />);

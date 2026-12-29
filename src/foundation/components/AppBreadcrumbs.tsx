@@ -1,4 +1,5 @@
 import {
+  type IResourceItem,
   matchResourceFromRoute,
   useBreadcrumb,
   useRefineContext,
@@ -6,7 +7,7 @@ import {
 } from "@refinedev/core";
 import type { RefineBreadcrumbProps } from "@refinedev/ui-types";
 import { HomeIcon } from "lucide-react";
-import { type FC, Fragment } from "react";
+import { type FC, Fragment, type PropsWithChildren } from "react";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -17,12 +18,35 @@ import {
 } from "@/components/ui/breadcrumb";
 import { useWorkspace } from "@/foundation/hooks/use-workspace";
 import { cn } from "@/foundation/lib/utils";
+import {
+  requiredPermission,
+  useResourcePermission,
+} from "@/foundation/scene/resource-nav";
 import { Link } from "./Link";
 
 type BreadcrumbProps = RefineBreadcrumbProps & {
   record?: Record<string, any>;
   showCurrent?: boolean;
 };
+
+type CrumbLinkProps = PropsWithChildren<{ href: string }>;
+
+const CrumbLink = ({ href, children }: CrumbLinkProps) => (
+  <BreadcrumbLink asChild href={href}>
+    <Link href={href}>{children}</Link>
+  </BreadcrumbLink>
+);
+
+// A page the user may not open stays in the trail as plain text.
+const GatedCrumbLink = ({
+  resource,
+  ...props
+}: CrumbLinkProps & { resource: IResourceItem }) =>
+  useResourcePermission(resource).allowed ? (
+    <CrumbLink {...props} />
+  ) : (
+    <span>{props.children}</span>
+  );
 
 export const AppBreadcrumbs: FC<BreadcrumbProps> = ({
   showHome = false,
@@ -52,6 +76,9 @@ export const AppBreadcrumbs: FC<BreadcrumbProps> = ({
   const BreadCrumbItems = visibleBreadcrumbs.map(
     ({ label: baseLabel, href }, key) => {
       let label = baseLabel;
+      const resource = href
+        ? matchResourceFromRoute(href, resources).resource
+        : undefined;
       if (
         !href &&
         baseLabel.toLowerCase() === "show" &&
@@ -64,9 +91,14 @@ export const AppBreadcrumbs: FC<BreadcrumbProps> = ({
         <Fragment key={key}>
           <BreadcrumbItem>
             {href ? (
-              <BreadcrumbLink asChild href={href}>
-                <Link href={href}>{label}</Link>
-              </BreadcrumbLink>
+              // Most pages need no permission: ask nothing for them.
+              resource && requiredPermission(resource) ? (
+                <GatedCrumbLink href={href} resource={resource}>
+                  {label}
+                </GatedCrumbLink>
+              ) : (
+                <CrumbLink href={href}>{label}</CrumbLink>
+              )
             ) : (
               <BreadcrumbPage
                 className={cn(key === breadcrumbs.length - 1 && "font-bold")}

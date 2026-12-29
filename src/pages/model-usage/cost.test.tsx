@@ -99,6 +99,10 @@ vi.mock("@refinedev/core", () => ({
       };
     },
   }),
+  useNavigation: () => ({
+    listUrl: (resource: string, meta: { workspace: string }) =>
+      `${resource}@${meta.workspace}`,
+  }),
   useParsed: () => ({ params: { workspace: "default" } }),
 }));
 
@@ -306,6 +310,13 @@ it("asks a reader of their own keys for no scope", async () => {
   await asked(
     "/billing/cost/detail?workspace=default&from=2026-11-01&to=2026-11-30&limit=100",
   );
+});
+
+it.each([true, false])("leads to Model Prices, with no usage: %s", (empty) => {
+  api.empty = empty;
+  renderPage();
+  const link = screen.getByRole("link", { name: "billing_prices.title" });
+  expect(link.getAttribute("href")).toBe("/billing_prices@default");
 });
 
 it("names the last day with usage when the range has none", async () => {

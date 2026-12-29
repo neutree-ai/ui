@@ -51,6 +51,7 @@ import {
 import { billingErrorMessage } from "@/domains/billing/lib/billing-errors";
 import { workspaceCurrency } from "@/domains/billing/lib/price-form";
 import type { BillingTarget } from "@/domains/billing/types";
+import { AppBreadcrumbs } from "@/foundation/components/AppBreadcrumbs";
 import { useDebouncedValue } from "@/foundation/hooks/use-debounced-value";
 import { useHasWorkspacePermission } from "@/foundation/hooks/use-has-permission";
 import { isValidWorkspace } from "@/foundation/hooks/use-workspace";
@@ -456,6 +457,7 @@ export const BillingPricesList = () => {
   return (
     <ListPage
       resource="billing_prices"
+      breadcrumb={<AppBreadcrumbs showCurrent={false} />}
       canCreate={false}
       hint={t("billing_prices.hint")}
     >

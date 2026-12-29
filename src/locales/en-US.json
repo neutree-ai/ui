@@ -2825,9 +2825,6 @@
 	"model_gateway": {
 		"title": "Model Gateway"
 	},
-	"billing": {
-		"title": "Billing"
-	},
 	"billing_prices": {
 		"title": "Model Prices",
 		"hint": "Turn on metering and set a price for each model behind each endpoint. Cost is counted only for targets with metering on and a price in force on that day. Turning metering off also excludes earlier usage in a queried range from cost.",
@@ -4804,9 +4801,6 @@
 			"openRunning": "View {{name}}",
 			"createForbidden": "You do not have permission to create benchmarks in this workspace. Ask an administrator for the permission \"Benchmarks:Create\"."
 		}
-	},
-	"alerting": {
-		"title": "Alerting"
 	},
 	"alerts": {
 		"title": "Alerts",

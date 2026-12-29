@@ -32,29 +32,53 @@ describe("Alerting resources", () => {
   });
 });
 
-describe("Evaluation resources", () => {
-  it("groups benchmarks and datasets between Model Service and Model Gateway", () => {
-    const groups = resources.filter((r) => !r.meta?.parent).map((r) => r.name);
-    const start = groups.indexOf("model_service");
-    expect(groups.slice(start, start + 3)).toEqual([
-      "model_service",
-      "evaluation",
-      "model_gateway",
-    ]);
+describe("Menu", () => {
+  const entriesOf = (parent: string) =>
+    resources
+      .filter((r) => r.meta?.parent === parent && !r.meta?.hide)
+      .map((r) => r.name);
 
-    const childrenOf = (parent: string) =>
-      resources.filter((r) => r.meta?.parent === parent).map((r) => r.name);
-    expect(childrenOf("evaluation")).toEqual(["benchmarks", "datasets"]);
-    expect(childrenOf("model_service")).toEqual([
-      "model_registries",
-      "model_catalogs",
-      "engines",
-      "endpoints",
+  it("has these groups and entries, in this order", () => {
+    const top = resources.filter((r) => !r.meta?.parent).map((r) => r.name);
+    expect(top.map((name) => [name, entriesOf(name)])).toEqual([
+      ["dashboard", []],
+      ["infrastructure", ["clusters", "image_registries"]],
+      [
+        "model_service",
+        ["model_registries", "model_catalogs", "engines", "endpoints"],
+      ],
+      ["evaluation", ["benchmarks", "datasets"]],
+      ["model_gateway", ["external_endpoints", "api_keys"]],
+      ["observability", ["ai_traces", "model_usage", "billing_cost", "alerts"]],
+      [
+        "access_control",
+        [
+          "workspaces",
+          "user_profiles",
+          "organization",
+          "roles",
+          "role_assignments",
+          "identity_sources",
+        ],
+      ],
+      ["settings", ["oem_configs", "license"]],
     ]);
   });
 
-  it("has a title for the group", () => {
-    expect(enUS.evaluation.title).toBe("Evaluation");
+  it.each([
+    ["log_sinks", "ai_traces"],
+    ["billing_prices", "billing_cost"],
+    ["alert_rules", "alerts"],
+    ["alert_receivers", "alerts"],
+  ])("opens %s from the page of %s, not the menu", (name, parent) => {
+    const resource = resources.find((r) => r.name === name);
+    expect(resource?.meta).toMatchObject({ parent, hide: true });
+  });
+
+  it("has a title for every group", () => {
+    const groups = resources.filter((r) => !r.list).map((r) => r.name);
+    const titles = enUS as unknown as Record<string, { title?: string }>;
+    expect(groups.filter((name) => !titles[name]?.title)).toEqual([]);
   });
 
   it.each([

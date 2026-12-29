@@ -10,6 +10,7 @@ import { useTranslation } from "@/foundation/lib/i18n";
 import { PhaseStatus } from "@/foundation/role/PhaseStatus";
 import { ListPage } from "@/foundation/scene/ListPage";
 import { useMetadataColumns } from "@/foundation/scene/metadata-columns";
+import { ResourceTabs } from "@/foundation/scene/ResourceTabs";
 import { defaultSorters, Table } from "@/foundation/scene/Table";
 import { FieldValue } from "@/foundation/type/FieldValue";
 import type { BaseStatus } from "@/foundation/types/basic-types";
@@ -31,6 +32,7 @@ export const AlertReceiversList = () => {
         ...{ "data-testid": "alert-receiver-create" },
       }}
     >
+      <ResourceTabs />
       <Table
         enableSorting
         enableFilters

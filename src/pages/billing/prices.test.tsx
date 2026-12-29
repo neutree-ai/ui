@@ -37,6 +37,12 @@ vi.mock("@/foundation/hooks/use-has-permission", () => ({
   useHasWorkspacePermission: vi.fn(),
 }));
 
+vi.mock("@/foundation/components/AppBreadcrumbs", () => ({
+  AppBreadcrumbs: ({ showCurrent }: { showCurrent?: boolean }) => (
+    <nav data-testid="breadcrumbs">{String(showCurrent)}</nav>
+  ),
+}));
+
 const allowManage = (allowed: boolean) =>
   vi
     .mocked(useHasWorkspacePermission)
@@ -65,6 +71,11 @@ const findRow = async (text: string) => {
   await screen.findByText(text);
   return rowOf(text);
 };
+
+it("leads back to the page it was opened from", () => {
+  renderPage();
+  expect(screen.getByTestId("breadcrumbs").textContent).toBe("false");
+});
 
 it("a not-metered row shows its state and an edit action", async () => {
   api.targets = [makeTarget({ enabled: false, status: "not_metered" })];

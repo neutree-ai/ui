@@ -1,5 +1,5 @@
-import { useParsed } from "@refinedev/core";
-import { BarChart3, Download, Loader2, RefreshCw } from "lucide-react";
+import { useNavigation, useParsed } from "@refinedev/core";
+import { BarChart3, Download, Loader2, RefreshCw, Tag } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -87,6 +87,7 @@ import { useUsageView } from "@/pages/model-usage/lib/use-usage-view";
 const DEFAULT_RANGE_DAYS = 30;
 
 export const BillingCostList = () => {
+  const { listUrl } = useNavigation();
   const { t } = useTranslation();
   const { params } = useParsed();
   const workspace = (params?.workspace as string) ?? "";
@@ -572,6 +573,12 @@ export const BillingCostList = () => {
             <Link to={usagePath}>
               <BarChart3 className="size-4" />
               {t("billing_cost.viewUsage")}
+            </Link>
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <Link to={listUrl("billing_prices", { workspace })}>
+              <Tag className="size-4" />
+              {t("billing_prices.title")}
             </Link>
           </Button>
           <Button
