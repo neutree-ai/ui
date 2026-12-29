@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { describe, expect, it } from "vitest";
 import { makeBuiltinDataset, makeDataset } from "../testing/builders";
 import {
@@ -8,7 +9,7 @@ import {
   isUnfinished,
   isUniformLength,
   shownStatus,
-  sourceKind,
+  sourceFilters,
 } from "./dataset";
 
 describe("isUnfinished", () => {
@@ -102,10 +103,29 @@ it.each([
 });
 
 it.each([
-  [{ source_type: "builtin" }, "builtin"],
-  [{ access_log: { endpoint: "chat", api_key_id: "k1" } }, "endpoint"],
-  [{ access_log: { api_key_id: "k1" } }, "apiKey"],
-  [{ access_log: { model: "qwen" } }, "accessLog"],
-] as const)("source of %o -> %s", (spec, kind) => {
-  expect(sourceKind(makeDataset({ spec: spec as never }))).toBe(kind);
+  [{}, []],
+  [
+    { endpoint_type: "external-endpoint" },
+    [["ai_traces.endpointTypes.externalEndpoint", null]],
+  ],
+  [{ endpoint: "chat" }, [["ai_traces.endpointTypes.endpoint", "chat"]]],
+  [
+    {
+      model: "qwen",
+      endpoint_type: "external-endpoint",
+      endpoint: "hosted",
+      api_key_id: "k1",
+    },
+    [
+      ["ai_traces.filters.apiKey", "k1"],
+      ["ai_traces.endpointTypes.externalEndpoint", "hosted"],
+      ["ai_traces.filters.model", "qwen"],
+    ],
+  ],
+])("source filters of %o -> %o", (access_log, filters) => {
+  const dataset = makeDataset({ spec: { access_log: access_log as never } });
+  const t = ((key: string) => key) as TFunction;
+  expect(
+    sourceFilters(dataset, t).map(({ label, value }) => [label, value]),
+  ).toEqual(filters);
 });

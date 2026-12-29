@@ -9,16 +9,21 @@ export function DatasetEndpoint({ dataset }: { dataset: Dataset }) {
   const endpoint = source?.endpoint;
   if (!endpoint) return <EmptyValue />;
   const resource = endpointResource(source.endpoint_type);
-  if (!resource) return endpoint;
+  const name = (
+    <span className="block truncate" title={endpoint}>
+      {endpoint}
+    </span>
+  );
+  if (!resource) return name;
   return (
     <ShowButton
       resource={resource}
       recordItemId={endpoint}
       meta={{ workspace: dataset.metadata.workspace }}
       variant="link"
-      className="h-auto p-0"
+      className="h-auto max-w-full p-0 font-normal"
     >
-      {endpoint}
+      {name}
     </ShowButton>
   );
 }

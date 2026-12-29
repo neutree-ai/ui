@@ -182,6 +182,18 @@ export const useDatasetForm = () => {
           </FormFieldGroup>
           <FormFieldGroup
             {...form}
+            name="api_key_id"
+            className="sm:col-span-2"
+            label={t("ai_traces.filters.apiKey")}
+          >
+            <ApiKeyFilter
+              className="w-full"
+              apiKeys={keys}
+              disabled={!scoped}
+            />
+          </FormFieldGroup>
+          <FormFieldGroup
+            {...form}
             name="endpoint_type"
             className="sm:col-span-2"
             label={t("ai_traces.filters.endpointType")}
@@ -227,18 +239,6 @@ export const useDatasetForm = () => {
               disabled={!scoped}
               options={(options?.models ?? []).map((value) => ({ value }))}
               notice={options?.models_truncated ? truncatedNotice : undefined}
-            />
-          </FormFieldGroup>
-          <FormFieldGroup
-            {...form}
-            name="api_key_id"
-            className="sm:col-span-2"
-            label={t("ai_traces.filters.apiKey")}
-          >
-            <ApiKeyFilter
-              className="w-full"
-              apiKeys={keys}
-              disabled={!scoped}
             />
           </FormFieldGroup>
         </FormCardGrid>

@@ -95,8 +95,12 @@ reassurance, no tooltips. What stays: input limits, error causes with the next s
 and facts that change how far a result can be trusted.
 
 - List: name (the display name only), workspace, status with the error on hover, source, requests, input and output
-  length P50, shared prefix, created. Source: the "Built-in" badge; else the endpoint, else the API key (the access
-  log's `ApiKeyLink`: its name, or the empty value once deleted, as the access-log table does), else "Access log".
+  length P50, shared prefix, created. Source: the "Built-in" badge; else "Access log" and every chosen filter, the kind
+  before the name: "Access log · API key my-key · Endpoint chat · Request model qwen". The order is the form's
+  (`sourceFilters` in `lib/dataset.ts`); no filter reads "Access log" alone. The endpoint's kind is its type, "Endpoint"
+  when no type is set, and a type without a name stands alone. The API key is the access log's `ApiKeyLink`: its name,
+  or the empty value when it is deleted or not visible, as the access-log table does. In the list the filters wrap and
+  a long name is cut, with the full name on hover.
   Built-in datasets first, then newest first, sorted by the server; a sorted column replaces that order. Search matches `metadata->>name` or
   `metadata->>display_name` (one PostgREST `or`, `TableSearch` with several fields), so the name the user sees is
   found. Row actions: cancel (while unfinished), delete; built-in rows have none. No batch delete: the shared
@@ -114,7 +118,7 @@ and facts that change how far a result can be trusted.
   log's drawer does.
 - Overview: for a built-in dataset one sentence of fact (`lib/intro.ts`), none for others; four headline figures;
   the source; two length charts.
-- Create: name, workspace; then time range, endpoint type, endpoint, model, API key and maximum requests. The four
+- Create: name, workspace; then time range, maximum requests, API key, endpoint type, endpoint and model. The four
   filters are the access log's own (`foundation/ai-traces` `EndpointTypeFilter`, `foundation/type/SearchFilter`,
   `foundation/api-key-reference` `ApiKeyFilter`), with its labels and its option sources: endpoint and model names
   found in the window's traces (`fetchAITraceFilterOptions`, narrowed by the chosen type), and the workspace's keys.

@@ -1,4 +1,9 @@
 import type { CrudSort } from "@refinedev/core";
+import type { TFunction } from "i18next";
+import {
+  ENDPOINT_TYPES,
+  endpointTypeLabel,
+} from "@/foundation/ai-traces/endpoint-type";
 import type { Dataset, LengthHistogram, LengthStats } from "../types";
 import { failureTextKey } from "./failure";
 
@@ -30,14 +35,42 @@ export const endpointResource = (type: string | null | undefined) =>
       ? "external_endpoints"
       : null;
 
-/** What the source column names: the endpoint first, then the API key. */
-export const sourceKind = (
-  dataset: Pick<Dataset, "spec">,
-): "builtin" | "endpoint" | "apiKey" | "accessLog" => {
-  if (isBuiltinDataset(dataset)) return "builtin";
-  const source = dataset.spec.access_log;
-  if (source?.endpoint) return "endpoint";
-  return source?.api_key_id ? "apiKey" : "accessLog";
+type SourceFilter = {
+  kind: "apiKey" | "endpoint" | "model";
+  label: string;
+  /** Null for an endpoint type chosen without an endpoint. */
+  value: string | null;
+};
+
+/**
+ * The filters the source names, in the form's order; none means the whole
+ * access log. A name without a type is an endpoint, as the API reads it.
+ */
+export const sourceFilters = (
+  { spec: { access_log } }: Pick<Dataset, "spec">,
+  t: TFunction,
+): SourceFilter[] => {
+  const { api_key_id, endpoint, endpoint_type, model } = access_log ?? {};
+  const filters: SourceFilter[] = [];
+  if (api_key_id)
+    filters.push({
+      kind: "apiKey",
+      label: t("ai_traces.filters.apiKey"),
+      value: api_key_id,
+    });
+  if (endpoint || endpoint_type)
+    filters.push({
+      kind: "endpoint",
+      label: endpointTypeLabel(endpoint_type || ENDPOINT_TYPES[0], t),
+      value: endpoint || null,
+    });
+  if (model)
+    filters.push({
+      kind: "model",
+      label: t("ai_traces.filters.model"),
+      value: model,
+    });
+  return filters;
 };
 
 /** The list searches what it shows: the display name, or the name. */
