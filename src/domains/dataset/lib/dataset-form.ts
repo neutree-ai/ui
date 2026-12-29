@@ -12,8 +12,8 @@ const MAX_REQUESTS_LIMIT = 5_000;
 /** The access-log filters; "" leaves one out. */
 const FILTERS = ["endpoint_type", "endpoint", "api_key_id", "model"] as const;
 
-/** Filters that name something in the workspace, cleared when it changes. */
-export const WORKSPACE_FILTERS = ["endpoint", "api_key_id", "model"] as const;
+/** Filters, besides the endpoint, that are cleared when the workspace changes. */
+export const WORKSPACE_FILTERS = ["api_key_id", "model"] as const;
 
 /** Filters whose choices come from the access log. */
 const NAME_FILTERS = ["endpoint", "model"] as const;

@@ -1,6 +1,6 @@
 import { useForm } from "@refinedev/react-hook-form";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { fetchAITraceFilterOptions } from "@/foundation/ai-traces/ai-traces";
@@ -106,6 +106,14 @@ export const useDatasetForm = () => {
   });
   const truncatedNotice = t("ai_traces.filters.optionsTruncated");
 
+  // Whether the type came with a picked endpoint; such a type goes with it.
+  const typeFromEndpoint = useRef(false);
+  const clearEndpoint = useCallback(() => {
+    form.setValue("endpoint", "");
+    if (typeFromEndpoint.current) form.setValue("endpoint_type", "");
+    typeFromEndpoint.current = false;
+  }, [form]);
+
   // The names picked when the key or the time range changed, until the options
   // of the new choice arrive. A name picked after the change is left alone.
   const namesToCheck = useRef<NameFilters | null>(null);
@@ -116,21 +124,27 @@ export const useDatasetForm = () => {
   useEffect(() => {
     if (!namesToCheck.current || !options || !isSuccess || isFetching) return;
     const [endpoint, model] = form.getValues(["endpoint", "model"]);
-    const gone = unlistedNames(
-      namesToCheck.current,
-      { endpoint, model },
-      options,
-    );
+    const before = namesToCheck.current;
+    const gone = unlistedNames(before, { endpoint, model }, options);
+    if (gone.includes("endpoint") && typeFromEndpoint.current) {
+      // These options lack the models of the other type, so the model is
+      // checked against the options of all types, which load next.
+      clearEndpoint();
+      namesToCheck.current = { ...before, endpoint: "" };
+      return;
+    }
     namesToCheck.current = null;
     for (const name of gone) form.setValue(name, "");
-  }, [options, isSuccess, isFetching, form]);
+  }, [options, isSuccess, isFetching, form, clearEndpoint]);
 
   // Endpoint names are unique only within a type, and the API reads a name
   // without a type as an endpoint. So a picked name always sets the type.
   const setTypeOfEndpoint = (name: string) => {
-    if (!name || form.getValues("endpoint_type")) return;
+    if (!name) return clearEndpoint();
+    if (form.getValues("endpoint_type")) return;
     const picked = options?.endpoints?.find((option) => option.name === name);
     form.setValue("endpoint_type", picked?.type ?? ENDPOINT_TYPES[0]);
+    typeFromEndpoint.current = true;
   };
 
   return {
@@ -172,6 +186,7 @@ export const useDatasetForm = () => {
                 t("common.validation.workspaceRequired"),
               // These filters name things of the workspace they were picked in.
               onChange: () => {
+                clearEndpoint();
                 for (const name of WORKSPACE_FILTERS) form.setValue(name, "");
               },
             }}
@@ -229,7 +244,12 @@ export const useDatasetForm = () => {
             name="endpoint_type"
             className="sm:col-span-2"
             label={t("ai_traces.filters.endpointType")}
-            rules={{ onChange: () => form.setValue("endpoint", "") }}
+            rules={{
+              onChange: () => {
+                typeFromEndpoint.current = false;
+                clearEndpoint();
+              },
+            }}
           >
             <EndpointTypeFilter className="w-full" />
           </FormFieldGroup>

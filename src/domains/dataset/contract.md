@@ -125,12 +125,14 @@ and facts that change how far a result can be trusted.
   workspace's keys. While names load, none of the previous choice are offered. When the API key or the time range
   changes and the new names have loaded, a picked endpoint or model that is not among them returns to all
   (`unlistedNames` in `lib/dataset-form.ts`); it stays when the request fails or that list is truncated, and so does a
-  name picked after the change. The endpoint type is never reset. A backend that does not know the `api_key_id`
+  name picked after the change. A backend that does not know the `api_key_id`
   parameter of filter-options ignores it and lists the names of all keys.
   A changed workspace clears endpoint, model and API key. The time range is the access-log picker
   (`foundation/role/TimeRangePicker`). "Last ..." presets move up to the moment of submit.
   Picking an endpoint without a type sets its type, because the API reads a name without a type as an endpoint;
-  changing the type clears the endpoint.
+  changing the type clears the endpoint. A type set this way returns to all types whenever its endpoint is cleared: by
+  the check above, by the user, or by a changed workspace. A type the user picked stays. When the check resets the
+  type, the names load again for all types and the model is checked against those.
 - Cancel: PATCH of the whole `spec` with `cancel: true`; `spec` is a composite column that PostgREST replaces whole.
   `DatasetActions.tsx` gives the texts; the dialog and the request are `foundation/scene/ResourceCancel.tsx`.
   A PATCH that matches no row is an error, not a success. On a dataset that is already final the server accepts it
