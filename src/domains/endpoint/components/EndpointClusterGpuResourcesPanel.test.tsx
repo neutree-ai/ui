@@ -89,6 +89,7 @@ it("displays pending device policies without counting idle devices as available"
         makeGpuDevice("GPU-free", FULL_T4, { unschedulable: false }),
       ]),
     }),
+    virtualizationEnabled: true,
     nodeSpecs: [{ name: "worker", cordon_devices: ["GPU-free"] }],
   });
   screen.getByText("clusters.cordon.applying");
@@ -102,7 +103,6 @@ it("keeps idle GPUs visible on a cordoned node without counting them as availabl
     resourceInfo: cluster({
       worker: { ...node([makeGpuDevice("GPU-free")]), unschedulable: true },
     }),
-    schedulingNodeResources: {},
   });
   screen.getByText("clusters.cordon.nodeExcluded");
   screen.getByText("clusters.options.usableForRequest 0");
@@ -266,6 +266,7 @@ describe("EndpointClusterGpuResourcesPanel", () => {
 
   it("distinguishes scheduling policy from health, occupancy and request fit", () => {
     renderPanel({
+      virtualizationEnabled: true,
       nodeSpecs: [
         { name: "node-a", cordon_devices: ["a-disabled", "c-unhealthy"] },
       ],

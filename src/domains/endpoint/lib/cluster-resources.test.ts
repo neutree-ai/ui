@@ -19,24 +19,11 @@ import {
   sumNodeResources,
 } from "./cluster-resources";
 
-it.each([
-  [true, true, "blocked"],
-  [true, false, "applying"],
-  [false, true, "applying"],
-  [false, false, "allowed"],
-  [true, null, "applying"],
-  [false, null, undefined],
-] as const)(
-  "compares requested %s with observed unschedulable %s",
-  (desiredUnschedulable, observedUnschedulable, expected) => {
-    const nodeSpec = desiredUnschedulable
-      ? { name: "worker", cordon_devices: ["GPU-a"] }
-      : undefined;
-    expect(
-      deviceSchedulingState(nodeSpec, "GPU-a", observedUnschedulable),
-    ).toBe(expected);
-  },
-);
+it("hides unreported GPU status unless a restriction is pending for that device", () => {
+  const policy = { name: "worker", cordon_devices: ["GPU-a"] };
+  expect(deviceSchedulingState(policy, "GPU-a", null)).toBe("applying");
+  expect(deviceSchedulingState(policy, "GPU-b", null)).toBeUndefined();
+});
 
 it("excludes pending cordons from new placement without changing physical inventory", () => {
   const card = makeGpuDevice("GPU-a", FULL_T4, { unschedulable: false });

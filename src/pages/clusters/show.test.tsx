@@ -174,7 +174,7 @@ const showCluster = ({
           },
           spec: {
             type: "kubernetes",
-            version: "v1.2.0",
+            version: status.version ?? "v1.2.0",
             image_registry: "default",
             accelerator_virtualization: { enabled: true },
             config: {},
@@ -227,11 +227,15 @@ describe("ClustersShow", () => {
       },
     });
     render(<ClustersShow />);
-    screen.getByRole("button", { name: "clusters.cordon.disableNode" });
+    const disable = screen.getByRole("button", {
+      name: "clusters.cordon.disableNode",
+    });
     screen.getByText("clusters.cordon.applying");
     expect(
       screen.queryByRole("button", { name: "clusters.cordon.resumeNode" }),
     ).toBeNull();
+    fireEvent.click(disable);
+    screen.getByText("clusters.cordon.lastNode");
   });
 
   it("confirms withdrawal without promising to resume scheduling on a missing node", () => {
