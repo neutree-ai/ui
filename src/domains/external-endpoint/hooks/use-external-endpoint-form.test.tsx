@@ -20,7 +20,11 @@ import type {
   ExternalEndpointSpec,
   ModelRoute,
 } from "@/domains/external-endpoint/types";
-import { fillField } from "@/foundation/testing/interactions";
+import {
+  fillField,
+  pickOption,
+  selectOption,
+} from "@/foundation/testing/interactions";
 import { refineForm } from "@/foundation/testing/refine-form";
 import { renderForm } from "@/foundation/testing/render-form";
 import { useExternalEndpointForm } from "./use-external-endpoint-form";
@@ -347,6 +351,21 @@ describe("create vs edit", () => {
 });
 
 describe("model services", () => {
+  it("submits Chat before Responses when the dual protocol is selected", async () => {
+    const view = renderEndpointForm({
+      spec: { upstreams: [makeUpstream()], model_routes: [] },
+    });
+    selectOption(
+      "spec.upstreams.0.upstream.supported_protocols",
+      /protocolOpenaiChatResponses/,
+    );
+    await submit(view);
+    expect(submitted().upstreams[0].upstream?.supported_protocols).toEqual([
+      "openai.chat",
+      "openai.responses",
+    ]);
+  });
+
   it("adds external channels only on demand", () => {
     renderEndpointForm({ action: "create" });
     expect(
@@ -445,7 +464,7 @@ describe("model services", () => {
 
     expect(result.current.form.getValues("spec.upstreams.0")).toMatchObject({
       endpoint_ref: undefined,
-      upstream: { url: "" },
+      upstream: { url: "", supported_protocols: ["openai.chat"] },
       auth: { type: "bearer", credential: "" },
     });
   });
@@ -462,8 +481,9 @@ describe("model services", () => {
     await waitFor(() =>
       expect(connectivityTest).toHaveBeenCalledWith(0, {
         type: "external",
-        url: "",
-        credential: "",
+        entry: expect.objectContaining({
+          upstream: expect.objectContaining({ url: null }),
+        }),
       }),
     );
   });
@@ -519,8 +539,9 @@ describe("model services", () => {
     clickTestConnectivity();
     expect(connectivityTest).toHaveBeenCalledWith(0, {
       type: "external",
-      url: "https://new-b.example/v1",
-      credential: "",
+      entry: expect.objectContaining({
+        upstream: { url: "https://new-b.example/v1" },
+      }),
       ...identity,
     });
     fireEvent.click(
@@ -532,7 +553,10 @@ describe("model services", () => {
       expect.objectContaining({
         config: {
           payload: {
-            upstream: { url: "https://new-b.example/v1" },
+            upstream: {
+              url: "https://new-b.example/v1",
+              supported_protocols: ["openai.chat"],
+            },
             auth: { type: "bearer", credential: "" },
             ...identity,
           },
@@ -741,10 +765,46 @@ describe("quick-create channel", () => {
     expect(submitted().upstreams.map((u) => u.model_mapping)).toEqual([{}, {}]);
   });
 
+  it("creates the channel with the chosen protocol and suggests its defaults", async () => {
+    const view = renderEndpointForm({ spec: {} });
+    const dialog = openQuickCreate();
+    change(
+      dialog.getByPlaceholderText(
+        "external_endpoints.placeholders.upstreamUrl",
+      ),
+      "https://new.example",
+    );
+    pickOption(
+      dialog.getByLabelText("external_endpoints.fields.supportedProtocols"),
+      /protocolAnthropicMessages/,
+    );
+    fireEvent.click(dialog.getByRole("button", { name: "buttons.save" }));
+    fireEvent.click(
+      screen.getByText("external_endpoints.sections.defaultParameters"),
+    );
+    fireEvent.focus(
+      screen.getByPlaceholderText("components.variablesInput.selectOrTypeKey"),
+    );
+    screen.getByRole("option", { name: "thinking" });
+    await submit(view);
+
+    expect(
+      submitted().upstreams.find((u) => u.name === "new-provider")?.upstream,
+    ).toEqual({
+      url: "https://new.example",
+      supported_protocols: ["anthropic.messages"],
+    });
+  });
+
   it("creates an endpoint reference only for an offered instance", async () => {
     const view = renderEndpointForm({ spec: {} });
     const dialog = openQuickCreate();
-    change(dialog.getByRole("combobox"), "endpoint_ref");
+    change(
+      dialog.getByDisplayValue(
+        "external_endpoints.options.upstreamTypeExternal",
+      ),
+      "endpoint_ref",
+    );
     const save = dialog.getByRole("button", { name: "buttons.save" });
     expect(save).toHaveProperty("disabled", true);
     change(dialog.getByTestId("endpoint-ref-input"), "missing-instance");

@@ -1,5 +1,6 @@
 import { CircleHelp, Plus, Trash2 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import { badgeVariants } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FormItem, FormLabel } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -18,7 +19,18 @@ import type {
 import { FormCombobox } from "@/foundation/role/FormCombobox";
 import { FormSelect } from "@/foundation/role/FormSelect";
 import { ConfirmDialog } from "@/foundation/scene/ConfirmDialog";
+import { Disclosure } from "@/foundation/scene/Disclosure";
+import { VariablesInput } from "@/foundation/scene/VariablesInput";
 import type { getUpstreamModelRequest } from "../lib/get-upstream-model-request";
+import {
+  incompatibleConfiguredParameters,
+  parameterKeyError,
+  parameterSchema,
+  parameterSummary,
+  parameterValueError,
+  reasoningEffortOptions,
+  routeTargetProtocols,
+} from "../lib/model-defaults";
 import {
   canChooseModelSource,
   canRemoveTarget,
@@ -40,7 +52,7 @@ import {
   type RouteStrategy,
 } from "../lib/route-strategy";
 import { getRouteStrategyError } from "../lib/validate-route-strategy";
-import type { ModelRoute, ModelRouteTarget } from "../types";
+import type { ModelRoute, ModelRouteTarget, UpstreamProtocol } from "../types";
 import UpstreamModelInput, {
   UpstreamConnectionWarning,
 } from "./UpstreamModelInput";
@@ -54,6 +66,7 @@ type Props = {
     label: string;
     value: string;
     modelListRequest?: ReturnType<typeof getUpstreamModelRequest>;
+    protocols?: UpstreamProtocol[];
   }[];
   onQuickCreate?: (routeIndex: number, targetIndex: number) => void;
   focusModel?: string;
@@ -71,6 +84,80 @@ type Props = {
    */
   impliedModelSource?: (route: ModelRoute) => ModelSource | undefined;
 };
+
+function DefaultParameters({
+  value,
+  onChange,
+  protocols,
+}: {
+  value: ModelRoute["default_parameters"];
+  onChange: (next: NonNullable<ModelRoute["default_parameters"]>) => void;
+  protocols: ReturnType<typeof routeTargetProtocols>;
+}) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState<boolean>();
+  const { pills, remaining } = parameterSummary(value);
+  const incompatible = incompatibleConfiguredParameters(value, protocols);
+  return (
+    <Disclosure
+      variant="plain"
+      className="mt-3"
+      keepMounted={open !== undefined || Boolean(value)}
+      open={open === true}
+      onOpenChange={setOpen}
+      title={
+        <span className="flex flex-wrap items-center gap-2">
+          {t("external_endpoints.sections.defaultParameters")}
+          {!open &&
+            pills.map((pill) => (
+              <span
+                key={pill}
+                className={badgeVariants({ variant: "secondary" })}
+              >
+                <span className="max-w-48 truncate">{pill}</span>
+              </span>
+            ))}
+          {!open && remaining > 0 && (
+            <span className={badgeVariants({ variant: "outline" })}>
+              +{remaining}
+            </span>
+          )}
+        </span>
+      }
+    >
+      <p className="mb-2 text-xs text-muted-foreground">
+        {t("external_endpoints.messages.defaultParametersHint")}
+      </p>
+      {incompatible.length > 0 && (
+        <p className="mb-2 text-xs text-amber-600 dark:text-amber-400">
+          {t("external_endpoints.messages.defaultParametersWarning", {
+            parameters: incompatible.join(", "),
+          })}
+        </p>
+      )}
+      <VariablesInput
+        value={value}
+        onChange={(next) =>
+          onChange(next as NonNullable<ModelRoute["default_parameters"]>)
+        }
+        unknownValueMode="json"
+        schema={parameterSchema(value, protocols)}
+        validateKey={parameterKeyError}
+        validateValue={parameterValueError}
+        onInvalidSubmit={() => setOpen(true)}
+        valueInputs={{
+          reasoning_effort: (props) => (
+            <FormSelect
+              {...props}
+              options={reasoningEffortOptions}
+              placeholder={t("components.variablesInput.selectValue")}
+            />
+          ),
+        }}
+      />
+    </Disclosure>
+  );
+}
 
 export default function ModelRouteEditor({
   value = [],
@@ -642,6 +729,13 @@ export default function ModelRouteEditor({
                 )}
               </div>
             )}
+            <DefaultParameters
+              value={route.default_parameters}
+              protocols={routeTargetProtocols(providers, route.targets)}
+              onChange={(default_parameters) =>
+                updateRoute(index, { ...route, default_parameters })
+              }
+            />
           </section>
         );
       })}

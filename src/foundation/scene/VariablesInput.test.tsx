@@ -54,6 +54,65 @@ function VariablesInputForm({
 }
 
 describe("VariablesInput", () => {
+  it("clears numeric fields without emitting NaN", () => {
+    const onChange = vi.fn();
+    render(
+      <VariablesInput
+        schema={{ count: { type: "integer" } }}
+        value={{ count: 1 }}
+        onChange={onChange}
+      />,
+    );
+    fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "" } });
+    expect(onChange).toHaveBeenCalledWith({ count: "" });
+  });
+
+  it("commits a key without a schema as a JSON literal on blur", () => {
+    const onChange = vi.fn();
+    render(<VariablesInput unknownValueMode="json" onChange={onChange} />);
+    fireEvent.change(
+      screen.getByPlaceholderText("components.variablesInput.newKey"),
+      { target: { value: "vendor" } },
+    );
+    const input = screen.getByPlaceholderText(
+      "components.variablesInput.jsonLiteral",
+    );
+    fireEvent.change(input, { target: { value: '["stop"]' } });
+    fireEvent.blur(input);
+    expect(onChange).toHaveBeenCalledWith({ vendor: ["stop"] });
+  });
+
+  it.each([
+    {
+      name: "a pattern value replaced from outside",
+      schema: humanReadableIntegerSchema,
+      typed: "8GB",
+      values: [
+        { kv_cache_memory_bytes: "4G" },
+        { kv_cache_memory_bytes: "16G" },
+      ],
+    },
+    {
+      name: "a key removed and added again",
+      schema: objectSchema,
+      typed: '{"method":',
+      values: [{ speculative_config: {} }, {}, { speculative_config: {} }],
+    },
+  ])("drops the invalid text typed for $name", ({ schema, typed, values }) => {
+    const ui = (value: Record<string, unknown>) => (
+      <VariablesInput value={value} onChange={vi.fn()} schema={schema} />
+    );
+    const { rerender } = render(ui(values[0]));
+    fireEvent.change(screen.getAllByRole("textbox")[0], {
+      target: { value: typed },
+    });
+    screen.getByDisplayValue(typed);
+
+    for (const value of values.slice(1)) rerender(ui(value));
+
+    expect(screen.queryByDisplayValue(typed)).toBeNull();
+  });
+
   it("renders integer-string unions as text inputs and validates existing edits against pattern", () => {
     const onChange = vi.fn();
     const { rerender } = render(

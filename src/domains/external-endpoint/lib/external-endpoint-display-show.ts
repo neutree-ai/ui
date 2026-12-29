@@ -38,7 +38,7 @@ export function externalEndpointShowView(record: ExternalEndpoint) {
 
 /**
  * One model-service card: its name (`provider-N` while unnamed), whether it
- * points at an internal endpoint or an external URL, its status, the models it
+ * points at an internal endpoint or an external URL, the protocols it declares, its status, the models it
  * maps and, when it failed, its `failure`.
  */
 function upstreamCard(
@@ -52,6 +52,7 @@ function upstreamCard(
   return {
     name: upstreamNameAt(upstream, index),
     internal: !!upstream.endpoint_ref,
+    protocols: upstream.upstream?.supported_protocols,
     reference: upstream.endpoint_ref || upstream.upstream?.url || undefined,
     status,
     failure:

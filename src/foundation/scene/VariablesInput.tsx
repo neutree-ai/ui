@@ -1,6 +1,5 @@
 import { Plus, Trash } from "lucide-react";
 import React, {
-  useCallback,
   useContext,
   useEffect,
   useLayoutEffect,
@@ -36,12 +35,20 @@ import { Textarea } from "@/components/ui/textarea";
 import { ResourceFormSubmitContext } from "@/foundation/scene/resource-form-submit-context";
 import {
   type EditingRow,
-  INVALID_JSON_ERROR,
-  INVALID_PATTERN_ERROR,
-  type Schema,
-  strictDraftRowError,
+  type SchemaProperty,
   useVariablesInput,
+  type VariableOptions,
 } from "@/foundation/scene/use-variables-input";
+
+type TextControlProps = {
+  value: string | number;
+  placeholder?: string;
+  "aria-invalid": boolean;
+  onChange: (
+    event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ) => void;
+  onBlur: () => void;
+};
 
 /** What an overriding input is handed: the current value and a way to replace it. */
 interface VariableValueInputProps {
@@ -62,12 +69,12 @@ type VariableValueInputs = Record<
   (props: VariableValueInputProps) => React.ReactNode
 >;
 
-interface VariablesInputProps {
+interface VariablesInputProps extends VariableOptions {
   name?: string;
-  value?: Record<string, unknown>;
+  value?: Record<string, unknown> | null;
   onChange?: (value: Record<string, unknown>) => void;
   title?: string;
-  schema?: Schema;
+  onInvalidSubmit?: () => void;
   valueInputs?: VariableValueInputs;
   /** Trim keys, and block submit on a half-filled or repeated row instead of dropping it. */
   strict?: boolean;
@@ -89,6 +96,10 @@ export const VariablesInput = React.forwardRef<
     valueInputs = {},
     strict = false,
     field,
+    unknownValueMode = "string",
+    validateKey,
+    validateValue,
+    onInvalidSubmit,
   } = props;
   const { t } = useTranslation();
   const form = useFormContext<FieldValues>();
@@ -103,6 +114,7 @@ export const VariablesInput = React.forwardRef<
   const {
     editingRows,
     editingRowErrors,
+    parseValue,
     schemaKeyOptions,
     handleAddNewRow,
     handleEditingKeyChange,
@@ -117,6 +129,9 @@ export const VariablesInput = React.forwardRef<
     onChange: actualOnChange,
     schema,
     strict,
+    unknownValueMode,
+    validateKey,
+    validateValue,
   });
 
   // Track which editing row is focused
@@ -125,54 +140,38 @@ export const VariablesInput = React.forwardRef<
   // Track input refs and dropdown position for portal
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const hasManagedJsonErrorRef = useRef(false);
-  const prevActualValueRef = useRef<Record<string, unknown>>(actualValue);
   const [dropdownPosition, setDropdownPosition] = useState<{
     top: number;
     left: number;
     width: number;
   } | null>(null);
-  const [jsonValueDrafts, setJsonValueDrafts] = useState<
-    Record<string, string>
-  >({});
-  const [jsonValueErrors, setJsonValueErrors] = useState<
-    Record<string, string>
-  >({});
+  // Saved rows' text as typed, while it differs from the value it stands for.
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const prevActualValueRef = useRef<Record<string, unknown>>(actualValue);
+  const jsonMode = unknownValueMode === "json";
+  const errors: Record<string, string> = Object.create(null);
+  for (const [key, val] of Object.entries(actualValue)) {
+    const property = schema[key];
+    let error = validateValue?.(val);
+    if (Object.hasOwn(drafts, key)) {
+      error = parseValue(key, drafts[key]).error;
+    } else if (
+      property?.pattern ||
+      (typeof val === "string" &&
+        (property?.type === "array" || property?.type === "object"))
+    ) {
+      error = parseValue(key, String(val ?? "")).error;
+    }
+    error = validateKey?.(key) || error;
+    if (error) errors[key] = error;
+  }
+  const existingError = Object.values(errors)[0];
+  const errorKey = existingError || Object.values(editingRowErrors)[0];
 
   // The context object is new on every form render, while its methods are
   // stable; depending on the object would set the error again on each render.
   const setError = form?.setError;
   const clearErrors = form?.clearErrors;
-
-  const setFormVariableError = useCallback(
-    (errorKey = INVALID_JSON_ERROR) => {
-      if (!name || !setError) return;
-      hasManagedJsonErrorRef.current = true;
-      setError(name as FieldPath<FieldValues>, {
-        type: "manual",
-        message: t(errorKey),
-      });
-    },
-    [setError, name, t],
-  );
-
-  const getDraftErrorKey = useCallback(() => {
-    if (strict) {
-      const seen = new Set(Object.keys(actualValue));
-      for (const row of editingRows) {
-        const error = strictDraftRowError(row, (key) => seen.has(key), true);
-        if (error) return error;
-        seen.add(row.key.trim());
-      }
-    }
-    for (const row of editingRows) {
-      if (!row.key.trim() || !row.value.trim()) continue;
-      const pattern = schema[row.key]?.pattern;
-      if (pattern && !new RegExp(pattern).test(row.value)) {
-        return INVALID_PATTERN_ERROR;
-      }
-    }
-    return INVALID_JSON_ERROR;
-  }, [actualValue, editingRows, schema, strict]);
 
   const saveEditingRowNow = (id: string) => {
     flushSync(() => {
@@ -182,36 +181,17 @@ export const VariablesInput = React.forwardRef<
 
   useEffect(() => {
     if (!name || !setError || !clearErrors) return;
-    const errorKey =
-      Object.values(jsonValueErrors)[0] ?? Object.values(editingRowErrors)[0];
     if (errorKey) {
       hasManagedJsonErrorRef.current = true;
       setError(name as FieldPath<FieldValues>, {
         type: "manual",
         message: t(errorKey),
       });
-      return;
+    } else if (hasManagedJsonErrorRef.current) {
+      hasManagedJsonErrorRef.current = false;
+      clearErrors(name as FieldPath<FieldValues>);
     }
-    if (!hasManagedJsonErrorRef.current) return;
-    hasManagedJsonErrorRef.current = false;
-    clearErrors(name as FieldPath<FieldValues>);
-  }, [editingRowErrors, setError, clearErrors, jsonValueErrors, name, t]);
-
-  const handleRemoveJsonVariable = (key: string) => {
-    setJsonValueDrafts((prev) => {
-      if (!Object.hasOwn(prev, key)) return prev;
-      const next = { ...prev };
-      delete next[key];
-      return next;
-    });
-    setJsonValueErrors((prev) => {
-      if (!Object.hasOwn(prev, key)) return prev;
-      const next = { ...prev };
-      delete next[key];
-      return next;
-    });
-    handleRemoveVariable(key);
-  };
+  }, [errorKey, setError, clearErrors, name, t]);
 
   useLayoutEffect(() => {
     return submitContext?.registerBeforeSubmit(() => {
@@ -222,162 +202,66 @@ export const VariablesInput = React.forwardRef<
           { final: true },
         );
       });
-      const existingErrorKey = Object.values(jsonValueErrors)[0];
-      if (!isValid || existingErrorKey) {
-        setFormVariableError(existingErrorKey ?? getDraftErrorKey());
+      if (!isValid || existingError) {
+        onInvalidSubmit?.();
         return false;
       }
       return true;
     });
   }, [
     editingRows,
-    getDraftErrorKey,
-    jsonValueErrors,
+    existingError,
+    onInvalidSubmit,
     saveEditingRows,
-    setFormVariableError,
     submitContext,
   ]);
 
-  const formatJsonValue = (val: unknown) =>
-    typeof val === "string" ? val : JSON.stringify(val, null, 2);
+  const clearDraft = (key: string) => {
+    setDrafts((prev) => {
+      if (!Object.hasOwn(prev, key)) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
+
+  const editValue = (key: string, raw: string) => {
+    const result = parseValue(key, raw);
+    if (
+      result.error ||
+      (!schema[key]?.pattern &&
+        (jsonMode ||
+          schema[key]?.type === "array" ||
+          schema[key]?.type === "object"))
+    ) {
+      setDrafts((prev) => ({ ...prev, [key]: raw }));
+    } else {
+      clearDraft(key);
+    }
+    if (!result.error) handleUpdateValue(key, result.value);
+  };
+
+  // A draft goes when its key does, and a pattern draft (kept only while it is
+  // invalid) also when its value is replaced from outside.
+  useEffect(() => {
+    const prevActualValue = prevActualValueRef.current;
+    prevActualValueRef.current = actualValue;
+    setDrafts((prev) => {
+      const kept = Object.entries(prev).filter(
+        ([key]) =>
+          Object.hasOwn(actualValue, key) &&
+          !(schema[key]?.pattern && prevActualValue[key] !== actualValue[key]),
+      );
+      return kept.length === Object.keys(prev).length
+        ? prev
+        : Object.fromEntries(kept);
+    });
+  }, [actualValue, schema]);
 
   const formatPrimitiveValue = (val: unknown) => {
     if (typeof val === "string" || typeof val === "number") return val;
     return val == null ? "" : String(val);
   };
-
-  const handleExistingPatternValueChange = (key: string, rawValue: string) => {
-    const pattern = schema[key]?.pattern;
-    if (!pattern) {
-      handleUpdateValue(key, rawValue);
-      return;
-    }
-
-    if (new RegExp(pattern).test(rawValue)) {
-      setJsonValueDrafts((prev) => {
-        if (!Object.hasOwn(prev, key)) return prev;
-        const next = { ...prev };
-        delete next[key];
-        return next;
-      });
-      setJsonValueErrors((prev) => {
-        if (!prev[key]) return prev;
-        const next = { ...prev };
-        delete next[key];
-        return next;
-      });
-      flushSync(() => {
-        handleUpdateValue(key, rawValue);
-      });
-    } else {
-      setJsonValueDrafts((prev) => ({ ...prev, [key]: rawValue }));
-      setJsonValueErrors((prev) => ({
-        ...prev,
-        [key]: INVALID_PATTERN_ERROR,
-      }));
-      setFormVariableError(INVALID_PATTERN_ERROR);
-    }
-  };
-
-  const handleExistingJsonValueChange = (key: string, rawValue: string) => {
-    const type = schema[key]?.type;
-    if (type !== "object" && type !== "array") return;
-
-    setJsonValueDrafts((prev) => ({ ...prev, [key]: rawValue }));
-    try {
-      const parsed = JSON.parse(rawValue);
-      const matchesType =
-        type === "array"
-          ? Array.isArray(parsed)
-          : typeof parsed === "object" &&
-            parsed !== null &&
-            !Array.isArray(parsed);
-      if (matchesType) {
-        setJsonValueErrors((prev) => {
-          if (!prev[key]) return prev;
-          const next = { ...prev };
-          delete next[key];
-          return next;
-        });
-        flushSync(() => {
-          handleUpdateValue(key, parsed);
-        });
-      } else {
-        setJsonValueErrors((prev) => ({
-          ...prev,
-          [key]: INVALID_JSON_ERROR,
-        }));
-        setFormVariableError();
-      }
-    } catch {
-      setJsonValueErrors((prev) => ({
-        ...prev,
-        [key]: INVALID_JSON_ERROR,
-      }));
-      setFormVariableError();
-    }
-  };
-
-  useEffect(() => {
-    const prevActualValue = prevActualValueRef.current;
-    prevActualValueRef.current = actualValue;
-
-    const activeDrafts = { ...jsonValueDrafts };
-    let draftsChanged = false;
-    for (const key of Object.keys(activeDrafts)) {
-      if (
-        !Object.hasOwn(actualValue, key) ||
-        (schema[key]?.pattern && prevActualValue[key] !== actualValue[key])
-      ) {
-        delete activeDrafts[key];
-        draftsChanged = true;
-      }
-    }
-    if (draftsChanged) {
-      setJsonValueDrafts(activeDrafts);
-    }
-
-    setJsonValueErrors((prev) => {
-      const nextErrors: Record<string, string> = {};
-      for (const [key, val] of Object.entries(actualValue)) {
-        if (Object.hasOwn(activeDrafts, key)) {
-          if (prev[key]) nextErrors[key] = prev[key];
-          continue;
-        }
-        const pattern = schema[key]?.pattern;
-        if (pattern) {
-          if (!new RegExp(pattern).test(String(val ?? ""))) {
-            nextErrors[key] = INVALID_PATTERN_ERROR;
-          }
-          continue;
-        }
-        const type = schema[key]?.type;
-        if (type !== "object" && type !== "array") continue;
-        if (typeof val !== "string") continue;
-        try {
-          const parsed = JSON.parse(val);
-          const matchesType =
-            type === "array"
-              ? Array.isArray(parsed)
-              : typeof parsed === "object" &&
-                parsed !== null &&
-                !Array.isArray(parsed);
-          if (!matchesType) {
-            nextErrors[key] = INVALID_JSON_ERROR;
-          }
-        } catch {
-          nextErrors[key] = INVALID_JSON_ERROR;
-        }
-      }
-      if (
-        Object.keys(prev).length === Object.keys(nextErrors).length &&
-        Object.entries(nextErrors).every(([key, error]) => prev[key] === error)
-      ) {
-        return prev;
-      }
-      return nextErrors;
-    });
-  }, [actualValue, jsonValueDrafts, schema]);
 
   // Calculate dropdown position when focused row changes
   useEffect(() => {
@@ -396,220 +280,129 @@ export const VariablesInput = React.forwardRef<
     }
   }, [focusedRowId]);
 
-  // Render appropriate input based on schema type for existing variables
-  const renderValueInput = (key: string, val: unknown) => {
-    if (schema[key]) {
-      const { type } = schema[key];
-
-      // An input the caller supplied for this key wins over the type's own.
-      // Anything else falls through, so a key the caller says nothing about
-      // keeps the input its type implies.
-      const override = valueInputs[key];
-
-      if (override) {
-        return override({
-          value: String(formatPrimitiveValue(val) ?? ""),
-          onChange: (next) => handleUpdateValue(key, next),
-        });
-      }
-
-      switch (type) {
-        case "boolean":
-          return (
-            <Checkbox
-              checked={Boolean(val)}
-              onCheckedChange={(checked) => handleUpdateValue(key, checked)}
-            />
-          );
-        case "number":
-        case "float":
-          return (
-            <Input
-              type="number"
-              value={formatPrimitiveValue(val)}
-              step="any"
-              onChange={(e) =>
-                handleUpdateValue(key, Number.parseFloat(e.target.value))
-              }
-              className="w-full"
-            />
-          );
-        case "integer":
-          return (
-            <Input
-              type="number"
-              value={formatPrimitiveValue(val)}
-              step="1"
-              onChange={(e) =>
-                handleUpdateValue(key, Number.parseInt(e.target.value, 10))
-              }
-              className="w-full"
-            />
-          );
-        case "object":
-        case "array":
-          return (
-            <div className="space-y-1">
-              <Textarea
-                value={jsonValueDrafts[key] ?? formatJsonValue(val)}
-                onChange={(e) =>
-                  handleExistingJsonValueChange(key, e.target.value)
-                }
-                className="min-h-24 w-full font-mono text-sm"
-              />
-              {jsonValueErrors[key] && (
-                <p className="text-xs text-destructive">
-                  {t(jsonValueErrors[key])}
-                </p>
-              )}
-            </div>
-          );
-        default:
-          return (
-            <div className="space-y-1">
-              <Input
-                type="text"
-                value={jsonValueDrafts[key] ?? formatPrimitiveValue(val)}
-                aria-invalid={Boolean(jsonValueErrors[key])}
-                onChange={(e) =>
-                  handleExistingPatternValueChange(key, e.target.value)
-                }
-                className="w-full"
-              />
-              {jsonValueErrors[key] && (
-                <p className="text-xs text-destructive">
-                  {t(jsonValueErrors[key])}
-                </p>
-              )}
-            </div>
-          );
-      }
+  /** The text input a type is typed into: JSON text for containers, else one line. */
+  const renderTextControl = (
+    type: SchemaProperty["type"] | undefined,
+    inputProps: TextControlProps,
+  ) => {
+    if (type === "array" || type === "object") {
+      return (
+        <Textarea
+          {...inputProps}
+          className="min-h-24 w-full font-mono text-sm"
+        />
+      );
     }
-
-    // Default to string input for unknown types
+    const numeric = type === "integer" || type === "float" || type === "number";
     return (
       <Input
-        value={formatPrimitiveValue(val)}
-        onChange={(e) => handleUpdateValue(key, e.target.value)}
+        {...inputProps}
+        type={numeric ? "number" : "text"}
+        step={numeric ? (type === "integer" ? "1" : "any") : undefined}
         className="w-full"
       />
     );
   };
 
-  // Render value input for editing rows
-  const renderEditingValueInput = (row: EditingRow) => {
-    if (row.key && schema[row.key]) {
-      const { type } = schema[row.key];
-
-      // A row being drafted gets the same replacement input a saved one does.
-      // Without this the two halves of the table disagree: a key the caller has
-      // supplied an input for showed a plain text box until the row had been
-      // filled in and committed, so the input only appeared once it was no
-      // longer needed. Whoever added the key had to guess a value, blur, and
-      // come back.
-      //
-      // Committing on blur rather than on change is deliberate. These inputs
-      // hand back a whole value at once, but they are typeable too, and saving
-      // mid-word would move the row out of the drafting section and remount the
-      // input under the cursor. Blur is what every other draft input here does,
-      // and the form's before-submit hook saves anything still unblurred.
-      const override = valueInputs[row.key];
-
-      if (override) {
-        return (
-          // biome-ignore lint/a11y/noStaticElementInteractions: blur only, to commit the row
-          <div onBlur={() => saveEditingRowNow(row.id)}>
-            {override({
-              value: row.value,
-              onChange: (next) => handleEditingValueChange(row.id, next),
-            })}
-          </div>
-        );
-      }
-
-      switch (type) {
-        case "boolean":
-          return (
-            <Checkbox
-              checked={row.value === "true"}
-              onCheckedChange={(checked) => {
-                flushSync(() => {
-                  handleEditingValueChange(
-                    row.id,
-                    checked === true ? "true" : "false",
-                  );
-                });
-                saveEditingRowNow(row.id);
-              }}
-            />
-          );
-        case "number":
-        case "float":
-          return (
-            <Input
-              type="number"
-              placeholder={t("components.variablesInput.newValue")}
-              value={row.value}
-              step="any"
-              onChange={(e) => handleEditingValueChange(row.id, e.target.value)}
-              onBlur={() => saveEditingRowNow(row.id)}
-              className="w-full"
-            />
-          );
-        case "integer":
-          return (
-            <Input
-              type="number"
-              placeholder={t("components.variablesInput.newValue")}
-              value={row.value}
-              step="1"
-              onChange={(e) => handleEditingValueChange(row.id, e.target.value)}
-              onBlur={() => saveEditingRowNow(row.id)}
-              className="w-full"
-            />
-          );
-        case "object":
-        case "array":
-          return (
-            <div className="space-y-1">
-              <Textarea
-                placeholder={t("components.variablesInput.newValue")}
-                value={row.value}
-                onChange={(e) =>
-                  handleEditingValueChange(row.id, e.target.value)
-                }
-                onBlur={() => saveEditingRowNow(row.id)}
-                className="min-h-24 w-full font-mono text-sm"
-              />
-              {editingRowErrors[row.id] && (
-                <p className="text-xs text-destructive">
-                  {t(editingRowErrors[row.id])}
-                </p>
-              )}
-            </div>
-          );
-      }
+  // Render appropriate input based on schema type for existing variables
+  const renderValueInput = (key: string, val: unknown) => {
+    const type = Object.hasOwn(schema, key) ? schema[key].type : undefined;
+    const override =
+      Object.hasOwn(schema, key) &&
+      Object.hasOwn(valueInputs, key) &&
+      valueInputs[key];
+    if (override) {
+      return override({
+        value: String(formatPrimitiveValue(val)),
+        onChange: (next) => handleUpdateValue(key, next),
+      });
+    }
+    if (type === "boolean") {
+      return (
+        <Checkbox
+          checked={Boolean(val)}
+          onCheckedChange={(checked) => handleUpdateValue(key, checked)}
+        />
+      );
     }
 
-    // Default string input (including union types and pattern-validated strings)
-    return (
-      <div className="space-y-1">
-        <Input
-          type="text"
-          placeholder={t("components.variablesInput.newValue")}
-          value={row.value}
-          aria-invalid={Boolean(editingRowErrors[row.id])}
-          onChange={(e) => handleEditingValueChange(row.id, e.target.value)}
-          onBlur={() => saveEditingRowNow(row.id)}
-          className="w-full"
+    const container = type === "array" || type === "object";
+    const literal = !type && jsonMode;
+    const text = container
+      ? typeof val === "string"
+        ? val
+        : JSON.stringify(val, null, 2)
+      : literal
+        ? JSON.stringify(val)
+        : formatPrimitiveValue(val);
+    return renderTextControl(type, {
+      value: Object.hasOwn(drafts, key) ? drafts[key] : text,
+      "aria-invalid": Boolean(errors[key]),
+      onChange: (event) => editValue(key, event.target.value),
+      onBlur: () => {
+        if (!errors[key]) clearDraft(key);
+      },
+    });
+  };
+
+  // Render value input for editing rows
+  const renderEditingValueInput = (row: EditingRow) => {
+    const type = Object.hasOwn(schema, row.key)
+      ? schema[row.key].type
+      : undefined;
+    const override =
+      Object.hasOwn(schema, row.key) &&
+      Object.hasOwn(valueInputs, row.key) &&
+      valueInputs[row.key];
+
+    // Selects in JSON mode commit a complete choice. Typeable overrides
+    // commit on blur so the row stays mounted while the user types.
+    if (override && jsonMode) {
+      return override({
+        value: row.value,
+        onChange: (next) => {
+          flushSync(() => handleEditingValueChange(row.id, next));
+          saveEditingRowNow(row.id);
+        },
+      });
+    }
+    if (override) {
+      return (
+        <div onBlur={() => saveEditingRowNow(row.id)}>
+          {override({
+            value: row.value,
+            onChange: (next) => handleEditingValueChange(row.id, next),
+          })}
+        </div>
+      );
+    }
+    if (type === "boolean") {
+      return (
+        <Checkbox
+          checked={row.value === "true"}
+          onCheckedChange={(checked) => {
+            flushSync(() => {
+              handleEditingValueChange(
+                row.id,
+                checked === true ? "true" : "false",
+              );
+            });
+            saveEditingRowNow(row.id);
+          }}
         />
-        {editingRowErrors[row.id] && (
-          <p className="text-xs text-destructive">
-            {t(editingRowErrors[row.id])}
-          </p>
-        )}
-      </div>
-    );
+      );
+    }
+
+    return renderTextControl(type, {
+      placeholder:
+        jsonMode && !type
+          ? t("components.variablesInput.jsonLiteral")
+          : t("components.variablesInput.newValue"),
+      value: row.value,
+      "aria-invalid": Boolean(editingRowErrors[row.id]),
+      onChange: (event) => handleEditingValueChange(row.id, event.target.value),
+      onBlur: () => saveEditingRowNow(row.id),
+    });
   };
 
   return (
@@ -634,14 +427,22 @@ export const VariablesInput = React.forwardRef<
                   </span>
                 )}
               </TableCell>
-              <TableCell>{renderValueInput(key, val)}</TableCell>
+              <TableCell>
+                {renderValueInput(key, val)}
+                {errors[key] && (
+                  <p className="text-xs text-destructive">{t(errors[key])}</p>
+                )}
+              </TableCell>
               <TableCell>
                 <Button
                   data-testid="remove-variable"
                   type="button"
                   variant="ghost"
                   size="icon"
-                  onClick={() => handleRemoveJsonVariable(key)}
+                  onClick={() => {
+                    clearDraft(key);
+                    handleRemoveVariable(key);
+                  }}
                 >
                   <Trash className="h-4 w-4" />
                 </Button>
@@ -742,7 +543,14 @@ export const VariablesInput = React.forwardRef<
                       document.body,
                     )}
                 </TableCell>
-                <TableCell>{renderEditingValueInput(row)}</TableCell>
+                <TableCell>
+                  {renderEditingValueInput(row)}
+                  {editingRowErrors[row.id] && (
+                    <p className="text-xs text-destructive">
+                      {t(editingRowErrors[row.id])}
+                    </p>
+                  )}
+                </TableCell>
                 <TableCell>
                   <Button
                     data-testid="remove-variable"

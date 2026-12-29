@@ -14,10 +14,11 @@ import { useTranslation } from "@/foundation/lib/i18n";
 import { FormSelect } from "@/foundation/role/FormSelect";
 import type { UpstreamType } from "../lib/derive-upstream-type";
 import { quickUpstream } from "../lib/external-endpoint-form-upstreams";
+import { resolveUpstreamProtocols } from "../lib/upstream-protocols";
 import type { UpstreamSpec } from "../types";
 import { type EndpointOption, EndpointRefSelect } from "./EndpointRefSelect";
-
 import UpstreamNameLabel from "./UpstreamNameLabel";
+import UpstreamProtocolsField from "./UpstreamProtocolsField";
 
 type Props = {
   open: boolean;
@@ -40,6 +41,7 @@ export default function QuickUpstreamDialog({
   const [url, setUrl] = useState("");
   const [endpointRef, setEndpointRef] = useState("");
   const [credential, setCredential] = useState("");
+  const [protocols, setProtocols] = useState(() => resolveUpstreamProtocols());
 
   const reset = () => {
     setName("");
@@ -47,6 +49,7 @@ export default function QuickUpstreamDialog({
     setUrl("");
     setEndpointRef("");
     setCredential("");
+    setProtocols(resolveUpstreamProtocols());
   };
 
   const close = (nextOpen: boolean) => {
@@ -67,7 +70,12 @@ export default function QuickUpstreamDialog({
     if (!canCreate) return;
     onCreate(
       name.trim(),
-      quickUpstream(type, { url: url.trim(), endpointRef, credential }),
+      quickUpstream(type, {
+        url: url.trim(),
+        endpointRef,
+        credential,
+        protocols,
+      }),
     );
     close(false);
   };
@@ -140,15 +148,28 @@ export default function QuickUpstreamDialog({
             )}
           </FormItem>
           {type === "external" && (
-            <div className="grid gap-2 text-sm text-muted-foreground">
-              {t("external_endpoints.fields.credential")}
-              <Input
-                type="password"
-                value={credential}
-                onChange={(event) => setCredential(event.target.value)}
-                placeholder={t("external_endpoints.placeholders.credential")}
-              />
-            </div>
+            <>
+              <FormItem className="grid gap-2 space-y-0 text-sm text-muted-foreground">
+                <FormLabel>
+                  {t("external_endpoints.fields.supportedProtocols")}
+                </FormLabel>
+                <FormControl>
+                  <UpstreamProtocolsField
+                    value={protocols}
+                    onChange={setProtocols}
+                  />
+                </FormControl>
+              </FormItem>
+              <div className="grid gap-2 text-sm text-muted-foreground">
+                {t("external_endpoints.fields.credential")}
+                <Input
+                  type="password"
+                  value={credential}
+                  onChange={(event) => setCredential(event.target.value)}
+                  placeholder={t("external_endpoints.placeholders.credential")}
+                />
+              </div>
+            </>
           )}
         </div>
         <DialogFooter>

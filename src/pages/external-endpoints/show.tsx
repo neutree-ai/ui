@@ -15,6 +15,7 @@ import {
   externalEndpointPhases,
   upstreamPhases,
 } from "@/domains/external-endpoint/lib/phases";
+import { externalTypeLabel } from "@/domains/external-endpoint/lib/upstream-protocols";
 import type { ExternalEndpoint } from "@/domains/external-endpoint/types";
 import { Loader } from "@/foundation/components/Loader";
 import { useTranslation } from "@/foundation/lib/i18n";
@@ -172,9 +173,7 @@ export const ExternalEndpointsShow = () => {
                                 ? t(
                                     "external_endpoints.options.upstreamTypeInternal",
                                   )
-                                : t(
-                                    "external_endpoints.options.upstreamTypeExternal",
-                                  )}
+                                : externalTypeLabel(upstream.protocols, t)}
                             </span>
                             {status && (
                               <PhaseStatus
