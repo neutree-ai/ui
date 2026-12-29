@@ -1,6 +1,6 @@
 import { useForm } from "@refinedev/react-hook-form";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { fetchAITraceFilterOptions } from "@/foundation/ai-traces/ai-traces";
@@ -29,7 +29,9 @@ import {
   type DatasetFormValues,
   emptyDatasetFormValues,
   isValidMaxRequests,
+  type NameFilters,
   toDatasetPayload,
+  unlistedNames,
   WORKSPACE_FILTERS,
 } from "../lib/dataset-form";
 import type { Dataset } from "../types";
@@ -77,23 +79,51 @@ export const useDatasetForm = () => {
   const workspace = form.watch("metadata.workspace");
   const window = form.watch("window");
   const endpointType = form.watch("endpoint_type");
+  const apiKeyId = form.watch("api_key_id");
   const scoped = isValidWorkspace(workspace);
   const keys = useApiKeys(scoped ? workspace : undefined);
 
-  // The access log's own suggestions: the names found in the window's traces.
+  // The access log's own suggestions: the names found in the traces of
+  // the window and the chosen key.
   const optionArgs = {
     workspace,
     start: window.start,
     end: window.end,
     endpoint_type: endpointType || undefined,
+    api_key_id: apiKeyId || undefined,
   };
-  const { data: options } = useQuery({
+  const {
+    data: options,
+    isSuccess,
+    isFetching,
+  } = useQuery({
     queryKey: ["ai-trace-filter-options", optionArgs],
     queryFn: ({ signal }) => fetchAITraceFilterOptions(optionArgs, signal),
     enabled: scoped,
     retry: false,
+    // On by default in Refine's client; it would offer the previous key's names.
+    keepPreviousData: false,
   });
   const truncatedNotice = t("ai_traces.filters.optionsTruncated");
+
+  // The names picked when the key or the time range changed, until the options
+  // of the new choice arrive. A name picked after the change is left alone.
+  const namesToCheck = useRef<NameFilters | null>(null);
+  const checkNames = () => {
+    const [endpoint, model] = form.getValues(["endpoint", "model"]);
+    namesToCheck.current = { endpoint, model };
+  };
+  useEffect(() => {
+    if (!namesToCheck.current || !options || !isSuccess || isFetching) return;
+    const [endpoint, model] = form.getValues(["endpoint", "model"]);
+    const gone = unlistedNames(
+      namesToCheck.current,
+      { endpoint, model },
+      options,
+    );
+    namesToCheck.current = null;
+    for (const name of gone) form.setValue(name, "");
+  }, [options, isSuccess, isFetching, form]);
 
   // Endpoint names are unique only within a type, and the API reads a name
   // without a type as an endpoint. So a picked name always sets the type.
@@ -160,9 +190,10 @@ export const useDatasetForm = () => {
             <TimeRangePicker
               className="w-full"
               value={window}
-              onChange={(next) =>
-                form.setValue("window", next, { shouldDirty: true })
-              }
+              onChange={(next) => {
+                checkNames();
+                form.setValue("window", next, { shouldDirty: true });
+              }}
             />
           </FormFieldGroup>
           <FormFieldGroup
@@ -185,6 +216,7 @@ export const useDatasetForm = () => {
             name="api_key_id"
             className="sm:col-span-2"
             label={t("ai_traces.filters.apiKey")}
+            rules={{ onChange: checkNames }}
           >
             <ApiKeyFilter
               className="w-full"

@@ -121,7 +121,12 @@ and facts that change how far a result can be trusted.
 - Create: name, workspace; then time range, maximum requests, API key, endpoint type, endpoint and model. The four
   filters are the access log's own (`foundation/ai-traces` `EndpointTypeFilter`, `foundation/type/SearchFilter`,
   `foundation/api-key-reference` `ApiKeyFilter`), with its labels and its option sources: endpoint and model names
-  found in the window's traces (`fetchAITraceFilterOptions`, narrowed by the chosen type), and the workspace's keys.
+  found in the window's traces (`fetchAITraceFilterOptions`, narrowed by the chosen type and API key), and the
+  workspace's keys. While names load, none of the previous choice are offered. When the API key or the time range
+  changes and the new names have loaded, a picked endpoint or model that is not among them returns to all
+  (`unlistedNames` in `lib/dataset-form.ts`); it stays when the request fails or that list is truncated, and so does a
+  name picked after the change. The endpoint type is never reset. A backend that does not know the `api_key_id`
+  parameter of filter-options ignores it and lists the names of all keys.
   A changed workspace clears endpoint, model and API key. The time range is the access-log picker
   (`foundation/role/TimeRangePicker`). "Last ..." presets move up to the moment of submit.
   Picking an endpoint without a type sets its type, because the API reads a name without a type as an endpoint;

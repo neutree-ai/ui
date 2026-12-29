@@ -27,6 +27,16 @@ vi.mock("@/foundation/role/WorkspaceField", () => ({
     </button>
   ),
 }));
+vi.mock("@/foundation/role/TimeRangePicker", () => ({
+  TimeRangePicker: ({ onChange }: { onChange: (value: object) => void }) => (
+    <button
+      type="button"
+      onClick={() => onChange({ start: "2026-12-01", end: "2026-12-02" })}
+    >
+      other time range
+    </button>
+  ),
+}));
 
 import { useDatasetForm } from "./use-dataset-form";
 
@@ -102,6 +112,54 @@ it("clears the endpoint when the type changes", () => {
     "",
     "external-endpoint",
   ]);
+});
+
+const loaded = (endpoint: string, model: string) => ({
+  data: { endpoints: [{ name: endpoint, type: "endpoint" }], models: [model] },
+  isSuccess: true,
+  isFetching: false,
+});
+
+it.each([
+  ["API key", "api_key_id", "k1"],
+  ["time range", "window", { start: "2026-12-01", end: "2026-12-02" }],
+])(
+  "drops names the log no longer lists once the options of a new %s load",
+  (_, field, value) => {
+    useQuery.mockReturnValue(loaded("chat", "qwen"));
+    const { result, rerender } = show();
+    const names = () => result.current.form.getValues(["endpoint", "model"]);
+    pick("ai_traces.filters.endpoint", "chat");
+    pick("ai_traces.filters.model", "qwen");
+
+    useQuery.mockReturnValue({ isSuccess: false, isFetching: true });
+    if (field === "window") {
+      fireEvent.click(screen.getByRole("button", { name: "other time range" }));
+    } else {
+      fireEvent.click(
+        screen.getByRole("combobox", { name: "ai_traces.filters.apiKey" }),
+      );
+      fireEvent.click(screen.getAllByRole("option")[1]);
+    }
+    expect(result.current.form.getValues(field)).toEqual(value);
+    expect(names()).toEqual(["chat", "qwen"]);
+
+    useQuery.mockReturnValue({ isSuccess: false, isFetching: false });
+    rerender();
+    expect(names()).toEqual(["chat", "qwen"]);
+
+    useQuery.mockReturnValue(loaded("chat", "llama"));
+    rerender();
+    expect(names()).toEqual(["chat", ""]);
+  },
+);
+
+it("asks for the names of the chosen API key only", () => {
+  const { result } = show();
+  act(() => result.current.form.setValue("api_key_id", "k1"));
+  const { queryKey, keepPreviousData } = useQuery.mock.lastCall?.[0] ?? {};
+  expect(queryKey[1].api_key_id).toBe("k1");
+  expect(keepPreviousData).toBe(false);
 });
 
 it("refuses a maximum above the limit", async () => {

@@ -3,6 +3,7 @@ import {
   emptyDatasetFormValues,
   isValidMaxRequests,
   toDatasetPayload,
+  unlistedNames,
 } from "./dataset-form";
 
 afterEach(() => {
@@ -58,4 +59,32 @@ it("leaves out the filters that are not chosen", () => {
     "max_requests",
     "start_time",
   ]);
+});
+
+it.each([
+  ["both unlisted", {}, {}, ["endpoint", "model"]],
+  ["both listed", {}, { endpoints: ["chat"], models: ["qwen"] }, []],
+  ["one listed", {}, { endpoints: ["chat"] }, ["model"]],
+  ["endpoints cut", {}, { endpoints_truncated: true }, ["model"]],
+  ["models cut", {}, { models_truncated: true }, ["endpoint"]],
+  ["model picked after the change", { model: "new" }, {}, ["endpoint"]],
+  ["nothing picked", { endpoint: "", model: "" }, {}, []],
+])("unlistedNames with %s", (_, picked, options, expected) => {
+  const before = { endpoint: "chat", model: "qwen" };
+  const { endpoints = [], ...rest } = options as {
+    endpoints?: string[];
+  };
+  expect(
+    unlistedNames(
+      before,
+      { ...before, ...picked },
+      {
+        endpoints: endpoints.map((name) => ({ name, type: "endpoint" })),
+        endpoints_truncated: false,
+        models: [],
+        models_truncated: false,
+        ...rest,
+      },
+    ),
+  ).toEqual(expected);
 });

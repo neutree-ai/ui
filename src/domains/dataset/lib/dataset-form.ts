@@ -1,3 +1,4 @@
+import type { AITraceFilterOptions } from "@/foundation/ai-traces/ai-traces";
 import {
   presetWindow,
   refreshedWindow,
@@ -13,6 +14,11 @@ const FILTERS = ["endpoint_type", "endpoint", "api_key_id", "model"] as const;
 
 /** Filters that name something in the workspace, cleared when it changes. */
 export const WORKSPACE_FILTERS = ["endpoint", "api_key_id", "model"] as const;
+
+/** Filters whose choices come from the access log. */
+const NAME_FILTERS = ["endpoint", "model"] as const;
+
+export type NameFilters = Record<(typeof NAME_FILTERS)[number], string>;
 
 export type DatasetFormValues = {
   metadata: { name: string; workspace: string };
@@ -36,6 +42,26 @@ export const emptyDatasetFormValues = (
 export const isValidMaxRequests = (value: number | string): boolean => {
   const count = Number(value);
   return Number.isInteger(count) && count >= 1 && count <= MAX_REQUESTS_LIMIT;
+};
+
+/**
+ * The names picked before the key or the time range changed that are still
+ * picked and that the access log no longer lists. A cut list proves nothing.
+ */
+export const unlistedNames = (
+  before: NameFilters,
+  now: NameFilters,
+  options: AITraceFilterOptions,
+) => {
+  const listed = {
+    endpoint:
+      options.endpoints_truncated ||
+      options.endpoints.some(({ name }) => name === now.endpoint),
+    model: options.models_truncated || options.models.includes(now.model),
+  };
+  return NAME_FILTERS.filter(
+    (key) => now[key] && now[key] === before[key] && !listed[key],
+  );
 };
 
 /** The dataset to create. "Last ..." ranges end at the moment of submit. */
