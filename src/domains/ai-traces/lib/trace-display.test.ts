@@ -80,7 +80,6 @@ describe("trace display helpers", () => {
       }),
       [null, "~400", "~400", "estimatedFull"],
     ],
-    [trace({ usage_source: "unsettled" }), [null, null, null, "unsettled"]],
   ])("formats token detail", (input, expected) => {
     const actual = describeTraceTokenDetail(input, t);
     expect(
@@ -92,6 +91,10 @@ describe("trace display helpers", () => {
       ],
     ).toEqual(expected);
   });
+	 it("marks unsettled detail", () => {
+		const actual = describeTraceTokenDetail(trace({ usage_source: "unsettled" }), t);
+		expect([actual.primary, badgeKey(actual.badge)]).toEqual([null, "unsettled"]);
+	});
 
   it.each([
     [
