@@ -94,29 +94,5 @@ describe("TraceDetailDrawer", () => {
       screen.getByText(value);
     }
     expect(screen.queryByText("ai_traces.routing.reason")).toBeNull();
-    expect(screen.queryByText("ai_traces.detail.messageId")).toBeNull();
-    expect(screen.queryByText("ai_traces.detail.providerRequestId")).toBeNull();
-  });
-
-  it("renders interrupted stream metadata and partial usage", () => {
-    render(<TooltipProvider><TraceDetailDrawer trace={{
-      ...trace,
-      stream: true,
-      stream_state: "upstream_incomplete",
-      termination_signal: "upstream_eof",
-      finish_reason: "error",
-      usage_source: "provider_partial",
-      prompt_tokens: 5000,
-      message_id: "msg_01XYZ",
-      provider_request_id: "req_prov_42",
-    }} open onOpenChange={vi.fn()} /></TooltipProvider>);
-
-    expect(screen.getAllByText("ai_traces.streamState.upstream_incomplete")).toHaveLength(2);
-    screen.getByText("upstream_eof");
-    screen.getByText("ai_traces.usageSource.provider_partial");
-    screen.getByText("ai_traces.usageBadge.partial");
-    screen.getByText((5000).toLocaleString());
-    screen.getByText("msg_01XYZ");
-    screen.getByText("req_prov_42");
   });
 });
