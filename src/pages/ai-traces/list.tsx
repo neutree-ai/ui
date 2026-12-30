@@ -91,13 +91,7 @@ export const AITracesList = () => {
     presetWindow({ days: 7 }),
   );
   const scoped = Boolean(
-    endpointName ||
-      endpointType ||
-      status ||
-      streamState ||
-      model ||
-      apiKeyId ||
-      finishReason,
+    endpointName || endpointType || status || streamState || model || apiKeyId || finishReason,
   );
   const [selected, setSelected] = useState<AITrace | null>(null);
 
@@ -267,24 +261,14 @@ export const AITracesList = () => {
         />
         <EndpointTypeFilter value={endpointType} onChange={setEndpointType} />
         <StatusCodeFilter value={status} onChange={setStatus} />
-        <Select
-          value={streamState || "all"}
-          onValueChange={(v) => setStreamState(v === "all" ? "" : v)}
-        >
-          <SelectTrigger
-            className="w-[180px]"
-            data-testid="stream-state-filter"
-          >
+        <Select value={streamState || "all"} onValueChange={(v) => setStreamState(v === "all" ? "" : v)}>
+          <SelectTrigger className="w-[180px]" data-testid="stream-state-filter">
             <SelectValue placeholder={t("ai_traces.filters.streamState")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">
-              {t("ai_traces.filters.allStreamStates")}
-            </SelectItem>
+            <SelectItem value="all">{t("ai_traces.filters.allStreamStates")}</SelectItem>
             {STREAM_STATE_OPTIONS.map((option) => (
-              <SelectItem key={option} value={option}>
-                {describeStreamState(option, t)?.label ?? option}
-              </SelectItem>
+              <SelectItem key={option} value={option}>{describeStreamState(option, t)?.label ?? option}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -383,98 +367,93 @@ export const AITracesList = () => {
                 </TableCell>
               </TableRow>
             )}
-            {items.map((row) => {
-              const tokenCell = describeTraceTokenCell(row, t);
-              const throughput = formatTraceThroughput(row);
-              return (
-                <TableRow
-                  // request_id is unique only within a workspace; the All view
-                  // mixes workspaces, so qualify the key to avoid collisions.
-                  key={`${row.workspace}/${row.request_id}`}
-                  className="cursor-pointer hover:bg-muted/50"
-                  onClick={() => setSelected(row)}
-                >
-                  <TableCell className="font-mono text-xs">
-                    <Timestamp
-                      timestamp={row.time}
-                      format="YYYY-MM-DD HH:mm:ss"
-                    />
+            {items.map((row) => (
+              <TableRow
+                // request_id is unique only within a workspace; the All view
+                // mixes workspaces, so qualify the key to avoid collisions.
+                key={`${row.workspace}/${row.request_id}`}
+                className="cursor-pointer hover:bg-muted/50"
+                onClick={() => setSelected(row)}
+              >
+                <TableCell className="font-mono text-xs">
+                  <Timestamp
+                    timestamp={row.time}
+                    format="YYYY-MM-DD HH:mm:ss"
+                  />
+                </TableCell>
+                {isAllWorkspaces && (
+                  <TableCell className="text-sm truncate max-w-[140px]">
+                    {row.workspace || <EmptyValue />}
                   </TableCell>
-                  {isAllWorkspaces && (
-                    <TableCell className="text-sm truncate max-w-[140px]">
-                      {row.workspace || <EmptyValue />}
-                    </TableCell>
+                )}
+                <TableCell>
+                  <div className="text-sm">
+                    {row.endpoint_name || <EmptyValue />}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    {endpointTypeLabel(row.endpoint_type, t)}
+                  </div>
+                </TableCell>
+                <TableCell className="text-sm">
+                  {userAgentToApp(row.user_agent) || <EmptyValue />}
+                </TableCell>
+                <TableCell className="text-sm">
+                  {row.request_model || row.response_model || <EmptyValue />}
+                </TableCell>
+                <TableCell className="text-sm">
+                  {row.upstream || row.upstream_model ? (
+                    <>
+                      <div>{row.upstream || <EmptyValue />}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {row.upstream_model || <EmptyValue />}
+                      </div>
+                    </>
+                  ) : (
+                    <EmptyValue />
                   )}
-                  <TableCell>
-                    <div className="text-sm">
-                      {row.endpoint_name || <EmptyValue />}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      {endpointTypeLabel(row.endpoint_type, t)}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-sm">
-                    {userAgentToApp(row.user_agent) || <EmptyValue />}
-                  </TableCell>
-                  <TableCell className="text-sm">
-                    {row.request_model || row.response_model || <EmptyValue />}
-                  </TableCell>
-                  <TableCell className="text-sm">
-                    {row.upstream || row.upstream_model ? (
-                      <>
-                        <div>{row.upstream || <EmptyValue />}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {row.upstream_model || <EmptyValue />}
-                        </div>
-                      </>
-                    ) : (
-                      <EmptyValue />
-                    )}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    <div className="inline-flex items-center gap-1.5">
-                      <StatusBadge status={row.response_status} />
-                      <StreamOutcomeBadge streamState={row.stream_state} />
-                    </div>
-                  </TableCell>
-                  <TableCell className="max-w-[140px] text-sm">
-                    <ApiKeyLabel
-                      name={keysById.get(row.api_key_id ?? "")?.metadata?.name}
-                      displayName={
-                        keysById.get(row.api_key_id ?? "")?.metadata
-                          ?.display_name
-                      }
-                      description={
-                        keysById.get(row.api_key_id ?? "")?.spec?.description
-                      }
-                    />
-                  </TableCell>
-                  {/* Readings stay on one line: a wrapped value lifts its row
-                      out of the grid and reads as a second format in the same
-                      column. Tok/s names its unit in the header and leaves it
-                      out of the cells, so a longer reading widens the column
-                      instead of breaking inside it. */}
-                  <TableCell className="text-right font-mono text-xs whitespace-nowrap">
-                    <span className="inline-flex items-center justify-end gap-1.5">
-                      {tokenCell.text ??
-                        (tokenCell.showEmptyValue ? <EmptyValue /> : null)}
-                      {tokenCell.badge ? (
-                        <TraceUsageBadge badge={tokenCell.badge} />
-                      ) : null}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-right font-mono text-xs whitespace-nowrap">
-                    {throughput ?? <EmptyValue />}
-                  </TableCell>
-                  <TableCell className="text-right font-mono text-xs whitespace-nowrap">
-                    {formatDuration(row.duration_ms)}
-                  </TableCell>
-                  <TableCell className="text-xs font-mono">
-                    {row.finish_reason || <EmptyValue />}
-                  </TableCell>
-                </TableRow>
-              );
-            })}
+                </TableCell>
+                <TableCell className="whitespace-nowrap">
+                  <div className="inline-flex items-center gap-1.5">
+                    <StatusBadge status={row.response_status} />
+                    <StreamOutcomeBadge streamState={row.stream_state} />
+                  </div>
+                </TableCell>
+                <TableCell className="max-w-[140px] text-sm">
+                  <ApiKeyLabel
+                    name={keysById.get(row.api_key_id ?? "")?.metadata?.name}
+                    displayName={
+                      keysById.get(row.api_key_id ?? "")?.metadata?.display_name
+                    }
+                    description={
+                      keysById.get(row.api_key_id ?? "")?.spec?.description
+                    }
+                  />
+                </TableCell>
+                {/* Readings stay on one line: a wrapped value lifts its row
+                    out of the grid and reads as a second format in the same
+                    column. Tok/s names its unit in the header and leaves it
+                    out of the cells, so a longer reading widens the column
+                    instead of breaking inside it. */}
+                <TableCell className="text-right font-mono text-xs whitespace-nowrap">
+                  {(() => {
+                    const cell = describeTraceTokenCell(row, t);
+                    return <span className="inline-flex items-center justify-end gap-1.5">
+                      {cell.text ?? (cell.showEmptyValue ? <EmptyValue /> : null)}
+                      {cell.badge ? <TraceUsageBadge badge={cell.badge} /> : null}
+                    </span>;
+                  })()}
+                </TableCell>
+                <TableCell className="text-right font-mono text-xs whitespace-nowrap">
+                  {formatTraceThroughput(row) ?? <EmptyValue />}
+                </TableCell>
+                <TableCell className="text-right font-mono text-xs whitespace-nowrap">
+                  {formatDuration(row.duration_ms)}
+                </TableCell>
+                <TableCell className="text-xs font-mono">
+                  {row.finish_reason || <EmptyValue />}
+                </TableCell>
+              </TableRow>
+            ))}
           </TableBody>
         </Table>
       </div>
