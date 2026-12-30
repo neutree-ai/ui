@@ -470,6 +470,18 @@
 	},
 	"clusters": {
 		"clusters": "cluster",
+		"nodeLabels": {
+			"edit": "Configure labels",
+			"description": "Saving replaces all custom labels on this node. Other Kubernetes labels are not affected.",
+			"hint": "For example, team=nlp. Keys cannot contain /. Values may be empty. Remove a row to delete its label.",
+			"invalidKey": "Use 1–63 characters. Start and end with a letter or digit. You can also use hyphens, underscores, and dots in between.",
+			"invalidValue": "Use a valid Kubernetes label value of at most 63 characters.",
+			"duplicate": "Each label key can appear only once.",
+			"conflict": "The cluster or its label policy changed. Refresh and retry.",
+			"missing": "Node {{name}} is missing from the inventory.",
+			"saved": "Label configuration saved. Waiting for Kubernetes to synchronize.",
+			"pending": "Synchronizing labels"
+		},
 		"title": "Clusters",
 		"create": "Create Cluster",
 		"edit": "Edit Cluster",
@@ -515,6 +527,7 @@
 			"headIp": "Head IP",
 			"workerIps": "Worker IPs",
 			"nodeName": "Node",
+			"emptyLabelValue": "(empty)",
 			"usedSlashTotal": "used / total",
 			"kubeconfig": "Kubeconfig",
 			"acceleratorCount": "Accelerator Count",
@@ -1547,6 +1560,11 @@
 		}
 	},
 	"endpoints": {
+		"placement": {
+			"key": "Node label key",
+			"value": "Label value",
+			"add": "Add label"
+		},
 		"endpoints": "endpoint",
 		"title": "Endpoints",
 		"create": "Create Endpoint",

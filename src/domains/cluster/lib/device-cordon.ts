@@ -7,6 +7,7 @@ import {
 import type { DeviceResource } from "@/foundation/types/resource-types";
 import type { AcceleratorCapabilities } from "@/foundation/types/system-types";
 import { getCapabilityAvailability } from "./cluster-capabilities";
+import { buildNodePolicyUpdate } from "./node-policy";
 import { observedGpuFromDevice } from "./observed-gpu";
 
 export const nodeSchedulingActions = {
@@ -206,34 +207,19 @@ export function buildSchedulingPatch(
   nodeName: string,
   change: SchedulingChange,
 ) {
-  const spec = structuredClone(cluster.spec);
-  const existing = getNodeSpec(cluster.spec.nodes, nodeName);
-  const disable =
-    change.kind === "node" ? change.action === "disable" : existing?.disable;
-  let cordonedDeviceIDs = existing?.cordon_devices ?? [];
-  if (change.kind === "device") {
-    const updated = new Set(cordonedDeviceIDs);
-    if (change.disable) updated.add(change.deviceID);
-    else updated.delete(change.deviceID);
-    cordonedDeviceIDs = [...updated].sort();
-  } else if (change.kind === "devices") {
-    cordonedDeviceIDs = [...change.cordonedDeviceIDs].sort();
-  }
-  spec.nodes = (spec.nodes ?? []).filter(
-    (nodeSpec) => nodeSpec.name !== nodeName,
-  );
-  if (disable || cordonedDeviceIDs.length)
-    spec.nodes.push({
-      name: nodeName,
-      ...(disable ? { disable } : {}),
-      cordon_devices: cordonedDeviceIDs,
+  if (change.kind === "node")
+    return buildNodePolicyUpdate(cluster, nodeName, {
+      disable: change.action === "disable",
     });
-  const config = spec.config.kubernetes_config;
-  if (config && !config.kubeconfig) delete config.kubeconfig;
-  const filters = new URLSearchParams({
-    id: `eq.${cluster.id}`,
-    "metadata->>workspace": `eq.${cluster.metadata.workspace}`,
-    "metadata->>update_timestamp": `eq.${cluster.metadata.update_timestamp}`,
+  if (change.kind === "devices")
+    return buildNodePolicyUpdate(cluster, nodeName, {
+      cordon_devices: change.cordonedDeviceIDs,
+    });
+
+  const selected = new Set(cordonSelection(cluster, nodeName));
+  if (change.disable) selected.add(change.deviceID);
+  else selected.delete(change.deviceID);
+  return buildNodePolicyUpdate(cluster, nodeName, {
+    cordon_devices: [...selected],
   });
-  return { url: `/clusters?${filters}`, values: { spec } };
 }

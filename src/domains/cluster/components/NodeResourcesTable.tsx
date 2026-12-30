@@ -20,6 +20,10 @@ import {
   nodeScheduling,
   nodeSchedulingActions,
 } from "@/domains/cluster/lib/device-cordon";
+import {
+  getNodeLabelState,
+  missingNodesWithLabelPolicies,
+} from "@/domains/cluster/lib/node-labels";
 import type { Cluster } from "@/domains/cluster/types";
 import type {
   AcceleratorSample,
@@ -39,7 +43,11 @@ import { cn } from "@/foundation/lib/utils";
 import { MetricBar } from "@/foundation/role/MetricBar";
 import { formatToDecimal } from "@/foundation/role/unit";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
-import type { DeviceResource } from "@/foundation/types/resource-types";
+import { nodeLabelEntries } from "@/foundation/type/node-labels";
+import type {
+  DeviceResource,
+  NodeResourceStatus,
+} from "@/foundation/types/resource-types";
 import type { AcceleratorCapabilities } from "@/foundation/types/system-types";
 import { observedGpuFromDevice } from "../lib/observed-gpu";
 import {
@@ -50,6 +58,7 @@ import {
   nodeHasHealthyDevice,
   nodeUsage,
 } from "../lib/resource-status";
+import { NodeLabelEditor, NodeLabelStatus } from "./NodeLabelEditor";
 import { ResourceProgressBar } from "./ResourceProgressBar";
 import { type CordonTarget, SchedulingEditor } from "./SchedulingEditor";
 
@@ -99,6 +108,29 @@ const ProductGroupsBreakdown = ({
   );
 };
 
+function NodeLabels({
+  labels,
+  t,
+}: {
+  labels: NodeResourceStatus["labels"];
+  t: NodeResourcesTableProps["t"];
+}) {
+  const entries = nodeLabelEntries(labels);
+  if (!entries.length) return <EmptyValue />;
+  return (
+    <div className="max-w-sm space-y-1 whitespace-normal">
+      {entries.map(([key, value]) => (
+        <span
+          key={key}
+          className="block w-fit max-w-full break-all rounded bg-emerald-500/10 px-1.5 py-0.5 text-xs font-normal text-emerald-700 dark:text-emerald-300"
+        >
+          {key}={value || t("clusters.fields.emptyLabelValue")}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 interface NodeResourcesTableProps {
   cluster: Cluster;
   capabilities?: AcceleratorCapabilities;
@@ -131,6 +163,10 @@ export const NodeResourcesTable = ({
   l1CacheByNode,
 }: NodeResourcesTableProps) => {
   const [target, setTarget] = useState<CordonTarget | null>(null);
+  const [editor, setEditor] = useState<{
+    cluster: Cluster;
+    nodeName: string;
+  } | null>(null);
   const clusterResourceInfo = cluster.status?.resource_info;
   const nodeResources = clusterResourceInfo?.node_resources ?? {};
   const acceleratorTypes = Object.keys(
@@ -146,6 +182,7 @@ export const NodeResourcesTable = ({
       },
     });
   const showNodeScheduling = isKubernetesCluster(cluster);
+  const showLabels = showNodeScheduling;
   const nodes = Object.entries(nodeResources)
     .sort(
       ([, left], [, right]) =>
@@ -158,6 +195,9 @@ export const NodeResourcesTable = ({
       return {
         nodeName,
         nodeStatus,
+        labelState: showLabels
+          ? getNodeLabelState(cluster, nodeName)
+          : undefined,
         scheduling: showNodeScheduling
           ? nodeScheduling(cluster, nodeName)
           : undefined,
@@ -170,8 +210,9 @@ export const NodeResourcesTable = ({
     });
   const notice = nodes.find((node) => node.notice)?.notice;
   const showActions = nodes.some(
-    ({ editableDeviceIDs, scheduling }) =>
-      editableDeviceIDs.length > 0 || (canEdit && scheduling?.action),
+    ({ editableDeviceIDs, scheduling, labelState }) =>
+      editableDeviceIDs.length > 0 ||
+      (canEdit && (scheduling?.action || labelState?.editable)),
   );
 
   const [expandedNodeNames, setExpandedNodeNames] = useState<Set<string>>(
@@ -210,6 +251,24 @@ export const NodeResourcesTable = ({
           onClose={() => setTarget(null)}
         />
       )}
+      {editor && canEdit && (
+        <NodeLabelEditor {...editor} onClose={() => setEditor(null)} />
+      )}
+      {showLabels &&
+        missingNodesWithLabelPolicies(cluster).map((nodeName) => (
+          <div key={nodeName} className="flex items-center gap-2">
+            {t("clusters.nodeLabels.missing", { name: nodeName })}
+            {canEdit && getNodeLabelState(cluster, nodeName).editable && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditor({ cluster, nodeName })}
+              >
+                {t("clusters.nodeLabels.edit")}
+              </Button>
+            )}
+          </div>
+        ))}
       {canEdit &&
         showNodeScheduling &&
         cluster.spec.nodes?.map(
@@ -261,6 +320,11 @@ export const NodeResourcesTable = ({
             <TableHead className="min-w-[180px]">
               {t("clusters.fields.nodeName")}
             </TableHead>
+            {showLabels && (
+              <TableHead className="min-w-[240px]">
+                {t("common.fields.labels")}
+              </TableHead>
+            )}
             {showNodeScheduling && (
               <TableHead>{t("clusters.cordon.scheduling")}</TableHead>
             )}
@@ -292,6 +356,7 @@ export const NodeResourcesTable = ({
               editableDeviceIDs,
               scheduling,
               showCordon,
+              labelState,
             } = row;
             const nodeAction = scheduling?.action;
             const hasDevices = (nodeStatus.devices?.length ?? 0) > 0;
@@ -389,6 +454,12 @@ export const NodeResourcesTable = ({
                       <span className="min-w-0 break-all pt-1">{nodeName}</span>
                     </div>
                   </TableCell>
+                  {labelState && (
+                    <TableCell className="align-top">
+                      <NodeLabels labels={nodeStatus.labels} t={t} />
+                      <NodeLabelStatus state={labelState} />
+                    </TableCell>
+                  )}
                   {showNodeScheduling && (
                     <TableCell className="text-xs">
                       <SchedulingStatus state={scheduling?.state} />
@@ -481,6 +552,16 @@ export const NodeResourcesTable = ({
                   {showActions && (
                     <TableCell className="whitespace-nowrap text-right">
                       <div className="flex flex-col items-end gap-1">
+                        {canEdit && labelState?.editable && (
+                          <Button
+                            type="button"
+                            variant="link"
+                            className="h-auto p-0 text-xs"
+                            onClick={() => setEditor({ cluster, nodeName })}
+                          >
+                            {t("clusters.nodeLabels.edit")}
+                          </Button>
+                        )}
                         {canEdit && nodeAction && (
                           <Button
                             type="button"
@@ -516,6 +597,7 @@ export const NodeResourcesTable = ({
                     <TableCell
                       colSpan={
                         3 +
+                        Number(showLabels) +
                         acceleratorTypes.length +
                         Number(showActions) +
                         Number(showNodeScheduling)

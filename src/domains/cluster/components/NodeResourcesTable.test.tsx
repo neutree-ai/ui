@@ -11,6 +11,7 @@ import { NodeResourcesTable } from "./NodeResourcesTable";
 
 const clusterWithNodes = (nodes: Record<string, NodeResourceStatus>) =>
   ({
+    metadata: { name: "cluster", workspace: "default" },
     spec: { type: "kubernetes" },
     status: {
       resource_info: {
@@ -34,11 +35,31 @@ const t = (key: string, options?: Record<string, unknown>) => {
 };
 
 describe("NodeResourcesTable", () => {
+  it.each([true, false])(
+    "controls label editing with cluster update permission: %s",
+    (canEdit) => {
+      const cluster = clusterWithNodes({
+        "node-a": makeNodeResources({ labels: { team: "nlp" } }),
+      });
+      render(<NodeResourcesTable cluster={cluster} canEdit={canEdit} t={t} />);
+      screen.getByText("team=nlp");
+      const edit = screen.queryByRole("button", {
+        name: "clusters.nodeLabels.edit",
+      });
+      expect(edit !== null).toBe(canEdit);
+      if (canEdit) screen.getByText("clusters.cordon.disableNode");
+    },
+  );
+
   it("shows node device resource pools under the expanded node", () => {
     render(
       <NodeResourcesTable
         cluster={clusterWithNodes({
           "node-a": {
+            labels: {
+              "kubernetes.io/hostname": "host-a",
+              pool: "blue",
+            },
             allocatable: makeResourceInfo(16, 64, {
               "Tesla-T4": { quantity: 1 },
             }),
@@ -63,6 +84,12 @@ describe("NodeResourcesTable", () => {
       />,
     );
 
+    screen.getByRole("columnheader", { name: "common.fields.labels" });
+    const labelCell = screen.getByRole("cell", {
+      name: /pool=blue/,
+    });
+    expect(screen.queryByText("kubernetes.io/hostname=host-a")).toBeNull();
+    expect(within(labelCell).queryByText("node-a")).toBeNull();
     screen.getByText("Tesla-T4 · 0 in use · 1 total");
     expect(screen.queryByText("GPU-2")).toBeNull();
 

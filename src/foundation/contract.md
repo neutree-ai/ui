@@ -353,6 +353,12 @@ Only explicit `true` excludes a node or device from new placement based on obser
 Missing, null and `false` allow scheduling. Hardware health, physical inventory, observed
 usage and current allocations remain independent of the scheduling policy.
 
+Kubernetes reports only custom labels in `status.resource_info.node_resources[name].labels`.
+The map key for the node is still its node name. Label keys are unprefixed and cannot
+contain a slash. An empty map means no custom labels, a missing or null map is unknown,
+and an empty string is a valid value distinct from an absent key.
+Only these custom labels are available for placement.
+
 Cluster and Endpoint share `gpu-device-resources`, `accelerator-observations` and `GpuObservationCard`. Backend
 observations: `observations.RegisterRoutes` / `handler` (`internal/routes/observations/accelerators.go`), `Snapshot` and
 metric samples; read permission follows the resource. Allocation snapshots use `v1.ClusterResources` and
