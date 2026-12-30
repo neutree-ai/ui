@@ -193,7 +193,9 @@ const MetaGrid = ({ trace }: { trace: AITrace }) => {
       ) : null}
       {meta.providerRequestId ? (
         <MetaRow label={t("ai_traces.detail.providerRequestId")}>
-          <code className="break-all font-mono text-xs">{meta.providerRequestId}</code>
+          <code className="break-all font-mono text-xs">
+            {meta.providerRequestId}
+          </code>
         </MetaRow>
       ) : null}
       <MetaRow label={t("ai_traces.detail.tokens")} className="col-span-2">

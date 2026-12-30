@@ -91,7 +91,13 @@ export const AITracesList = () => {
     presetWindow({ days: 7 }),
   );
   const scoped = Boolean(
-    endpointName || endpointType || status || streamState || model || apiKeyId || finishReason,
+    endpointName ||
+      endpointType ||
+      status ||
+      streamState ||
+      model ||
+      apiKeyId ||
+      finishReason,
   );
   const [selected, setSelected] = useState<AITrace | null>(null);
 
@@ -261,14 +267,24 @@ export const AITracesList = () => {
         />
         <EndpointTypeFilter value={endpointType} onChange={setEndpointType} />
         <StatusCodeFilter value={status} onChange={setStatus} />
-        <Select value={streamState || "all"} onValueChange={(v) => setStreamState(v === "all" ? "" : v)}>
-          <SelectTrigger className="w-[180px]" data-testid="stream-state-filter">
+        <Select
+          value={streamState || "all"}
+          onValueChange={(v) => setStreamState(v === "all" ? "" : v)}
+        >
+          <SelectTrigger
+            className="w-[180px]"
+            data-testid="stream-state-filter"
+          >
             <SelectValue placeholder={t("ai_traces.filters.streamState")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">{t("ai_traces.filters.allStreamStates")}</SelectItem>
+            <SelectItem value="all">
+              {t("ai_traces.filters.allStreamStates")}
+            </SelectItem>
             {STREAM_STATE_OPTIONS.map((option) => (
-              <SelectItem key={option} value={option}>{describeStreamState(option, t)?.label ?? option}</SelectItem>
+              <SelectItem key={option} value={option}>
+                {describeStreamState(option, t)?.label ?? option}
+              </SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -437,10 +453,15 @@ export const AITracesList = () => {
                 <TableCell className="text-right font-mono text-xs whitespace-nowrap">
                   {(() => {
                     const cell = describeTraceTokenCell(row, t);
-                    return <span className="inline-flex items-center justify-end gap-1.5">
-                      {cell.text ?? (cell.showEmptyValue ? <EmptyValue /> : null)}
-                      {cell.badge ? <TraceUsageBadge badge={cell.badge} /> : null}
-                    </span>;
+                    return (
+                      <span className="inline-flex items-center justify-end gap-1.5">
+                        {cell.text ??
+                          (cell.showEmptyValue ? <EmptyValue /> : null)}
+                        {cell.badge ? (
+                          <TraceUsageBadge badge={cell.badge} />
+                        ) : null}
+                      </span>
+                    );
                   })()}
                 </TableCell>
                 <TableCell className="text-right font-mono text-xs whitespace-nowrap">
