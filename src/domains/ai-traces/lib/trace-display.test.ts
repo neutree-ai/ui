@@ -1,5 +1,5 @@
-import type { AITrace } from "@/foundation/ai-traces/ai-traces";
 import { describe, expect, it } from "vitest";
+import type { AITrace } from "@/foundation/ai-traces/ai-traces";
 import { STATUS_TONE } from "@/foundation/role/status-tone";
 import {
   describeStreamState,
