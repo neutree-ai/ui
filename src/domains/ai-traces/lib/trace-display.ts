@@ -56,7 +56,8 @@ export function describeStreamState(
 
 export function describeTraceTokenCell(trace: AITrace, t: Translator) {
   const source = trace.usage_source;
-  if (source === "unsettled") return { text: null, showEmptyValue: false, badge: usageBadge(source, t) };
+  if (source === "unsettled")
+    return { text: null, showEmptyValue: false, badge: usageBadge(source, t) };
   if (source === "provider_partial") {
     const value =
       trace.prompt_tokens == null && trace.completion_tokens == null
@@ -80,13 +81,21 @@ export function describeTraceTokenCell(trace: AITrace, t: Translator) {
   return { text, showEmptyValue: text == null, badge: null };
 }
 
-export function describeTraceTokenDetail(trace: AITrace, t: Translator): {
+export function describeTraceTokenDetail(
+  trace: AITrace,
+  t: Translator,
+): {
   primary: TokenBreakdown | null;
   badge: TraceBadgeDisplay | null;
   note: string | null;
 } {
   const source = trace.usage_source;
-  if (source === "unsettled") return { primary: null, badge: usageBadge(source, t), note: t("ai_traces.detail.unsettledNote") };
+  if (source === "unsettled")
+    return {
+      primary: null,
+      badge: usageBadge(source, t),
+      note: t("ai_traces.detail.unsettledNote"),
+    };
   if (source === "gateway_estimate") {
     return {
       primary: {
@@ -101,9 +110,15 @@ export function describeTraceTokenDetail(trace: AITrace, t: Translator): {
       note: t("ai_traces.detail.gatewayEstimateNote"),
     };
   }
-  return { primary: {
-    prompt: format(trace.prompt_tokens), completion: format(trace.completion_tokens), total: format(trace.total_tokens),
-  }, badge: source === "provider_partial" ? usageBadge(source, t) : null, note: null };
+  return {
+    primary: {
+      prompt: format(trace.prompt_tokens),
+      completion: format(trace.completion_tokens),
+      total: format(trace.total_tokens),
+    },
+    badge: source === "provider_partial" ? usageBadge(source, t) : null,
+    note: null,
+  };
 }
 
 export function formatTraceThroughput(trace: AITrace) {

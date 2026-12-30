@@ -944,5 +944,5 @@
   "src/foundation/scene/ResourceTabs.tsx": "c5757ac796ad6a946c22cd7996424083",
   "src/foundation/scene/resource-nav.ts": "82526e62eb9fbe30ed949b3a847eb808",
   "src/domains/cluster/components/SshKeyFileButton.tsx": "b931a136f2db5de6e1e185485d2705bb",
-  "src/domains/ai-traces/lib/trace-display.ts": "65c4157929050d02af83f6c916d11843"
+  "src/domains/ai-traces/lib/trace-display.ts": "268f7e76ba2c86462fd0cb5f900737ba"
 }
