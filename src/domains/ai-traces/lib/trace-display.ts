@@ -12,7 +12,7 @@ export const STREAM_STATE_OPTIONS = [
 
 export type TraceBadgeDisplay = {
   label: string;
-	description: string | null;
+  description: string | null;
   toneClass: string;
 };
 

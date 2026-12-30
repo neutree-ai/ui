@@ -100,12 +100,34 @@ export const StreamOutcomeBadge = ({
   const { t } = useTranslation();
   const outcome = describeStreamState(streamState, t);
   if (!outcome?.isAbnormal) return null;
-	return <TraceBadge badge={outcome} />;
+  return <TraceBadge badge={outcome} />;
 };
 
-export const TraceUsageBadge = ({ badge }: { badge: TraceBadgeDisplay }) => <TraceBadge badge={badge} />;
+export const TraceUsageBadge = ({ badge }: { badge: TraceBadgeDisplay }) => (
+  <TraceBadge badge={badge} />
+);
 
 const TraceBadge = ({ badge }: { badge: TraceBadgeDisplay }) => {
-	const content = <Badge variant="outline" className={cn("whitespace-nowrap", badge.toneClass, badge.description && "cursor-help")}>{badge.label}</Badge>;
-	return badge.description ? <Tooltip><TooltipTrigger asChild>{content}</TooltipTrigger><TooltipContent className="max-w-[260px]">{badge.description}</TooltipContent></Tooltip> : content;
+  const content = (
+    <Badge
+      variant="outline"
+      className={cn(
+        "whitespace-nowrap",
+        badge.toneClass,
+        badge.description && "cursor-help",
+      )}
+    >
+      {badge.label}
+    </Badge>
+  );
+  return badge.description ? (
+    <Tooltip>
+      <TooltipTrigger asChild>{content}</TooltipTrigger>
+      <TooltipContent className="max-w-[260px]">
+        {badge.description}
+      </TooltipContent>
+    </Tooltip>
+  ) : (
+    content
+  );
 };
