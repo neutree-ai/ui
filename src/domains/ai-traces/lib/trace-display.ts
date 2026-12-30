@@ -33,7 +33,7 @@ const STREAM_STATE_TONES: Record<string, { tone: string; abnormal: boolean }> = 
 };
 
 const usageBadge = (source: string, t: (key: string) => string): TraceBadgeDisplay => ({
-  label: t(`ai_traces.usageBadge.${source === "gateway_estimate" ? "estimated" : source}`),
+  label: t(`ai_traces.usageBadge.${source === "gateway_estimate" ? "estimated" : source === "provider_partial" ? "partial" : source}`),
   description: t(`ai_traces.usageSourceDesc.${source}`),
   toneClass: source === "gateway_estimate" ? STATUS_TONE.neutral : STATUS_TONE.notice,
 });
