@@ -1,56 +1,32 @@
 import { getNodeSpec } from "@/foundation/accelerator/device-resource-utils";
+import { isValidNodeLabelPart } from "@/foundation/type/node-labels";
 import type { Cluster } from "../types";
 import { buildNodePolicyUpdate } from "./node-policy";
 
-export const labelPrefix = "neutree.ai/";
-const validPart = /^[a-zA-Z0-9](?:[a-zA-Z0-9_.-]{0,61}[a-zA-Z0-9])?$/;
 type LabelDraft = { key: string; value: string };
 
-export function getNodeLabelState(
-  cluster: Cluster,
-  nodeName: string,
-  reservedKeys: ReadonlySet<string> | undefined,
-) {
+export function getNodeLabelState(cluster: Cluster, nodeName: string) {
   const policy = getNodeSpec(cluster.spec.nodes, nodeName);
   const desiredLabels = policy?.labels ?? {};
   const node = cluster.status?.resource_info?.node_resources?.[nodeName];
-  const observedLabels =
-    node &&
-    reservedKeys &&
-    Object.fromEntries(
-      Object.entries(node?.labels ?? {}).filter(
-        ([key]) => key.startsWith(labelPrefix) && !reservedKeys.has(key),
-      ),
-    );
+  const observedLabels = node?.labels;
   return {
     desiredLabels,
-    reservedKeys,
     present: Boolean(node),
     editable:
-      reservedKeys !== undefined &&
       cluster.spec.type === "kubernetes" &&
       !cluster.metadata.deletion_timestamp &&
       Boolean(node || policy),
     pending:
-      observedLabels !== undefined &&
-      !sameLabels(desiredLabels, observedLabels),
+      observedLabels != null && !sameLabels(desiredLabels, observedLabels),
   };
 }
 
-export function validateNodeLabels(
-  draftLabels: LabelDraft[],
-  labelState: ReturnType<typeof getNodeLabelState>,
-) {
+export function validateNodeLabels(draftLabels: LabelDraft[]) {
   const keys = new Set<string>();
   for (const { key, value } of draftLabels) {
-    const suffix = key.slice(labelPrefix.length);
-    if (
-      !key.startsWith(labelPrefix) ||
-      !validPart.test(suffix) ||
-      labelState.reservedKeys?.has(key)
-    )
-      return "clusters.nodeLabels.invalidKey";
-    if (value !== "" && !validPart.test(value))
+    if (!isValidNodeLabelPart(key)) return "clusters.nodeLabels.invalidKey";
+    if (value !== "" && !isValidNodeLabelPart(value))
       return "clusters.nodeLabels.invalidValue";
     if (keys.has(key)) return "clusters.nodeLabels.duplicate";
     keys.add(key);
@@ -75,11 +51,10 @@ export function buildNodeLabelUpdate(
   latestCluster: Cluster,
   nodeName: string,
   draftLabels: LabelDraft[],
-  reservedKeys: ReadonlySet<string> | undefined,
 ) {
   const originalLabels =
     getNodeSpec(originalCluster.spec.nodes, nodeName)?.labels ?? {};
-  const labelState = getNodeLabelState(latestCluster, nodeName, reservedKeys);
+  const labelState = getNodeLabelState(latestCluster, nodeName);
   if (
     originalCluster.id !== latestCluster.id ||
     originalCluster.metadata.workspace !== latestCluster.metadata.workspace ||
@@ -87,7 +62,7 @@ export function buildNodeLabelUpdate(
     !latestCluster.metadata.update_timestamp ||
     (!labelState.present && draftLabels.length > 0) ||
     !sameLabels(originalLabels, labelState.desiredLabels) ||
-    validateNodeLabels(draftLabels, labelState)
+    validateNodeLabels(draftLabels)
   )
     return null;
   const labels = Object.fromEntries(

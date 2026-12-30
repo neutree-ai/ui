@@ -13,7 +13,6 @@ import { useNodePolicyUpdate } from "@/domains/cluster/hooks/use-node-policy-upd
 import {
   buildNodeLabelUpdate,
   getNodeLabelState,
-  labelPrefix,
   sameLabels,
   validateNodeLabels,
 } from "@/domains/cluster/lib/node-labels";
@@ -23,12 +22,10 @@ import { useTranslation } from "@/foundation/lib/i18n";
 export function NodeLabelEditor({
   cluster,
   nodeName,
-  reservedKeys,
   onClose,
 }: {
   cluster: Cluster;
   nodeName: string;
-  reservedKeys: ReadonlySet<string> | undefined;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -36,7 +33,7 @@ export function NodeLabelEditor({
     cluster,
     onClose,
   );
-  const labelState = getNodeLabelState(cluster, nodeName, reservedKeys);
+  const labelState = getNodeLabelState(cluster, nodeName);
   const [draftLabels, setDraftLabels] = useState(() =>
     Object.entries(labelState.desiredLabels).map(([key, value], id) => ({
       key,
@@ -45,7 +42,7 @@ export function NodeLabelEditor({
     })),
   );
   const [attempted, setAttempted] = useState(false);
-  const invalid = validateNodeLabels(draftLabels, labelState);
+  const invalid = validateNodeLabels(draftLabels);
   const unchanged = sameLabels(
     labelState.desiredLabels,
     Object.fromEntries(draftLabels.map((label) => [label.key, label.value])),
@@ -55,13 +52,7 @@ export function NodeLabelEditor({
     if (invalid || unchanged) return;
     await updateNodePolicy(
       (latestCluster) =>
-        buildNodeLabelUpdate(
-          cluster,
-          latestCluster,
-          nodeName,
-          draftLabels,
-          reservedKeys,
-        ),
+        buildNodeLabelUpdate(cluster, latestCluster, nodeName, draftLabels),
       t("clusters.nodeLabels.saved"),
       t("clusters.nodeLabels.conflict"),
     );
@@ -92,7 +83,7 @@ export function NodeLabelEditor({
                 <Input
                   aria-label={t("endpoints.placement.key")}
                   value={row.key}
-                  placeholder={labelPrefix}
+                  placeholder={t("endpoints.placement.key")}
                   onChange={(event) =>
                     setDraftLabels(
                       draftLabels.map((item) =>
@@ -137,7 +128,7 @@ export function NodeLabelEditor({
                 setDraftLabels([
                   ...draftLabels,
                   {
-                    key: labelPrefix,
+                    key: "",
                     value: "",
                     id: (draftLabels.at(-1)?.id ?? -1) + 1,
                   },

@@ -35,34 +35,19 @@ const t = (key: string, options?: Record<string, unknown>) => {
 };
 
 describe("NodeResourcesTable", () => {
-  it.each([
-    { canEdit: true, reservedNodeLabels: undefined, editable: false },
-    { canEdit: true, reservedNodeLabels: [], editable: true },
-    { canEdit: false, reservedNodeLabels: [], editable: false },
-  ])(
-    "label editing with canEdit=$canEdit and reserved keys $reservedNodeLabels",
-    ({ canEdit, reservedNodeLabels, editable }) => {
+  it.each([true, false])(
+    "controls label editing with cluster update permission: %s",
+    (canEdit) => {
       const cluster = clusterWithNodes({
-        "node-a": makeNodeResources({
-          labels: { "neutree.ai/team": "nlp" },
-        }),
+        "node-a": makeNodeResources({ labels: { team: "nlp" } }),
       });
-      render(
-        <NodeResourcesTable
-          cluster={cluster}
-          canEdit={canEdit}
-          reservedNodeLabels={reservedNodeLabels}
-          t={t}
-        />,
-      );
-      screen.getByText("neutree.ai/team=nlp");
+      render(<NodeResourcesTable cluster={cluster} canEdit={canEdit} t={t} />);
+      screen.getByText("team=nlp");
       const edit = screen.queryByRole("button", {
         name: "clusters.nodeLabels.edit",
       });
-      expect(edit !== null).toBe(editable);
+      expect(edit !== null).toBe(canEdit);
       if (canEdit) screen.getByText("clusters.cordon.disableNode");
-      if (!reservedNodeLabels)
-        expect(screen.queryByText("clusters.nodeLabels.pending")).toBeNull();
     },
   );
 
@@ -73,7 +58,7 @@ describe("NodeResourcesTable", () => {
           "node-a": {
             labels: {
               "kubernetes.io/hostname": "host-a",
-              "neutree.ai/pool": "blue",
+              pool: "blue",
             },
             allocatable: makeResourceInfo(16, 64, {
               "Tesla-T4": { quantity: 1 },
@@ -101,9 +86,9 @@ describe("NodeResourcesTable", () => {
 
     screen.getByRole("columnheader", { name: "common.fields.labels" });
     const labelCell = screen.getByRole("cell", {
-      name: /kubernetes.io\/hostname=host-a/,
+      name: /pool=blue/,
     });
-    within(labelCell).getByText("neutree.ai/pool=blue");
+    expect(screen.queryByText("kubernetes.io/hostname=host-a")).toBeNull();
     expect(within(labelCell).queryByText("node-a")).toBeNull();
     screen.getByText("Tesla-T4 · 0 in use · 1 total");
     expect(screen.queryByText("GPU-2")).toBeNull();

@@ -129,12 +129,7 @@ export const ClustersShow = () => {
 
   const { translate } = useTranslation();
   const { t } = useI18nTranslation();
-  const {
-    grafanaUrl,
-    systemInfo,
-    reservedNodeLabels,
-    error: systemInfoError,
-  } = useSystemApi();
+  const { grafanaUrl, systemInfo, error: systemInfoError } = useSystemApi();
   const acceleratorCapabilities = systemInfoError
     ? undefined
     : systemInfo?.capabilities?.accelerators;
@@ -387,7 +382,6 @@ export const ClustersShow = () => {
               <ObservationStatus status={observations.status} />
               <NodeResourcesTable
                 capabilities={acceleratorCapabilities}
-                reservedNodeLabels={reservedNodeLabels}
                 cluster={record}
                 canEdit={canEdit === true}
                 l1CacheByNode={l1ByNode}

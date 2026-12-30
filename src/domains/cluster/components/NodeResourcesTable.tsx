@@ -43,10 +43,7 @@ import { cn } from "@/foundation/lib/utils";
 import { MetricBar } from "@/foundation/role/MetricBar";
 import { formatToDecimal } from "@/foundation/role/unit";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
-import {
-  groupedNodeLabels,
-  nodeLabelGroup,
-} from "@/foundation/type/node-labels";
+import { nodeLabelEntries } from "@/foundation/type/node-labels";
 import type {
   DeviceResource,
   NodeResourceStatus,
@@ -118,34 +115,18 @@ function NodeLabels({
   labels: NodeResourceStatus["labels"];
   t: NodeResourcesTableProps["t"];
 }) {
-  const { primary, others } = groupedNodeLabels(labels);
-  if (!primary.length && !others.length) return <EmptyValue />;
-  const chip = ([key, value]: [string, string]) => (
-    <span
-      key={key}
-      className={cn(
-        "block w-fit max-w-full break-all rounded px-1.5 py-0.5 text-xs font-normal",
-        [
-          "bg-primary/10 text-primary",
-          "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-          "bg-muted text-muted-foreground",
-        ][nodeLabelGroup(key)],
-      )}
-    >
-      {key}={value || t("clusters.fields.emptyLabelValue")}
-    </span>
-  );
+  const entries = nodeLabelEntries(labels);
+  if (!entries.length) return <EmptyValue />;
   return (
     <div className="max-w-sm space-y-1 whitespace-normal">
-      {primary.map(chip)}
-      {others.length > 0 && (
-        <details className="space-y-1 text-xs font-normal">
-          <summary className="cursor-pointer text-primary">
-            {t("clusters.fields.otherLabels", { count: others.length })}
-          </summary>
-          {others.map(chip)}
-        </details>
-      )}
+      {entries.map(([key, value]) => (
+        <span
+          key={key}
+          className="block w-fit max-w-full break-all rounded bg-emerald-500/10 px-1.5 py-0.5 text-xs font-normal text-emerald-700 dark:text-emerald-300"
+        >
+          {key}={value || t("clusters.fields.emptyLabelValue")}
+        </span>
+      ))}
     </div>
   );
 }
@@ -153,7 +134,6 @@ function NodeLabels({
 interface NodeResourcesTableProps {
   cluster: Cluster;
   capabilities?: AcceleratorCapabilities;
-  reservedNodeLabels?: string[];
   canEdit?: boolean;
   t: (key: string, options?: Record<string, unknown>) => string;
   framed?: boolean;
@@ -170,7 +150,6 @@ interface NodeResourcesTableProps {
 export const NodeResourcesTable = ({
   cluster,
   capabilities,
-  reservedNodeLabels,
   canEdit = false,
   t,
   framed = true,
@@ -204,7 +183,6 @@ export const NodeResourcesTable = ({
     });
   const showNodeScheduling = isKubernetesCluster(cluster);
   const showLabels = showNodeScheduling;
-  const reservedKeys = reservedNodeLabels && new Set(reservedNodeLabels);
   const nodes = Object.entries(nodeResources)
     .sort(
       ([, left], [, right]) =>
@@ -218,7 +196,7 @@ export const NodeResourcesTable = ({
         nodeName,
         nodeStatus,
         labelState: showLabels
-          ? getNodeLabelState(cluster, nodeName, reservedKeys)
+          ? getNodeLabelState(cluster, nodeName)
           : undefined,
         scheduling: showNodeScheduling
           ? nodeScheduling(cluster, nodeName)
@@ -274,26 +252,21 @@ export const NodeResourcesTable = ({
         />
       )}
       {editor && canEdit && (
-        <NodeLabelEditor
-          {...editor}
-          reservedKeys={reservedKeys}
-          onClose={() => setEditor(null)}
-        />
+        <NodeLabelEditor {...editor} onClose={() => setEditor(null)} />
       )}
       {showLabels &&
         missingNodesWithLabelPolicies(cluster).map((nodeName) => (
           <div key={nodeName} className="flex items-center gap-2">
             {t("clusters.nodeLabels.missing", { name: nodeName })}
-            {canEdit &&
-              getNodeLabelState(cluster, nodeName, reservedKeys).editable && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setEditor({ cluster, nodeName })}
-                >
-                  {t("clusters.nodeLabels.edit")}
-                </Button>
-              )}
+            {canEdit && getNodeLabelState(cluster, nodeName).editable && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setEditor({ cluster, nodeName })}
+              >
+                {t("clusters.nodeLabels.edit")}
+              </Button>
+            )}
           </div>
         ))}
       {canEdit &&
