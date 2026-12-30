@@ -1562,7 +1562,7 @@
 	"endpoints": {
 		"placement": {
 			"title": "Placement",
-			"hint": "All node labels must match. If you select devices, each replica must fit on one matching node using only those devices. Busy devices can be selected.",
+			"hint": "All custom node labels must match. If you select devices, each replica must fit on one matching node using only those devices. Busy devices can be selected.",
 			"key": "Node label key",
 			"value": "Label value",
 			"add": "Add label",
@@ -1570,8 +1570,6 @@
 			"labels": "Node labels",
 			"allLabels": "Optional · Match all labels",
 			"unrestricted": "No label restrictions",
-			"hostname": "Hostname",
-			"neutree": "Neutree",
 			"replace": "Replace label",
 			"valueMatches": "{{count}} matching nodes",
 			"valueMatches_one": "{{count}} matching node",

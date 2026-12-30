@@ -14,7 +14,6 @@ import type { EndpointPlacement } from "@/domains/endpoint/types";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { FormCombobox } from "@/foundation/role/FormCombobox";
 import { formatToDecimal } from "@/foundation/role/unit";
-import { nodeLabelGroup } from "@/foundation/type/node-labels";
 import { SegmentedControl } from "@/foundation/type/SegmentedControl";
 import type { ClusterResourceInfo } from "@/foundation/types/resource-types";
 
@@ -93,18 +92,6 @@ function LabelPicker({
           disabled={!keys.length}
           value={keys.some((option) => option.value === key) ? key : ""}
           options={keys}
-          renderOption={(option) => (
-            <span className="flex w-full items-center justify-between gap-2">
-              <span className="break-all">{option.label}</span>
-              {nodeLabelGroup(String(option.value)) < 2 && (
-                <span className="shrink-0 text-xs text-primary">
-                  {nodeLabelGroup(String(option.value)) === 0
-                    ? t("endpoints.placement.hostname")
-                    : t("endpoints.placement.neutree")}
-                </span>
-              )}
-            </span>
-          )}
           onChange={(next) => reset(String(next))}
         />
         <FormCombobox

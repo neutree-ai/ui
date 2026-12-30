@@ -5,7 +5,7 @@ import type {
 } from "@/domains/endpoint/types";
 import { getCapabilityAvailability } from "@/foundation/accelerator/capability-availability";
 import { getDeviceOrder } from "@/foundation/accelerator/device-resource-utils";
-import { compareNodeLabels } from "@/foundation/type/node-labels";
+import { isValidNodeLabelPart } from "@/foundation/type/node-labels";
 import type { ClusterResourceInfo } from "@/foundation/types/resource-types";
 import type { AcceleratorCapabilities } from "@/foundation/types/system-types";
 
@@ -38,10 +38,12 @@ export function nodeLabelChoices(nodes: Nodes, selector: Labels, key: string) {
       complete = false;
       continue;
     }
-    for (const label of Object.keys(labels)) keys.add(label);
+    for (const label of Object.keys(labels)) {
+      if (isValidNodeLabelPart(label)) keys.add(label);
+    }
     if (matchesLabels(labels, selector)) matches.push(name);
     if (
-      key &&
+      isValidNodeLabelPart(key) &&
       Object.hasOwn(labels, key) &&
       matchesLabels(labels, selector, key)
     ) {
@@ -50,7 +52,7 @@ export function nodeLabelChoices(nodes: Nodes, selector: Labels, key: string) {
     }
   }
   return {
-    keys: Array.from(keys).sort(compareNodeLabels),
+    keys: Array.from(keys).sort((left, right) => left.localeCompare(right)),
     values: Array.from(values).sort(([left], [right]) =>
       left.localeCompare(right),
     ),
@@ -230,7 +232,7 @@ export function placementDetails(value: Placement, clusterType?: string) {
   }
   return {
     labels: Object.entries(placement?.node_selector ?? {}).sort(
-      ([left], [right]) => compareNodeLabels(left, right),
+      ([left], [right]) => left.localeCompare(right),
     ),
     groups: (placement?.device_selector ?? [])
       .map(({ node, ids }) => ({ node, ids: [...ids].sort() }))

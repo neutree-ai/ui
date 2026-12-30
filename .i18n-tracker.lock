@@ -951,9 +951,9 @@
   "src/domains/cluster/hooks/use-node-policy-update.ts": "038ce0e748ff526f2a7013867d242f73",
   "src/domains/cluster/lib/node-labels.ts": "a215587571fdbebc37e4c30654b0baac",
   "src/domains/cluster/lib/node-policy.ts": "c1175992949fac0daf622fbd54a97a5e",
-  "src/foundation/type/node-labels.ts": "f7083560ab9a78cd1944ffb5f5f4c9c2",
-  "src/domains/endpoint/components/EndpointPlacementFields.tsx": "7f4c35e181bcfb68722edbf2279130e6",
+  "src/foundation/type/node-labels.ts": "567c4efdc9bc87d68f9646867fce00b0",
+  "src/domains/endpoint/components/EndpointPlacementFields.tsx": "5b8bedb6e4c18444227dc422b42ce543",
   "src/domains/endpoint/components/EndpointPlacementSummary.tsx": "54c1cd5ed1b860e3bffcf2d042e4e07e",
-  "src/domains/endpoint/lib/placement.ts": "b6551084dfb0b73b6a5ab456d8f78859",
+  "src/domains/endpoint/lib/placement.ts": "45b769bc4a43f4692309cad00406184a",
   "src/foundation/accelerator/capability-availability.ts": "cb276a5b3a5be21059485732f10e75a0"
 }

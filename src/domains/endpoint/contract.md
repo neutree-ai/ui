@@ -179,7 +179,7 @@ Omitting `spec.placement`, sending null or leaving both selectors empty clears
 the user's constraints. Metadata-only writes leave the stored spec intact.
 Use the latest CLI when updating endpoints. The UI ships with the API.
 
-Kubernetes accepts `spec.placement.node_selector` (all labels must match)
+Kubernetes accepts `spec.placement.node_selector` (all custom labels must match)
 and `device_selector` (node and physical device IDs) independently or together.
 The effective pool is their intersection with template and cache constraints.
 Manual selection uses the plugin's `device_placement` requirements from
@@ -188,10 +188,12 @@ Manual selection uses the plugin's `device_placement` requirements from
 accelerator virtualization to be enabled.
 Component readiness does not control device choices. The separate `device_cordon` gate does
 not apply to placement. Existing selections remain removable if the capability is unavailable.
-The optional label picker reads the scheduling inventory. Values are unique
+The optional label picker uses observed custom labels only. Keys are short names without a slash.
+Native Kubernetes labels, including the hostname, are not selectable. Values are unique
 per key and counted across nodes satisfying the other labels. Picking the same
 key replaces its value. Empty values match only nodes carrying the key.
-With missing labels, preserve existing selections and defer unknown matches to
+An empty label map cannot match any nonempty selector. With missing label data,
+preserve existing selections and defer unknown matches to
 the scheduler. With known labels, exclude mismatches from the capacity check,
 keeping previously selected devices visible and removable. An empty
 intersection blocks submission. Core renders hard scheduling constraints without

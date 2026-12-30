@@ -118,8 +118,9 @@ describe("endpoint placement", () => {
     worker: {
       ...nodes.worker,
       labels: {
-        "kubernetes.io/hostname": "host-a",
-        "neutree.ai/rack": "west",
+        zone: "a",
+        rack: "west",
+        "kubernetes.io/hostname": "worker",
         pool: "blue",
         batch: "",
       },
@@ -128,8 +129,8 @@ describe("endpoint placement", () => {
       ...nodes.worker,
       devices: [{ ...busy, uuid: "card-c" }],
       labels: {
-        "kubernetes.io/hostname": "host-b",
-        "neutree.ai/rack": "east",
+        zone: "b",
+        rack: "east",
         pool: "blue",
       },
     },
@@ -137,22 +138,13 @@ describe("endpoint placement", () => {
 
   it("limits replacement values by the other labels and counts unique nodes", () => {
     const selector = {
-      "kubernetes.io/hostname": "host-a",
-      "neutree.ai/rack": "east",
+      zone: "a",
+      rack: "east",
     };
-    const hosts = nodeLabelChoices(
-      inventory,
-      selector,
-      "kubernetes.io/hostname",
-    );
-    expect(hosts.keys).toEqual([
-      "kubernetes.io/hostname",
-      "neutree.ai/rack",
-      "batch",
-      "pool",
-    ]);
-    expect(hosts.values).toEqual([["host-b", 1]]);
-    expect(hosts.matches).toEqual([]);
+    const zones = nodeLabelChoices(inventory, selector, "zone");
+    expect(zones.keys).toEqual(["batch", "pool", "rack", "zone"]);
+    expect(zones.values).toEqual([["b", 1]]);
+    expect(zones.matches).toEqual([]);
     expect(nodeLabelChoices(inventory, {}, "pool").values).toEqual([
       ["blue", 2],
     ]);
@@ -163,6 +155,17 @@ describe("endpoint placement", () => {
     });
   });
 
+  it("excludes nodes with a known empty label set from a filtered pool", () => {
+    const empty = { worker: { ...nodes.worker, labels: {} } };
+    expect(nodeLabelChoices(empty, labels.node_selector, "pool")).toMatchObject(
+      {
+        complete: true,
+        matches: [],
+      },
+    );
+    expect(selectedPoolCapacity(empty, labels)).toEqual({});
+  });
+
   it("retains the old inventory when a label snapshot has not arrived", () => {
     expect(nodeLabelChoices(nodes, labels.node_selector, "pool").complete).toBe(
       false,
@@ -171,7 +174,7 @@ describe("endpoint placement", () => {
   });
 
   it("keeps selected devices visible when node labels exclude them and checks only the intersection", () => {
-    const selector = { node_selector: { "kubernetes.io/hostname": "host-b" } };
+    const selector = { node_selector: { zone: "b" } };
     const filtered = selectedPoolCapacity(inventory, selector);
     expect(filtered).toEqual({ other: inventory.other });
     const selection = toggleDevice(selector, "worker", "card-a");
