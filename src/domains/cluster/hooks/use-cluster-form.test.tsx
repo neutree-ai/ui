@@ -319,6 +319,50 @@ describe("useClusterForm", () => {
       expect(payload.spec.config.kubernetes_config.kubeconfig).toBe("");
     });
 
+    const chooseKeyFile = (content: string) =>
+      fireEvent.change(screen.getByLabelText("clusters.actions.loadSshKey"), {
+        target: { files: [new File([content], "id_ed25519")] },
+      });
+    const keyField = () =>
+      screen.getByLabelText<HTMLTextAreaElement>(
+        "clusters.fields.sshPrivateKey",
+      );
+
+    it("submits an SSH key loaded from a file on edit once it is read", async () => {
+      const rendered = renderEdit(storedSsh);
+      chooseKeyFile("key-content");
+      expect(rendered.result.current.submitBlocked).toBe(true);
+      await waitFor(() => expect(keyField().value).toBe("key-content"));
+      expect(rendered.result.current.submitBlocked).toBe(false);
+
+      const payload = await submit(rendered);
+
+      expect(payload.spec.config.ssh_config.auth.ssh_private_key).toBe(
+        btoa("key-content\n"),
+      );
+    });
+
+    it("keeps the SSH key text when the chosen file is empty", async () => {
+      const { result } = renderEdit(storedSsh);
+      fireEvent.change(keyField(), { target: { value: "typed" } });
+      chooseKeyFile("\n");
+      expect(result.current.submitBlocked).toBe(true);
+      await waitFor(() => expect(result.current.submitBlocked).toBe(false));
+
+      expect(keyField().value).toBe("typed");
+    });
+
+    it("drops an SSH key still being read when the type is switched", async () => {
+      const { result } = renderCluster("create");
+      chooseKeyFile("key-content");
+      switchType("kubernetes");
+      switchType("multipleStaticNodes");
+      expect(result.current.submitBlocked).toBe(true);
+      await waitFor(() => expect(result.current.submitBlocked).toBe(false));
+
+      expect(keyField().value).toBe("");
+    });
+
     it("encodes an SSH key typed on create with a trailing newline", async () => {
       registry.versions = ["v1.1.0"];
       const rendered = renderCluster("create");

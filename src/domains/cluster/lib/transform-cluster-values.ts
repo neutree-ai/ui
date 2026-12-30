@@ -9,7 +9,7 @@ import { isAcceleratorVirtualizationSupported } from "./accelerator-virtualizati
 
 /**
  * Transform cluster form values before submission.
- * - Base64-encode SSH private key (with trailing newline) and kubeconfig
+ * - Base64-encode SSH private key (LF line endings, trailing newline) and kubeconfig
  * - Convert router replicas to number
  * - In edit mode, strip unchanged empty sensitive fields to avoid overwriting backend values
  *
@@ -63,11 +63,9 @@ export function transformClusterValues(
     values.spec.type === "ssh" &&
     (!isEdit || sshPrivateKeyTouched)
   ) {
-    if (!config.ssh_config.auth.ssh_private_key.endsWith("\n")) {
-      config.ssh_config.auth.ssh_private_key += "\n";
-    }
+    const key = config.ssh_config.auth.ssh_private_key.replace(/\r\n?/g, "\n");
     config.ssh_config.auth.ssh_private_key = btoa(
-      config.ssh_config.auth.ssh_private_key,
+      key.endsWith("\n") ? key : `${key}\n`,
     );
   }
   if (

@@ -1,6 +1,6 @@
 import { useSelect } from "@refinedev/core";
 import { useForm } from "@refinedev/react-hook-form";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ModelCacheFields } from "@/domains/cluster/components/ModelCacheFields";
 import NodeIPsField from "@/domains/cluster/components/NodeIPsField";
+import { SshKeyFileButton } from "@/domains/cluster/components/SshKeyFileButton";
 import { useAvailableVersions } from "@/domains/cluster/hooks/use-available-versions";
 import { isAcceleratorVirtualizationSupported } from "@/domains/cluster/lib/accelerator-virtualization";
 import { isModelCacheEditSupported } from "@/domains/cluster/lib/model-cache-edit";
@@ -23,6 +24,8 @@ import { FormSelect } from "@/foundation/role/FormSelect";
 import WorkspaceField from "@/foundation/role/WorkspaceField";
 import FormCardGrid from "@/foundation/scene/FormCardGrid";
 import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
+
+const SSH_PRIVATE_KEY = "spec.config.ssh_config.auth.ssh_private_key";
 
 export const useClusterForm = ({ action }: { action: "create" | "edit" }) => {
   const { t } = useTranslation();
@@ -93,6 +96,7 @@ export const useClusterForm = ({ action }: { action: "create" | "edit" }) => {
   const type = form.watch("spec.type");
   const isKubernetes = type === "kubernetes";
   const isSSH = type === "ssh";
+  const [readingKey, setReadingKey] = useState(false);
 
   const meta = { workspace };
 
@@ -168,6 +172,7 @@ export const useClusterForm = ({ action }: { action: "create" | "edit" }) => {
 
   return {
     form,
+    submitBlocked: isSSH && readingKey,
     metadataFields: (
       <FormCardGrid
         title={t("common.sections.basicInformation")}
@@ -434,13 +439,25 @@ export const useClusterForm = ({ action }: { action: "create" | "edit" }) => {
         </FormFieldGroup>
         <FormFieldGroup
           {...form}
-          name="spec.config.ssh_config.auth.ssh_private_key"
+          name={SSH_PRIVATE_KEY}
           label={t("clusters.fields.sshPrivateKey")}
+          labelAccessory={
+            <SshKeyFileButton
+              reading={readingKey}
+              onReadingChange={setReadingKey}
+              onLoad={(key) =>
+                form.setValue(SSH_PRIVATE_KEY, key, {
+                  shouldDirty: true,
+                  shouldTouch: true,
+                })
+              }
+            />
+          }
           description={
             isEdit ? t("common.messages.leaveEmptyToKeepValue") : undefined
           }
         >
-          <Textarea />
+          <Textarea readOnly={readingKey} />
         </FormFieldGroup>
       </FormCardGrid>
     ),

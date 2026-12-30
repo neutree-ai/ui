@@ -591,6 +591,7 @@
 		"messages": {
 			"notFound": "404 not found",
 			"sshEmptyWorkerNodeIPs": "No worker nodes added",
+			"sshKeyReadFailed": "Could not load the SSH private key. Choose a readable, non-empty file.",
 			"noModelCaches": "No model caches",
 			"upgradeSuccess": "Cluster upgrade initiated successfully",
 			"upgradeFailed": "Failed to initiate cluster upgrade",
@@ -616,6 +617,7 @@
 		},
 		"actions": {
 			"addModelCache": "Add Model Cache",
+			"loadSshKey": "Load from file",
 			"copyUuid": "Copy UUID",
 			"toggleNodeDevices": "{{nodeName}} devices",
 			"upgrade": "Upgrade",

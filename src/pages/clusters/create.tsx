@@ -7,6 +7,7 @@ export const ClustersCreate = () => {
   const { t } = useTranslation();
   const {
     form,
+    submitBlocked,
     metadataFields,
     clusterConfigurationFields,
     providerFields,
@@ -16,7 +17,11 @@ export const ClustersCreate = () => {
     authFields,
   } = useClusterForm({ action: "create" });
   return (
-    <ResourceForm {...form} title={t("clusters.create")}>
+    <ResourceForm
+      {...form}
+      title={t("clusters.create")}
+      submitBlocked={submitBlocked}
+    >
       <FormSectionStack>
         {metadataFields}
         {clusterConfigurationFields}

@@ -7,6 +7,7 @@ export const ClustersEdit = () => {
   const { t } = useTranslation();
   const {
     form,
+    submitBlocked,
     metadataFields,
     clusterConfigurationFields,
     providerFields,
@@ -16,7 +17,11 @@ export const ClustersEdit = () => {
     authFields,
   } = useClusterForm({ action: "edit" });
   return (
-    <ResourceForm {...form} title={t("clusters.edit")}>
+    <ResourceForm
+      {...form}
+      title={t("clusters.edit")}
+      submitBlocked={submitBlocked}
+    >
       <FormSectionStack>
         {metadataFields}
         {clusterConfigurationFields}
