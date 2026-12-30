@@ -569,16 +569,16 @@ export const BillingCostList = () => {
       breadcrumb={false}
       extra={
         <div className="flex items-center gap-2">
+          <Button asChild size="sm">
+            <Link to={listUrl("billing_prices", { workspace })}>
+              <Tag className="size-4" />
+              {t("billing_prices.title")}
+            </Link>
+          </Button>
           <Button asChild variant="outline" size="sm">
             <Link to={usagePath}>
               <BarChart3 className="size-4" />
               {t("billing_cost.viewUsage")}
-            </Link>
-          </Button>
-          <Button asChild variant="outline" size="sm">
-            <Link to={listUrl("billing_prices", { workspace })}>
-              <Tag className="size-4" />
-              {t("billing_prices.title")}
             </Link>
           </Button>
           <Button
