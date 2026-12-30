@@ -15,6 +15,7 @@ import type {
   DeviceResource,
   NodeResourceStatus,
 } from "@/foundation/types/resource-types";
+import { getSchedulingResources } from "../lib/cluster-resources";
 import { makeResourceRequest } from "../testing/builders";
 import { EndpointClusterGpuResourcesPanel } from "./EndpointClusterGpuResourcesPanel";
 
@@ -59,11 +60,17 @@ function Panel(props: Omit<PanelProps, "t">) {
 
 // The device cards hang tooltips off product names; the app supplies the
 // TooltipProvider from its layout.
-const renderPanel = (props: Partial<Omit<PanelProps, "t">> = {}) =>
+const renderPanel = ({
+  resourceInfo = cluster(),
+  ...props
+}: Partial<Omit<PanelProps, "t">> = {}) =>
   render(
     <TooltipProvider delayDuration={0}>
       <Panel
-        resourceInfo={cluster()}
+        resourceInfo={resourceInfo}
+        schedulingNodeResources={
+          getSchedulingResources(resourceInfo, props.nodeSpecs)?.node_resources
+        }
         currentCluster="cluster-a"
         selectedAccelerator={T4}
         virtualizationEnabled={false}
@@ -74,6 +81,34 @@ const renderPanel = (props: Partial<Omit<PanelProps, "t">> = {}) =>
 
 const openClusterDetails = () =>
   fireEvent.click(screen.getByTestId("endpoint-cluster-details-toggle"));
+
+it("displays pending device policies without counting idle devices as available", () => {
+  renderPanel({
+    resourceInfo: cluster({
+      worker: node([
+        makeGpuDevice("GPU-free", FULL_T4, { unschedulable: false }),
+      ]),
+    }),
+    virtualizationEnabled: true,
+    nodeSpecs: [{ name: "worker", cordon_devices: ["GPU-free"] }],
+  });
+  screen.getByText("clusters.cordon.applying");
+  screen.getByText("clusters.options.usableForRequest 0");
+  expect(screen.queryByText("clusters.cordon.disabledStatus")).toBeNull();
+  expect(screen.queryByText("clusters.options.allocated")).toBeNull();
+});
+
+it("keeps idle GPUs visible on a cordoned node without counting them as available or allocated", () => {
+  renderPanel({
+    resourceInfo: cluster({
+      worker: { ...node([makeGpuDevice("GPU-free")]), unschedulable: true },
+    }),
+  });
+  screen.getByText("clusters.cordon.nodeExcluded");
+  screen.getByText("clusters.options.usableForRequest 0");
+  screen.getByTestId("endpoint-gpu-device-card");
+  expect(screen.queryByText("clusters.options.allocated")).toBeNull();
+});
 
 const deviceCard = (gpuNumber: number) => {
   const card = screen
@@ -203,6 +238,9 @@ describe("EndpointClusterGpuResourcesPanel", () => {
     });
 
     deviceCard(1).getByText("clusters.options.usableForRequest");
+    expect(
+      deviceCard(1).queryByText("clusters.cordon.enabledStatus"),
+    ).toBeNull();
     deviceCard(2).getByText("clusters.options.allocated");
     deviceCard(3).getByText("clusters.options.unhealthy");
     expect(screen.queryByRole("img")).toBeNull();
@@ -224,6 +262,34 @@ describe("EndpointClusterGpuResourcesPanel", () => {
         "empty-value",
       ).length,
     ).toBeGreaterThan(0);
+  });
+
+  it("distinguishes scheduling policy from health, occupancy and request fit", () => {
+    renderPanel({
+      virtualizationEnabled: true,
+      nodeSpecs: [
+        { name: "node-a", cordon_devices: ["a-disabled", "c-unhealthy"] },
+      ],
+      resourceInfo: cluster({
+        "node-a": node([
+          makeGpuDevice("a-disabled", FULL_T4, { unschedulable: true }),
+          makeGpuDevice("b-busy", HALF_T4, { unschedulable: false }),
+          makeGpuDevice("c-unhealthy", FULL_T4, {
+            unschedulable: true,
+            health: false,
+          }),
+        ]),
+      }),
+      request: makeResourceRequest("full", { gpuPerReplica: 1 }),
+    });
+
+    deviceCard(1).getByText("clusters.cordon.disabledStatus");
+    expect(deviceCard(1).queryByText("clusters.options.allocated")).toBeNull();
+    deviceCard(2).getByText("clusters.cordon.enabledStatus");
+    deviceCard(2).getByText("clusters.options.allocated");
+    deviceCard(3).getByText("clusters.options.unhealthy");
+    deviceCard(3).getByText("clusters.cordon.disabledStatus");
+    usableBadge(0);
   });
 
   it("keeps the Allocated label on a partly used card that fits the request", () => {

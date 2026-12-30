@@ -8,6 +8,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { deviceSchedulingState } from "@/domains/endpoint/lib/cluster-resources";
 import {
   clusterDeviceOf,
   requestedCorePercent,
@@ -42,6 +43,7 @@ import {
   reservationOverage,
 } from "@/foundation/accelerator/accelerator-observations";
 import { productPeakTflops } from "@/foundation/accelerator/accelerator-tflops";
+import { getNodeSpec } from "@/foundation/accelerator/device-resource-utils";
 import {
   CopyUuidButton,
   GpuDetailsSheet,
@@ -52,6 +54,7 @@ import {
   OWNER_WEIGHTS_TONE,
   ownerTone,
 } from "@/foundation/accelerator/gpu-ownership";
+import { SchedulingStatus } from "@/foundation/accelerator/SchedulingStatus";
 import { cn } from "@/foundation/lib/utils";
 import {
   CHART_CATEGORY_COUNT,
@@ -66,12 +69,15 @@ import { formatMiBAsGiB, formatMiBAsGiBValue } from "@/foundation/role/unit";
 import { Section } from "@/foundation/scene/Section";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
 import type {
+  ClusterNodeSpec,
   ClusterResourceInfo,
+  DeviceResource,
   EndpointResourceStatus,
 } from "@/foundation/types/resource-types";
 import type { ResourceSpec } from "@/foundation/types/serving-types";
 
 type Props = {
+  nodeSpecs?: ClusterNodeSpec[];
   resources: EndpointResourceStatus | null | undefined;
   requestedResources?: ResourceSpec | null;
   clusterResourceInfo?: ClusterResourceInfo | null;
@@ -1271,9 +1277,10 @@ function AllocationCompositionLegend({
 }
 
 function GpuResourceCard({
+  nodeSpec,
   device,
   index,
-  healthy,
+  clusterDevice,
   showProduct,
   clusterResourceInfo,
   identity,
@@ -1292,9 +1299,10 @@ function GpuResourceCard({
   onDeviceObservationRetry,
   onDetailsOpenChange,
 }: {
+  nodeSpec?: ClusterNodeSpec;
   device: EndpointGpuResourceGroup;
   index: number;
-  healthy: boolean | undefined;
+  clusterDevice?: DeviceResource;
   showProduct: boolean;
   clusterResourceInfo?: ClusterResourceInfo | null;
   identity: Identity;
@@ -1319,6 +1327,7 @@ function GpuResourceCard({
     setDetailsOpenState(open);
     onDetailsOpenChange?.(open);
   };
+  const healthy = clusterDevice?.health;
   const physicalMiB = device.physicalMemoryMiB;
   const reservedMiB = device.allocations.reduce(
     (sum, allocation) => sum + allocation.memoryMiB,
@@ -1377,6 +1386,11 @@ function GpuResourceCard({
     allocatedMiB,
     coreUnits: allocatedCoreUnits || requestedCorePerCard,
     healthy,
+    schedulingState: deviceSchedulingState(
+      nodeSpec,
+      device.uuid,
+      clusterDevice?.unschedulable,
+    ),
     peakFP16TFLOPS: productPeakTflops(clusterResourceInfo, device.product),
   };
   const detailsSamples = deviceSamples?.length
@@ -1429,6 +1443,7 @@ function GpuResourceCard({
                 )}
               </span>
             )}
+            <SchedulingStatus state={observedGpu.schedulingState} />
             <CopyUuidButton index={index} size="sm" uuid={device.uuid} />
           </div>
           {showProduct && (
@@ -1664,6 +1679,7 @@ function fallbackSummary(
 }
 
 export default function EndpointRuntimeResourcesCard({
+  nodeSpecs,
   resources,
   requestedResources,
   clusterResourceInfo,
@@ -1854,10 +1870,11 @@ export default function EndpointRuntimeResourcesCard({
                       );
                       return (
                         <GpuResourceCard
+                          nodeSpec={getNodeSpec(nodeSpecs, node.nodeId)}
                           activeReplicaKey={activeReplicaKey}
                           clusterResourceInfo={clusterResourceInfo}
                           device={device}
-                          healthy={clusterDevice?.health}
+                          clusterDevice={clusterDevice}
                           identity={identity}
                           index={device.order ?? deviceIndex + 1}
                           key={device.key}

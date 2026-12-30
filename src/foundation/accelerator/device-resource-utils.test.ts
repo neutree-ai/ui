@@ -2,8 +2,23 @@ import { describe, expect, it } from "vitest";
 import {
   compareDevicesByOrderThenUuid,
   getDeviceOrder,
+  getSchedulingState,
   mergePoolTotals,
 } from "./device-resource-utils";
+
+it.each([
+  [false, false, "allowed"],
+  [true, true, "blocked"],
+  [false, true, "applying"],
+  [true, false, "applying"],
+  [undefined, true, "applying"],
+  [null, false, "allowed"],
+] as const)(
+  "reports observed %s and requested %s as %s",
+  (observed, requested, state) => {
+    expect(getSchedulingState(observed, requested)).toBe(state);
+  },
+);
 
 const emptyPool = { total: null, available: null };
 

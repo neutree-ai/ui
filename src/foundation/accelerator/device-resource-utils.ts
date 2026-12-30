@@ -4,6 +4,8 @@
  * implementation instead of copy-pasted duplicates.
  */
 
+import type { ClusterNodeSpec } from "@/foundation/types/resource-types";
+
 /** Sum a running memory/core pool total, preserving `null` when both sides are null. */
 export const mergePoolTotals = (
   current: { total: number | null; available: number | null },
@@ -23,6 +25,24 @@ export const mergePoolTotals = (
 /** Normalize a device order to a finite number, or `null` when absent/invalid. */
 export const getDeviceOrder = (order: number | null | undefined) =>
   typeof order === "number" && Number.isFinite(order) ? order : null;
+
+export type SchedulingState = "allowed" | "blocked" | "applying" | "unknown";
+
+export function getNodeSpec(
+  nodeSpecs: ClusterNodeSpec[] | null | undefined,
+  nodeName: string,
+) {
+  return nodeSpecs?.find((nodeSpec) => nodeSpec.name === nodeName);
+}
+
+export function getSchedulingState(
+  observedUnschedulable: boolean | null | undefined,
+  desiredUnschedulable: boolean,
+): SchedulingState {
+  const blocked = observedUnschedulable === true;
+  if (blocked !== desiredUnschedulable) return "applying";
+  return blocked ? "blocked" : "allowed";
+}
 
 /** Sort devices by order (nulls last), then by uuid. */
 export const compareDevicesByOrderThenUuid = (

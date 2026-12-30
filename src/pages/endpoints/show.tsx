@@ -344,6 +344,7 @@ export const EndpointsShow: React.FC<IResourceComponentsProps> = () => {
             />
             {!inactive && (
               <EndpointRuntimeResourcesCard
+                nodeSpecs={cluster?.spec.nodes ?? []}
                 {...runtimeCardIdentity(record)}
                 gpuAllocations={clusterGpuAllocations}
                 samples={gpuSamples}

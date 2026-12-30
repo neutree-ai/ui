@@ -3,10 +3,7 @@ import {
   getFractionalGpuCoreRequirement,
   isDeviceAvailableForFullCardAllocation,
 } from "@/foundation/accelerator/gpu-device-resources";
-import type {
-  DeviceResource,
-  NodeResourceStatus,
-} from "@/foundation/types/resource-types";
+import type { NodeResourceStatus } from "@/foundation/types/resource-types";
 
 /** What one endpoint replica asks of the cluster, as the resources panel sees it. */
 export type EndpointResourceRequestContext = {
@@ -33,47 +30,29 @@ const getFiniteResourceValue = (
 ): number | null =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
 
-const getDeviceResourceValue = (
-  device: DeviceResource | undefined,
-  field: "memory_mib" | "core_units",
-  fallback: number | null | undefined,
-) =>
-  getFiniteResourceValue(device?.available?.[field]) ??
-  getFiniteResourceValue(fallback) ??
-  0;
-
-const getDeviceAllocatableResourceValue = (
-  device: DeviceResource | undefined,
-  field: "memory_mib" | "core_units",
-  fallback: number | null | undefined,
-) =>
-  getFiniteResourceValue(device?.allocatable?.[field]) ??
-  getFiniteResourceValue(fallback);
-
 /**
  * Whether one replica of `request` could be placed on the device behind `row`.
  * The node's CPU and memory must fit too; `schedulingNodeStatus` is the node as
  * the scheduler sees it (an edit adds the endpoint's own allocations back), and
- * its device readings win over the row's. Without a request, a device is usable
- * when it is healthy, of the selected product and entirely free.
+ * the original row is for display. Even without a request, an idle card must
+ * still be eligible for scheduling.
  */
 export const isDeviceUsableForRequest = (
   row: GpuDeviceResourceRow,
   request: EndpointResourceRequestContext | undefined,
-  schedulingNodeStatus?: NodeResourceStatus,
+  schedulingNodeStatus: NodeResourceStatus,
 ) => {
-  if (!request) {
-    return row.healthy && row.matchesSelectedAccelerator && row.fullFree;
-  }
-
-  if (!row.healthy || !row.matchesSelectedAccelerator) {
-    return false;
-  }
+  if (!row.matchesSelectedAccelerator) return false;
+  const schedulingDevice = schedulingNodeStatus.devices?.find(
+    (device) => device.uuid === row.uuid && device.product === row.product,
+  );
+  if (!schedulingDevice) return false;
+  if (!request) return isDeviceAvailableForFullCardAllocation(schedulingDevice);
 
   const cpuPerReplica = Number(request.cpuPerReplica || 0);
   const memoryPerReplica = Number(request.memoryPerReplica || 0);
-  const availableCpu = Number(schedulingNodeStatus?.available?.cpu);
-  const nodeAvailableMemory = Number(schedulingNodeStatus?.available?.memory);
+  const availableCpu = Number(schedulingNodeStatus.available?.cpu);
+  const nodeAvailableMemory = Number(schedulingNodeStatus.available?.memory);
   if (
     cpuPerReplica > 0 &&
     Number.isFinite(availableCpu) &&
@@ -89,31 +68,16 @@ export const isDeviceUsableForRequest = (
     return false;
   }
 
-  const schedulingDevice = schedulingNodeStatus?.devices?.find(
-    (device) => device.uuid === row.uuid && device.product === row.product,
-  );
-  const availableMemory = getDeviceResourceValue(
-    schedulingDevice,
-    "memory_mib",
-    row.memory.available,
-  );
-  const availableCore = getDeviceResourceValue(
-    schedulingDevice,
-    "core_units",
-    row.core.available,
-  );
-
   if (request.allocationMode === "full") {
-    return schedulingDevice
-      ? isDeviceAvailableForFullCardAllocation(schedulingDevice)
-      : row.fullFree;
+    return isDeviceAvailableForFullCardAllocation(schedulingDevice);
   }
 
+  if (!schedulingDevice.health || schedulingDevice.unschedulable) return false;
+  const availableCore =
+    getFiniteResourceValue(schedulingDevice.available?.core_units) ?? 0;
   if (request.allocationMode === "fractional") {
-    const totalCore = getDeviceAllocatableResourceValue(
-      schedulingDevice,
-      "core_units",
-      row.core.total,
+    const totalCore = getFiniteResourceValue(
+      schedulingDevice.allocatable?.core_units,
     );
     const requiredCore = getFractionalGpuCoreRequirement(
       request.gpuPerReplica,
@@ -123,6 +87,8 @@ export const isDeviceUsableForRequest = (
     return requiredCore != null && availableCore >= requiredCore;
   }
 
+  const availableMemory =
+    getFiniteResourceValue(schedulingDevice.available?.memory_mib) ?? 0;
   const memoryMiBPerCard = Number(request.memoryMiBPerCard || 0);
   const coreUnitsPerCard = Number(request.coreUnitsPerCard || 0);
 

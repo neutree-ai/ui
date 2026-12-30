@@ -14,6 +14,7 @@ UI type: `src/domains/cluster/types.ts`. Owner is user unless noted; "edit" = ed
 |---|---|---|---|---|---|
 | `metadata.name`, `.workspace` | string | yes; workspace defaults to current if valid | no | no | `validate_metadata_name` 10001/10003/10004; `validate_metadata_workspace` |
 | `spec.type` | `ssh` / `kubernetes` | yes; `ssh` | no | no | `validate_cluster_config` (049) 10014 blank |
+| `spec.nodes` | `{name, disable?: boolean, cordon_devices?: string[]}[]` | optional | no | Nodes tab | `disable` requests Kubernetes cordon. Physical UUIDs independently exclude NVIDIA GPUs from new allocations. Replacing `spec` without nodes, with null or with an empty list clears policies. A metadata-only update preserves them. |
 | `spec.image_registry` | registry name | yes; `""` | no | no | 10015 blank; initialized cluster cannot change it (`validateInitializedClusterConfigurationUpdate`, 10209) |
 | `spec.version` | semver | yes; `VITE_DEFAULT_CLUSTER_VERSION`, else newest `available_versions` | no | upgrade dialog only | `validateClusterVersionInput` 10209 blank, 10212 not semver; `validateClusterVersionUpdateInput` 10212 downgrade |
 | `spec.config.ssh_config.provider.head_ip` | IP | ssh; `""` | no | no | 10018 blank; 10017 `provider` missing |
@@ -38,7 +39,7 @@ UI type: `src/domains/cluster/types.ts`. Owner is user unless noted; "edit" = ed
 | `status.{error_message,last_transition_time,image,dashboard_url,version,ray_version,initialized,ready_nodes,desired_nodes,node_provision_status,accelerator_type,component_status}` | various | server | no | no | controller; `status.version` is the minimum node version |
 | `status.resource_info` | `ClusterResources` | server | no | no | `020_cluster_resource_info` |
 | `status.cache` | `{provider, phase, conditions, details}` | server | no | no | `ClusterCacheStatus`; phase Disabled / Reconciling / Ready / Unavailable / Failed |
-| `status.observed_spec_hash`, `.accelerator_virtualization` | string / object | server | no | no | `055`, `085`; not in UI type |
+| `status.observed_spec_hash`, `.accelerator_virtualization` | string / object | server | no | no | `055`, `085`. Scheduling policies contribute to the observed hash after synchronization. |
 
 Masking and credential export: `src/foundation/contract.md`, “Masked fields”, “YAML import and export”.
 
@@ -61,6 +62,36 @@ Masking and credential export: `src/foundation/contract.md`, “Masked fields”
   `nodeUsage`, `nodeHasAccelerators` sorts accelerator nodes first, `nodeHasHealthyDevice` opens a node at first).
 
 ## Scenes
+
+- Nodes (`?section=nodes`) holds the node inventory, table/card switch, observations and L1 cache usage.
+  The Scheduling column shows node state. Node and GPU controls both require `cluster:update` in the
+  cluster's workspace. Soft deletion still requires `cluster:delete`. A schedulable node can be
+  cordoned on any Kubernetes cluster version, including CPU workers and non-virtualized clusters.
+  A pending request can be withdrawn even if the node has disappeared. The editor offers to resume
+  scheduling only once the node reports that scheduling is disabled. GPU edits preserve `disable`.
+  Neutree exclusively manages node and GPU cordons. The confirmation covers the impact on
+  other applications. Scheduling failures appear in `status.error_message`.
+  `GET /api/v1/system/info` maps accelerator types to capability requirements in `capabilities.accelerators`. New GPU restrictions
+  require a discovered node with exactly one accelerator type supporting `device_cordon`, matching
+  `cluster_types`, a running version at or above `min_cluster_version` (including prereleases),
+  all dependencies in `requires` enabled, and an explicit `unschedulable=false` from the plugin.
+  The `accelerator_virtualization` dependency requires `spec.accelerator_virtualization.enabled=true`.
+  A missing capability or failed lookup still allows
+  withdrawal of existing requests. The editor re-reads the cluster and checks only the edited scope.
+  A node edit compares `disable`, a single GPU edit compares the selected UUID's membership, and a bulk
+  edit compares the complete set of requested UUIDs for that node. Other changes are preserved in the latest
+  spec. The PATCH includes the latest update timestamp. Only one returned row indicates a successful save.
+  A GPU shows `Applying` while the requested block or restore differs from its scheduling state.
+  A missing flag allows placement but does not enable new restrictions. A missing GPU appears as `Unconfirmed`.
+  Each GPU model's usage summary includes its blocked count when any devices of that model report `unschedulable=true`.
+  The device table shows the current scheduling state beside health and puts permitted actions in the last
+  column. Cards keep the action beside the state. The device details sheet shows the same state read-only.
+  The node editor lists all reported GPUs in inventory order. Each Allow scheduling switch reflects the
+  requested policy for editable devices. Read-only devices with blocked or unconfirmed scheduling
+  show an inactive switch and their state. Turning an editable switch off adds that UUID to `cordon_devices` on save. Bulk actions affect only
+  editable GPUs. A missing GPU with an existing policy remains listed by UUID for recovery.
+  Existing policy entries remain removable from the node row even after the last GPU disappears.
+  Only nodes missing from inventory need a separate withdrawal action. The SSH inventory stays read-only.
 
 - List: search `metadata->>name`, `defaultSorters`, batch delete; row actions edit, delete, `ClusterUpgradeAction`.
 - Show: header (`clusterHeaderFields`: type, version, image registry link, accelerator virtualization on kubernetes
@@ -104,7 +135,8 @@ Masking and credential export: `src/foundation/contract.md`, “Masked fields”
 - ssh provider `validateNodeIps`: head IP required (`ipRequired`), valid (`invalidIPAddress`), not among workers
   (`ipDuplicated`); workers checked on add (`validateSingleIp`). `router.*`: no cpu / memory format rule (API checks).
 - `accelerator_virtualization.enabled`: disabled unless `isAcceleratorVirtualizationSupported(version)` (above
-  `v1.0.1`), and unticked when the version stops supporting it.
+  `v1.0.1`), and unticked when the version stops supporting it. Clear cordons on present devices in
+  a separate update and wait for scheduling to resume before disabling virtualization.
 - Cache dialog (`lib/zcache-form.ts`): capacity `isValidCacheCapacity` (whole GiB, 1 to int32 max); an enabled cache
   needs at least one target node (`registerZCacheTargetNodes`); enabling fills capacity 1 unless a valid one is typed
   (`setZCacheEnabled`). A node is locked while endpoints use the cache if the service applied it

@@ -337,6 +337,22 @@ error. These gates decide what the UI offers; the server checks every request.
 
 ## Accelerator resources
 
+`useSystemApi` reads accelerator capabilities from `GET /api/v1/system/info` alongside
+`capabilities.cluster_cache_providers`. `capabilities.accelerators` is keyed by accelerator
+type. Each capability declares `cluster_types`, `min_cluster_version` and an optional
+`requires` list. An omitted or empty list adds no requirements. Each direct dependency
+must be enabled, but does not need a separate plugin declaration. Only capabilities with a
+cluster setting need explicit opt-in.
+
+`NodeResourceStatus.unschedulable` reflects the Kubernetes Node flag independently of readiness.
+An observed node flag that differs from the requested policy is displayed as applying.
+Inventory and current resource usage include cordoned nodes.
+
+`DeviceResource.unschedulable` reflects the per-device policy observed by the accelerator plugin.
+Only explicit `true` excludes a node or device from new placement based on observed policy.
+Missing, null and `false` allow scheduling. Hardware health, physical inventory, observed
+usage and current allocations remain independent of the scheduling policy.
+
 Cluster and Endpoint share `gpu-device-resources`, `accelerator-observations` and `GpuObservationCard`. Backend
 observations: `observations.RegisterRoutes` / `handler` (`internal/routes/observations/accelerators.go`), `Snapshot` and
 metric samples; read permission follows the resource. Allocation snapshots use `v1.ClusterResources` and
@@ -344,6 +360,10 @@ metric samples; read permission follows the resource. Allocation snapshots use `
 Cluster snapshots include replica accelerator metrics only with Endpoint read access. CPU and memory usage
 are queried on Endpoint snapshots only. `role/ObservationStatus` shows the general notice
 (`observations.resourceStatus.*`); the GPU details sheet uses `observations.status.*`.
+
+`SchedulingStatus` shows node and GPU scheduling independently of health. `ObservedGpu.schedulingState` carries the
+read-only state into the shared details sheet. Callers with a requested policy can show pending changes
+and unconfirmed observations. Without either policy or observation, no scheduling label is shown.
 
 `calculateGpuPlacementCapacity` handles CPU-only, full, fractional and vGPU requests. Only absent/empty node maps are
 unknown; partial snapshots exclude missing dimensions/devices rather than disabling checks. Zero requests pass.

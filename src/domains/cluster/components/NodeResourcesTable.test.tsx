@@ -1,11 +1,25 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import type { Cluster } from "@/domains/cluster/types";
 import {
   makeGpuDevice,
   makeNodeResources,
   makeResourceInfo,
 } from "@/foundation/testing/resource-builders";
+import type { NodeResourceStatus } from "@/foundation/types/resource-types";
 import { NodeResourcesTable } from "./NodeResourcesTable";
+
+const clusterWithNodes = (nodes: Record<string, NodeResourceStatus>) =>
+  ({
+    spec: { type: "kubernetes" },
+    status: {
+      resource_info: {
+        allocatable: nodes["node-a"].allocatable,
+        available: nodes["node-a"].available,
+        node_resources: nodes,
+      },
+    },
+  }) as Cluster;
 
 const t = (key: string, options?: Record<string, unknown>) => {
   if (key === "clusters.actions.toggleNodeDevices") {
@@ -23,7 +37,7 @@ describe("NodeResourcesTable", () => {
   it("shows node device resource pools under the expanded node", () => {
     render(
       <NodeResourcesTable
-        nodeResources={{
+        cluster={clusterWithNodes({
           "node-a": {
             allocatable: makeResourceInfo(16, 64, {
               "Tesla-T4": { quantity: 1 },
@@ -44,8 +58,7 @@ describe("NodeResourcesTable", () => {
               },
             ],
           }),
-        }}
-        acceleratorTypes={["nvidia_gpu"]}
+        })}
         t={t}
       />,
     );
@@ -75,20 +88,19 @@ describe("NodeResourcesTable", () => {
   it("shows each node's L1 KV-Cache usage", () => {
     render(
       <NodeResourcesTable
-        nodeResources={{
+        cluster={clusterWithNodes({
           "node-a": {
             allocatable: { cpu: 16, memory: 64, accelerator_groups: null },
             available: { cpu: 12, memory: 48, accelerator_groups: null },
             devices: [],
           },
-        }}
+        })}
         l1CacheByNode={{
           "node-a": {
             usedGiB: 12.5,
             capacityGiB: 32.0,
           },
         }}
-        acceleratorTypes={[]}
         t={t}
       />,
     );
@@ -100,17 +112,16 @@ describe("NodeResourcesTable", () => {
   it("uses the shared empty value when L1 usage is not reported", () => {
     render(
       <NodeResourcesTable
-        nodeResources={{
+        cluster={clusterWithNodes({
           "node-a": {
             allocatable: { cpu: 16, memory: 64, accelerator_groups: null },
             available: { cpu: 12, memory: 48, accelerator_groups: null },
             devices: [],
           },
-        }}
+        })}
         l1CacheByNode={{
           "node-a": { usedGiB: null, capacityGiB: 32 },
         }}
-        acceleratorTypes={[]}
         t={t}
       />,
     );
@@ -122,7 +133,7 @@ describe("NodeResourcesTable", () => {
   it("renders the expanded GPU devices as cards when selected", () => {
     render(
       <NodeResourcesTable
-        nodeResources={{
+        cluster={clusterWithNodes({
           "node-a": {
             allocatable: makeResourceInfo(16, 64, {
               "Tesla-T4": { quantity: 1 },
@@ -134,8 +145,7 @@ describe("NodeResourcesTable", () => {
               makeGpuDevice("GPU-1", { memory_mib: 7680, core_units: 50 }),
             ],
           },
-        }}
-        acceleratorTypes={["nvidia_gpu"]}
+        })}
         gpuView="cards"
         t={t}
       />,
@@ -149,7 +159,7 @@ describe("NodeResourcesTable", () => {
   it("keeps the product visible when devices on one node use different models", () => {
     render(
       <NodeResourcesTable
-        nodeResources={{
+        cluster={clusterWithNodes({
           "node-a": {
             allocatable: makeResourceInfo(16, 64, {
               "Tesla-T4": { quantity: 1 },
@@ -172,8 +182,7 @@ describe("NodeResourcesTable", () => {
               ),
             ],
           },
-        }}
-        acceleratorTypes={["nvidia_gpu"]}
+        })}
         gpuView="cards"
         t={t}
       />,

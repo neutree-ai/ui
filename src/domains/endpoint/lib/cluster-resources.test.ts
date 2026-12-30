@@ -12,10 +12,66 @@ import type {
   ResourceStatus,
 } from "@/foundation/types/resource-types";
 import {
-  cachePoolResources,
+  deviceSchedulingState,
   findBestNodeForAccelerator,
+  getSchedulingResources,
   parseClusterResources,
+  sumNodeResources,
 } from "./cluster-resources";
+
+it("hides unreported GPU status unless a restriction is pending for that device", () => {
+  const policy = { name: "worker", cordon_devices: ["GPU-a"] };
+  expect(deviceSchedulingState(policy, "GPU-a", null)).toBe("applying");
+  expect(deviceSchedulingState(policy, "GPU-b", null)).toBeUndefined();
+});
+
+it("excludes pending cordons from new placement without changing physical inventory", () => {
+  const card = makeGpuDevice("GPU-a", FULL_T4, { unschedulable: false });
+  const info = {
+    allocatable: makeResourceInfo(8, 32, { "Tesla-T4": 2 }),
+    available: makeResourceInfo(8, 32, { "Tesla-T4": 2 }),
+    node_resources: {
+      worker: makeNodeResources({ devices: [card, makeGpuDevice("GPU-b")] }),
+    },
+  };
+  const nodeSpecs = [{ name: "worker", cordon_devices: [card.uuid] }];
+  const result = parseClusterResources(
+    getSchedulingResources(info, nodeSpecs),
+    (type) => type,
+  );
+  expect(result.acceleratorOptions[0]).toMatchObject({
+    available: 1,
+    total: 2,
+  });
+  expect(card.unschedulable).toBe(false);
+});
+
+it("keeps pending and external cordons in inventory but out of placement totals", () => {
+  const resources = makeResourceInfo(8, 32, { "Tesla-T4": 1 });
+  const worker = makeNodeResources({
+    allocatable: resources,
+    available: resources,
+    devices: [makeGpuDevice("GPU-a")],
+  });
+  const inventory = {
+    allocatable: resources,
+    available: resources,
+    node_resources: {
+      worker,
+      external: { ...worker, unschedulable: true },
+    },
+  };
+  const candidates = getSchedulingResources(inventory, [
+    { name: "worker", disable: true },
+  ]);
+  expect(candidates).toMatchObject({
+    allocatable: { cpu: 0, memory: 0 },
+    available: { cpu: 0, memory: 0 },
+  });
+  expect(candidates?.node_resources).toEqual({});
+  expect(Object.keys(inventory.node_resources)).toEqual(["worker", "external"]);
+  expect(worker.unschedulable).toBeUndefined();
+});
 
 const mockTranslate = (type: string) => {
   const translations: Record<string, string> = {
@@ -488,8 +544,8 @@ it("preserves generic GPUs after cache-pool aggregation", () => {
   };
   const result = parseClusterResources(
     {
-      allocatable: cachePoolResources(nodes, "allocatable"),
-      available: cachePoolResources(nodes, "available"),
+      allocatable: sumNodeResources(nodes, "allocatable"),
+      available: sumNodeResources(nodes, "available"),
       node_resources: nodes,
     },
     mockTranslate,
@@ -517,7 +573,7 @@ it("sums vGPU product pools across cache-pool nodes", () => {
   };
 
   expect(
-    cachePoolResources(nodes, "available").accelerator_groups?.nvidia_gpu,
+    sumNodeResources(nodes, "available").accelerator_groups?.nvidia_gpu,
   ).toEqual({
     quantity: 2,
     product_groups: {},

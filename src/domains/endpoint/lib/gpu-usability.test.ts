@@ -49,6 +49,24 @@ const usable = (
 };
 
 describe("isDeviceUsableForRequest", () => {
+  it("excludes a pending cordon before a resource request is configured", () => {
+    const device = makeGpuDevice("GPU-free");
+    expect(
+      usable(device, undefined, {
+        scheduling: { ...device, unschedulable: true },
+      }),
+    ).toBe(false);
+  });
+
+  it.each([FULL, VGPU])(
+    "excludes a healthy cordoned card from $allocationMode requests",
+    (request) => {
+      const card = makeGpuDevice("GPU-a", FULL_T4, { unschedulable: true });
+      expect(usable(card, request)).toBe(false);
+      expect(usable({ ...card, unschedulable: undefined }, request)).toBe(true);
+    },
+  );
+
   it.each([
     {
       name: "a free card without a request",
