@@ -17,17 +17,8 @@ export type TraceBadgeDisplay = {
 };
 
 type Translator = (key: string) => string;
-type TokenTrace = Pick<
-	AITrace,
-	| "usage_source"
-	| "prompt_tokens"
-	| "completion_tokens"
-	| "total_tokens"
-	| "estimated_prompt_tokens"
-	| "estimated_completion_tokens"
-	| "estimated_total_tokens"
->;
-type TokenBreakdown = { prompt: string | null; completion: string | null; total: string | null };
+type TokenTrace = AITrace;
+type TokenBreakdown = Record<"prompt" | "completion" | "total", string | null>;
 
 const STREAM_STATE_TONES: Record<string, [string, boolean]> = {
 	completed: [STATUS_TONE.positive, false],
@@ -93,14 +84,14 @@ export function describeTraceTokenDetail(trace: TokenTrace, t: Translator): {
 	};
 }
 
-export function formatTraceThroughput(trace: Pick<AITrace, "usage_source" | "stream_state" | "completion_tokens" | "duration_ms">) {
+export function formatTraceThroughput(trace: AITrace) {
 	const trusted = trace.usage_source === "provider_final" || (!trace.usage_source && (!trace.stream_state || trace.stream_state === "completed"));
 	if (!trusted || trace.completion_tokens == null || !trace.duration_ms || trace.duration_ms <= 0) return null;
 	return (trace.completion_tokens / (trace.duration_ms / 1000)).toFixed(1);
 }
 
 export function describeTraceMeta(
-	trace: Pick<AITrace, "stream_state" | "usage_source" | "termination_signal" | "finish_reason" | "message_id" | "provider_request_id">,
+	trace: AITrace,
 	t: Translator,
 ) {
 	return {
