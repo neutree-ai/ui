@@ -222,8 +222,8 @@
   "src/pages/dashboard/QuickStartDialog.tsx": "342dbfe661601f06ab1ac6bd13b31c7d",
   "src/domains/external-endpoint/components/TestConnectivityButton.tsx": "8e580fedb30e8e802c5060d25a886a99",
   "src/domains/external-endpoint/hooks/use-test-connectivity.ts": "33110d8e14eec27b7456209c3e429377",
-  "src/pages/ai-traces/list.tsx": "0f1f0d79fdd4045e81d1779492a4425a",
-  "src/pages/ai-traces/components/TraceDetailDrawer.tsx": "9df0694e5bc88091431723c75b574e7f",
+  "src/pages/ai-traces/list.tsx": "3459ae791858d86e5d9b8f2fabbffa0b",
+  "src/pages/ai-traces/components/TraceDetailDrawer.tsx": "f811533d795dfcae73ac4ba0cb8f9dcb",
   "src/pages/ai-traces/components/TraceStatsChart.tsx": "714284cc3a6cd4e86727d0f62fbaafe9",
   "src/pages/model-usage/list.tsx": "b29ba12e4c401e83611d91f3a9a0badd",
   "src/domains/api-key/hooks/use-usage-by-dimension.ts": "8382415b07ff22c5e0fd372976849e38",
@@ -258,7 +258,7 @@
   "src/components/ui/switch.tsx": "0f7d0c988dc31375fbc7b59379414d56",
   "src/domains/api-key/components/TokenQuotaField.tsx": "d498ce1e5953557e1dca7dc58b4d8ae5",
   "src/domains/endpoint/components/ParameterSlider.tsx": "ca3da17e7f1c1b7584fb3f1dcf3a0325",
-  "src/pages/ai-traces/status.tsx": "f0b602b8a942f9cad54ea8bf34645e57",
+  "src/pages/ai-traces/status.tsx": "a28be2d3e1b767cf9b2bd41987000685",
   "src/pages/ai-traces/components/StatusCodeFilter.tsx": "9f36fc145c432c079c278378ba8cf882",
   "src/foundation/hooks/use-debounced-value.ts": "8aaf7d58884918d88f9685cf15f809b8",
   "src/domains/model-catalog/lib/parse-catalog-spec-yaml.ts": "8c7fce686462aac981db3de837f49e4c",
@@ -615,7 +615,7 @@
   "src/domains/model-catalog/lib/model-info-display.ts": "85788891ef612165c576f79dadd40567",
   "src/foundation/accelerator/accelerator-observations.ts": "8fe7fc7e16db6c270d6f69410d5832b8",
   "src/foundation/accelerator/gpu-ownership.ts": "39f4c975ca5b6fa26d79a1666a66f06c",
-  "src/foundation/ai-traces/ai-traces.ts": "4794c25e2529b1a0560e9c8acd56bc50",
+  "src/foundation/ai-traces/ai-traces.ts": "fd20f2a7065ac984521e4c4d29097822",
   "src/foundation/grafana/GrafanaDashboard.tsx": "a390f0d31d41dc45bac2c6f8640b8ddd",
   "src/foundation/model-reference/endpoint-availability.ts": "89a4a6fc251f6eb84aa68281b1d8cd79",
   "src/foundation/model-reference/model-source.ts": "685be5ca01d449960d0e8515faedc026",
@@ -943,5 +943,6 @@
   "src/domains/external-endpoint/lib/model-defaults.ts": "f7f2edece6bb340c1c46a8a4d76cc020",
   "src/foundation/scene/ResourceTabs.tsx": "c5757ac796ad6a946c22cd7996424083",
   "src/foundation/scene/resource-nav.ts": "82526e62eb9fbe30ed949b3a847eb808",
-  "src/domains/cluster/components/SshKeyFileButton.tsx": "b931a136f2db5de6e1e185485d2705bb"
+  "src/domains/cluster/components/SshKeyFileButton.tsx": "b931a136f2db5de6e1e185485d2705bb",
+  "src/domains/ai-traces/lib/trace-display.ts": "65c4157929050d02af83f6c916d11843"
 }
