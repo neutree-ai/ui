@@ -22,7 +22,7 @@ it.each([
   expect(calloutErrors("request", { ...item, url }, []).url).toBeDefined();
 });
 
-it.each(["-name", "word space", "验", "x".repeat(65)])(
+it.each(["-name", "word space", "é", "x".repeat(65)])(
   "rejects invalid ID %s",
   (id) => {
     expect(calloutErrors("request", { ...item, id }, []).id).toBe("id");
