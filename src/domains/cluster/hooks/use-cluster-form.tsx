@@ -1,16 +1,14 @@
 import { useSelect } from "@refinedev/core";
 import { useForm } from "@refinedev/react-hook-form";
-import { Upload } from "lucide-react";
-import { type ChangeEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ModelCacheFields } from "@/domains/cluster/components/ModelCacheFields";
 import NodeIPsField from "@/domains/cluster/components/NodeIPsField";
+import { SshKeyFileButton } from "@/domains/cluster/components/SshKeyFileButton";
 import { useAvailableVersions } from "@/domains/cluster/hooks/use-available-versions";
 import { isAcceleratorVirtualizationSupported } from "@/domains/cluster/lib/accelerator-virtualization";
 import { isModelCacheEditSupported } from "@/domains/cluster/lib/model-cache-edit";
@@ -98,33 +96,7 @@ export const useClusterForm = ({ action }: { action: "create" | "edit" }) => {
   const type = form.watch("spec.type");
   const isKubernetes = type === "kubernetes";
   const isSSH = type === "ssh";
-  const keyInput = useRef<HTMLInputElement>(null);
   const [readingKey, setReadingKey] = useState(false);
-
-  const loadSshKey = ({ currentTarget }: ChangeEvent<HTMLInputElement>) => {
-    const file = currentTarget.files?.[0];
-    if (!file) return;
-    // Allow selecting the same file again after editing the text.
-    currentTarget.value = "";
-    setReadingKey(true);
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setReadingKey(false);
-      // Switching cluster types replaces the entire SSH configuration.
-      if (keyInput.current !== currentTarget) return;
-      const key = reader.result;
-      if (typeof key !== "string" || !key.trim()) {
-        toast.error(t("clusters.messages.sshKeyReadFailed"));
-        return;
-      }
-      // Match the textarea's newline normalization when pasting a key.
-      form.setValue(SSH_PRIVATE_KEY, key.replace(/\r\n?/g, "\n"), {
-        shouldDirty: true,
-        shouldTouch: true,
-      });
-    };
-    reader.readAsText(file);
-  };
 
   const meta = { workspace };
 
@@ -470,29 +442,16 @@ export const useClusterForm = ({ action }: { action: "create" | "edit" }) => {
           name={SSH_PRIVATE_KEY}
           label={t("clusters.fields.sshPrivateKey")}
           labelAccessory={
-            <>
-              <input
-                ref={keyInput}
-                type="file"
-                hidden
-                aria-label={t("clusters.actions.loadSshKey")}
-                onChange={loadSshKey}
-              />
-              <Button
-                type="button"
-                variant="link"
-                size="sm"
-                className="ml-auto h-auto p-0"
-                title={t("clusters.actions.loadSshKey")}
-                disabled={readingKey}
-                onClick={() => keyInput.current?.click()}
-              >
-                <Upload />
-                <span className="sm:sr-only xl:not-sr-only">
-                  {t("clusters.actions.loadSshKey")}
-                </span>
-              </Button>
-            </>
+            <SshKeyFileButton
+              reading={readingKey}
+              onReadingChange={setReadingKey}
+              onLoad={(key) =>
+                form.setValue(SSH_PRIVATE_KEY, key, {
+                  shouldDirty: true,
+                  shouldTouch: true,
+                })
+              }
+            />
           }
           description={
             isEdit ? t("common.messages.leaveEmptyToKeepValue") : undefined

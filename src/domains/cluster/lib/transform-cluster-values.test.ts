@@ -46,6 +46,12 @@ describe("transformClusterValues", () => {
   it.each([
     { key: "key-content", edit: false, touched: false, sent: storedKey },
     { key: "key-content\n", edit: false, touched: false, sent: storedKey },
+    {
+      key: "line 1\r\nline 2\rline 3\r\n",
+      edit: false,
+      touched: false,
+      sent: btoa("line 1\nline 2\nline 3\n"),
+    },
     { key: "", edit: true, touched: false, sent: undefined },
     { key: storedKey, edit: true, touched: false, sent: storedKey },
     { key: "key-content", edit: true, touched: true, sent: storedKey },

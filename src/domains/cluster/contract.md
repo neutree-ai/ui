@@ -73,10 +73,9 @@ Masking and credential export: `src/foundation/contract.md`, “Masked fields”
 - Create (`use-cluster-form.tsx`): `mode: "all"`; payload `transformClusterValues(values, false)`. Switching type
   replaces `spec.config` with that type's defaults. Versions come from `/clusters/available_versions` for workspace,
   registry and type; the newest is selected, cleared when none.
-- Static nodes (create and edit): users can paste the SSH private key or load a local file into the same
-  editable field. Both paths use LF line endings. The form disables submission while reading the file.
-  An empty or unreadable file leaves the current text intact. A successful read marks the field as touched
-  so saving an edit submits the new key even if the user never focuses the text area.
+- SSH private key (create and edit): pasted, or loaded from a local file into the same field (`SshKeyFileButton`).
+  Submit is blocked while reading; an empty or unreadable file keeps the current text; a read still running when the
+  type is switched is dropped.
 - Edit: locked name, workspace, type, image registry, version, head IP, ssh user. SSH model cache fields stay locked for versions <= v1.0.0 or unknown/invalid versions.
   Cache editing uses `status.version`, falling back to `spec.version` when absent; Kubernetes and supported SSH edits warn about
   instance redeployment, service interruption, re-downloads and no automatic cache-file migration.
@@ -118,8 +117,8 @@ Masking and credential export: `src/foundation/contract.md`, “Masked fields”
 ## Overrides
 
 - Secrets omitted on edit when empty and untouched; the touched checks also gate base64 encoding (edit encodes only
-  touched values, create always).
-- Base64 in the UI (ssh key gets a trailing `\n`, kubeconfig as is): the controller reads them base64
+  touched values, create always). Loading a key file counts as touching the field.
+- Base64 in the UI (ssh key gets LF line endings and a trailing `\n`, kubeconfig as is): the controller reads them base64
   (`validateInitializedClusterConfigurationUpdate`, `util.GetKubeConfigFromCluster`).
 - Router `replicas` converted with `Number` only when truthy; empty string stays `""`.
 - `spec.accelerator_virtualization` dropped unless kubernetes and supported version. An untouched kubernetes edit at a

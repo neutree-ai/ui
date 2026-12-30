@@ -159,7 +159,7 @@
   "src/foundation/providers/data-provider/utils/clean-internal-fields.ts": "2e867453598c8fcf6cbd6eedfa54d6a7",
   "src/domains/cluster/lib/calc-resource-usage.ts": "639b651253765ca0090824033e10d9ff",
   "src/domains/cluster/lib/get-cache-type.ts": "2c082b5338dcd2fa18335dcbbc65bada",
-  "src/domains/cluster/lib/transform-cluster-values.ts": "c0e0622de4343a619fd342b30e49a7bb",
+  "src/domains/cluster/lib/transform-cluster-values.ts": "8e74e514372e1417e5afe159d0bd61c7",
   "src/domains/cluster/lib/validate-node-ips.ts": "8afb18649c41ec69adaf227ac0036df8",
   "src/domains/cluster/hooks/use-model-cache-fields.ts": "966c20aa40fa1b43cd5d7904e5d57348",
   "src/domains/cluster/hooks/use-node-ips.ts": "3be6585877474b8cea30c49ebfd4f888",
@@ -178,7 +178,7 @@
   "src/domains/model-registry/hooks/use-model-registry-form.tsx": "b0728e76b0474b9b477b412f9a54014a",
   "src/domains/image-registry/lib/transform-image-registry-values.ts": "1fb699105473c475682130a51d49a123",
   "src/domains/image-registry/hooks/use-image-registry-form.tsx": "47537e421a0661c60add25f6457cc4ad",
-  "src/domains/cluster/hooks/use-cluster-form.tsx": "d537ca914b24851fc5d24e1deae9b8c7",
+  "src/domains/cluster/hooks/use-cluster-form.tsx": "bd5e69f13749650b559c35036e9c6a9a",
   "src/foundation/types/resource-types.ts": "d1495e9dc1bc3969a54eb10a680b7997",
   "src/domains/endpoint/lib/cluster-resources.ts": "673b5939fb6557ae9f74aebfae28a152",
   "src/domains/endpoint/lib/endpoint-form-helpers.ts": "a608c6c4c183dede18746da39c1af35e",
@@ -942,5 +942,6 @@
   "src/domains/external-endpoint/components/UpstreamProtocolsField.tsx": "0e6f006670edbda3cf1dea1a67547ad0",
   "src/domains/external-endpoint/lib/model-defaults.ts": "f7f2edece6bb340c1c46a8a4d76cc020",
   "src/foundation/scene/ResourceTabs.tsx": "c5757ac796ad6a946c22cd7996424083",
-  "src/foundation/scene/resource-nav.ts": "82526e62eb9fbe30ed949b3a847eb808"
+  "src/foundation/scene/resource-nav.ts": "82526e62eb9fbe30ed949b3a847eb808",
+  "src/domains/cluster/components/SshKeyFileButton.tsx": "b931a136f2db5de6e1e185485d2705bb"
 }
