@@ -100,44 +100,12 @@ export const StreamOutcomeBadge = ({
   const { t } = useTranslation();
   const outcome = describeStreamState(streamState, t);
   if (!outcome?.isAbnormal) return null;
-
-  const badge = (
-    <Badge
-      variant="outline"
-      className={cn(
-        "whitespace-nowrap",
-        outcome.toneClass,
-        outcome.description && "cursor-help",
-      )}
-    >
-      {outcome.label}
-    </Badge>
-  );
-
-  if (!outcome.description) return badge;
-
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>{badge}</TooltipTrigger>
-      <TooltipContent className="max-w-[260px]">
-        {outcome.description}
-      </TooltipContent>
-    </Tooltip>
-  );
+	return <TraceBadge badge={outcome} />;
 };
 
-export const TraceUsageBadge = ({ badge }: { badge: TraceBadgeDisplay }) => (
-  <Tooltip>
-    <TooltipTrigger asChild>
-      <Badge
-        variant="outline"
-        className={cn("whitespace-nowrap cursor-help", badge.toneClass)}
-      >
-        {badge.label}
-      </Badge>
-    </TooltipTrigger>
-    <TooltipContent className="max-w-[260px]">
-      {badge.description}
-    </TooltipContent>
-  </Tooltip>
-);
+export const TraceUsageBadge = ({ badge }: { badge: TraceBadgeDisplay }) => <TraceBadge badge={badge} />;
+
+const TraceBadge = ({ badge }: { badge: TraceBadgeDisplay }) => {
+	const content = <Badge variant="outline" className={cn("whitespace-nowrap", badge.toneClass, badge.description && "cursor-help")}>{badge.label}</Badge>;
+	return badge.description ? <Tooltip><TooltipTrigger asChild>{content}</TooltipTrigger><TooltipContent className="max-w-[260px]">{badge.description}</TooltipContent></Tooltip> : content;
+};
