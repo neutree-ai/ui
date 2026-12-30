@@ -470,31 +470,29 @@ export const useClusterForm = ({ action }: { action: "create" | "edit" }) => {
           name={SSH_PRIVATE_KEY}
           label={t("clusters.fields.sshPrivateKey")}
           labelAccessory={
-            !isEdit && (
-              <>
-                <input
-                  ref={keyInput}
-                  type="file"
-                  hidden
-                  aria-label={t("clusters.actions.loadSshKey")}
-                  onChange={loadSshKey}
-                />
-                <Button
-                  type="button"
-                  variant="link"
-                  size="sm"
-                  className="ml-auto h-auto p-0"
-                  title={t("clusters.actions.loadSshKey")}
-                  disabled={readingKey}
-                  onClick={() => keyInput.current?.click()}
-                >
-                  <Upload />
-                  <span className="sm:sr-only xl:not-sr-only">
-                    {t("clusters.actions.loadSshKey")}
-                  </span>
-                </Button>
-              </>
-            )
+            <>
+              <input
+                ref={keyInput}
+                type="file"
+                hidden
+                aria-label={t("clusters.actions.loadSshKey")}
+                onChange={loadSshKey}
+              />
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="ml-auto h-auto p-0"
+                title={t("clusters.actions.loadSshKey")}
+                disabled={readingKey}
+                onClick={() => keyInput.current?.click()}
+              >
+                <Upload />
+                <span className="sm:sr-only xl:not-sr-only">
+                  {t("clusters.actions.loadSshKey")}
+                </span>
+              </Button>
+            </>
           }
           description={
             isEdit ? t("common.messages.leaveEmptyToKeepValue") : undefined

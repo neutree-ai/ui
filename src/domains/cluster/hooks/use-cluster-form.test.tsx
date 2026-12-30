@@ -329,25 +329,29 @@ describe("useClusterForm", () => {
       return rendered;
     };
 
-    it("submits the SSH key from a file with the same line breaks as pasted text", async () => {
-      const rendered = renderSshCreate();
-      const file = new File(["first line\r\nsecond line"], "id_ed25519");
-      fireEvent.change(screen.getByLabelText("clusters.actions.loadSshKey"), {
-        target: { files: [file] },
-      });
-      const textarea = screen.getByLabelText<HTMLTextAreaElement>(
-        "clusters.fields.sshPrivateKey",
-      );
-      await waitFor(() =>
-        expect(textarea.value).toBe("first line\nsecond line"),
-      );
+    it.each(["create", "edit"])(
+      "submits the SSH key loaded from a file on %s",
+      async (action) => {
+        const rendered =
+          action === "create" ? renderSshCreate() : renderEdit(storedSsh);
+        const file = new File(["first line\r\nsecond line"], "id_ed25519");
+        fireEvent.change(screen.getByLabelText("clusters.actions.loadSshKey"), {
+          target: { files: [file] },
+        });
+        const textarea = screen.getByLabelText<HTMLTextAreaElement>(
+          "clusters.fields.sshPrivateKey",
+        );
+        await waitFor(() =>
+          expect(textarea.value).toBe("first line\nsecond line"),
+        );
 
-      const payload = await submit(rendered);
+        const payload = await submit(rendered);
 
-      expect(payload.spec.config.ssh_config.auth.ssh_private_key).toBe(
-        btoa("first line\nsecond line\n"),
-      );
-    });
+        expect(payload.spec.config.ssh_config.auth.ssh_private_key).toBe(
+          btoa("first line\nsecond line\n"),
+        );
+      },
+    );
 
     it("encodes an SSH key typed on create with a trailing newline", async () => {
       const rendered = renderSshCreate();
