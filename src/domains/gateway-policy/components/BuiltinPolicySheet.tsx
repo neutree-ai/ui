@@ -27,6 +27,7 @@ import {
 import type {
   BuiltinItem,
   GuardrailConfig,
+  PiiType,
   PolicyChain,
 } from "@/domains/gateway-policy/types";
 import { useTranslation } from "@/foundation/lib/i18n";
@@ -342,6 +343,13 @@ export function BuiltinPolicySheet({
   );
 }
 
+const piiExamples: Record<PiiType, string> = {
+  email: "a***@example.com",
+  credit_card: "****-****-****-1234",
+  cn_phone: "1xx****xxxx",
+  cn_id_card: "1xx***********xxxx",
+};
+
 function GuardrailFields({
   config,
   update,
@@ -387,7 +395,7 @@ function GuardrailFields({
           {field("keywords")}
         </label>
         {keywords && (
-          <>
+          <div className="space-y-3 pl-6">
             <KeywordRows
               touch={touch}
               rows={keywords}
@@ -426,7 +434,7 @@ function GuardrailFields({
                 )}
               </>
             )}
-          </>
+          </div>
         )}
       </div>
       <div className="space-y-3">
@@ -448,7 +456,7 @@ function GuardrailFields({
           {field("pii_types")}
         </label>
         {pii_types && (
-          <>
+          <div className="space-y-3 pl-6">
             {piiTypes.map((type) => (
               <label
                 htmlFor={uid + type}
@@ -466,7 +474,10 @@ function GuardrailFields({
                     })
                   }
                 />
-                {option(type)}{" "}
+                <span>{option(type)}</span>
+                <span className="font-mono text-xs text-muted-foreground">
+                  {piiExamples[type]}
+                </span>
               </label>
             ))}
             {error("pii_types")}
@@ -480,7 +491,7 @@ function GuardrailFields({
               onValueChange={(pii_action) => update({ pii_action })}
             />
             {error("pii_action")}
-          </>
+          </div>
         )}
       </div>
       {error("detection")}

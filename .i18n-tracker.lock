@@ -953,7 +953,7 @@
   "src/domains/gateway-policy/lib/validation.ts": "6af66b80e93ed059d66b679946c46494",
   "src/domains/gateway-policy/hooks/use-gateway-policies.ts": "b7087e44b5ecc875effff53a8023d48a",
   "src/domains/gateway-policy/hooks/use-policy-positions.ts": "e86292de14e9459c6831c1082d5a2145",
-  "src/domains/gateway-policy/components/BuiltinPolicySheet.tsx": "a545df7c7bb371be5f7b5a604f98fa84",
+  "src/domains/gateway-policy/components/BuiltinPolicySheet.tsx": "468203eff60d75ab85a79c8d0e8078f6",
   "src/domains/gateway-policy/components/CalloutSheet.tsx": "1138c1405b4717f8b32d52b081bb03f8",
   "src/domains/gateway-policy/components/EffectivePoliciesCard.tsx": "eb4e61f9824c194aeba17f0c069141cd",
   "src/domains/gateway-policy/components/PolicyChainEditor.tsx": "fa24cae46c39a37ac8fc4f7c26cdffe9",
