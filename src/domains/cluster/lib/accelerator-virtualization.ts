@@ -1,5 +1,4 @@
 import { compareVersions } from "compare-versions";
-import type { Cluster } from "@/domains/cluster/types";
 import { mergePoolTotals } from "@/foundation/accelerator/device-resource-utils";
 import type {
   AcceleratorProductResources,
@@ -111,12 +110,6 @@ export function isAcceleratorVirtualizationSupported(
   } catch {
     return false;
   }
-}
-
-export function isAcceleratorVirtualizationEnabled(
-  cluster: Pick<Cluster, "spec"> | null | undefined,
-): boolean {
-  return cluster?.spec.accelerator_virtualization?.enabled === true;
 }
 
 export function getAcceleratorProductResourceRows(

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Cluster } from "@/domains/cluster/types";
+import { isAcceleratorVirtualizationEnabled } from "@/foundation/accelerator/capability-availability";
 import {
   makeGpuDevice,
   makeNodeResources,
@@ -7,7 +8,6 @@ import {
 import type { ClusterResourceInfo } from "@/foundation/types/resource-types";
 import {
   getAcceleratorProductResourceRows,
-  isAcceleratorVirtualizationEnabled,
   isAcceleratorVirtualizationSupported,
 } from "./accelerator-virtualization";
 

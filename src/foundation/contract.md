@@ -343,6 +343,7 @@ type. Each capability declares `cluster_types`, `min_cluster_version` and an opt
 `requires` list. An omitted or empty list adds no requirements. Each direct dependency
 must be enabled, but does not need a separate plugin declaration. Only capabilities with a
 cluster setting need explicit opt-in.
+`device_placement` controls manual Endpoint device selection independently of `device_cordon`.
 
 `NodeResourceStatus.unschedulable` reflects the Kubernetes Node flag independently of readiness.
 An observed node flag that differs from the requested policy is displayed as applying.

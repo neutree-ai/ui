@@ -1,10 +1,22 @@
 import { compareVersions } from "compare-versions";
-import type { Cluster } from "@/domains/cluster/types";
 import type {
   Capability,
   CapabilityRequirements,
 } from "@/foundation/types/system-types";
-import { isAcceleratorVirtualizationEnabled } from "./accelerator-virtualization";
+
+type Cluster = {
+  spec: {
+    type: string;
+    accelerator_virtualization?: { enabled?: boolean } | null;
+  };
+  status: { version?: string } | null;
+};
+
+export function isAcceleratorVirtualizationEnabled(
+  cluster: Pick<Cluster, "spec"> | null | undefined,
+): boolean {
+  return cluster?.spec.accelerator_virtualization?.enabled === true;
+}
 
 // Enabling a prerequisite does not grant plugin support for the requested capability.
 export function isCapabilityEnabled(

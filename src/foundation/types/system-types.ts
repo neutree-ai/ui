@@ -8,7 +8,10 @@ export type CapabilityRequirements = {
 
 export type AcceleratorCapabilities = Record<
   string,
-  { device_cordon?: CapabilityRequirements }
+  {
+    device_cordon?: CapabilityRequirements;
+    device_placement?: CapabilityRequirements;
+  }
 >;
 
 export interface SystemInfo {

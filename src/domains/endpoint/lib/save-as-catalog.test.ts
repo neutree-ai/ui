@@ -43,11 +43,15 @@ describe("buildCatalogFromEndpoint", () => {
 
   // A catalog has no cluster, and a paused endpoint reports 0 replicas while
   // the real count waits in a label — saving either would be wrong.
-  it("drops cluster and replicas", () => {
-    const catalog = buildCatalogFromEndpoint(endpoint(), "qwen-tuned");
+  it("drops cluster, placement and replicas", () => {
+    const catalog = buildCatalogFromEndpoint(
+      endpoint({ placement: { node_selector: { pool: "inference" } } }),
+      "qwen-tuned",
+    );
 
     expect(catalog.spec).not.toHaveProperty("cluster");
     expect(catalog.spec).not.toHaveProperty("replicas");
+    expect(catalog.spec).not.toHaveProperty("placement");
   });
 
   it("does not inherit the endpoint's labels", () => {

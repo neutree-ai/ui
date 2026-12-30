@@ -5,9 +5,9 @@ import {
   ClusterUpgradeProvider,
 } from "@/domains/cluster/components/ClusterUpgradeAction";
 import { ClusterVersion } from "@/domains/cluster/components/ClusterVersion";
-import { isAcceleratorVirtualizationEnabled } from "@/domains/cluster/lib/accelerator-virtualization";
 import { clusterPhases } from "@/domains/cluster/lib/phases";
 import type { Cluster } from "@/domains/cluster/types";
+import { isAcceleratorVirtualizationEnabled } from "@/foundation/accelerator/capability-availability";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { PhaseStatus } from "@/foundation/role/PhaseStatus";
 import { ListPage } from "@/foundation/scene/ListPage";

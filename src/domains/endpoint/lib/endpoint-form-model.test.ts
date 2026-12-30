@@ -32,42 +32,42 @@ describe("engineChoice", () => {
 });
 
 describe("engineAcceleratorNotice", () => {
-  const ascend = { type: "ascend_npu", product: "Ascend-910B" };
+  const accelerator = { type: "custom_gpu", product: "Example-GPU" };
 
   it.each([
     {
       name: "images exclude the accelerator",
       engine: "vllm",
       types: ["nvidia_gpu"],
-      accelerator: ascend,
-      expected: { status: "incompatible", accelerator: "Ascend-910B" },
+      accelerator,
+      expected: { status: "incompatible", accelerator: "Example-GPU" },
     },
     {
       name: "no image metadata",
       engine: "vllm",
       types: [],
-      accelerator: ascend,
-      expected: { status: "unknown", accelerator: "Ascend-910B" },
+      accelerator,
+      expected: { status: "unknown", accelerator: "Example-GPU" },
     },
     {
       name: "unnamed product shows the type",
       engine: "vllm",
       types: ["nvidia_gpu"],
-      accelerator: { type: "ascend_npu" },
-      expected: { status: "incompatible", accelerator: "ascend_npu" },
+      accelerator: { type: "custom_gpu" },
+      expected: { status: "incompatible", accelerator: "custom_gpu" },
     },
     {
       name: "images include the accelerator",
       engine: "vllm",
-      types: ["ascend_npu"],
-      accelerator: ascend,
+      types: ["custom_gpu"],
+      accelerator,
       expected: null,
     },
     {
       name: "no engine",
       engine: "",
       types: ["nvidia_gpu"],
-      accelerator: ascend,
+      accelerator,
       expected: null,
     },
     {

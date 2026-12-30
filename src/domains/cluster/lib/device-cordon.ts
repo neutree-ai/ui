@@ -1,4 +1,5 @@
 import type { Cluster } from "@/domains/cluster/types";
+import { getCapabilityAvailability } from "@/foundation/accelerator/capability-availability";
 import {
   compareDevicesByOrderThenUuid,
   getNodeSpec,
@@ -6,7 +7,6 @@ import {
 } from "@/foundation/accelerator/device-resource-utils";
 import type { DeviceResource } from "@/foundation/types/resource-types";
 import type { AcceleratorCapabilities } from "@/foundation/types/system-types";
-import { getCapabilityAvailability } from "./cluster-capabilities";
 import { buildNodePolicyUpdate } from "./node-policy";
 import { observedGpuFromDevice } from "./observed-gpu";
 

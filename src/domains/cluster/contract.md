@@ -33,7 +33,7 @@ UI type: `src/domains/cluster/types.ts`. Owner is user unless noted; "edit" = ed
 | `spec.config.model_caches[]` | `{name, host_path / nfs / pvc}` | no; `[]` | no | see Overrides | `validate_cluster_modelcache_config` (049): array 10201, at most one 10202, name required 10203, not `default` 10204, name `^[a-z0-9]([-a-z0-9]*[a-z0-9])?$` 10205, name immutable 10206, `pvc.storageClassName` immutable 10207; nfs/pvc kubernetes only (Go comment) |
 | `spec.config.metrics.accelerator_exporter.mode` | `managed` / `external` | no | no | no UI | none; not in UI type, round-trips untyped |
 | `spec.config.accelerator_type` | string / null | no (Go: deprecated) | no | no UI | none |
-| `spec.accelerator_virtualization.enabled` | bool | no; `false` on switching to kubernetes | no | kubernetes only | `validateClusterAcceleratorVirtualizationCluster`: kubernetes and version >= `MinVirtualizationClusterVersion` (`v1.1.0`) 10208; `...Transition`: enable blocked by running GPU endpoints 10231, disable by vGPU endpoints 10211, mode switch 10228 |
+| `spec.accelerator_virtualization.enabled` | bool | no; `false` on switching to kubernetes | no | kubernetes only | `validateClusterAcceleratorVirtualizationCluster`: kubernetes and version >= `MinVirtualizationClusterVersion` (`v1.1.0`) 10208; `...Transition`: enable blocked by running GPU endpoints 10231, disable by virtual device requests or explicit device selection 10211, mode switch by virtual device requests 10228 |
 | `...accelerator_virtualization.{mode,config_patch}` | `template` / `core`, object | no | no | no UI | `ValidateAcceleratorVirtualizationMode` / `...ConfigPatch` 10210; UI type has `config_patch` only |
 | `spec.cache` | `{provider, options}` | no; absent | no | cache dialog only | `cacheProviders.Validate` -> 10208 (`providerValidationError`); provider change needs removal first |
 | `spec.cache.options` (zcache) | `{version?, enabled, l1_size_gib, target_nodes[]}` | - | no | cache dialog | provider `CLUSTER_CACHE_*` codes (Error mapping) |
@@ -53,7 +53,7 @@ Masking and credential export: `src/foundation/contract.md`, “Masked fields”
 - Secret input: `omitEmptyUntouched` (`foundation/role/touched-fields.ts`), edit hint
   `common.messages.leaveEmptyToKeepValue`.
 - Columns `useMetadataColumns`; time `Timestamp`; empty marker `EmptyValue`; type label `ClusterType` (other values as
-  is); `getAccessModeLabel`; `isAcceleratorVirtualizationEnabled` (`lib/accelerator-virtualization.ts`); type checks
+  is); `getAccessModeLabel`; `isAcceleratorVirtualizationEnabled` (`foundation/accelerator/capability-availability.ts`); type checks
   `isSshCluster` / `isKubernetesCluster` (`lib/cluster-type.ts`).
 - Device observations and placement: `src/foundation/contract.md`, “Accelerator resources”.
 - Version (`ClusterVersion`, list and show): `status.version` (what runs); `Upgrading` adds `-> spec.version`

@@ -114,7 +114,7 @@ describe("EndpointAdvancedParameters", () => {
       <EndpointAdvancedParameters
         engineParameters={{
           additional_config: {
-            ascend_compilation_config: { enable_npugraph_ex: true },
+            compilation_config: { enable_graph: true },
             enable_cpu_binding: true,
           },
         }}
@@ -125,15 +125,15 @@ describe("EndpointAdvancedParameters", () => {
     // The cell keeps one line for the sake of the table…
     expect(
       screen.getAllByText(
-        '{"ascend_compilation_config":{"enable_npugraph_ex":true},"enable_cpu_binding":true}',
+        '{"compilation_config":{"enable_graph":true},"enable_cpu_binding":true}',
       ).length,
     ).toBeGreaterThan(0);
 
     // …and the card hands back the structure that the line had to drop.
     const [panel] = screen.getAllByTestId("parameter-value-details");
     const text = panel.textContent ?? "";
-    expect(text).toContain('\n  "ascend_compilation_config"');
-    expect(text).toContain('{\n    "enable_npugraph_ex": true\n  }');
+    expect(text).toContain('\n  "compilation_config"');
+    expect(text).toContain('{\n    "enable_graph": true\n  }');
   });
 
   it("indents a value that arrives as a JSON string", () => {
