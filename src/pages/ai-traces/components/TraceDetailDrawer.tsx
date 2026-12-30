@@ -1,10 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import {
-  Check,
   ChevronDown,
   ChevronRight,
   ChevronUp,
-  Copy,
   Search as SearchIcon,
   WrapText,
   X,
@@ -35,7 +33,6 @@ import { type AITrace, fetchAITrace } from "@/foundation/ai-traces/ai-traces";
 import { endpointTypeLabel } from "@/foundation/ai-traces/endpoint-type";
 import { ApiKeyLink } from "@/foundation/api-key-reference/ApiKeyLink";
 import { Loader } from "@/foundation/components/Loader";
-import { useCopyToClipboard } from "@/foundation/hooks/use-copy-to-clipboard";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { cn } from "@/foundation/lib/utils";
 import Timestamp from "@/foundation/role/Timestamp";
@@ -191,12 +188,12 @@ const MetaGrid = ({ trace }: { trace: AITrace }) => {
       </MetaRow>
       {meta.messageId ? (
         <MetaRow label={t("ai_traces.detail.messageId")}>
-          <CopyableMonoId value={meta.messageId} />
+          <code className="break-all font-mono text-xs">{meta.messageId}</code>
         </MetaRow>
       ) : null}
       {meta.providerRequestId ? (
         <MetaRow label={t("ai_traces.detail.providerRequestId")}>
-          <CopyableMonoId value={meta.providerRequestId} />
+          <code className="break-all font-mono text-xs">{meta.providerRequestId}</code>
         </MetaRow>
       ) : null}
       <MetaRow label={t("ai_traces.detail.tokens")} className="col-span-2">
@@ -220,36 +217,6 @@ const MetaRow = ({
     <span>{children}</span>
   </div>
 );
-
-const CopyableMonoId = ({ value }: { value: string }) => {
-  const { t } = useTranslation();
-  const { copy, copied } = useCopyToClipboard();
-  return (
-    <span className="inline-flex min-w-0 items-center gap-1">
-      <code className="break-all font-mono text-xs">{value}</code>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        className="size-5 shrink-0 text-muted-foreground"
-        title={t("ai_traces.detail.copy")}
-        aria-label={`${value} ${t("ai_traces.detail.copy")}`}
-        onClick={() =>
-          copy(value, {
-            successMessage: t("ai_traces.detail.copySuccess"),
-            errorMessage: t("ai_traces.detail.copyFailed"),
-          })
-        }
-      >
-        {copied ? (
-          <Check className="size-3.5" />
-        ) : (
-          <Copy className="size-3.5" />
-        )}
-      </Button>
-    </span>
-  );
-};
 
 type BodyKind = "request" | "response";
 type ViewMode = "formatted" | "raw";
