@@ -17,7 +17,6 @@ export type TraceBadgeDisplay = {
 };
 
 type Translator = (key: string) => string;
-type TokenTrace = AITrace;
 type TokenBreakdown = Record<"prompt" | "completion" | "total", string | null>;
 
 const STREAM_STATE_TONES: Record<string, [string, boolean]> = {
@@ -31,10 +30,8 @@ const USAGE_LABELS: Record<string, string> = {
   provider_partial: "partial",
   gateway_estimate: "estimated",
 };
-const exact = (value?: number) =>
-  value == null ? null : value.toLocaleString();
-const estimated = (value?: number) =>
-  value == null ? null : `~${value.toLocaleString()}`;
+const format = (value?: number, approximate = false) =>
+  value == null ? null : `${approximate ? "~" : ""}${value.toLocaleString()}`;
 const usageBadge = (source: string, t: Translator): TraceBadgeDisplay => ({
   label: t(`ai_traces.usageBadge.${USAGE_LABELS[source] ?? source}`),
   description: t(`ai_traces.usageSourceDesc.${source}`),
@@ -57,10 +54,9 @@ export function describeStreamState(
   };
 }
 
-export function describeTraceTokenCell(trace: TokenTrace, t: Translator) {
+export function describeTraceTokenCell(trace: AITrace, t: Translator) {
   const source = trace.usage_source;
-  if (source === "unsettled")
-    return { text: null, showEmptyValue: false, badge: usageBadge(source, t) };
+  if (source === "unsettled") return { text: null, showEmptyValue: false, badge: usageBadge(source, t) };
   if (source === "provider_partial") {
     const value =
       trace.prompt_tokens == null && trace.completion_tokens == null
@@ -84,27 +80,19 @@ export function describeTraceTokenCell(trace: TokenTrace, t: Translator) {
   return { text, showEmptyValue: text == null, badge: null };
 }
 
-export function describeTraceTokenDetail(
-  trace: TokenTrace,
-  t: Translator,
-): {
+export function describeTraceTokenDetail(trace: AITrace, t: Translator): {
   primary: TokenBreakdown | null;
   badge: TraceBadgeDisplay | null;
   note: string | null;
 } {
   const source = trace.usage_source;
-  if (source === "unsettled")
-    return {
-      primary: null,
-      badge: usageBadge(source, t),
-      note: t("ai_traces.detail.unsettledNote"),
-    };
+  if (source === "unsettled") return { primary: null, badge: usageBadge(source, t), note: t("ai_traces.detail.unsettledNote") };
   if (source === "gateway_estimate") {
     return {
       primary: {
-        prompt: estimated(trace.estimated_prompt_tokens),
-        completion: estimated(trace.estimated_completion_tokens),
-        total: estimated(trace.estimated_total_tokens),
+        prompt: format(trace.estimated_prompt_tokens, true),
+        completion: format(trace.estimated_completion_tokens, true),
+        total: format(trace.estimated_total_tokens, true),
       },
       badge: {
         ...usageBadge(source, t),
@@ -113,15 +101,9 @@ export function describeTraceTokenDetail(
       note: t("ai_traces.detail.gatewayEstimateNote"),
     };
   }
-  return {
-    primary: {
-      prompt: exact(trace.prompt_tokens),
-      completion: exact(trace.completion_tokens),
-      total: exact(trace.total_tokens),
-    },
-    badge: source === "provider_partial" ? usageBadge(source, t) : null,
-    note: null,
-  };
+  return { primary: {
+    prompt: format(trace.prompt_tokens), completion: format(trace.completion_tokens), total: format(trace.total_tokens),
+  }, badge: source === "provider_partial" ? usageBadge(source, t) : null, note: null };
 }
 
 export function formatTraceThroughput(trace: AITrace) {
