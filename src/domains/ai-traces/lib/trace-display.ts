@@ -24,287 +24,94 @@ type StreamStateDisplay = {
   isAbnormal: boolean;
 };
 
-export function describeStreamState(
-  streamState: string | undefined,
-  t: (key: string) => string,
-): StreamStateDisplay | null {
-  if (!streamState) return null;
-  switch (streamState) {
-    case "completed":
-      return {
-        raw: streamState,
-        label: t("ai_traces.streamState.completed"),
-        description: t("ai_traces.streamStateDesc.completed"),
-        toneClass: STATUS_TONE.positive,
-        isAbnormal: false,
-      };
-    case "downstream_interrupted":
-      return {
-        raw: streamState,
-        label: t("ai_traces.streamState.downstream_interrupted"),
-        description: t("ai_traces.streamStateDesc.downstream_interrupted"),
-        toneClass: STATUS_TONE.notice,
-        isAbnormal: true,
-      };
-    case "upstream_incomplete":
-      return {
-        raw: streamState,
-        label: t("ai_traces.streamState.upstream_incomplete"),
-        description: t("ai_traces.streamStateDesc.upstream_incomplete"),
-        toneClass: STATUS_TONE.serious,
-        isAbnormal: true,
-      };
-    case "gateway_failed":
-      return {
-        raw: streamState,
-        label: t("ai_traces.streamState.gateway_failed"),
-        description: t("ai_traces.streamStateDesc.gateway_failed"),
-        toneClass: STATUS_TONE.serious,
-        isAbnormal: true,
-      };
-    case "incomplete_unknown":
-      return {
-        raw: streamState,
-        label: t("ai_traces.streamState.incomplete_unknown"),
-        description: t("ai_traces.streamStateDesc.incomplete_unknown"),
-        toneClass: STATUS_TONE.notice,
-        isAbnormal: true,
-      };
-    default:
-      return {
-        raw: streamState,
-        label: streamState,
-        description: null,
-        toneClass: STATUS_TONE.notice,
-        isAbnormal: true,
-      };
-  }
-}
+const STREAM_STATE_TONES: Record<string, { tone: string; abnormal: boolean }> = {
+  completed: { tone: STATUS_TONE.positive, abnormal: false },
+  downstream_interrupted: { tone: STATUS_TONE.notice, abnormal: true },
+  upstream_incomplete: { tone: STATUS_TONE.serious, abnormal: true },
+  gateway_failed: { tone: STATUS_TONE.serious, abnormal: true },
+  incomplete_unknown: { tone: STATUS_TONE.notice, abnormal: true },
+};
 
-function formatUsageSourceLabel(
-  usageSource: string | undefined,
-  t: (key: string) => string,
-): string | null {
-  if (!usageSource) return null;
-  switch (usageSource) {
-    case "provider_final":
-      return t("ai_traces.usageSource.provider_final");
-    case "provider_partial":
-      return t("ai_traces.usageSource.provider_partial");
-    case "gateway_estimate":
-      return t("ai_traces.usageSource.gateway_estimate");
-    case "unsettled":
-      return t("ai_traces.usageSource.unsettled");
-    default:
-      return usageSource;
-  }
+const usageBadge = (source: string, t: (key: string) => string): TraceBadgeDisplay => ({
+  label: t(`ai_traces.usageBadge.${source === "gateway_estimate" ? "estimated" : source}`),
+  description: t(`ai_traces.usageSourceDesc.${source}`),
+  toneClass: source === "gateway_estimate" ? STATUS_TONE.neutral : STATUS_TONE.notice,
+});
+
+export function describeStreamState(streamState: string | undefined, t: (key: string) => string): StreamStateDisplay | null {
+  if (!streamState) return null;
+  const known = STREAM_STATE_TONES[streamState];
+  return {
+    raw: streamState,
+    label: known ? t(`ai_traces.streamState.${streamState}`) : streamState,
+    description: known ? t(`ai_traces.streamStateDesc.${streamState}`) : null,
+    toneClass: known?.tone ?? STATUS_TONE.notice,
+    isAbnormal: known?.abnormal ?? true,
+  };
 }
 
 export function describeTraceTokenCell(
-  trace: Pick<
-    AITrace,
-    | "usage_source"
-    | "prompt_tokens"
-    | "completion_tokens"
-    | "total_tokens"
-    | "estimated_total_tokens"
-  >,
+  trace: Pick<AITrace, "usage_source" | "prompt_tokens" | "completion_tokens" | "total_tokens" | "estimated_total_tokens">,
   t: (key: string) => string,
-): {
-  text: string | null;
-  showEmptyValue: boolean;
-  badge: TraceBadgeDisplay | null;
-} {
-  switch (trace.usage_source) {
-    case "provider_partial": {
-      const hasKnownPart =
-        trace.prompt_tokens != null || trace.completion_tokens != null;
-      const sum = hasKnownPart
-        ? (trace.prompt_tokens ?? 0) + (trace.completion_tokens ?? 0)
-        : null;
-      const text = formatTokens(sum);
-      return {
-        text,
-        showEmptyValue: text === null,
-        badge: {
-          label: t("ai_traces.usageBadge.partial"),
-          description: t("ai_traces.usageSourceDesc.provider_partial"),
-          toneClass: STATUS_TONE.notice,
-        },
-      };
-    }
-    case "gateway_estimate": {
-      const formatted = formatTokens(trace.estimated_total_tokens);
-      const text = formatted !== null ? `~${formatted}` : null;
-      return {
-        text,
-        showEmptyValue: text === null,
-        badge: {
-          label: t("ai_traces.usageBadge.estimated"),
-          description: t("ai_traces.usageSourceDesc.gateway_estimate"),
-          toneClass: STATUS_TONE.neutral,
-        },
-      };
-    }
-    case "unsettled":
-      return {
-        text: null,
-        showEmptyValue: false,
-        badge: {
-          label: t("ai_traces.usageBadge.unsettled"),
-          description: t("ai_traces.usageSourceDesc.unsettled"),
-          toneClass: STATUS_TONE.notice,
-        },
-      };
-    default: {
-      const text = formatTokens(trace.total_tokens);
-      return {
-        text,
-        showEmptyValue: text === null,
-        badge: null,
-      };
-    }
+) {
+  if (trace.usage_source === "unsettled") {
+    return { text: null, showEmptyValue: false, badge: usageBadge("unsettled", t) };
   }
+  if (trace.usage_source === "provider_partial") {
+    const value = trace.prompt_tokens == null && trace.completion_tokens == null
+      ? null
+      : (trace.prompt_tokens ?? 0) + (trace.completion_tokens ?? 0);
+    return { text: formatTokens(value), showEmptyValue: value == null, badge: usageBadge("provider_partial", t) };
+  }
+  if (trace.usage_source === "gateway_estimate") {
+    const value = formatTokens(trace.estimated_total_tokens);
+    return { text: value == null ? null : `~${value}`, showEmptyValue: value == null, badge: usageBadge("gateway_estimate", t) };
+  }
+  const text = formatTokens(trace.total_tokens);
+  return { text, showEmptyValue: text == null, badge: null };
 }
 
-type TokenBreakdown = {
-  prompt: string | null;
-  completion: string | null;
-  total: string | null;
-};
-
-function formatExactCount(value?: number): string | null {
-  return value == null ? null : value.toLocaleString();
-}
-
-function formatEstimatedCount(value?: number): string | null {
-  return value == null ? null : `~${value.toLocaleString()}`;
-}
+type TokenBreakdown = { prompt: string | null; completion: string | null; total: string | null };
+const exact = (value?: number) => value == null ? null : value.toLocaleString();
+const estimated = (value?: number) => value == null ? null : `~${value.toLocaleString()}`;
 
 export function describeTraceTokenDetail(
-  trace: Pick<
-    AITrace,
-    | "usage_source"
-    | "prompt_tokens"
-    | "completion_tokens"
-    | "total_tokens"
-    | "estimated_prompt_tokens"
-    | "estimated_completion_tokens"
-    | "estimated_total_tokens"
-  >,
+  trace: Pick<AITrace, "usage_source" | "prompt_tokens" | "completion_tokens" | "total_tokens" | "estimated_prompt_tokens" | "estimated_completion_tokens" | "estimated_total_tokens">,
   t: (key: string) => string,
-): {
-  primary: TokenBreakdown | null;
-  badge: TraceBadgeDisplay | null;
-  opsEstimate: (TokenBreakdown & { label: string }) | null;
-  note: string | null;
-} {
-  switch (trace.usage_source) {
-    case "unsettled":
-      return {
-        primary: null,
-        badge: {
-          label: t("ai_traces.usageBadge.unsettled"),
-          description: t("ai_traces.usageSourceDesc.unsettled"),
-          toneClass: STATUS_TONE.notice,
-        },
-        opsEstimate: null,
-        note: t("ai_traces.detail.unsettledNote"),
-      };
-    case "gateway_estimate":
-      return {
-        primary: {
-          prompt: formatEstimatedCount(trace.estimated_prompt_tokens),
-          completion: formatEstimatedCount(trace.estimated_completion_tokens),
-          total: formatEstimatedCount(trace.estimated_total_tokens),
-        },
-        badge: {
-          label: t("ai_traces.usageBadge.estimatedFull"),
-          description: t("ai_traces.usageSourceDesc.gateway_estimate"),
-          toneClass: STATUS_TONE.neutral,
-        },
-        opsEstimate: null,
-        note: t("ai_traces.detail.gatewayEstimateNote"),
-      };
-    case "provider_partial": {
-      const hasEstimate =
-        trace.estimated_prompt_tokens != null ||
-        trace.estimated_completion_tokens != null ||
-        trace.estimated_total_tokens != null;
-      return {
-        primary: {
-          prompt: formatExactCount(trace.prompt_tokens),
-          completion: formatExactCount(trace.completion_tokens),
-          total: formatExactCount(trace.total_tokens),
-        },
-        badge: {
-          label: t("ai_traces.usageBadge.partial"),
-          description: t("ai_traces.usageSourceDesc.provider_partial"),
-          toneClass: STATUS_TONE.notice,
-        },
-        opsEstimate: hasEstimate
-          ? {
-              label: t("ai_traces.detail.opsEstimateLabel"),
-              prompt: formatEstimatedCount(trace.estimated_prompt_tokens),
-              completion: formatEstimatedCount(
-                trace.estimated_completion_tokens,
-              ),
-              total: formatEstimatedCount(trace.estimated_total_tokens),
-            }
-          : null,
-        note: null,
-      };
-    }
-    default:
-      return {
-        primary: {
-          prompt: formatExactCount(trace.prompt_tokens),
-          completion: formatExactCount(trace.completion_tokens),
-          total: formatExactCount(trace.total_tokens),
-        },
-        badge: null,
-        opsEstimate: null,
-        note: null,
-      };
+): { primary: TokenBreakdown | null; badge: TraceBadgeDisplay | null; note: string | null } {
+  if (trace.usage_source === "unsettled") {
+    return { primary: null, badge: usageBadge("unsettled", t), note: t("ai_traces.detail.unsettledNote") };
   }
+  if (trace.usage_source === "gateway_estimate") {
+    return {
+      primary: { prompt: estimated(trace.estimated_prompt_tokens), completion: estimated(trace.estimated_completion_tokens), total: estimated(trace.estimated_total_tokens) },
+      badge: { ...usageBadge("gateway_estimate", t), label: t("ai_traces.usageBadge.estimatedFull") },
+      note: t("ai_traces.detail.gatewayEstimateNote"),
+    };
+  }
+  return {
+    primary: { prompt: exact(trace.prompt_tokens), completion: exact(trace.completion_tokens), total: exact(trace.total_tokens) },
+    badge: trace.usage_source === "provider_partial" ? usageBadge("provider_partial", t) : null,
+    note: null,
+  };
 }
 
 export function formatTraceThroughput(
-  trace: Pick<
-    AITrace,
-    "usage_source" | "stream_state" | "completion_tokens" | "duration_ms"
-  >,
-): string | null {
-  const isFinalUsage =
-    trace.usage_source === "provider_final" ||
-    (!trace.usage_source &&
-      (!trace.stream_state || trace.stream_state === "completed"));
-  if (
-    !isFinalUsage ||
-    trace.completion_tokens == null ||
-    !trace.duration_ms ||
-    trace.duration_ms <= 0
-  ) {
-    return null;
-  }
+  trace: Pick<AITrace, "usage_source" | "stream_state" | "completion_tokens" | "duration_ms">,
+) {
+  const final = trace.usage_source === "provider_final" ||
+    (!trace.usage_source && (!trace.stream_state || trace.stream_state === "completed"));
+  if (!final || trace.completion_tokens == null || !trace.duration_ms || trace.duration_ms <= 0) return null;
   return (trace.completion_tokens / (trace.duration_ms / 1000)).toFixed(1);
 }
 
 export function describeTraceMeta(
-  trace: Pick<
-    AITrace,
-    | "stream_state"
-    | "usage_source"
-    | "termination_signal"
-    | "finish_reason"
-    | "message_id"
-    | "provider_request_id"
-  >,
+  trace: Pick<AITrace, "stream_state" | "usage_source" | "termination_signal" | "finish_reason" | "message_id" | "provider_request_id">,
   t: (key: string) => string,
 ) {
   return {
     streamStateLabel: describeStreamState(trace.stream_state, t)?.label ?? null,
-    usageSourceLabel: formatUsageSourceLabel(trace.usage_source, t),
+    usageSourceLabel: trace.usage_source ? t(`ai_traces.usageSource.${trace.usage_source}`) : null,
     terminationSignal: trace.termination_signal || null,
     finishReason: trace.finish_reason || null,
     messageId: trace.message_id || null,

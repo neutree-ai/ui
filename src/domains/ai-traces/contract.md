@@ -55,7 +55,7 @@ No masked fields or secret writes; bodies return as stored.
     and browser-locale grouped exact `prompt` / `completion` / `total` in detail.
   - `provider_partial`: sum of present exact parts `(prompt_tokens ?? 0) + (completion_tokens ?? 0)` (`EmptyValue`
     when neither is present) plus `Partial` (`notice`) chip in list; exact parts (`EmptyValue` for unknown parts) plus
-    `Partial` chip in detail, with any `estimated_*` counts shown only on a separate operational-reference line.
+    `Partial` chip in detail. Estimated counts stay outside the exact token breakdown.
   - `gateway_estimate`: `~` + `formatTokens(estimated_total_tokens)` (`EmptyValue` when absent) plus `Est.` (`neutral`)
     chip in list; `~`-prefixed estimated breakdown (`EmptyValue` for missing parts) plus `Estimated` chip and a
     non-billed operational note in detail.

@@ -4035,7 +4035,6 @@
 				"completion": "completion",
 				"total": "total"
 			},
-			"opsEstimateLabel": "Gateway estimate (ops reference only, not billed)",
 			"gatewayEstimateNote": "Operational estimate only — excluded from billing and quota until settled.",
 			"unsettledNote": "No provider usage reported — excluded from billing and quota until settled.",
 			"apiKey": "API key",

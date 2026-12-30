@@ -918,16 +918,6 @@ const TokenSummary = ({ trace }: { trace: AITrace }) => {
         ) : null}
         {detail.badge ? <TraceUsageBadge badge={detail.badge} /> : null}
       </div>
-      {detail.opsEstimate ? (
-        <div className="text-muted-foreground">
-          <span>{detail.opsEstimate.label}: </span>
-          <TokenBreakdownLine
-            prompt={detail.opsEstimate.prompt}
-            completion={detail.opsEstimate.completion}
-            total={detail.opsEstimate.total}
-          />
-        </div>
-      ) : null}
       {detail.note ? (
         <div className="text-muted-foreground">{detail.note}</div>
       ) : null}
