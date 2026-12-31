@@ -1,12 +1,12 @@
-import { useCustom } from "@refinedev/core";
+import { useCustom, useList } from "@refinedev/core";
 import { useMemo } from "react";
 import { ALL_WORKSPACES } from "@/foundation/hooks/use-workspace";
+import type { ApiKeySummary } from "./api-key-label";
 import {
   type ApiKeyName,
   mergeNamedApiKeys,
   type NamedApiKey,
 } from "./named-api-keys";
-import { useApiKeys } from "./use-api-keys";
 
 /**
  * The API keys of a workspace, or of all, that the caller may see by name.
@@ -15,7 +15,12 @@ import { useApiKeys } from "./use-api-keys";
 export const useNamedApiKeys = (
   workspace: string | undefined,
 ): NamedApiKey[] => {
-  const readable = useApiKeys(workspace);
+  const { data: list } = useList<ApiKeySummary>({
+    resource: "api_keys",
+    pagination: { mode: "off" },
+    meta: { workspace },
+    queryOptions: { enabled: Boolean(workspace) },
+  });
   const { data } = useCustom<ApiKeyName[]>({
     url: "/rpc/get_api_key_names",
     method: "post",
@@ -33,6 +38,7 @@ export const useNamedApiKeys = (
     successNotification: false,
     errorNotification: false,
   });
+  const readable = list?.data;
   const names = data?.data;
   return useMemo(() => mergeNamedApiKeys(readable, names), [readable, names]);
 };

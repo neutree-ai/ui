@@ -896,9 +896,8 @@
   "src/foundation/ai-traces/EndpointTypeFilter.tsx": "1215e7911eb1bd2167402ce226dcce82",
   "src/foundation/api-key-reference/ApiKeyFilter.tsx": "5dc7765ddf1f6881c8a441d571c2e3fe",
   "src/foundation/api-key-reference/ApiKeyLabel.tsx": "15268aebba3eb60124e8bed6723bb710",
-  "src/foundation/api-key-reference/ApiKeyLink.tsx": "18fab59dc53d1e2f66e9607b287eca56",
+  "src/foundation/api-key-reference/ApiKeyLink.tsx": "346c8c55ad50a79beee33ca1b73d438f",
   "src/foundation/api-key-reference/api-key-label.ts": "c7e08ccf55e2c4e10eeba6dbe5008fd2",
-  "src/foundation/api-key-reference/use-api-keys.ts": "9cc5f59695756d833e7b47af7e107eb4",
   "src/foundation/ai-traces/endpoint-type.ts": "7bc84745fa1ac7e71e14a56ed043e34a",
   "src/foundation/scene/ErrorDetail.tsx": "e8b005c43524741c5b4b2ab9d963adcf",
   "src/foundation/scene/ResourceCancel.tsx": "171dd8dfc5cfc4f5202b512ca37d7716",
@@ -944,6 +943,6 @@
   "src/foundation/scene/ResourceTabs.tsx": "c5757ac796ad6a946c22cd7996424083",
   "src/foundation/scene/resource-nav.ts": "82526e62eb9fbe30ed949b3a847eb808",
   "src/domains/cluster/components/SshKeyFileButton.tsx": "b931a136f2db5de6e1e185485d2705bb",
-  "src/foundation/api-key-reference/named-api-keys.ts": "6a8a483387599bb62c2eb221ae895f26",
-  "src/foundation/api-key-reference/use-named-api-keys.ts": "99122a114cde46dc207c258850f3cabb"
+  "src/foundation/api-key-reference/named-api-keys.ts": "4e703982f9c3624438c24e34d6eb987d",
+  "src/foundation/api-key-reference/use-named-api-keys.ts": "6acd30355dacb39e1263b6cf22de74d5"
 }

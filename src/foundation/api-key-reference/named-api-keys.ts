@@ -1,5 +1,9 @@
 import type { AITraceFilterOptions } from "@/foundation/ai-traces/ai-traces";
-import { type ApiKeySummary, apiKeyLabelParts } from "./api-key-label";
+import {
+  type ApiKeySummary,
+  apiKeyLabelParts,
+  apiKeyLabelProps,
+} from "./api-key-label";
 
 /** A row of the get_api_key_names RPC. */
 export type ApiKeyName = {
@@ -11,18 +15,15 @@ export type ApiKeyName = {
 
 export type NamedApiKey = ApiKeySummary & { readable: boolean };
 
-const labelText = ({ metadata }: ApiKeySummary) =>
-  apiKeyLabelParts({
-    name: metadata?.name,
-    displayName: metadata?.display_name,
-  }).primary;
+const labelText = (key: ApiKeySummary) =>
+  apiKeyLabelParts(apiKeyLabelProps(key)).primary;
 
 /**
  * The keys the caller can open and those they only see by name, sorted by
  * label. A key in both keeps the full record, which has its description.
  */
 export const mergeNamedApiKeys = (
-  readable: ApiKeySummary[],
+  readable: ApiKeySummary[] = [],
   names: ApiKeyName[] = [],
 ): NamedApiKey[] => {
   const readableIds = new Set(readable.map(({ id }) => id));
@@ -48,11 +49,11 @@ export type FoundApiKeys = Pick<
  * While the found keys are not known to be complete, the others can still be
  * reached by search, as an endpoint or model can by typing its name.
  */
-export const offeredApiKeys = <T extends ApiKeySummary>(
-  keys: T[],
+export const offeredApiKeys = (
+  keys: ApiKeySummary[],
   found: FoundApiKeys | undefined,
   selected: string | undefined,
-): (T & { searchOnly: boolean })[] => {
+) => {
   const ids = new Set(found?.api_key_ids);
   const complete = found?.api_key_ids_truncated === false;
   return keys

@@ -110,8 +110,8 @@ Endpoint and model also accept a trimmed typed name (`allowTyped`), since traces
 `ApiKeyFilter` (`src/foundation/api-key-reference/`) picks a key by UUID from the keys found in the window whose name
 the reader may see (`offeredApiKeys`), sorted by label; what its search matches is the api-key contract's search rule.
 It takes no free text. While the found keys are cut, loading or failed, a search also reaches the other named keys. A
-selected UUID stays listed, by name when it has one, whether or not it is found (deleted key, URL value). These filters and `EndpointTypeFilter` (`src/foundation/ai-traces/`) are shared
-with the dataset create form.
+selected UUID stays listed, by name when it has one, whether or not it is found (deleted key, URL value). These filters
+and `EndpointTypeFilter` (`src/foundation/ai-traces/`) are shared with the dataset create form.
 `parseStatusCode` accepts three digits from 100 through 599 after trimming; backend exact matching has no range check.
 Suggestions include gateway 499/504. No other client validation. Failed suggestions leave
 free typing available.

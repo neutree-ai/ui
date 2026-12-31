@@ -1,6 +1,7 @@
 import { ShowButton } from "@/foundation/scene/ShowButton";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
 import { ApiKeyLabel } from "./ApiKeyLabel";
+import { apiKeyLabelProps } from "./api-key-label";
 import { useNamedApiKeys } from "./use-named-api-keys";
 
 /**
@@ -32,14 +33,7 @@ export const ApiKeyLink = ({
       <EmptyValue />
     );
 
-  const label = (
-    <ApiKeyLabel
-      name={name}
-      displayName={apiKey.metadata?.display_name}
-      description={apiKey.spec?.description}
-      variant={variant}
-    />
-  );
+  const label = <ApiKeyLabel {...apiKeyLabelProps(apiKey)} variant={variant} />;
   if (!apiKey.readable) return label;
 
   return (

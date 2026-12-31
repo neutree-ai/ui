@@ -115,19 +115,18 @@ and facts that change how far a result can be trusted.
 - Source fields: the chosen filters only (endpoint type, endpoint, model, API key), then time range and maximum; when
   ready also excluded benchmark requests and covered time. The endpoint links to its kind when the type is chosen,
   otherwise it is plain text: names are unique only within a type. The type reads as the kind's name ("Endpoint",
-  "External endpoint"; `foundation/ai-traces/endpoint-type.ts`), as on the access-log page. An API key without a visible name shows its id,
-  as the access log's drawer does.
+  "External endpoint"; `foundation/ai-traces/endpoint-type.ts`), as on the access-log page. An API key without a
+  visible name shows its id, as the access log's drawer does.
 - Overview: for a built-in dataset one sentence of fact (`lib/intro.ts`), none for others; four headline figures;
   the source; two length charts.
 - Create: name, workspace; then time range, maximum requests, API key, endpoint type, endpoint and model. The four
   filters are the access log's own (`foundation/ai-traces` `EndpointTypeFilter`, `foundation/type/SearchFilter`,
   `foundation/api-key-reference` `ApiKeyFilter`), with its labels and its option sources: endpoint and model names
   found in the window's traces (`fetchAITraceFilterOptions`, narrowed by the chosen type and API key), and the API keys
-  found there whose name the user may see. The keys are not narrowed by the chosen key, and a chosen key stays chosen
-  and named when the time range changes. While names load, none of the previous choice are offered. When the API key or the time range
-  changes and the new names have loaded, a picked endpoint or model that is not among them returns to all
-  (`unlistedNames` in `lib/dataset-form.ts`); it stays when the request fails or that list is truncated, and so does a
-  name picked after the change. A backend that does not know the `api_key_id`
+  `ApiKeyFilter` offers for the window (see the ai-traces contract). While names load, none of the previous choice are
+  offered. When the API key or the time range changes and the new names have loaded, a picked endpoint or model that is
+  not among them returns to all (`unlistedNames` in `lib/dataset-form.ts`); it stays when the request fails or that
+  list is truncated, and so does a name picked after the change. A backend that does not know the `api_key_id`
   parameter of filter-options ignores it and lists the names of all keys.
   A changed workspace clears endpoint, model and API key. The time range is the access-log picker
   (`foundation/role/TimeRangePicker`). "Last ..." presets move up to the moment of submit.
