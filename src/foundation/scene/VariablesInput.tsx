@@ -179,6 +179,16 @@ export const VariablesInput = React.forwardRef<
     });
   };
 
+  const commitReadyDraftRow = (id: string, key: string) => {
+    if (
+      !jsonMode &&
+      Object.hasOwn(schema, key) &&
+      !Object.hasOwn(valueInputs, key)
+    ) {
+      saveEditingRowNow(id);
+    }
+  };
+
   useEffect(() => {
     if (!name || !setError || !clearErrors) return;
     if (errorKey) {
@@ -470,7 +480,14 @@ export const VariablesInput = React.forwardRef<
               filteredOptions.length > 0;
 
             return (
-              <TableRow key={row.id}>
+              <TableRow
+                key={row.id}
+                onBlur={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget)) {
+                    commitReadyDraftRow(row.id, row.key);
+                  }
+                }}
+              >
                 <TableCell>
                   <Input
                     ref={(el) => {
@@ -482,7 +499,9 @@ export const VariablesInput = React.forwardRef<
                     }
                     onFocus={() => setFocusedRowId(row.id)}
                     onBlur={() => {
-                      setTimeout(() => setFocusedRowId(null), 200);
+                      setFocusedRowId((prev) =>
+                        prev === row.id ? null : prev,
+                      );
                     }}
                     placeholder={
                       schemaKeyOptions.length > 0
@@ -497,6 +516,7 @@ export const VariablesInput = React.forwardRef<
                     focusedRowId === row.id &&
                     createPortal(
                       <div
+                        onMouseDown={(e) => e.preventDefault()}
                         style={{
                           position: "fixed",
                           top: `${dropdownPosition.top}px`,
@@ -516,11 +536,14 @@ export const VariablesInput = React.forwardRef<
                                   key={option.value}
                                   value={option.value}
                                   onSelect={() => {
-                                    handleEditingKeyChange(
-                                      row.id,
-                                      option.value,
-                                    );
+                                    flushSync(() => {
+                                      handleEditingKeyChange(
+                                        row.id,
+                                        option.value,
+                                      );
+                                    });
                                     setFocusedRowId(null);
+                                    commitReadyDraftRow(row.id, option.value);
                                   }}
                                   className="cursor-pointer"
                                 >

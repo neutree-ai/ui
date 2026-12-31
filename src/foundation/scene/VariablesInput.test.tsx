@@ -617,6 +617,36 @@ describe("VariablesInput primitive and draft controls", () => {
     expect(screen.queryByDisplayValue("alpha")).toBeNull();
   });
 
+  it("commits a schema-defaulted boolean row on selection or row blur before unmount", async () => {
+    const onChange = vi.fn();
+    const { unmount } = render(
+      <VariablesInput
+        value={{}}
+        onChange={onChange}
+        schema={
+          {
+            ...booleanSchema,
+            kv_cache_metrics: { type: "boolean", title: "KV Cache Metrics" },
+          } as unknown as Schema
+        }
+      />,
+    );
+
+    fireEvent.focus(screen.getAllByRole("textbox")[0]);
+    fireEvent.click(await screen.findByText("KV Cache Metrics"));
+    expect(onChange).toHaveBeenLastCalledWith({ kv_cache_metrics: false });
+
+    const keyInput = screen.getAllByRole("textbox")[0];
+    fireEvent.change(keyInput, { target: { value: "enable_prefix_cache" } });
+    const checkbox = screen.getByRole("checkbox");
+    fireEvent.blur(keyInput, { relatedTarget: checkbox });
+    expect(onChange).toHaveBeenCalledTimes(1);
+
+    fireEvent.blur(checkbox, { relatedTarget: null });
+    unmount();
+    expect(onChange).toHaveBeenLastCalledWith({ enable_prefix_cache: false });
+  });
+
   it("reports an invalid draft to the resource form before submission", () => {
     const beforeSubmit = {
       current: null as (() => boolean | undefined) | null,
