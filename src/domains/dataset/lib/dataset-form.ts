@@ -35,7 +35,7 @@ export const emptyDatasetFormValues = (
   endpoint: "",
   api_key_id: "",
   model: "",
-  window: presetWindow({ minutes: 60 }),
+  window: presetWindow({ minutes: 1440 }),
   max_requests: DEFAULT_MAX_REQUESTS,
 });
 

@@ -1,12 +1,12 @@
 import { ShowButton } from "@/foundation/scene/ShowButton";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
 import { ApiKeyLabel } from "./ApiKeyLabel";
-import { useApiKeys } from "./use-api-keys";
+import { useNamedApiKeys } from "./use-named-api-keys";
 
 /**
- * A link to an API key named by its id. A key that no longer exists, or one
- * outside a workspace, shows its id, or the empty value with `idWhenMissing`
- * off, as the access log's table does.
+ * A link to an API key named by its id; plain text when the caller sees only
+ * its name. A key without a visible name, or one outside a workspace, shows its
+ * id, or the empty value with `idWhenMissing` off, as the access log's table does.
  */
 export const ApiKeyLink = ({
   id,
@@ -19,7 +19,7 @@ export const ApiKeyLink = ({
   variant?: "stacked" | "inline";
   idWhenMissing?: boolean;
 }) => {
-  const keys = useApiKeys(workspace ?? undefined);
+  const keys = useNamedApiKeys(workspace ?? undefined);
 
   if (!id) return <EmptyValue />;
   // The detail route takes the technical name, not the id.
@@ -32,6 +32,16 @@ export const ApiKeyLink = ({
       <EmptyValue />
     );
 
+  const label = (
+    <ApiKeyLabel
+      name={name}
+      displayName={apiKey.metadata?.display_name}
+      description={apiKey.spec?.description}
+      variant={variant}
+    />
+  );
+  if (!apiKey.readable) return label;
+
   return (
     <ShowButton
       resource="api_keys"
@@ -40,12 +50,7 @@ export const ApiKeyLink = ({
       variant="link"
       className="!h-auto !min-h-0 max-w-full items-start !p-0 font-normal"
     >
-      <ApiKeyLabel
-        name={name}
-        displayName={apiKey.metadata?.display_name}
-        description={apiKey.spec?.description}
-        variant={variant}
-      />
+      {label}
     </ShowButton>
   );
 };

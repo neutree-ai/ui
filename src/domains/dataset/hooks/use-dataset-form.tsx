@@ -10,7 +10,7 @@ import {
   endpointNameOptions,
 } from "@/foundation/ai-traces/endpoint-type";
 import { ApiKeyFilter } from "@/foundation/api-key-reference/ApiKeyFilter";
-import { useApiKeys } from "@/foundation/api-key-reference/use-api-keys";
+import { useNamedApiKeys } from "@/foundation/api-key-reference/use-named-api-keys";
 import {
   isValidWorkspace,
   useWorkspace,
@@ -81,10 +81,10 @@ export const useDatasetForm = () => {
   const endpointType = form.watch("endpoint_type");
   const apiKeyId = form.watch("api_key_id");
   const scoped = isValidWorkspace(workspace);
-  const keys = useApiKeys(scoped ? workspace : undefined);
+  const keys = useNamedApiKeys(scoped ? workspace : undefined);
 
   // The access log's own suggestions: the names found in the traces of
-  // the window and the chosen key.
+  // the window and the chosen key, and the keys found in the window.
   const optionArgs = {
     workspace,
     start: window.start,
@@ -236,6 +236,7 @@ export const useDatasetForm = () => {
             <ApiKeyFilter
               className="w-full"
               apiKeys={keys}
+              found={options}
               disabled={!scoped}
             />
           </FormFieldGroup>

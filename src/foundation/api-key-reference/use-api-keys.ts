@@ -1,7 +1,9 @@
 import { useList } from "@refinedev/core";
 import type { ApiKeySummary } from "./api-key-label";
 
-/** The API keys of a workspace, to pick one or to name one by its id. */
+const NO_KEYS: ApiKeySummary[] = [];
+
+/** The API keys of a workspace that the caller can open. */
 export const useApiKeys = (workspace: string | undefined) => {
   const { data } = useList<ApiKeySummary>({
     resource: "api_keys",
@@ -9,5 +11,5 @@ export const useApiKeys = (workspace: string | undefined) => {
     meta: { workspace },
     queryOptions: { enabled: Boolean(workspace) },
   });
-  return data?.data ?? [];
+  return data?.data ?? NO_KEYS;
 };

@@ -36,6 +36,8 @@ export type SearchFilterOption = {
   content?: ReactNode;
   /** The closed control, when it shows something other than the value. */
   selectedContent?: ReactNode;
+  /** Listed only when a search matches it. */
+  searchOnly?: boolean;
 };
 
 type Props = Omit<
@@ -104,7 +106,7 @@ export const SearchFilter = forwardRef<HTMLButtonElement, Props>(
             text.toLowerCase().includes(query),
           ),
         )
-      : listed;
+      : listed.filter((option) => !option.searchOnly);
     const showTyped =
       allowTyped &&
       typed !== "" &&

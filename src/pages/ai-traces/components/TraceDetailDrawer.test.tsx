@@ -17,6 +17,7 @@ vi.mock("@tanstack/react-query", () => ({
 
 vi.mock("@refinedev/core", () => ({
   useList: () => ({ data: { data: [] } }),
+  useCustom: () => ({ data: undefined }),
   useShowButton: () => ({ label: "Show" }),
   useNavigation: () => ({
     list: vi.fn(),

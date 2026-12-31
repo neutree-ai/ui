@@ -36,7 +36,7 @@ import {
 } from "@/foundation/ai-traces/endpoint-type";
 import { ApiKeyFilter } from "@/foundation/api-key-reference/ApiKeyFilter";
 import { ApiKeyLabel } from "@/foundation/api-key-reference/ApiKeyLabel";
-import { useApiKeys } from "@/foundation/api-key-reference/use-api-keys";
+import { useNamedApiKeys } from "@/foundation/api-key-reference/use-named-api-keys";
 import { Loader } from "@/foundation/components/Loader";
 import { ALL_WORKSPACES } from "@/foundation/hooks/use-workspace";
 import { useTranslation } from "@/foundation/lib/i18n";
@@ -89,14 +89,14 @@ export const AITracesList = () => {
   );
   const [selected, setSelected] = useState<AITrace | null>(null);
 
-  // Workspace's API keys — for both the filter dropdown and id→name resolution
-  // in the table cell.
-  const keys = useApiKeys(workspace);
+  // The API keys the reader may see by name — for both the filter dropdown and
+  // id→name resolution in the table cell.
+  const keys = useNamedApiKeys(workspace);
   const keysById = new Map(keys.map((key) => [key.id, key]));
 
   const { start, end } = timeWindow;
 
-  // What the endpoint and model filters suggest: the names found in the
+  // What the endpoint, model and API key filters suggest: what is found in the
   // window's traces. Suggestions only — a failed request leaves the filters
   // usable by typing, so its error is not shown.
   const optionArgs = {
@@ -266,7 +266,12 @@ export const AITracesList = () => {
           value={model}
           onChange={setModel}
         />
-        <ApiKeyFilter value={apiKeyId} onChange={setApiKeyId} apiKeys={keys} />
+        <ApiKeyFilter
+          value={apiKeyId}
+          onChange={setApiKeyId}
+          apiKeys={keys}
+          found={filterOptions}
+        />
         <Select
           value={finishReason || "all"}
           onValueChange={(v) => setFinishReason(v === "all" ? "" : v)}

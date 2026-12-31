@@ -4,12 +4,14 @@ import { fillField } from "@/foundation/testing/interactions";
 import { refineForm } from "@/foundation/testing/refine-form";
 import { renderForm } from "@/foundation/testing/render-form";
 
-const { useList, useQuery } = vi.hoisted(() => ({
+const { useCustom, useList, useQuery } = vi.hoisted(() => ({
+  useCustom: vi.fn(),
   useList: vi.fn(),
   useQuery: vi.fn(),
 }));
 vi.mock("@refinedev/core", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@refinedev/core")>()),
+  useCustom,
   useList,
 }));
 vi.mock("@tanstack/react-query", async (importOriginal) => ({
@@ -17,6 +19,7 @@ vi.mock("@tanstack/react-query", async (importOriginal) => ({
   useQuery,
 }));
 vi.mock("@/foundation/hooks/use-workspace", () => ({
+  ALL_WORKSPACES: "_all_",
   useWorkspace: () => ({ current: "default" }),
   isValidWorkspace: (workspace: string) => !!workspace,
 }));
@@ -53,9 +56,15 @@ const failWith = (error: unknown) =>
 beforeEach(() => {
   useList.mockReset();
   useList.mockReturnValue({ data: { data: [{ id: "k1" }] } });
+  useCustom.mockReset();
+  useCustom.mockReturnValue({ data: undefined });
   useQuery.mockReset();
   useQuery.mockReturnValue({
-    data: { endpoints: [{ name: "chat", type: "endpoint" }], models: ["qwen"] },
+    data: {
+      endpoints: [{ name: "chat", type: "endpoint" }],
+      models: ["qwen"],
+      api_key_ids: ["k1"],
+    },
   });
 });
 
@@ -106,7 +115,11 @@ it("clears the endpoint when the type changes", () => {
 });
 
 const loaded = (endpoint: string, model: string) => ({
-  data: { endpoints: [{ name: endpoint, type: "endpoint" }], models: [model] },
+  data: {
+    endpoints: [{ name: endpoint, type: "endpoint" }],
+    models: [model],
+    api_key_ids: ["k1"],
+  },
   isSuccess: true,
   isFetching: false,
 });
@@ -173,6 +186,7 @@ const logOfTwoKeys = () => {
       answers.set(id, {
         endpoints: matches ? [{ name, type }] : [],
         models: matches ? models : [],
+        api_key_ids: ["k1"],
       });
     }
     return { data: answers.get(id), isSuccess: true, isFetching: false };
@@ -218,6 +232,30 @@ it("keeps a type changed by hand after an endpoint set one", () => {
     "",
     "endpoint",
   ]);
+});
+
+it("offers the named keys of the range and keeps a chosen one", () => {
+  useCustom.mockReturnValue({
+    data: { data: [{ id: "k2", name: "colleague" }] },
+  });
+  const found = (ids: string[]) =>
+    useQuery.mockReturnValue({
+      data: { api_key_ids: ids, api_key_ids_truncated: false },
+    });
+  found(["k2", "unnamed"]);
+  const { rerender } = show();
+  const filter = () =>
+    screen.getByRole("combobox", { name: "ai_traces.filters.apiKey" });
+  fireEvent.click(filter());
+  expect(screen.getAllByRole("option").map((el) => el.textContent)).toEqual([
+    "ai_traces.filters.allApiKeys",
+    "colleague",
+  ]);
+  fireEvent.click(screen.getByRole("option", { name: "colleague" }));
+
+  found([]);
+  rerender();
+  expect(filter().textContent).toBe("colleague");
 });
 
 it("asks for the names of the chosen API key only", () => {

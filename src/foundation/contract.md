@@ -170,7 +170,8 @@ Used by Log Sink and Identity Source. Tests: `role/ConnectionTestResult.test.tsx
 `foundation/type/SearchFilter` is the toolbar filter that picks one value from a searchable list: a no-filter entry
 (`""`), local case-insensitive substring search over an option's `searchTexts` (the value by default), and a selected
 value that is no longer listed kept in the list. Picking the selected value again clears it. `allowTyped` also offers
-the typed text; without it, `emptyLabel` says that nothing matches. A kind supplies the options and labels only. Other
+the typed text; without it, `emptyLabel` says that nothing matches. An option with `searchOnly` is listed only when a
+search matches it. A kind supplies the options and labels only. Other
 props and the ref go to the trigger button, so it also works as a form field. Used by the access log and the dataset
 form (endpoint, model, API key) and by Model Usage and Cost (model). Tests: `type/SearchFilter.test.tsx`.
 
@@ -220,8 +221,8 @@ directory it does not name; a module only one kind uses belongs in that kind's d
 - `ai-traces/` — AI gateway trace rows, their queries and the access-log filters (AI Traces, API Key, Dataset).
 - `alert/` — how an alert's name and severity read: `alertNameText`, `alertSeverityPhases`, `AlertSeverityBadge`
   (Alert, Alert Rule).
-- `api-key-reference/` — an API key as other kinds refer to it: its label, link and picker, and the workspace's keys
-  (API Key, AI Traces, Model Usage, Dataset).
+- `api-key-reference/` — an API key as other kinds refer to it: its label, link and picker, and the workspace's keys,
+  those the caller can open and those they only see by name (API Key, AI Traces, Model Usage, Dataset).
 - `cache-version/` — cache runtime versions and the engine versions each supports (Cluster, Endpoint).
 - `endpoint-phase/` — endpoint status phases and their tones (Endpoint, Cluster, External Endpoint, model pickers).
 - `grafana/` — Grafana dashboard configuration, URLs and embeds (Dashboard, Cluster, Endpoint, External Endpoint).
