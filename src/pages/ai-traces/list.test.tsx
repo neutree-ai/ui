@@ -29,6 +29,7 @@ vi.mock("@refinedev/core", () => ({
   useList: ({ resource }: { resource: string }) => ({
     data: { data: resources[resource] ?? [] },
   }),
+  useCustom: () => ({ data: { data: keyNames } }),
 }));
 
 // The query never runs; the pages come from `listState.items`, which is empty
@@ -119,6 +120,8 @@ const apiKeys = [
   { id: "key-plain", metadata: { name: "plain-key" } },
 ];
 
+const keyNames = [{ id: "key-colleague", name: "colleague-key" }];
+
 const resources: Record<string, unknown[]> = {
   api_keys: apiKeys,
 };
@@ -132,6 +135,8 @@ const filterOptions = (): AITraceFilterOptions => ({
   endpoints_truncated: false,
   models: ["gpt-5", "qwen3"],
   models_truncated: false,
+  api_key_ids: ["key-analytics", "key-plain", "key-unnamed"],
+  api_key_ids_truncated: false,
 });
 
 const optionsOf = (testId: string) => {
@@ -210,6 +215,35 @@ describe("AITracesList API key filter", () => {
     const trigger = apiKeyTrigger();
     expect(trigger.textContent).toContain("analytics-pipeline");
     expect(trigger.textContent).not.toContain("TOS 使用");
+  });
+
+  it("offers only the named keys that have requests in the window", () => {
+    listState.options = {
+      ...filterOptions(),
+      api_key_ids: ["key-colleague", "key-unnamed"],
+    };
+    renderList();
+
+    expect(optionsOf("api-key-filter")).toEqual([
+      "ai_traces.filters.allApiKeys",
+      "colleague-key",
+    ]);
+  });
+
+  it("names a key from the URL that has no requests in the window", () => {
+    context.params = { workspace: "design-lab", api_key_id: "key-colleague" };
+    renderList();
+
+    expect(screen.getByTestId("api-key-filter").textContent).toBe(
+      "colleague-key",
+    );
+  });
+
+  it("names the key of a row that the reader cannot open", () => {
+    listState.items = [trace({ api_key_id: "key-colleague" })];
+    renderList();
+
+    screen.getByText("colleague-key");
   });
 });
 

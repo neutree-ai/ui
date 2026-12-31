@@ -50,7 +50,11 @@ No masked fields or secret writes; bodies return as stored.
   suggestions, the table and the drawer (`src/foundation/ai-traces/endpoint-type.ts`); an unknown type as recorded.
 - App: `userAgentToApp` maps known SDKs/clients, otherwise leading token or first 24 characters.
 - Keys: `ApiKeyLabel`, display name with technical name and description under it, or technical name alone; the filter
-  lists the same label and shows the name alone when closed; unresolved list keys show empty, drawer retains UUID.
+  lists the same label and shows the name alone when closed. Names come from `useNamedApiKeys`: the keys the reader can
+  open, plus the RPC `get_api_key_names` (`{p_workspace}`, null for All workspaces; rows id, workspace, name,
+  display_name), which gives other people's keys to a usage reader, without a description. In the drawer a key the
+  reader can open is a link and one known only by name is plain text. Without a visible name, list keys show empty and
+  the drawer retains the UUID.
 - Bodies: `parseConversation` / `formatBody` in `TraceDetailDrawer`; presentation tests beside the drawer.
 
 ## Scenes
@@ -69,7 +73,8 @@ No masked fields or secret writes; bodies return as stored.
 - Stats (`TraceStatsChart`): unfiltered only, same workspace/start/end as the list. `statsWindow` expands to UTC days,
   caps at 90 buckets and counts through the following midnight.
 - Suggestions: `fetchAITraceFilterOptions` / `handleAITraceFilterOptions` apply workspace/start/end/endpoint_type only;
-  options include retained traces.
+  options include retained traces. `api_key_ids` holds the keys with requests in the window; `api_key_id`, which the
+  dataset form sends, narrows the endpoints and models but not these.
 - Export (`TraceExportButton`): same six filters and time window as list, plus csv/jsonl; no list limit or cursor.
   `handleExportAITraces` exports metadata only, newest first, maximum 100000 rows; CSV includes a UTF-8 BOM.
 - Create/Edit/Delete/YAML: no UI or trace write routes. Log forwarding opens Log Sink management; its contract is
@@ -102,10 +107,11 @@ body or sort is sent. `traceListQuery` trims inputs; `traceFilters.clauses` appl
 Labels use `ai_traces.*`; captured names remain untranslated.
 The endpoint, model and API key filters are `foundation/type/SearchFilter` (see `src/foundation/contract.md`).
 Endpoint and model also accept a trimmed typed name (`allowTyped`), since traces outlive what they name.
-`ApiKeyFilter` (`src/foundation/api-key-reference/`) picks a key by UUID from the workspace's loaded keys; what its
-search matches is the api-key contract's search rule. It takes no free text. A selected UUID that is not listed
-(deleted key, URL value) stays listed. These filters and `EndpointTypeFilter` (`src/foundation/ai-traces/`) are shared
-with the dataset create form.
+`ApiKeyFilter` (`src/foundation/api-key-reference/`) picks a key by UUID from the keys found in the window whose name
+the reader may see (`offeredApiKeys`), sorted by label; what its search matches is the api-key contract's search rule.
+It takes no free text. While the found keys are cut, loading or failed, a search also reaches the other named keys. A
+selected UUID stays listed, by name when it has one, whether or not it is found (deleted key, URL value). These filters
+and `EndpointTypeFilter` (`src/foundation/ai-traces/`) are shared with the dataset create form.
 `parseStatusCode` accepts three digits from 100 through 599 after trimming; backend exact matching has no range check.
 Suggestions include gateway 499/504. No other client validation. Failed suggestions leave
 free typing available.

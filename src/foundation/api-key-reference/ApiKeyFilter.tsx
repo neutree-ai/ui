@@ -8,18 +8,27 @@ import {
   apiKeyLabelProps,
   apiKeySearchTexts,
 } from "./api-key-label";
+import { type FoundApiKeys, offeredApiKeys } from "./named-api-keys";
 
 type Props = Omit<
   ComponentProps<typeof SearchFilter>,
-  "ref" | "options" | "label" | "allLabel" | "searchPlaceholder" | "emptyLabel"
+  | "ref"
+  | "options"
+  | "label"
+  | "allLabel"
+  | "searchPlaceholder"
+  | "emptyLabel"
+  | "notice"
 > & {
-  /** API keys, in display order. */
+  /** The keys the caller may see by name, in display order. */
   apiKeys: ApiKeySummary[];
+  /** The keys found in the access log; undefined while unknown. */
+  found: FoundApiKeys | undefined;
 };
 
-/** Picks one API key of a workspace, or all. Its search follows `apiKeySearchTexts`. */
+/** Picks one API key found in the access log, or all. Its search follows `apiKeySearchTexts`. */
 export const ApiKeyFilter = forwardRef<HTMLButtonElement, Props>(
-  ({ apiKeys, className, ...props }, ref) => {
+  ({ apiKeys, found, className, ...props }, ref) => {
     const { t } = useTranslation();
     return (
       <SearchFilter
@@ -31,8 +40,14 @@ export const ApiKeyFilter = forwardRef<HTMLButtonElement, Props>(
         allLabel={t("ai_traces.filters.allApiKeys")}
         searchPlaceholder={t("ai_traces.filters.apiKeySearch")}
         emptyLabel={t("ai_traces.filters.apiKeyEmpty")}
-        options={apiKeys.map((apiKey) => ({
+        notice={
+          found?.api_key_ids_truncated
+            ? t("ai_traces.filters.optionsTruncated")
+            : undefined
+        }
+        options={offeredApiKeys(apiKeys, found, props.value).map((apiKey) => ({
           value: apiKey.id,
+          searchOnly: apiKey.searchOnly,
           searchTexts: apiKeySearchTexts(apiKey),
           content: <ApiKeyLabel {...apiKeyLabelProps(apiKey)} />,
           selectedContent: (

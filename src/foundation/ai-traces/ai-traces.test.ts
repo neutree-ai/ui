@@ -102,6 +102,8 @@ describe("fetchAITraceFilterOptions", () => {
       endpoints_truncated: false,
       models: [],
       models_truncated: false,
+      api_key_ids: [],
+      api_key_ids_truncated: false,
     });
 
     await fetchAITraceFilterOptions({

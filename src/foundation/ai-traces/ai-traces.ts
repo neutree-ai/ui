@@ -138,6 +138,9 @@ export type AITraceFilterOptions = {
   endpoints_truncated: boolean;
   models: string[];
   models_truncated: boolean;
+  /** Keys with requests in the window, whatever key was asked for. */
+  api_key_ids: string[];
+  api_key_ids_truncated: boolean;
 };
 
 type AITraceFilterOptionsParams = {
@@ -149,8 +152,9 @@ type AITraceFilterOptionsParams = {
 };
 
 // fetchAITraceFilterOptions lists the endpoint and model names found in the
-// traces of a window, or in those of one API key, for name filters. Each list
-// is capped, and `*_truncated` says the cap was hit.
+// traces of a window, or in those of one API key, and the API keys found in
+// that window, for the filters. Each list is capped, and `*_truncated` says the
+// cap was hit.
 export async function fetchAITraceFilterOptions(
   params: AITraceFilterOptionsParams,
   signal?: AbortSignal,

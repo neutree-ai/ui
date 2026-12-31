@@ -21,7 +21,7 @@ it.each([
   expect(isValidMaxRequests(value)).toBe(expected);
 });
 
-it("ends the default last hour at the moment of submit", () => {
+it("ends the default last 24 hours at the moment of submit", () => {
   vi.useFakeTimers({ now: new Date("2026-12-01T10:00:00Z") });
   const values = emptyDatasetFormValues("default");
   vi.setSystemTime(new Date("2026-12-01T10:20:00Z"));
@@ -43,7 +43,7 @@ it("ends the default last hour at the moment of submit", () => {
       access_log: {
         endpoint: "chat",
         api_key_id: "k1",
-        start_time: "2026-12-01T09:20:00.000Z",
+        start_time: "2026-11-30T10:20:00.000Z",
         end_time: "2026-12-01T10:20:00.000Z",
         max_requests: 200,
       },
@@ -83,6 +83,8 @@ it.each([
         endpoints_truncated: false,
         models: [],
         models_truncated: false,
+        api_key_ids: [],
+        api_key_ids_truncated: false,
         ...rest,
       },
     ),
