@@ -45,6 +45,7 @@ import {
 } from "@/domains/endpoint/lib/endpoint-form-capacity";
 import {
   buildCatalogMergedSpec,
+  catalogResourceAccelerator,
   defaultEndpointSpec,
   normalizeEndpointRecordForForm,
   normalizeEndpointResourcesForForm,
@@ -959,7 +960,7 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
         ? composeResult.spec.resources
         : selectedCatalog.spec.variants?.[selectedVariant]?.resources
       : selectedCatalog.spec.resources;
-    return resources?.accelerator ?? null;
+    return catalogResourceAccelerator(resources);
   }, [
     composeResult,
     isRecipeCatalog,

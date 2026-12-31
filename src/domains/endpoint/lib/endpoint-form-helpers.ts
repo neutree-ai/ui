@@ -754,9 +754,23 @@ export function validateEndpointValues(
 }
 
 /**
+ * The accelerator a catalog names. Legacy catalogs use the vendor type
+ * `nvidia`; engines and clusters report `nvidia_gpu`.
+ */
+export const catalogResourceAccelerator = (
+  resources: Pick<ResourceSpec, "accelerator"> | null | undefined,
+): ResourceSpec["accelerator"] => {
+  const accelerator = resources?.accelerator ?? null;
+  return accelerator?.type === "nvidia"
+    ? { ...accelerator, type: "nvidia_gpu" }
+    : accelerator;
+};
+
+/**
  * Build the merged spec from a catalog template and defaults.
  * Each key (except "cluster") is deep-merged: catalog values override defaults.
  * Null/missing catalog or null sections fall back to defaults entirely.
+ * The accelerator is the one catalogResourceAccelerator reads.
  * Returns a map of spec keys to their merged values, ready to apply to the form.
  */
 export function buildCatalogMergedSpec(
@@ -774,6 +788,10 @@ export function buildCatalogMergedSpec(
           )
         : (defaultValue as Record<string, unknown>);
   }
+  result.resources = {
+    ...result.resources,
+    accelerator: catalogResourceAccelerator(result.resources as ResourceSpec),
+  };
   return result;
 }
 

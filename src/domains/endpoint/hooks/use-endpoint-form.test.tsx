@@ -1951,7 +1951,7 @@ it("rejects a KV cache timeout outside 0.1 to 60 seconds", async () => {
 });
 
 describe("catalog accelerator compatibility", () => {
-  const catalogWithAccelerator = (product: string) => ({
+  const catalogWithAccelerator = (product: string, type = "nvidia_gpu") => ({
     ...catalogA,
     id: 4,
     metadata: { name: "catalog-with-accelerator" },
@@ -1959,7 +1959,7 @@ describe("catalog accelerator compatibility", () => {
       ...catalogA.spec,
       resources: {
         ...catalogA.spec.resources,
-        accelerator: { type: "nvidia_gpu", product },
+        accelerator: { type, product },
       },
     },
   });
@@ -1991,6 +1991,27 @@ describe("catalog accelerator compatibility", () => {
       type: "nvidia_gpu",
       product: T4,
     });
+  });
+
+  it("submits a legacy catalog's accelerator under the cluster's type, without a warning", async () => {
+    const { result } = renderEndpointForm("create", {
+      catalogs: [catalogWithAccelerator(T4, "nvidia")],
+      clusters: [plainGpuCluster()],
+    });
+    selectCatalog("catalog-with-accelerator");
+    setValues(result, { "spec.cluster": "plain-gpu" });
+
+    const submitted = await submit(result);
+
+    expect(submitted.spec.resources).toMatchObject({
+      gpu: "1",
+      accelerator: { type: "nvidia_gpu", product: T4 },
+    });
+    expect(
+      screen.queryByText(
+        "endpoints.messages.catalogAcceleratorCompatibilityUnverified",
+      ),
+    ).toBeNull();
   });
 
   it("shows a catalog product alias as the cluster's option", async () => {
