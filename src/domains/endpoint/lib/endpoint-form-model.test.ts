@@ -64,13 +64,6 @@ describe("engineAcceleratorNotice", () => {
       expected: null,
     },
     {
-      name: "legacy catalog vendor type",
-      engine: "vllm",
-      types: ["nvidia_gpu"],
-      accelerator: { type: "nvidia", product: "L4" },
-      expected: null,
-    },
-    {
       name: "no engine",
       engine: "",
       types: ["nvidia_gpu"],
@@ -94,7 +87,6 @@ describe("engineAcceleratorNotice", () => {
 describe("engineSupportsAccelerator", () => {
   it.each([
     { types: ["nvidia_gpu"], type: "nvidia_gpu", expected: true },
-    { types: ["nvidia_gpu"], type: "nvidia", expected: true },
     { types: ["nvidia_gpu"], type: "amd_gpu", expected: false },
     { types: [], type: "amd_gpu", expected: true },
   ])("$type with images $types -> $expected", ({ types, type, expected }) => {
@@ -114,12 +106,6 @@ describe("engineSupportsNoClusterAccelerator", () => {
       engine: "vllm",
       types: ["nvidia_gpu"],
       cluster: ["amd_gpu", "nvidia_gpu"],
-      expected: false,
-    },
-    {
-      engine: "vllm",
-      types: ["nvidia_gpu"],
-      cluster: ["nvidia"],
       expected: false,
     },
     { engine: "vllm", types: [], cluster: ["amd_gpu"], expected: false },

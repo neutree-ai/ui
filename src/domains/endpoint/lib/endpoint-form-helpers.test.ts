@@ -848,6 +848,17 @@ describe("buildCatalogMergedSpec", () => {
     expect(resultB.model).toMatchObject({ name: "model-b" });
   });
 
+  it("reads the legacy accelerator type nvidia as nvidia_gpu", () => {
+    const result = buildCatalogMergedSpec({
+      resources: { gpu: "1", accelerator: { type: "nvidia", product: "L4" } },
+    });
+
+    expect(result.resources).toMatchObject({
+      gpu: "1",
+      accelerator: { type: "nvidia_gpu", product: "L4" },
+    });
+  });
+
   it("deep merges nested engine_args", () => {
     const catalogSpec = {
       variables: { engine_args: { max_model_len: "4096" } },

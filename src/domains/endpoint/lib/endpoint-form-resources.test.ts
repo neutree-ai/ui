@@ -114,12 +114,6 @@ describe("canonicalAcceleratorOption", () => {
       expected: H100,
     },
     {
-      name: "legacy vendor type",
-      current: { type: "nvidia", product: "L4" },
-      options: [T4, L4],
-      expected: L4,
-    },
-    {
       name: "ambiguous",
       current: H100,
       options: [H100_HBM3, H100_NVL],

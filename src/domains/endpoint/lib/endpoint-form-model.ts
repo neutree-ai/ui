@@ -1,6 +1,5 @@
 import type { UseFormReturn } from "react-hook-form";
 import {
-  canonicalAcceleratorType,
   derivedValueOptions,
   userSetValueOptions,
 } from "@/domains/endpoint/lib/endpoint-form-resources";
@@ -128,10 +127,7 @@ function engineAcceleratorStatus(
 ) {
   if (!acceleratorType) return "compatible" as const;
   if (engineAcceleratorTypes.length === 0) return "unknown" as const;
-  const canonicalType = canonicalAcceleratorType(acceleratorType);
-  return engineAcceleratorTypes.some(
-    (type) => canonicalAcceleratorType(type) === canonicalType,
-  )
+  return engineAcceleratorTypes.includes(acceleratorType)
     ? ("compatible" as const)
     : ("incompatible" as const);
 }
@@ -176,10 +172,7 @@ export const engineSupportsNoClusterAccelerator = (
   engineAcceleratorTypes.length > 0 &&
   clusterAcceleratorTypes.length > 0 &&
   !clusterAcceleratorTypes.some((type) =>
-    engineAcceleratorTypes.some(
-      (engineType) =>
-        canonicalAcceleratorType(engineType) === canonicalAcceleratorType(type),
-    ),
+    engineAcceleratorTypes.includes(type),
   );
 
 /** The engine reference (at its newest version) and task for a picked engine. */

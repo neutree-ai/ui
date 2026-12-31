@@ -58,14 +58,6 @@ const acceleratorProductTokens = (product: string) =>
     .split(/[^A-Z0-9]+/)
     .filter(Boolean);
 
-const acceleratorTypeAliases: Record<string, string> = {
-  nvidia: "nvidia_gpu",
-};
-
-/** Normalizes legacy model-catalog vendor names to cluster resource types. */
-export const canonicalAcceleratorType = (type: string) =>
-  acceleratorTypeAliases[type.toLowerCase()] ?? type;
-
 const tokenSetContains = (outer: string[], inner: string[]) =>
   inner.length > 0 && inner.every((token) => outer.includes(token));
 
@@ -230,10 +222,7 @@ export function canonicalAcceleratorOption<T extends AcceleratorOption>(
   options: T[],
 ): T | null {
   const { product } = accelerator;
-  const canonicalType = canonicalAcceleratorType(accelerator.type);
-  const sameType = options.filter(
-    (option) => canonicalAcceleratorType(option.type) === canonicalType,
-  );
+  const sameType = options.filter((option) => option.type === accelerator.type);
   if (!product) return sameType.length === 1 ? sameType[0] : null;
   const exact = sameType.find((option) => option.product === product);
   if (exact) return exact;
