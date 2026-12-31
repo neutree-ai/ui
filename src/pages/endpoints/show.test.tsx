@@ -41,6 +41,7 @@ const {
 
 vi.mock("@refinedev/core", () => ({
   useCustom: () => ({ data: undefined, isLoading: false }),
+  useGetIdentity: () => ({ data: undefined }),
   useList: useListMock,
   useOne: useOneMock,
   useShow: useShowMock,

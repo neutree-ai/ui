@@ -102,6 +102,7 @@ const AlertReceiversCreate = lazy(() =>
   })),
 );
 
+const GatewayPoliciesList = lazy(() => import("./pages/gateway-policies/list"));
 const AITracesList = lazy(() =>
   import("./pages/ai-traces/list").then((m) => ({ default: m.AITracesList })),
 );
@@ -532,6 +533,17 @@ export const resources: ResourceProps[] = [
     },
   },
   {
+    name: "gateway_policies",
+    list: "/:workspace/gateway-policies",
+    meta: {
+      icon: <ShieldCheck />,
+      workspaced: true,
+      parent: "model_gateway",
+      requiredPermission: "gateway_policy:read",
+      permissionScope: "workspace",
+    },
+  },
+  {
     name: "observability",
   },
   {
@@ -934,6 +946,10 @@ function App({ i18nProvider }: { i18nProvider: I18nProvider }) {
                   <Route index element={<ApiKeysList />} />
                   <Route path="show/:id" element={<ApiKeysShow />} />
                 </Route>
+                <Route
+                  path="/:workspace/gateway-policies"
+                  element={<GatewayPoliciesList />}
+                />
                 <Route path="/:workspace/ai-traces">
                   <Route index element={<AITracesList />} />
                 </Route>
