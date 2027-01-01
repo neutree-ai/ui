@@ -89,7 +89,12 @@ const showsUrl = (value: string) =>
   waitFor(() => expect(url().value).toBe(value));
 const type = (value: string) => fireEvent.change(url(), { target: { value } });
 const notice = () => screen.queryByText("components.recordUpdated.title");
-const refetch = () => act(() => client.refetchQueries());
+// react-query tells the page about new data a timer after the fetch resolves.
+const refetch = () =>
+  act(async () => {
+    await client.refetchQueries();
+    await new Promise((resolve) => setTimeout(resolve));
+  });
 
 beforeEach(() => {
   client = new QueryClient();
@@ -111,7 +116,7 @@ describe("useResourceForm on an edit page", () => {
     stored.a = makeThing("a", "theirs");
     await refetch();
     expect(url().value).toBe("mine");
-    expect(notice()).not.toBeNull();
+    await waitFor(() => expect(notice()).not.toBeNull());
 
     fireEvent.click(screen.getByText("components.recordUpdated.reload"));
     await showsUrl("theirs");
