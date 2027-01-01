@@ -37,7 +37,7 @@ GET/POST/PATCH. RPCs: `request_identity_source_sync`, `list_login_identity_sourc
 | `O.allowed_redirects` | URL[] | deployment root | — | B nonempty 10255; no user/query/fragment 10256 |
 | `spec.sync.{enabled,interval}` | bool/seconds | false/3600 | LDAP input | Y zero/null → 3600; min 60; 10262 |
 | `spec.sync.requested_at` | time | absent | RPC; carried | `request_identity_source_sync` |
-| `S.{org_unit_base_dn,group_base_dn}` | strings | blank | — | Y one required when enabling/changing; 10330 |
+| `S.{org_unit_base_dn,group_base_dn}` | strings | blank | — | Y one required when enabling/changing; 10369 |
 | `S.{org_unit_filter,org_unit_name_attribute,group_filter,group_name_attribute,group_member_attribute}` | strings | blank | — | Y trimmed/null |
 | `S.{user_list_filter,disabled_user_filter}` | strings | blank | — | Y first forbids username placeholder; 10262 |
 | `S.page_size` | int | blank | — | Y nonnegative; zero → null; 10262 |
@@ -98,7 +98,7 @@ Sync requires either base DN. Placeholders: page size 500, user filter with user
 Toast path: `src/foundation/contract.md` “Error toast path”. `identitySourceErrorMessage` /
 `IDENTITY_SOURCE_ERROR_KEYS` (`lib/identity-source-errors.ts`): translated toasts, no field mapping.
 `10250..10259`: name/immutable/workspace/type/mismatch/required/URL/placeholder/TLS/encryption; `10261` invalid;
-`10262` sync; `10263` missing; `10264` sync off; `10304` paused; `10330` base DN. Others: `getErrorMessage`.
+`10262` sync; `10263` missing; `10264` sync off; `10304` paused; `10369` base DN. Others: `getErrorMessage`.
 
 ## Known deviations
 

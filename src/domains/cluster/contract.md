@@ -30,7 +30,7 @@ UI type: `src/domains/cluster/types.ts`. Owner is user unless noted; "edit" = ed
 | `spec.config.model_caches[]` | `{name, host_path / nfs / pvc}` | no; `[]` | no | see Overrides | `validate_cluster_modelcache_config` (049): array 10201, at most one 10202, name required 10203, not `default` 10204, name `^[a-z0-9]([-a-z0-9]*[a-z0-9])?$` 10205, name immutable 10206, `pvc.storageClassName` immutable 10207; nfs/pvc kubernetes only (Go comment) |
 | `spec.config.metrics.accelerator_exporter.mode` | `managed` / `external` | no | no | no UI | none; not in UI type, round-trips untyped |
 | `spec.config.accelerator_type` | string / null | no (Go: deprecated) | no | no UI | none |
-| `spec.accelerator_virtualization.enabled` | bool | no; `false` on switching to kubernetes | no | kubernetes only | `validateClusterAcceleratorVirtualizationCluster`: kubernetes and version >= `MinVirtualizationClusterVersion` (`v1.1.0`) 10208; `...Transition`: enable blocked by running GPU endpoints 10231, disable by vGPU endpoints 10211, mode switch 10228 |
+| `spec.accelerator_virtualization.enabled` | bool | no; `false` on switching to kubernetes | no | kubernetes only | `validateClusterAcceleratorVirtualizationCluster`: kubernetes and version >= `MinVirtualizationClusterVersion` (`v1.1.0`) 10393; `...Transition`: enable blocked by running GPU endpoints 10231, disable by vGPU endpoints 10211, mode switch 10228 |
 | `...accelerator_virtualization.{mode,config_patch}` | `template` / `core`, object | no | no | no UI | `ValidateAcceleratorVirtualizationMode` / `...ConfigPatch` 10210; UI type has `config_patch` only |
 | `spec.cache` | `{provider, options}` | no; absent | no | cache dialog only | `cacheProviders.Validate` -> 10208 (`providerValidationError`); provider change needs removal first |
 | `spec.cache.options` (zcache) | `{version?, enabled, l1_size_gib, target_nodes[]}` | - | no | cache dialog | provider `CLUSTER_CACHE_*` codes (Error mapping) |
@@ -147,7 +147,7 @@ No field mapping; Foundation "Error toast path". Exceptions:
 - `cacheUpgradeErrorMessage`: `21001` and `CACHE_UPGRADE_*` to `clusters.cacheUpgrade.errors.*`. Cache and upgrade
   dialogs show the message inline (`getErrorMessage`, `cacheMessage`).
 - Unmapped codes the form can hit: 10001/10003/10004, 10014-10030, 10114/10115, 10201-10207, 10208-10212, 10228, 10231,
-  10126 (delete), 10331. Reachable because the form has no required rule: 10015, 10020, 10021 (create); head IP is
+  10126 (delete), 10331, 10389, 10393. Reachable because the form has no required rule: 10015, 10020, 10021 (create); head IP is
   guarded by `validateNodeIps`, type always has a value.
 
 ## Known deviations
@@ -157,8 +157,8 @@ No field mapping; Foundation "Error toast path". Exceptions:
      `MAX_UNSUPPORTED_ACCELERATOR_VIRTUALIZATION_CLUSTER_VERSION = "v1.0.1"`) accepts every version above `v1.0.1`; the
      description says "v1.1.0 or later". Pinned by `transform-cluster-values.test.ts` ("v1.0.2 ... kept: true").
    - API: `ValidateAcceleratorVirtualizationClusterSupport` -> `SupportsVirtualizationClusterVersion`
-     (`internal/cluster/version/hami.go`) requires >= `MinVirtualizationClusterVersion` (`v1.1.0`), else 10208.
-   - Effect: on v1.0.2-v1.0.x the box can be ticked and save fails with a 10208 toast. Ticket: TBD
+     (`internal/cluster/version/hami.go`) requires >= `MinVirtualizationClusterVersion` (`v1.1.0`), else 10393.
+   - Effect: on v1.0.2-v1.0.x the box can be ticked and save fails with a 10393 toast. Ticket: TBD
 2. Model cache name and Kubernetes PVC storage class stay editable on supported edits.
    - UI: `ModelCacheFields` is enabled for Kubernetes edits and SSH edits above v1.0.0 (`isModelCacheDisabled` in `useClusterForm`).
    - API: `validate_cluster_modelcache_config` (049) rejects a changed `model_caches[0].name` (10206) and
