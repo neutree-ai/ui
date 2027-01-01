@@ -40,7 +40,7 @@ Defaults distinguish form and database. Edit describes the UI.
 10004 over 63 characters. `api.org_object_check_identity` (`120`) fixes identity after creation, checks the source
 on insert and defaults blank display names. `api.org_units_before_write` trims parent,
 computes path and refuses missing/cross-source parents (10275), cycles (10276) and changed IDs (10273).
-`api.org_units_after_path_change` repaths descendants; `api.org_units_before_delete` refuses children (10275).
+`api.org_units_after_path_change` repaths descendants; `api.org_units_before_delete` refuses children (10394).
 
 There are no manual OrgUnits: `RegisterOrgUnitRoutes` has no user write method, and table policies have no user writes.
 Manual department assignment creates membership in a synced OrgUnit.

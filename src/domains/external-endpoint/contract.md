@@ -15,7 +15,7 @@ UI type: `src/domains/external-endpoint/types.ts`. Owner is user unless noted; "
 
 | path | type | required / default | secret | edit | backend rule |
 |---|---|---|---|---|---|
-| `metadata.name` | string | yes; `""` | no | no | `validateExternalEndpointName` -> `v1.ValidateResourceName` (`^[a-z0-9](?:[a-z0-9._-]{0,61}[a-z0-9])?$`, <= 63, no surrounding whitespace) 10232; PATCH judged only when it sends `metadata.name` |
+| `metadata.name` | string | yes; `""` | no | no | `validateExternalEndpointName` -> `v1.ValidateResourceName` (`^[a-z0-9](?:[a-z0-9._-]{0,61}[a-z0-9])?$`, <= 63, no surrounding whitespace) 10392; PATCH judged only when it sends `metadata.name` |
 | `metadata.workspace` | string | yes; current if valid | no | no | `validate_metadata_workspace` |
 | `spec.timeout` | int ms, nullable | no; `DEFAULT_TIMEOUT_MS` (form) | no | yes | nil = default; set value must be 1..2147483646 ms (backend rejects others with 4xx); gateway default `DEFAULT_TIMEOUT_MS` (300000 ms) |
 | `spec.route_type` | string | UI-only; `/v1/chat/completions` | no | - | not in `ExternalEndpointSpec` / `api.external_endpoint_spec`; deviation 3 |
@@ -173,7 +173,7 @@ deviations 1, 2).
 
 No field mapping; Foundation "Error toast path". Submit adapter sets form errors on `spec.model_routes`:
 `duplicateProvider`, `routeTargetRequired`, `virtualModelRequired`. Connectivity results show inline (`error` from the
-response, or `getErrorMessage`). Unmapped codes: 10232 (UI only requires non-empty), 10231 (malformed payload), 10237 (a new or changed
+response, or `getErrorMessage`). Unmapped codes: 10392 (UI only requires non-empty), 10391 (malformed payload), 10237 (a new or changed
 `endpoint_ref` that names no live endpoint; a stored one is not checked on PATCH),
 10240-10242 (model sources; 10240 no longer raised after `101`), 10331. `compileExternalEndpointModelRoutes` messages
 surface only as status errors, not at save.
@@ -204,7 +204,7 @@ surface only as status errors, not at save.
 4. Name rule is not mirrored.
    - UI: only `required` on `metadata.name`.
    - API: `validateExternalEndpointName` rejects uppercase, spaces, non-ASCII, leading / trailing separators, over 63
-     (10232).
+     (10392).
    - Effect: generic toast after submit. Ticket: TBD
 5. An untouched edit rewrites target priorities of a `priority` route.
    - UI: `routeForForm` (`select` in `useExternalEndpointForm`) maps priorities to two tiers (lowest 0, others 1) on
