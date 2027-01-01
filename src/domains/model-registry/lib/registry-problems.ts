@@ -79,13 +79,14 @@ export function pathStructureWarnings(paths: string[]): RegistryProblem[] {
     names.some((n) => n.endsWith(".safetensors")) ||
     topLevel.has("model.safetensors.index.json");
   const hasGGUF = names.some((n) => n.endsWith(".gguf"));
+  const hasStrata = names.some((n) => n.endsWith(".strata"));
   const hasBin = names.some((n) => PYTORCH_BIN_NAME.test(n));
 
-  if (!hasSafetensors && !hasGGUF && !hasBin) {
+  if (!hasSafetensors && !hasGGUF && !hasStrata && !hasBin) {
     problems.push(
       warning(
         "no_known_weights",
-        "no .safetensors, .gguf or pytorch_model*.bin weights found",
+        "no .safetensors, .gguf, .strata or pytorch_model*.bin weights found",
       ),
     );
   }
