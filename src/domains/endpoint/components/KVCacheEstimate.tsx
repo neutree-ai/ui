@@ -35,7 +35,6 @@ import {
   NO_ENGINE_CACHE_ARGS,
 } from "@/domains/endpoint/lib/engine-cache-args";
 import {
-  BYTES_PER_GB,
   defaultPrecisionId,
   defaultRecurrentStatePrecisionId,
   estimateKvCache,
@@ -52,6 +51,7 @@ import {
 } from "@/domains/endpoint/lib/kv-cache";
 import type { ModelInfoRead } from "@/domains/endpoint/lib/model-info-read";
 import { useTranslation } from "@/foundation/lib/i18n";
+import { BYTES_PER_GIB, formatMemoryBytes } from "@/foundation/role/unit";
 import { InfoHint } from "@/foundation/scene/InfoHint";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
 import { modelFieldSource } from "@/foundation/types/model-types";
@@ -60,7 +60,7 @@ import type { ModelInfo } from "@/foundation/types/serving-types";
 export type KVCacheEstimateState =
   | {
       kind: "ready";
-      totalGb: number;
+      totalBytes: number;
       tokensPerSequence: number | null;
       sequences: number | null;
       precision: KvCachePrecisionId | "";
@@ -369,7 +369,7 @@ const ComponentRow = ({
           {t(`endpoints.kvCache.components.${component.key}`)}
         </span>
         <span className="tabular-nums">
-          {compactNumber.format(component.bytes / BYTES_PER_GB)} GB
+          {compactNumber.format(component.bytes / BYTES_PER_GIB)} GiB
         </span>
         <span className="text-muted-foreground">{percent.format(share)}</span>
         {component.perToken ? null : (
@@ -396,7 +396,7 @@ const ComponentRow = ({
         <span className="inline-flex items-center gap-1.5 font-mono text-[11px]">
           <span className="text-muted-foreground">÷</span>
           <span className="rounded-[var(--nt-radius-checkbox)] border bg-muted/35 px-1.5 py-1 font-medium tabular-nums">
-            {groupedNumber.format(BYTES_PER_GB)}
+            {groupedNumber.format(BYTES_PER_GIB)}
           </span>
         </span>
       </div>
@@ -893,7 +893,7 @@ const Estimator = ({
       result.ok
         ? {
             kind: "ready",
-            totalGb: result.totalGb,
+            totalBytes: result.totalBytes,
             tokensPerSequence: parseCount(tokens),
             sequences: parseCount(sequences),
             precision,
@@ -1066,7 +1066,7 @@ const Estimator = ({
         <div className="mt-3 space-y-2 text-sm">
           <div className="flex flex-wrap items-baseline gap-x-3">
             <span className="text-lg font-semibold tabular-nums">
-              ≈ {compactNumber.format(result.totalGb)} GB
+              ≈ {formatMemoryBytes(result.totalBytes)}
             </span>
             <span className="text-xs text-muted-foreground">
               {t(

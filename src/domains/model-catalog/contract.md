@@ -31,7 +31,7 @@ Optional spec fields default to absent/null. Editability below describes the UI,
 | `spec.base` | engine_args and env maps | optional | unmasked | `RecipeBase` |
 | `spec.variants` | named RecipeVariant map | non-empty for recipe | unmasked | `ValidateModelCatalogSpec` |
 | `spec.variants.*.model` | ModelSpec | recipe required | unmasked | non-blank trimmed model name |
-| `spec.variants.*.resources`, `.engine_args`, `.env`, `.description`, `.vram_minimum_gb` | resource object, maps, text, integer | optional | unmasked | `RecipeVariant`; no VRAM range check |
+| `spec.variants.*.resources`, `.engine_args`, `.env`, `.description`, `.vram_minimum_gb` | resource object, maps, text, integer | optional | unmasked | `RecipeVariant`; `vram_minimum_gb` is decimal GB; no VRAM range check |
 | `spec.features[]` | ordered RecipeFeature list | optional | unmasked | unique non-empty name; known non-self conflicts |
 | `spec.features[].type`, `.default`, `.engine_args`, `.env` | enum, bool, maps | boolean type; false | unmasked | `validateFeatureShape`; boolean/select/input |
 | `spec.features[].options`, `.default_option` | option map, string | select options required | unmasked | non-empty options; known default option |
@@ -107,7 +107,8 @@ Paths are relative to `src/domains/model-catalog/` unless prefixed.
 - Model panel selects workspace registries/models and engine versions; engine name stays fixed in the panel,
   but YAML can change it. Model-independent engines use workload image defaults (`engineNeedsModelSpec`).
 - `VariantTable` rows come from `variantRows` (`lib/model-catalog-display-variants.ts`): GPU, CPU, GiB and
-  minimum VRAM GB. `KeyConfigCard` highlights engine arguments;
+  minimum VRAM (`variantVramMinimum`: decimal GB shown in GiB, the declared GB in the tooltip).
+  `KeyConfigCard` highlights engine arguments;
   `FeaturesList` summarizes features. Supplied model names, descriptions and hardware labels are untranslated.
 
 ## Overrides

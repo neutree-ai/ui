@@ -93,8 +93,15 @@ export const VariantTable = ({
                     "whitespace-nowrap",
                     row.vramMinimum && "font-medium",
                   )}
+                  title={
+                    row.vramMinimum
+                      ? t("common.messages.vramSource", {
+                          gb: row.vramMinimum.declaredGb,
+                        })
+                      : undefined
+                  }
                 >
-                  {row.vramMinimum ?? <EmptyValue />}
+                  {row.vramMinimum?.label ?? <EmptyValue />}
                 </TableCell>
               </TableRow>
             );

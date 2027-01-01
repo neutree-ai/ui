@@ -19,7 +19,7 @@ it("summarizes each variant, marking the default and leaving unset values null",
       isDefault: false,
       description: "Traffic",
       resources: "1 GPU · 16 CPU · 64 GiB",
-      vramMinimum: "≥80 GB",
+      vramMinimum: { label: "≥74.5 GiB", declaredGb: 80 },
     },
     {
       key: "default",

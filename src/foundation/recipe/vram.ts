@@ -1,6 +1,9 @@
-// Per-GPU VRAM (GB) for common accelerator products. Used to estimate total
-// cluster VRAM against a variant's `vram_minimum_gb`. Numbers come from the
-// upstream vLLM recipes `taxonomy.yaml` (gpu_count vs vram_gb).
+import type { RecipeVariant } from "@/foundation/recipe/types";
+import { decimalGbToBytes, formatMemoryBytes } from "@/foundation/role/unit";
+
+// Per-GPU VRAM (decimal GB) for common accelerator products. Used to estimate
+// total cluster VRAM against a variant's `vram_minimum_gb`. Numbers come from
+// the upstream vLLM recipes `taxonomy.yaml` (gpu_count vs vram_gb).
 //
 // When a product isn't listed, the OOM-risk check returns "unknown" instead
 // of false-positive warnings — we'd rather under-warn than scare on a missing
@@ -54,23 +57,23 @@ export function matchesAcceleratorName(
   return false;
 }
 
-// resolvePerGpuGb prefers the live per-GPU memory the cluster reports (passed
+// resolvePerGpuBytes prefers the live per-GPU memory the cluster reports (passed
 // in from accelerator_metadata) and only falls back to the static table when
 // that is absent — and the fallback is token-matched so a vendor-prefixed
 // product still resolves.
-function resolvePerGpuGb(
-  livePerGpuGb: number | null | undefined,
+function resolvePerGpuBytes(
+  livePerGpuBytes: number | null | undefined,
   product: string,
 ): number | undefined {
-  if (livePerGpuGb && livePerGpuGb > 0) {
-    return livePerGpuGb;
+  if (livePerGpuBytes && livePerGpuBytes > 0) {
+    return livePerGpuBytes;
   }
   if (PER_GPU_VRAM_GB[product]) {
-    return PER_GPU_VRAM_GB[product];
+    return decimalGbToBytes(PER_GPU_VRAM_GB[product]);
   }
   for (const [key, gb] of Object.entries(PER_GPU_VRAM_GB)) {
     if (matchesAcceleratorName(product, [key])) {
-      return gb;
+      return decimalGbToBytes(gb);
     }
   }
   return undefined;
@@ -80,27 +83,30 @@ type VRAMCheck =
   | { kind: "unknown"; reason: string }
   | {
       kind: "sufficient" | "insufficient";
-      perGpuGb: number;
-      gpuCount: number;
-      totalGb: number;
-      requiredGb: number;
+      totalBytes: number;
+      requiredBytes: number;
     };
 
+/** Compares the VRAM of the chosen GPUs with the requirement, both in bytes:
+ * the sources mix decimal GB and MiB, so their own figures do not compare. */
 export function checkVRAM(opts: {
   acceleratorProduct?: string | null;
-  // Live per-GPU memory (GiB) from the selected cluster's accelerator metadata;
+  // Live per-GPU memory from the selected cluster's accelerator metadata;
   // preferred over the static PER_GPU_VRAM_GB table when available.
-  perGpuGb?: number | null;
+  perGpuBytes?: number | null;
   gpuCount?: number | string | null;
-  requiredGb?: number | null;
+  requiredBytes?: number | null;
 }): VRAMCheck {
-  if (!opts.requiredGb || opts.requiredGb <= 0) {
-    return { kind: "unknown", reason: "variant has no vram_minimum_gb" };
+  if (!opts.requiredBytes || opts.requiredBytes <= 0) {
+    return { kind: "unknown", reason: "no VRAM requirement" };
   }
-  if (!opts.acceleratorProduct && !(opts.perGpuGb && opts.perGpuGb > 0)) {
+  if (!opts.acceleratorProduct && !(opts.perGpuBytes && opts.perGpuBytes > 0)) {
     return { kind: "unknown", reason: "no accelerator selected yet" };
   }
-  const perGpu = resolvePerGpuGb(opts.perGpuGb, opts.acceleratorProduct ?? "");
+  const perGpu = resolvePerGpuBytes(
+    opts.perGpuBytes,
+    opts.acceleratorProduct ?? "",
+  );
   if (!perGpu) {
     return {
       kind: "unknown",
@@ -111,35 +117,21 @@ export function checkVRAM(opts: {
   if (!count || count <= 0) {
     return { kind: "unknown", reason: "no GPUs selected yet" };
   }
-  const totalGb = perGpu * count;
-  // The badge renders the same value it judges on: formatGb rounds the
-  // available total to one decimal (the UI's rule for available resources,
-  // e.g. cluster panels use toFixed(1)), and the check compares that rounded
-  // total against the requirement so the verdict always matches what the user
-  // sees. Rounding the available total to display precision means 2 ×
-  // 23.98828125 GiB = 47.9765625 GiB counts as meeting a 48 GB requirement —
-  // a pair of 24 GB cards genuinely provides that much, and showing a false
-  // "insufficient" was the bug. The requirement is compared as declared, not
-  // rounded; recipe vram_minimum_gb values are integers, so rounding it would
-  // be a no-op anyway.
-  const roundedTotalGb = Math.round(totalGb * 10) / 10;
+  const totalBytes = perGpu * count;
   return {
-    kind: roundedTotalGb >= opts.requiredGb ? "sufficient" : "insufficient",
-    perGpuGb: perGpu,
-    gpuCount: count,
-    totalGb,
-    requiredGb: opts.requiredGb,
+    kind: totalBytes >= opts.requiredBytes ? "sufficient" : "insufficient",
+    totalBytes,
+    requiredBytes: opts.requiredBytes,
   };
 }
 
-// Format a VRAM amount (GB) for display. Live per-GPU memory reported by a
-// cluster is often fractional (e.g. 44.988 GiB × 2 = 89.9765625), which reads
-// as noise in the badge. Round to one decimal and drop a trailing ".0" so whole
-// numbers stay clean. Rounding matches how the rest of the UI shows available
-// resources (cluster panels use toFixed(1)). Display-only — checkVRAM rounds
-// the available total the same way before comparing, so the verdict can never
-// contradict what the badge renders.
-export function formatGb(gb: number): string {
-  const rounded = Math.round(gb * 10) / 10;
-  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+/** A variant's VRAM floor as shown, with the decimal GB figure its catalog
+ * declares; null when it declares none. */
+export function variantVramMinimum(variant: RecipeVariant) {
+  const declaredGb = variant.vram_minimum_gb;
+  if (declaredGb == null) return null;
+  return {
+    label: `≥${formatMemoryBytes(decimalGbToBytes(declaredGb))}`,
+    declaredGb,
+  };
 }

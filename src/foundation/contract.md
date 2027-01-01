@@ -255,7 +255,8 @@ directory it does not name; a module only one kind uses belongs in that kind's d
 - `oem-config/` — the OEM branding record (OEM Config, login, app shell).
 - `server-locale/` — the languages the server writes text in, with their messages (Alert, Alert Receiver); see
   Server locales.
-- `recipe/` — model catalog recipes: types, composition, VRAM estimate (Model Catalog, Endpoint).
+- `recipe/` — model catalog recipes: types, composition, VRAM estimate (Model Catalog, Endpoint). `checkVRAM`
+  compares bytes: `vram_minimum_gb` and the fallback card table are decimal GB, cluster memory is MiB.
 - `service-account/` — application (ServiceAccount) error codes (Service Account, API Key).
 - `token-quota/` — token quota amounts, units and periods (see Token quotas).
 

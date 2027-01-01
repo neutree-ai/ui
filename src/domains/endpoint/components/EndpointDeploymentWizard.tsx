@@ -40,7 +40,7 @@ import {
 import type { Endpoint } from "@/domains/endpoint/types";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { cn } from "@/foundation/lib/utils";
-import { formatGb } from "@/foundation/recipe/vram";
+import { formatMemoryBytes } from "@/foundation/role/unit";
 import { FormSectionStack } from "@/foundation/scene/FormSectionStack";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
 import { FieldValue } from "@/foundation/type/FieldValue";
@@ -209,10 +209,10 @@ function ReviewRisks({
     });
   } else if (reviewContext.noVerifiedAccelerator) {
     const required =
-      reviewContext.requiredVramGb == null
+      reviewContext.requiredVramBytes == null
         ? ""
-        : ` ${t("endpoints.recipe.requiredVram", {
-            gb: formatGb(reviewContext.requiredVramGb),
+        : ` ${t("endpoints.recipe.vramFloor", {
+            memory: formatMemoryBytes(reviewContext.requiredVramBytes),
           })}`;
     risks.push({
       key: "unverified",

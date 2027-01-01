@@ -190,7 +190,9 @@ test.describe("recipe model catalog: GPU cluster", () => {
         '[data-testid="endpoint-accelerator-unverified-notice"]',
       ),
     ).toBeVisible();
-    await expect(endpoints.page.getByText(/4 GB VRAM/i).first()).toBeVisible();
+    await expect(
+      endpoints.page.getByText(/3\.7 GiB VRAM/i).first(),
+    ).toBeVisible();
 
     // Without touching "Show all options" the picker already offers every
     // cluster accelerator (incl. the real one).
@@ -217,7 +219,7 @@ test.describe("recipe model catalog: GPU cluster", () => {
     // recipe-declared reference hardware (NEU-499) — it shows the floor alone.
     const badge = endpoints.page.locator(VRAM_BADGE);
     await expect(badge).toHaveAttribute("data-state", "required-only");
-    await expect(badge.getByText(/requires ≥ 4 GB VRAM/i)).toBeVisible();
+    await expect(badge.getByText(/≥ 3\.7 GiB/)).toBeVisible();
 
     // The comparison needs a picked accelerator (it supplies per-GPU memory).
     await pickAccelerator(endpoints.page);

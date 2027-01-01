@@ -10,6 +10,7 @@ import type {
   EndpointModelRegistryRef,
   ModelSpec,
 } from "@/domains/endpoint/types";
+import { decimalGbToBytes } from "@/foundation/role/unit";
 import { newestVersion } from "@/foundation/role/version-order";
 
 type EndpointForm = Pick<
@@ -214,8 +215,9 @@ export function catalogVariantEstimate(
 ) {
   const active =
     catalog?.spec.variants?.[variant] ?? catalog?.spec.variants?.default;
+  const declaredGb = active?.vram_minimum_gb;
   return {
-    vramGb: active?.vram_minimum_gb ?? null,
+    vramBytes: declaredGb == null ? null : decimalGbToBytes(declaredGb),
     modelInfo: active?.model?.info ?? null,
   };
 }

@@ -1,40 +1,41 @@
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { useTranslation } from "@/foundation/lib/i18n";
-import { checkVRAM, formatGb } from "@/foundation/recipe/vram";
+import { checkVRAM } from "@/foundation/recipe/vram";
+import { formatMemoryBytes } from "@/foundation/role/unit";
 
 type Props = {
   acceleratorProduct?: string | null;
-  perGpuGb?: number | null;
+  perGpuBytes?: number | null;
   gpuCount?: number | string | null;
-  requiredGb?: number | null;
+  requiredBytes?: number | null;
 };
 
-// VRAMCheckBadge compares the variant's vram_minimum_gb against the currently
+// VRAMCheckBadge compares the VRAM one replica needs against the currently
 // picked cluster accelerator × count. The accelerator model itself is never
 // rendered — only the memory comparison matters here, and echoing a product
 // name invites misreading recipe-declared reference hardware as the user's
 // actual environment. Renders one of:
-//   ✓ Sufficient VRAM: {total} GB available, {req} GB required
-//   ⚠ Insufficient VRAM: {total} GB available, {req} GB required
-//   ℹ Requires ≥ {req} GB VRAM   — no trustworthy accelerator data yet; show
+//   ✓ Sufficient VRAM: {total} available, {req} required
+//   ⚠ Insufficient VRAM: {total} available, {req} required
+//   ℹ Requires ≥ {req} VRAM   — no trustworthy accelerator data yet; show
 //     the requirement alone rather than math derived from recipe defaults.
 export const VRAMCheckBadge = ({
   acceleratorProduct,
-  perGpuGb,
+  perGpuBytes,
   gpuCount,
-  requiredGb,
+  requiredBytes,
 }: Props) => {
   const { t } = useTranslation();
   const result = checkVRAM({
     acceleratorProduct,
-    perGpuGb,
+    perGpuBytes,
     gpuCount,
-    requiredGb,
+    requiredBytes,
   });
 
   if (result.kind === "unknown") {
     // Without a floor there is nothing meaningful to say at all.
-    if (!requiredGb || requiredGb <= 0) return null;
+    if (!requiredBytes || requiredBytes <= 0) return null;
 
     return (
       <div
@@ -46,8 +47,8 @@ export const VRAMCheckBadge = ({
           {t("endpoints.recipe.vramRequiredLabel", "Required VRAM")}
         </span>
         <span className="text-lg font-semibold tabular-nums text-foreground">
-          {t("endpoints.recipe.vramRequiredValue", "≥ {{gb}} GB", {
-            gb: formatGb(requiredGb),
+          {t("endpoints.recipe.vramRequiredMemory", "≥ {{memory}}", {
+            memory: formatMemoryBytes(requiredBytes),
           })}
         </span>
       </div>
@@ -70,19 +71,19 @@ export const VRAMCheckBadge = ({
       <span>
         {isOK
           ? t(
-              "endpoints.recipe.vramSufficient",
-              "Sufficient VRAM: {{total}} GB available, {{required}} GB required",
+              "endpoints.recipe.vramCheckSufficient",
+              "Sufficient VRAM: {{total}} available, {{required}} required",
               {
-                total: formatGb(result.totalGb),
-                required: formatGb(result.requiredGb),
+                total: formatMemoryBytes(result.totalBytes),
+                required: formatMemoryBytes(result.requiredBytes),
               },
             )
           : t(
-              "endpoints.recipe.vramInsufficient",
-              "Insufficient VRAM: {{total}} GB available, {{required}} GB required",
+              "endpoints.recipe.vramCheckInsufficient",
+              "Insufficient VRAM: {{total}} available, {{required}} required",
               {
-                total: formatGb(result.totalGb),
-                required: formatGb(result.requiredGb),
+                total: formatMemoryBytes(result.totalBytes),
+                required: formatMemoryBytes(result.requiredBytes),
               },
             )}
       </span>

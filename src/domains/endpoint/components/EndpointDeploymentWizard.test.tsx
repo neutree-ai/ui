@@ -191,7 +191,7 @@ describe("EndpointDeploymentWizard", () => {
         reviewContext={makeReviewContext({
           modelDelivery: "at-deploy-time",
           noVerifiedAccelerator: true,
-          requiredVramGb: 32,
+          requiredVramBytes: 32 * 1024 ** 3,
           clusterCapacity: [
             { key: "memory", requested: 1.5, available: 2.5, total: 4 },
           ],
@@ -203,7 +203,7 @@ describe("EndpointDeploymentWizard", () => {
 
     screen.getByText("endpoints.messages.runtimeDownloadHint");
     screen.getByText(
-      /^endpoints\.recipe\.noVerifiedAccelerator endpoints\.recipe\.requiredVram:/,
+      /^endpoints\.recipe\.noVerifiedAccelerator endpoints\.recipe\.vramFloor:/,
     );
     screen.getByText("1.5 endpoints.options.gib");
     screen.getByText("2.5 endpoints.options.gib");

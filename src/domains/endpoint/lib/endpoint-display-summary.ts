@@ -118,10 +118,11 @@ export function requestedResourcesView(resources: ResourceSpec | null) {
   const normalized = normalizeEndpointResourcesForForm(resources);
   const accelerator = normalized?.accelerator;
   const virtualization = getVgpuVirtualization(accelerator);
+  const memory = formatToDecimal(normalized?.memory);
   return {
     gpu: formatToDecimal(normalized?.gpu),
     cpu: formatToDecimal(normalized?.cpu),
-    memory: formatToDecimal(normalized?.memory),
+    memory: memory && `${memory} GiB`,
     requestsGpu: Boolean(normalized?.gpu && normalized.gpu > 0),
     accelerator:
       accelerator?.type && accelerator.product
