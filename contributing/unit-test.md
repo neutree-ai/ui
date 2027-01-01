@@ -129,7 +129,7 @@ All in `src/foundation/testing/`.
 | Helper | Use |
 |--------|-----|
 | `renderForm(useHook, fields)` | Render a form hook's fields inside a `FormProvider`. Returns `result.current` (the hook's latest return value) for `form.setValue`, `form.trigger`, derived state. |
-| `refineForm` | State of the Refine `useForm` mock: set `queryData` to simulate the record an edit form loads; read `options` for what the hook passed to Refine (e.g. `refineCoreProps.queryOptions.select`); assert on `onFinish`. Reset before each test. |
+| `refineForm` | State of the Refine `useForm` mock: set `queryData` to simulate the record an edit form loads; read `options` for what the hook passed to Refine (e.g. `refineCoreProps.queryOptions.select`, whose result holds the converted record under `record`); assert on `onFinish`. Reset before each test. |
 | `selectOption(fieldName, option)` | Pick an option from the Radix Select inside `data-testid="field-<fieldName>"`. |
 | `pickOption(trigger, option)` | Pick an option from the Radix Select opened by `trigger`, for a select found by role or label (e.g. one of several rows) rather than a `field-<name>` testid. |
 | `fillField(fieldName, value)` | Type into the input inside `data-testid="field-<fieldName>"` and blur it. |

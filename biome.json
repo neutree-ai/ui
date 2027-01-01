@@ -58,6 +58,10 @@
 								"importNames": ["useTranslate"],
 								"message": "Use useTranslation from @/foundation/lib/i18n instead."
 							},
+							"@refinedev/react-hook-form": {
+								"importNames": ["useForm"],
+								"message": "Use useResourceForm from @/foundation/scene/use-resource-form instead. Refine's useForm overwrites unsaved edits on every background refetch."
+							},
 							"react-hook-form": {
 								"importNames": ["useFieldArray"],
 								"message": "Use useRefineFieldArray from @/foundation/scene/use-refine-field-array instead. Refine's useForm uses setValue() which doesn't sync with useFieldArray."

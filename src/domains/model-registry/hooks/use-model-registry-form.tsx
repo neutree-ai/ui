@@ -1,4 +1,3 @@
-import { useForm } from "@refinedev/react-hook-form";
 import { Input } from "@/components/ui/input";
 import {
   DEFAULT_MODEL_REGISTRY_TYPE,
@@ -18,6 +17,7 @@ import { isNfsProtocol } from "@/foundation/role/validate";
 import WorkspaceField from "@/foundation/role/WorkspaceField";
 import FormCardGrid from "@/foundation/scene/FormCardGrid";
 import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
+import { useResourceForm } from "@/foundation/scene/use-resource-form";
 
 export const useModelRegistryForm = ({
   action,
@@ -26,7 +26,7 @@ export const useModelRegistryForm = ({
 }) => {
   const { t } = useTranslation();
   const { current: currentWorkspace } = useWorkspace();
-  const form = useForm<ModelRegistry>({
+  const form = useResourceForm<ModelRegistry>({
     mode: "all",
     defaultValues: {
       api_version: "v1",

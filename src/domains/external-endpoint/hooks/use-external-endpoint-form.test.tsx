@@ -36,7 +36,8 @@ const connectivityTest = vi.hoisted(() => vi.fn());
 /** Renders of a select option with an empty value, which Radix Select throws on. */
 const emptySelectItems = vi.hoisted(() => ({ count: 0 }));
 
-vi.mock("@refinedev/core", () => ({
+vi.mock("@refinedev/core", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@refinedev/core")>()),
   useCustom: modelListQuery,
   // Sibling external endpoints, read for the model sources already in use.
   useList: () => ({
@@ -180,14 +181,14 @@ vi.mock("@/foundation/role/FormCombobox", () => ({
 }));
 
 type Select = (response: { data: ExternalEndpoint }) => {
-  data: ExternalEndpoint;
+  record: ExternalEndpoint;
 };
 const selectRecord = (record: ExternalEndpoint) =>
   (
     refineForm.options as {
       refineCoreProps: { queryOptions: { select: Select } };
     }
-  ).refineCoreProps.queryOptions.select({ data: record }).data;
+  ).refineCoreProps.queryOptions.select({ data: record }).record;
 
 /** Renders the whole form; with `spec`, loads it as Refine would. */
 function renderEndpointForm({

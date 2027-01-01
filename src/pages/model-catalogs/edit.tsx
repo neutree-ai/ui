@@ -1,7 +1,7 @@
 import { useShow, useUpdate } from "@refinedev/core";
 import yaml from "js-yaml";
 import { CircleHelp, Loader2 } from "lucide-react";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,8 @@ import { useTranslation } from "@/foundation/lib/i18n";
 import { engineNeedsModelSpec } from "@/foundation/model-reference/engine-model-spec";
 import { getErrorMessage } from "@/foundation/scene/error-message";
 import { PageHeader } from "@/foundation/scene/PageHeader";
+import { RecordUpdatedAlert } from "@/foundation/scene/RecordUpdatedAlert";
+import { useEditedRecord } from "@/foundation/scene/use-edited-record";
 import {
   type ResourceEntity,
   serializeToYaml,
@@ -89,12 +91,16 @@ export const ModelCatalogsEdit = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { workspace } = useParams<{ workspace: string }>();
-  const {
-    query: { data, isLoading },
-  } = useShow<ModelCatalog>({});
-  const record = data?.data;
+  const { query } = useShow<ModelCatalog>({
+    queryOptions: { refetchOnWindowFocus: true },
+  });
+  const record = query.data?.data;
 
-  const { mutateAsync, isLoading: isSaving } = useUpdate<ModelCatalog>();
+  const {
+    mutateAsync,
+    isLoading: isSaving,
+    isSuccess: isSaved,
+  } = useUpdate<ModelCatalog>();
   const [specYaml, setSpecYaml] = useState("");
   // The editor's text is the source of truth; the model panel reads this and
   // hands a changed document back, which is serialized straight over the text.
@@ -120,24 +126,26 @@ export const ModelCatalogsEdit = () => {
     : "model_catalogs.images";
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (record) {
-      // Seed through the export helpers so the editor round-trips with YAML
-      // export and import: no status, no ids, no server-owned timestamps.
+  const { seeded, recordUpdated } = useEditedRecord({
+    query,
+    record,
+    written: isSaved,
+    // Seed through the export helpers so the editor round-trips with YAML
+    // export and import: no status, no ids, no server-owned timestamps.
+    seed: (opened) =>
       setSpecYaml(
         serializeToYaml([
-          transformEntityForExport(record as unknown as ResourceEntity, {
+          transformEntityForExport(opened as unknown as ResourceEntity, {
             removeStatus: true,
             removeIds: true,
             removeTimestamps: true,
             includeCredentials: true,
           }),
         ]),
-      );
-    }
-  }, [record]);
+      ),
+  });
 
-  if (isLoading) {
+  if (query.isLoading || (record && !seeded)) {
     return <Loader className="h-4 text-primary" />;
   }
 
@@ -280,6 +288,8 @@ export const ModelCatalogsEdit = () => {
               </Suspense>
               {error && <p className="text-xs text-destructive">{error}</p>}
             </div>
+
+            {recordUpdated && <RecordUpdatedAlert />}
 
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => goToShow()}>

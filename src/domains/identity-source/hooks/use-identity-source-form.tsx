@@ -1,5 +1,4 @@
 import type { BaseRecord, HttpError } from "@refinedev/core";
-import { useForm } from "@refinedev/react-hook-form";
 import { ChevronDown, ShieldAlert } from "lucide-react";
 import { Fragment, type ReactNode } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -39,6 +38,7 @@ import { isPemBundleOrEmpty } from "@/foundation/role/validate";
 import { getErrorMessage } from "@/foundation/scene/error-message";
 import FormCardGrid from "@/foundation/scene/FormCardGrid";
 import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
+import { useResourceForm } from "@/foundation/scene/use-resource-form";
 
 const required = (message: string) => ({
   validate: (value: unknown) =>
@@ -69,7 +69,7 @@ export const useIdentitySourceForm = ({
       getErrorMessage(error, t("pages.error.unknown")),
   });
 
-  const form = useForm<IdentitySource>({
+  const form = useResourceForm<IdentitySource>({
     mode: "all",
     defaultValues: createFormDefaults(REST_URL, uiRootUrl),
     refineCoreProps: {

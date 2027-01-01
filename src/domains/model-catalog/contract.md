@@ -86,7 +86,8 @@ Paths are relative to `src/domains/model-catalog/` unless prefixed.
 - Re-import (`runCatalogImport`): read workspace/name; create absent records, else merge metadata under incoming
   metadata and replace spec (`buildCatalogUpdateValues`). Confirm ordinary/recipe type changes before any write.
   Lookup errors fail that document; write failures do not stop later documents; results retain document order.
-- Edit (`ModelCatalogsEdit`): shows `catalogEditIdentity`; export helpers seed full YAML without status/id/timestamps; `parseCatalogSpecYaml`
+- Edit (`ModelCatalogsEdit`): shows `catalogEditIdentity`; export helpers seed full YAML without status/id/timestamps,
+  once per visit (`src/foundation/contract.md`, “Form seeding”); `parseCatalogSpecYaml`
   accepts a bare spec or matching document. Save sends loaded record with replaced spec and merged editable metadata;
   loaded headers/id/status/timestamps remain. Reopen payloads are pinned in `edit.test.tsx`.
 - Delete: `src/foundation/contract.md`, “Soft delete and force”. Card uses simple confirmation without force;

@@ -1,5 +1,4 @@
 import { useSelect } from "@refinedev/core";
-import { useForm } from "@refinedev/react-hook-form";
 import { type ReactElement, useEffect, useRef } from "react";
 import { Input } from "@/components/ui/input";
 import { SUBJECT_KIND_KEYS } from "@/domains/role-assignment/components/RoleAssignmentSubjectLabel";
@@ -45,6 +44,7 @@ import { requiredText } from "@/foundation/role/validate";
 import WorkspaceField from "@/foundation/role/WorkspaceField";
 import FormCardGrid from "@/foundation/scene/FormCardGrid";
 import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
+import { useResourceForm } from "@/foundation/scene/use-resource-form";
 import type { Metadata } from "@/foundation/types/basic-types";
 
 const SCOPE_OPTION_KEYS: Record<RoleAssignmentScope, string> = {
@@ -83,7 +83,7 @@ export const useRoleAssignmentForm = ({
   const delegated = globalAllowed === false && anyScopeAllowed === true;
   const { allowed: canReadTeams } = useHasGlobalPermission("team:read");
 
-  const form = useForm<RoleAssignment>({
+  const form = useResourceForm<RoleAssignment>({
     mode: "all",
     defaultValues: {
       api_version: "v1",

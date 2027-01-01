@@ -3,6 +3,7 @@ import {
   useInvalidate,
   useNotification,
 } from "@refinedev/core";
+// biome-ignore lint/style/noRestrictedImports: the form does not edit a record Refine loads.
 import { useForm } from "@refinedev/react-hook-form";
 import { MoreHorizontal, Power, PowerOff } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";

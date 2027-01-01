@@ -58,6 +58,7 @@ import { SSO_CALLBACK_ROUTE } from "@/foundation/lib/sso-callback";
 import { authProvider } from "@/foundation/providers/auth-provider";
 import WorkspaceSelect from "@/foundation/role/WorkspaceSelect";
 import { PermissionGate } from "@/foundation/scene/PermissionGate";
+import { PageReloadProvider } from "@/foundation/scene/page-reload";
 import { YamlExportButton } from "@/foundation/scene/YamlExportButton";
 import { YamlImportButton } from "@/foundation/scene/YamlImportButton";
 
@@ -754,7 +755,9 @@ function App({ i18nProvider }: { i18nProvider: I18nProvider }) {
                           </div>
                         }
                       >
-                        <Outlet />
+                        <PageReloadProvider>
+                          <Outlet />
+                        </PageReloadProvider>
                       </Suspense>
                     </DefaultLayout>
                   </Authenticated>

@@ -13,7 +13,7 @@ import { useSeedOnce } from "./use-seed-once";
  * Drop-in replacement for `useFieldArray` that automatically syncs with
  * Refine's query data in edit mode.
  *
- * Refine's `useForm` populates form values via `setValue()`, but
+ * `useResourceForm` populates form values via `setValue()`, but
  * react-hook-form's `useFieldArray` ignores `setValue` on its array path.
  * This hook bridges the gap by calling `replace()` when query data arrives.
  *

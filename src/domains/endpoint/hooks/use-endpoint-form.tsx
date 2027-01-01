@@ -1,5 +1,4 @@
 import { useSelect } from "@refinedev/core";
-import { useForm } from "@refinedev/react-hook-form";
 import { Sparkles } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Path, PathValue } from "react-hook-form";
@@ -84,7 +83,6 @@ import {
   usesZCache,
   virtualizationForCoreInput,
   virtualizationForMemoryInput,
-  writeFormResources,
 } from "@/domains/endpoint/lib/endpoint-form-resources";
 import { endpointValuesEqual } from "@/domains/endpoint/lib/endpoint-review-changes";
 import {
@@ -153,6 +151,7 @@ import FormCardGrid from "@/foundation/scene/FormCardGrid";
 import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
 import { nestFieldErrors } from "@/foundation/scene/form-errors";
 import { InfoHint } from "@/foundation/scene/InfoHint";
+import { useResourceForm } from "@/foundation/scene/use-resource-form";
 import { useSeedOnce } from "@/foundation/scene/use-seed-once";
 import type { Schema } from "@/foundation/scene/use-variables-input";
 import { VariablesInput } from "@/foundation/scene/VariablesInput";
@@ -285,7 +284,7 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
   // Why ZCache cannot serve the current selection; null while it can.
   const kvCacheUnavailableRef = useRef<string | null>(null);
 
-  const form = useForm<Endpoint>({
+  const form = useResourceForm<Endpoint>({
     // Required fields stay quiet until they are touched or a global submit is
     // attempted. Once an error is visible, the same field revalidates on every
     // change so a correcting edit clears it immediately.
@@ -387,8 +386,6 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
       return { values, errors: nestFieldErrors<Endpoint>(fieldErrors) };
     },
   });
-
-  const syncedQueryResourcesKeyRef = useRef<string | null>(null);
 
   const watchedResources = form.watch("spec.resources");
   const watchedReplicaCount = form.watch("spec.replicas.num");
@@ -884,18 +881,6 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
     },
     [setLeafValues],
   );
-
-  useEffect(() => {
-    if (action !== "edit" || !queryResources) return;
-
-    const queryResourcesKey = JSON.stringify(queryResources);
-    if (syncedQueryResourcesKeyRef.current === queryResourcesKey) return;
-
-    const resourcesForForm = normalizeEndpointResourcesForForm(queryResources);
-    if (!resourcesForForm) return;
-    syncedQueryResourcesKeyRef.current = queryResourcesKey;
-    writeFormResources(form, resourcesForForm, setLeafValues);
-  }, [action, form, queryResources, setLeafValues]);
 
   useEffect(() => {
     if (action === "edit") {

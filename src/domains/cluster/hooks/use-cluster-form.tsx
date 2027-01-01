@@ -1,5 +1,4 @@
 import { useSelect } from "@refinedev/core";
-import { useForm } from "@refinedev/react-hook-form";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -23,22 +22,14 @@ import { FormSelect } from "@/foundation/role/FormSelect";
 import WorkspaceField from "@/foundation/role/WorkspaceField";
 import FormCardGrid from "@/foundation/scene/FormCardGrid";
 import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
+import { useResourceForm } from "@/foundation/scene/use-resource-form";
 
 export const useClusterForm = ({ action }: { action: "create" | "edit" }) => {
   const { t } = useTranslation();
   const { current: currentWorkspace } = useWorkspace();
 
-  const form = useForm<Cluster>({
-    // Refine's useForm re-populates the whole form whenever the edit query
-    // data changes. Cluster status is rewritten by the controller every few
-    // seconds, so a window-focus refetch mid-edit would silently revert
-    // unsaved changes to the server state. Populate from the
-    // initial fetch only.
+  const form = useResourceForm<Cluster>({
     refineCoreProps: {
-      queryOptions: {
-        refetchOnWindowFocus: false,
-        refetchOnReconnect: false,
-      },
       errorNotification: (error) => {
         const description = clusterCacheErrorMessage(t, error);
         return description

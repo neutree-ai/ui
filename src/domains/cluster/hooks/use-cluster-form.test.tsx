@@ -7,7 +7,8 @@ import { renderForm } from "@/foundation/testing/render-form";
 
 const registry = vi.hoisted(() => ({ versions: [] as string[] }));
 
-vi.mock("@refinedev/core", () => ({
+vi.mock("@refinedev/core", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@refinedev/core")>()),
   useList: () => ({ data: { data: [] }, isLoading: false }),
   useSelect: () => ({
     query: { data: { data: [] }, isLoading: false },

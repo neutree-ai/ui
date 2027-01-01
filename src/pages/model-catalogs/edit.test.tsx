@@ -7,7 +7,11 @@ const mocks = vi.hoisted(() => ({ save: vi.fn(), record: {} as ModelCatalog }));
 
 vi.mock("@refinedev/core", () => ({
   useShow: () => ({
-    query: { data: { data: mocks.record }, isLoading: false },
+    query: {
+      data: { data: mocks.record },
+      isLoading: false,
+      isFetchedAfterMount: true,
+    },
   }),
   useUpdate: () => ({ mutateAsync: mocks.save, isLoading: false }),
 }));
@@ -57,16 +61,34 @@ beforeEach(() => {
   mocks.record = makeCatalog();
 });
 
+const page = () => (
+  <TooltipProvider>
+    <ModelCatalogsEdit />
+  </TooltipProvider>
+);
+const findEditor = () =>
+  screen.findByRole("textbox", { name: "model_catalogs.edit.specLabel" });
+
 async function openEditor() {
-  render(
-    <TooltipProvider>
-      <ModelCatalogsEdit />
-    </TooltipProvider>,
-  );
-  return screen.findByRole("textbox", {
-    name: "model_catalogs.edit.specLabel",
-  });
+  render(page());
+  return findEditor();
 }
+
+it("keeps the edited text when the catalog changes on the server, and says so", async () => {
+  const { rerender } = render(page());
+  const editor = await findEditor();
+  fireEvent.change(editor, { target: { value: "env: {TOKEN: mine}" } });
+
+  mocks.record = { ...makeCatalog(), status: { phase: "Failed" } } as never;
+  rerender(page());
+  expect(screen.queryByText("components.recordUpdated.title")).toBeNull();
+
+  mocks.record.metadata = { ...mocks.record.metadata, labels: {} };
+  mocks.record = { ...mocks.record };
+  rerender(page());
+  screen.getByText("components.recordUpdated.title");
+  expect((editor as HTMLTextAreaElement).value).toBe("env: {TOKEN: mine}");
+});
 
 async function save() {
   fireEvent.click(screen.getByRole("button", { name: "buttons.save" }));

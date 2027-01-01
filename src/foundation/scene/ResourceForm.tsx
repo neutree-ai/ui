@@ -15,6 +15,7 @@ import { Form as FormUI } from "@/components/ui/form";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { cn } from "@/foundation/lib/utils";
 import { InfoHint } from "@/foundation/scene/InfoHint";
+import { RecordUpdatedAlert } from "@/foundation/scene/RecordUpdatedAlert";
 import { SaveButton } from "@/foundation/scene/SaveButton";
 import { useFormEnterSubmitGuard } from "@/foundation/scene/use-form-enter-submit-guard";
 import { useOnBack } from "@/foundation/scene/use-on-back";
@@ -43,6 +44,8 @@ type FormProps<
     TResponse,
     TResponseError
   > & {
+    /** Set by `useResourceForm`. */
+    refineCore: { recordUpdated?: boolean };
     formProps?: NativeFormProps;
     isWatchable?: boolean;
     hideCancel?: boolean;
@@ -180,6 +183,7 @@ export const ResourceForm = <
             <div className="space-y-4">{props.children}</div>
 
             <div className="sticky -bottom-2 z-10 mt-5 flex flex-wrap items-center justify-end gap-x-3 gap-y-2 border-t bg-background/90 px-1 py-4 backdrop-blur">
+              {props.refineCore.recordUpdated && <RecordUpdatedAlert />}
               {footerLeadingActions && (
                 <div className="mr-auto flex items-center gap-3">
                   {footerLeadingActions}

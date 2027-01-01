@@ -303,7 +303,7 @@ export function catalogAcceleratorMismatch(
  * Writes resources normalized for the form, silently, unless the form
  * already holds exactly them.
  */
-export function writeFormResources(
+function writeFormResources(
   form: EndpointForm,
   next: ResourceSpec,
   setLeafValues: SetLeafValues,

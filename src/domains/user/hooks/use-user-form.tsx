@@ -1,5 +1,4 @@
 import { useTranslation } from "@refinedev/core";
-import { useForm } from "@refinedev/react-hook-form";
 import type { ReactElement } from "react";
 import { Input } from "@/components/ui/input";
 import type { UserProfile } from "@/domains/user/types";
@@ -10,6 +9,7 @@ import {
 import { requiredText } from "@/foundation/role/validate";
 import FormCardGrid from "@/foundation/scene/FormCardGrid";
 import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
+import { useResourceForm } from "@/foundation/scene/use-resource-form";
 import { EMPTY_VALUE } from "@/foundation/type/EmptyValue";
 
 export const useUserForm = ({
@@ -36,7 +36,7 @@ export const useUserForm = ({
   const isEdit = action === "edit";
   const { translate } = useTranslation();
 
-  const form = useForm<UserProfile>({
+  const form = useResourceForm<UserProfile>({
     mode: "all",
     defaultValues: isEdit
       ? {

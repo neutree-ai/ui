@@ -58,6 +58,7 @@ add no brand-name length, MIME, image-size, base64 or URL check.
   Mode is all; unsaved-change warning is enabled; Cancel is hidden.
 - Edit: selected when the list returns a record; Refine loads id default. The same three fields remain editable.
   There is no select adapter, submit transform, trimming or custom navigation.
+- After a save the page stays open and starts over from the stored record (`usePageReload`).
 - Edit PATCH mechanics: `src/foundation/contract.md`, “Edit PATCH”.
 - Delete: no UI. `RegisterOEMConfigRoutes` has no DELETE handler or deletion pre-check, and OEM has no controller.
   A deletion timestamp does not remove the singleton row or free the unique index.
