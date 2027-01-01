@@ -111,6 +111,7 @@ reproduces the bug.
 | `localStorage` | jsdom tests get jsdom's own storage (newer Node versions shadow it with one that fails), emptied before each test. |
 | Time zone | `TZ=UTC` |
 | Environment | `*.test.tsx`, `hooks/**`, `providers/**` and the `use-*` tests in `foundation/{type,role,scene}/` run in jsdom; every other `*.test.ts` runs in node, which skips jsdom setup. A `.ts` test that needs the DOM or browser storage starts with `// @vitest-environment jsdom`. |
+| Isolation | Each file runs in its own VM context (`pool: "vmThreads"`). `window.location` cannot be stubbed there: mock the module that navigates, e.g. `@/domains/auth/lib/leave-app`. |
 
 **Do not** re-declare any of these in a test file. Assert on translation keys:
 
