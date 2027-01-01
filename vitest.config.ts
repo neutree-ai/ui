@@ -26,8 +26,8 @@ export default defineConfig({
     // heap, so a worker past the limit is replaced.
     pool: "vmThreads",
     vmMemoryLimit: "1GB",
-    // CI has the machine to itself; a local run leaves room for other work.
-    maxWorkers: process.env.CI ? "100%" : 3,
+    // A local run leaves room for other work; CI keeps Vitest's default.
+    maxWorkers: process.env.CI ? undefined : 3,
     setupFiles: ["./src/foundation/testing/setup.ts"],
     server: { deps: { inline: ["@refinedev/react-table"] } },
     projects: [
