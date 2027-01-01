@@ -58,10 +58,25 @@ invalidation refetches only mounted queries, marking the rest stale. A remounted
 copy first and refetches it. Rendered data follows the refetch; a value copied into form state once does not.
 `foundation/scene/use-seed-once.ts:useSeedOnce` runs such a one-time copy only after the query has fetched since
 mount (`isFetchedAfterMount`, also true after a failed refetch, which then seeds from the cached copy). Used by
-`useRefineFieldArray` (edit-form arrays) and the Endpoint create seeds (catalog preselect, registry-model prefill,
-default engine). Edit forms' scalar fields are not seeded once: Refine's `useForm` rewrites every registered field on
-each query data change, so a refetch replaces unsaved edits (Cluster edit turns off focus and reconnect refetch for
-this reason). Tests: `scene/use-seed-once.test.ts`, `scene/use-refine-field-array.test.ts`.
+edit pages (below), `useRefineFieldArray` (edit-form arrays) and the Endpoint create seeds (catalog preselect,
+registry-model prefill, default engine). Tests: `scene/use-seed-once.test.ts`, `scene/use-refine-field-array.test.ts`.
+
+An edit page writes the server's record into its fields once per visit; afterwards the fields belong to the user and no
+refetch changes them. Forms get this from `scene/use-resource-form.ts:useResourceForm`, which replaces Refine's
+`useForm` (that one rewrites every registered field on each query data change; Biome rejects importing it). The Model
+Catalog YAML editor, which is not a form, uses the same `scene/use-edited-record.ts:useEditedRecord`.
+
+- The record keeps being read: on window focus (off elsewhere by Refine's default), on reconnect and on invalidation.
+  `refineCore.query.data` follows it, for what a form shows without editing.
+- When the record differs from the one the page opened in anything but `status` and `metadata.update_timestamp`
+  (`scene/record-changed.ts`), `RecordUpdatedAlert` shows beside the save action, with Reload. The page's own save does
+  not count. Saving without Reload overwrites the other change; there is no conflict check on save.
+- Reload mounts the page again (`scene/page-reload.tsx`): all local state is dropped and the record is fetched anew. So
+  does a change of the record, or its workspace, in an edit URL.
+- The rule holds while the page stays mounted. On reconnect Refine's `<Authenticated>` unmounts every page while it
+  checks the session again, which still loses unsaved input on create and edit pages alike.
+
+Tests: `scene/use-resource-form.test.tsx` (on the real Refine form), `scene/record-changed.test.ts`.
 
 ## Backfill preconditions
 

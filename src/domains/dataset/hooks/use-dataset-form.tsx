@@ -1,3 +1,4 @@
+// biome-ignore lint/style/noRestrictedImports: the form does not edit a record Refine loads.
 import { useForm } from "@refinedev/react-hook-form";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";

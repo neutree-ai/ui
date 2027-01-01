@@ -1,4 +1,5 @@
 import { useNavigation } from "@refinedev/core";
+// biome-ignore lint/style/noRestrictedImports: the form does not edit a record Refine loads.
 import { useForm } from "@refinedev/react-hook-form";
 import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";

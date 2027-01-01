@@ -1,5 +1,4 @@
 import { useList, useSelect } from "@refinedev/core";
-import { useForm } from "@refinedev/react-hook-form";
 import { Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -72,6 +71,7 @@ import { Disclosure } from "@/foundation/scene/Disclosure";
 import FormCardGrid, { FORM_GRID_CLASS } from "@/foundation/scene/FormCardGrid";
 import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
 import { useRefineFieldArray } from "@/foundation/scene/use-refine-field-array";
+import { useResourceForm } from "@/foundation/scene/use-resource-form";
 import UpstreamNameLabel from "../components/UpstreamNameLabel";
 import { getUpstreamModelRequest } from "../lib/get-upstream-model-request";
 import {
@@ -88,7 +88,7 @@ export const useExternalEndpointForm = ({
 }) => {
   const { t } = useTranslation();
   const { current: currentWorkspace } = useWorkspace();
-  const form = useForm<ExternalEndpoint>({
+  const form = useResourceForm<ExternalEndpoint>({
     mode: "all",
     defaultValues: {
       api_version: "v1",
@@ -115,9 +115,6 @@ export const useExternalEndpointForm = ({
     },
     refineCoreProps: {
       queryOptions: {
-        // Disable stale cache on mount so useFieldArray always initializes
-        // with fresh data after an edit-save-edit cycle.
-        cacheTime: 0,
         select: (response) => {
           const record = response.data as ExternalEndpoint;
           return {

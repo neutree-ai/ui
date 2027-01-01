@@ -16,7 +16,8 @@ const mutateAsync = vi.hoisted(() =>
   vi.fn(async (_: unknown) => ({ data: { ok: true } })),
 );
 
-vi.mock("@refinedev/core", () => ({
+vi.mock("@refinedev/core", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@refinedev/core")>()),
   useCustomMutation: () => ({ mutateAsync }),
 }));
 

@@ -3088,6 +3088,11 @@
 		"title": "Access Control"
 	},
 	"components": {
+		"recordUpdated": {
+			"title": "This resource has been updated",
+			"description": "It changed after you opened this page. Saving overwrites that update; reloading discards your unsaved changes.",
+			"reload": "Reload"
+		},
 		"ui": {
 			"combobox": {
 				"select": "Select",

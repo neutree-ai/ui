@@ -1,4 +1,3 @@
-import { useForm } from "@refinedev/react-hook-form";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { WebhookDeliveryHint } from "@/domains/alert-receiver/components/WebhookDeliveryHint";
@@ -24,6 +23,7 @@ import WorkspaceField from "@/foundation/role/WorkspaceField";
 import FormCardGrid from "@/foundation/scene/FormCardGrid";
 import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
 import { TlsTrustFields } from "@/foundation/scene/TlsTrustFields";
+import { useResourceForm } from "@/foundation/scene/use-resource-form";
 import { VariablesInput } from "@/foundation/scene/VariablesInput";
 import { ServerLocaleSelect } from "@/foundation/server-locale/ServerLocaleSelect";
 import { usePreselectServerLocale } from "@/foundation/server-locale/use-preselect-server-locale";
@@ -46,13 +46,11 @@ export const useAlertReceiverForm = ({
   });
 
   // Typed as the stored record: FormFieldGroup takes untyped form props.
-  const form = useForm<AlertReceiver>({
+  const form = useResourceForm<AlertReceiver>({
     mode: "all",
     defaultValues: emptyAlertReceiverFormValues() as unknown as AlertReceiver,
     refineCoreProps: {
       queryOptions: {
-        // Fresh data on every open, so the form starts from the stored value.
-        cacheTime: 0,
         // The form edits a converted shape (blank secret, timeout as text,
         // workspace label in its own field);
         // toAlertReceiverFormValues is the inverse of toAlertReceiverSpec.

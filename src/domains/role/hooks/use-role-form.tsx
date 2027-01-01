@@ -1,15 +1,15 @@
 import { useTranslation } from "@refinedev/core";
-import { useForm } from "@refinedev/react-hook-form";
 import { Input } from "@/components/ui/input";
 import PermissionsTreeField from "@/domains/role/components/PermissionsTreeField";
 import type { Role } from "@/domains/role/types";
 import { requiredText } from "@/foundation/role/validate";
 import FormCardGrid from "@/foundation/scene/FormCardGrid";
 import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
+import { useResourceForm } from "@/foundation/scene/use-resource-form";
 
 export const useRoleForm = ({ action }: { action: "create" | "edit" }) => {
   const { translate } = useTranslation();
-  const form = useForm<Role>({
+  const form = useResourceForm<Role>({
     mode: "all",
     defaultValues: {
       api_version: "v1",

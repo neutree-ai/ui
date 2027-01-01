@@ -78,7 +78,7 @@ export function EndpointDeploymentForm({
     action === "edit" &&
     editQuery != null &&
     !editQuery.isLoading &&
-    (editQuery.isError || editQuery.data?.data == null);
+    editQuery.data?.data == null;
   if (action === "edit" && editQuery?.isLoading) {
     return (
       <div className="flex min-h-[320px] items-center justify-center">

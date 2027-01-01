@@ -8,7 +8,8 @@ import {
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@refinedev/core", () => ({
+vi.mock("@refinedev/core", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@refinedev/core")>()),
   useSelect: vi.fn(),
   useCustom: ({ url }: { url: string }) => ({
     data: {
@@ -68,7 +69,7 @@ import { useWorkspace } from "@/foundation/hooks/use-workspace";
 import { useRegistryModelVersion } from "@/foundation/model-reference/use-registry-model-version";
 import { useRegistryModels } from "@/foundation/model-reference/use-registry-models";
 import { selectOption } from "@/foundation/testing/interactions";
-import { refineForm } from "@/foundation/testing/refine-form";
+import { refineForm, selectRecord } from "@/foundation/testing/refine-form";
 import { renderForm } from "@/foundation/testing/render-form";
 import {
   FULL_T4,
@@ -940,30 +941,17 @@ describe("loading an existing endpoint", () => {
   it("normalizes the backend record for the form", () => {
     renderEndpointForm("edit");
 
-    const { select } = (
-      refineForm.options as {
-        refineCoreProps: {
-          queryOptions: {
-            select: (response: { data: unknown }) => {
-              data: { spec: { resources: unknown } };
-            };
-          };
-        };
-      }
-    ).refineCoreProps.queryOptions;
-    const selected = select({
-      data: {
-        metadata: metadata("endpoint"),
-        spec: {
-          resources: backendResources({
-            memory: "8Gi",
-            virtualization: storedVgpu,
-          }),
-        },
+    const selected = selectRecord({
+      metadata: metadata("endpoint"),
+      spec: {
+        resources: backendResources({
+          memory: "8Gi",
+          virtualization: storedVgpu,
+        }),
       },
     });
 
-    expect(selected.data.spec.resources).toEqual(
+    expect(selected.spec.resources).toEqual(
       formResources({ virtualization: storedVgpu }),
     );
   });
@@ -971,6 +959,7 @@ describe("loading an existing endpoint", () => {
   it("syncs the loaded resources into the form", async () => {
     refineForm.queryData = {
       spec: {
+        ...defaultEndpointSpec,
         resources: backendResources({
           memory: "8Gi",
           virtualization: storedVgpu,
@@ -988,7 +977,10 @@ describe("loading an existing endpoint", () => {
 
   it("does not overwrite resources the user edited with the loaded ones", async () => {
     refineForm.queryData = {
-      spec: { resources: backendResources({ virtualization: storedVgpu }) },
+      spec: {
+        ...defaultEndpointSpec,
+        resources: backendResources({ virtualization: storedVgpu }),
+      },
     };
     const { result } = renderEndpointForm("edit", {
       clusters: [vgpuCluster()],
@@ -1423,6 +1415,7 @@ describe("capacity checks", () => {
       refineForm.queryData = {
         metadata: metadata("full-card"),
         spec: {
+          ...defaultEndpointSpec,
           cluster: "vgpu",
           replicas: { num: 1 },
           resources: backendResources(),
@@ -1481,6 +1474,7 @@ describe("capacity checks", () => {
         refineForm.queryData = {
           metadata: metadata("cpu-only-edit"),
           spec: {
+            ...defaultEndpointSpec,
             cluster: "plain-gpu",
             replicas: { num: 1 },
             resources: { cpu: "4", memory: "8", gpu: "0", accelerator: null },
@@ -1505,6 +1499,7 @@ describe("capacity checks", () => {
       refineForm.queryData = {
         metadata: metadata("shared-card"),
         spec: {
+          ...defaultEndpointSpec,
           cluster: "one-usable-card",
           replicas: { num: 2 },
           resources: backendResources({ virtualization: card }),
@@ -1541,6 +1536,7 @@ describe("capacity checks", () => {
       refineForm.queryData = {
         metadata: metadata("summary-only"),
         spec: {
+          ...defaultEndpointSpec,
           cluster: "vgpu-aggregate",
           replicas: { num: 1 },
           resources: backendResources({ virtualization: card }),
@@ -1580,6 +1576,7 @@ describe("capacity checks", () => {
       refineForm.queryData = {
         metadata: metadata("allocated"),
         spec: {
+          ...defaultEndpointSpec,
           cluster: "plain-gpu",
           replicas: { num: 2 },
           resources: backendResources({ cpu: 4, memory: 8 }),
@@ -1638,6 +1635,7 @@ describe("capacity checks", () => {
         refineForm.queryData = {
           metadata: metadata("cpu-edit"),
           spec: {
+            ...defaultEndpointSpec,
             cluster: "plain-gpu",
             replicas: { num: recordedReplicas },
             resources: backendResources({ cpu: 4 }),
@@ -2887,18 +2885,7 @@ describe("endpoint write payloads", () => {
     const rendered = renderEndpointForm("edit", {
       clusters: [plainGpuCluster()],
     });
-    const { select } = (
-      refineForm.options as {
-        refineCoreProps: {
-          queryOptions: {
-            select: (response: { data: Endpoint }) => { data: Endpoint };
-          };
-        };
-      }
-    ).refineCoreProps.queryOptions;
-    act(() =>
-      rendered.result.current.form.reset(select({ data: record }).data),
-    );
+    act(() => rendered.result.current.form.reset(selectRecord(record)));
     return rendered;
   }
 

@@ -1,16 +1,16 @@
 import { useTranslation } from "@refinedev/core";
-import { useForm } from "@refinedev/react-hook-form";
 import { Input } from "@/components/ui/input";
 import type { Workspace } from "@/domains/workspace/types";
 import { requiredText } from "@/foundation/role/validate";
 import FormCardGrid from "@/foundation/scene/FormCardGrid";
 import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
+import { useResourceForm } from "@/foundation/scene/use-resource-form";
 
 export const useWorkspaceForm = ({ action }: { action: "create" | "edit" }) => {
   const isEdit = action === "edit";
   const { translate } = useTranslation();
 
-  const form = useForm<Workspace>({
+  const form = useResourceForm<Workspace>({
     mode: "all",
     defaultValues: {
       api_version: "v1",

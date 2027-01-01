@@ -4,9 +4,9 @@ import { vi } from "vitest";
 
 /**
  * State behind the global `@refinedev/react-hook-form` mock. Tests set
- * `queryData` to simulate the record an edit form loads, read `options` to
- * inspect what the hook passed to Refine, and assert on `onFinish`. Reset
- * before every test by the setup file.
+ * `queryData` to simulate the record an edit form loads (after its `select`),
+ * read `options` to inspect what the hook passed to Refine, and assert on
+ * `onFinish`. Reset before every test by the setup file.
  */
 export const refineForm = {
   onFinish: vi.fn(),
@@ -18,6 +18,16 @@ export function resetRefineForm() {
   refineForm.onFinish.mockReset();
   refineForm.queryData = undefined;
   refineForm.options = undefined;
+}
+
+/** Converts a stored record the way the rendered hook's own `select` does. */
+export function selectRecord<T>(stored: T): T {
+  const { refineCoreProps } = refineForm.options as {
+    refineCoreProps: {
+      queryOptions: { select: (response: { data: T }) => { record: T } };
+    };
+  };
+  return refineCoreProps.queryOptions.select({ data: stored }).record;
 }
 
 // Bridges Refine's useForm to plain react-hook-form. Like the real one, it
@@ -33,7 +43,11 @@ export function useForm(options: Record<string, unknown> = {}) {
       query:
         refineForm.queryData === undefined
           ? undefined
-          : { data: { data: refineForm.queryData }, isFetchedAfterMount: true },
+          : {
+              data: { record: refineForm.queryData },
+              isFetchedAfterMount: true,
+            },
+      mutation: { isLoading: false, isSuccess: false },
     },
   };
 }

@@ -16,7 +16,6 @@ import {
   makeUpstream,
 } from "@/domains/external-endpoint/testing/fixtures";
 import type {
-  ExternalEndpoint,
   ExternalEndpointSpec,
   ModelRoute,
 } from "@/domains/external-endpoint/types";
@@ -25,7 +24,7 @@ import {
   pickOption,
   selectOption,
 } from "@/foundation/testing/interactions";
-import { refineForm } from "@/foundation/testing/refine-form";
+import { refineForm, selectRecord } from "@/foundation/testing/refine-form";
 import { renderForm } from "@/foundation/testing/render-form";
 import { useExternalEndpointForm } from "./use-external-endpoint-form";
 
@@ -40,7 +39,8 @@ const connectivityTest = vi.hoisted(() => vi.fn());
 /** Renders of a select option with an empty value, which Radix Select throws on. */
 const emptySelectItems = vi.hoisted(() => ({ count: 0 }));
 
-vi.mock("@refinedev/core", () => ({
+vi.mock("@refinedev/core", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@refinedev/core")>()),
   useCustom: modelListQuery,
   // Sibling external endpoints, read for the model sources already in use.
   useList: () => ({
@@ -182,16 +182,6 @@ vi.mock("@/foundation/role/FormCombobox", () => ({
     );
   },
 }));
-
-type Select = (response: { data: ExternalEndpoint }) => {
-  data: ExternalEndpoint;
-};
-const selectRecord = (record: ExternalEndpoint) =>
-  (
-    refineForm.options as {
-      refineCoreProps: { queryOptions: { select: Select } };
-    }
-  ).refineCoreProps.queryOptions.select({ data: record }).data;
 
 /** Renders the whole form; with `spec`, loads it as Refine would. */
 function renderEndpointForm({

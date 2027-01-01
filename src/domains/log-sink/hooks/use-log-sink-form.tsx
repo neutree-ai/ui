@@ -1,4 +1,3 @@
-import { useForm } from "@refinedev/react-hook-form";
 import { Plus, Trash2 } from "lucide-react";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
@@ -32,6 +31,7 @@ import FormCardGrid from "@/foundation/scene/FormCardGrid";
 import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
 import { TlsTrustFields } from "@/foundation/scene/TlsTrustFields";
 import { useRefineFieldArray } from "@/foundation/scene/use-refine-field-array";
+import { useResourceForm } from "@/foundation/scene/use-resource-form";
 
 /**
  * A `validate` rule that fails with `message` on a blank value. `when: false`
@@ -47,14 +47,11 @@ export const useLogSinkForm = ({ action }: { action: "create" | "edit" }) => {
   const { t } = useTranslation();
   const isEdit = action === "edit";
 
-  const form = useForm<LogSink>({
+  const form = useResourceForm<LogSink>({
     mode: "all",
     defaultValues: emptyLogSinkFormValues(),
     refineCoreProps: {
       queryOptions: {
-        // Fresh data on every open, so the extra-fields array starts from the
-        // stored value rather than a stale cache entry.
-        cacheTime: 0,
         // The form edits a converted shape (GiB, key/value rows, auth "none");
         // toLogSinkFormValues is the inverse of toLogSinkSpec.
         // `id` rides along for the connection test; it is not a form field.

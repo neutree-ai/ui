@@ -1,4 +1,3 @@
-import { useForm } from "@refinedev/react-hook-form";
 import { Input } from "@/components/ui/input";
 import { transformImageRegistryValues } from "@/domains/image-registry/lib/transform-image-registry-values";
 import type { ImageRegistry } from "@/domains/image-registry/types";
@@ -10,6 +9,7 @@ import { useTranslation } from "@/foundation/lib/i18n";
 import WorkspaceField from "@/foundation/role/WorkspaceField";
 import FormCardGrid from "@/foundation/scene/FormCardGrid";
 import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
+import { useResourceForm } from "@/foundation/scene/use-resource-form";
 
 export const useImageRegistryForm = ({
   action,
@@ -18,7 +18,7 @@ export const useImageRegistryForm = ({
 }) => {
   const { t } = useTranslation();
   const { current: currentWorkspace } = useWorkspace();
-  const form = useForm<ImageRegistry>({
+  const form = useResourceForm<ImageRegistry>({
     mode: "all",
     defaultValues: {
       api_version: "v1",

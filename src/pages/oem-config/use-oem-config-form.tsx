@@ -1,4 +1,3 @@
-import { useForm } from "@refinedev/react-hook-form";
 import { Upload, X } from "lucide-react";
 import { useRef } from "react";
 import { Button } from "@/components/ui/button";
@@ -6,6 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { FormFieldGroup } from "@/foundation/scene/FormFieldGroup";
+import { usePageReload } from "@/foundation/scene/page-reload";
+import { useResourceForm } from "@/foundation/scene/use-resource-form";
 
 interface OemConfigFormData {
   api_version: string;
@@ -22,10 +23,11 @@ interface OemConfigFormData {
 
 export const useOemConfigForm = ({ action }: { action: "create" | "edit" }) => {
   const { t } = useTranslation();
+  const reload = usePageReload();
   const logoInputRef = useRef<HTMLInputElement>(null);
   const logoCollapsedInputRef = useRef<HTMLInputElement>(null);
 
-  const form = useForm<OemConfigFormData>({
+  const form = useResourceForm<OemConfigFormData>({
     mode: "all",
     defaultValues: {
       api_version: "v1",
@@ -42,6 +44,8 @@ export const useOemConfigForm = ({ action }: { action: "create" | "edit" }) => {
     refineCoreProps: {
       action,
       id: action === "edit" ? "default" : undefined,
+      // Saving stays on this page, so the form starts over from what was stored.
+      onMutationSuccess: reload,
     },
     warnWhenUnsavedChanges: true,
   });

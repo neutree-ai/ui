@@ -29,7 +29,16 @@ export default defineConfig({
     // A local run leaves room for other work; CI keeps Vitest's default.
     maxWorkers: process.env.CI ? undefined : 3,
     setupFiles: ["./src/foundation/testing/setup.ts"],
-    server: { deps: { inline: ["@refinedev/react-table"] } },
+    server: {
+      deps: {
+        inline: [
+          "@refinedev/react-table",
+          // Left to Node, this loads the ESM build of react-router while the
+          // app gets the CommonJS one, and the two do not share a context.
+          "@refinedev/react-router",
+        ],
+      },
+    },
     projects: [
       {
         extends: true,

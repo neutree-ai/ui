@@ -300,21 +300,9 @@ export function catalogAcceleratorMismatch(
 }
 
 /**
- * Writes resources normalized for the form, silently, unless the form
- * already holds exactly them.
+ * Rewrites the form's own resources in their normalized form-shape, silently,
+ * unless the form already holds exactly that.
  */
-export function writeFormResources(
-  form: EndpointForm,
-  next: ResourceSpec,
-  setLeafValues: SetLeafValues,
-  current: unknown = form.getValues(RESOURCES),
-) {
-  if (JSON.stringify(current) === JSON.stringify(next)) return;
-  form.setValue(RESOURCES, next, { shouldDirty: false, shouldValidate: false });
-  setLeafValues(RESOURCES, next as unknown as Record<string, unknown>);
-}
-
-/** Rewrites the form's own resources in their normalized form-shape. */
 export function renormalizeFormResources(
   form: EndpointForm,
   watched: ResourceSpec | null | undefined,
@@ -322,5 +310,7 @@ export function renormalizeFormResources(
 ) {
   const current = form.getValues(RESOURCES) ?? watched;
   const next = normalizeEndpointResourcesForForm(current);
-  if (next) writeFormResources(form, next, setLeafValues, current);
+  if (!next || JSON.stringify(current) === JSON.stringify(next)) return;
+  form.setValue(RESOURCES, next, { shouldDirty: false, shouldValidate: false });
+  setLeafValues(RESOURCES, next as unknown as Record<string, unknown>);
 }
