@@ -75,11 +75,11 @@
   "src/pages/oem-config/show.tsx": "856b7a55226360f895eaa0c40116f2ff",
   "src/pages/oem-config/use-oem-config-form.tsx": "84cff779ee7e010279ab5514236ccb25",
   "src/pages/license/show.tsx": "11bf8cf72196c9a7a0b374f754e5173d",
-  "vitest.config.ts": "68e065e538579bdf87470a68b121d95c",
+  "vitest.config.ts": "bef8aa373c0678616fd630655f2c9969",
   "playwright.config.ts": "1e624a5e7453327ec44105e414fc39d7",
   "src/pages/auth/AuthPage.tsx": "d24f5cfff735e761566cd2ff24dc36ed",
   "src/pages/auth/ForgotPasswordPage.tsx": "f16e847fd4935b49246e9e8cb6b11b6f",
-  "src/pages/auth/LoginPage.tsx": "ee0c13599d936912956034e79485e593",
+  "src/pages/auth/LoginPage.tsx": "fcdf9369ce82f53d0397e6cb5b94c24c",
   "src/pages/auth/ThemedTitle.tsx": "181b0e0fedd35634776e8301051ec94f",
   "src/pages/auth/UpdatePasswordPage.tsx": "fff33f9be3c4c868a48763b66396286e",
   "src/pages/auth/styles.ts": "64866e83620df7ffc452a58c3caf57be",
@@ -944,5 +944,6 @@
   "src/foundation/scene/resource-nav.ts": "82526e62eb9fbe30ed949b3a847eb808",
   "src/domains/cluster/components/SshKeyFileButton.tsx": "b931a136f2db5de6e1e185485d2705bb",
   "src/foundation/api-key-reference/named-api-keys.ts": "4e703982f9c3624438c24e34d6eb987d",
-  "src/foundation/api-key-reference/use-named-api-keys.ts": "6acd30355dacb39e1263b6cf22de74d5"
+  "src/foundation/api-key-reference/use-named-api-keys.ts": "6acd30355dacb39e1263b6cf22de74d5",
+  "src/domains/auth/lib/leave-app.ts": "c41835f642f1aa382f21494ad5b7737a"
 }

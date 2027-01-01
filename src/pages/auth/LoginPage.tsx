@@ -20,6 +20,7 @@ import {
   buildOidcAuthorizeUrl,
   type LoginIdentitySource,
 } from "@/domains/auth/lib/identity-sources";
+import { leaveApp } from "@/domains/auth/lib/leave-app";
 import { useTranslation } from "@/foundation/lib/i18n";
 import {
   rememberPostLoginPath,
@@ -81,9 +82,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
   const startOidcLogin = (source: LoginIdentitySource) => {
     rememberPostLoginPath(params?.to);
-    window.location.assign(
-      buildOidcAuthorizeUrl(source.name, ssoRedirectTarget()),
-    );
+    leaveApp(buildOidcAuthorizeUrl(source.name, ssoRedirectTarget()));
   };
 
   const localForm = (

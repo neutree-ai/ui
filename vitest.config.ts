@@ -21,6 +21,13 @@ export default defineConfig({
   },
   test: {
     globals: true,
+    // A fresh VM context per file isolates as a forked process does, but keeps
+    // the worker and its loaded dependencies. Contexts pile up in the worker's
+    // heap, so a worker past the limit is replaced.
+    pool: "vmThreads",
+    vmMemoryLimit: "1GB",
+    // A local run leaves room for other work; CI keeps Vitest's default.
+    maxWorkers: process.env.CI ? undefined : 3,
     setupFiles: ["./src/foundation/testing/setup.ts"],
     server: { deps: { inline: ["@refinedev/react-table"] } },
     projects: [
@@ -39,9 +46,10 @@ export default defineConfig({
       },
     ],
     coverage: {
-      provider: "v8",
-      all: true,
-      include: ["src/**"],
+      // v8 coverage gets slower with every context a vmThreads worker has run,
+      // which costs more than the pool saves.
+      provider: "istanbul",
+      include: ["src/**/*.{ts,tsx}"],
       exclude: ["src/components/ui/**"],
     },
   },

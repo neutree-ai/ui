@@ -27,8 +27,11 @@ vi.mock("@/domains/auth/hooks/use-login-identity-sources", () => ({
 
 vi.mock("@/foundation/lib/api", () => ({ REST_URL: "http://h/api/v1" }));
 
+vi.mock("@/domains/auth/lib/leave-app", () => ({ leaveApp: vi.fn() }));
+
 import { useParsed } from "@refinedev/core";
 import { useLoginIdentitySources } from "@/domains/auth/hooks/use-login-identity-sources";
+import { leaveApp } from "@/domains/auth/lib/leave-app";
 import { takePostLoginPath } from "@/foundation/lib/sso-callback";
 import { LoginPage } from "./LoginPage";
 
@@ -111,13 +114,6 @@ describe("LoginPage", () => {
     vi.mocked(useParsed).mockReturnValue({
       params: { to: "/default/endpoints" },
     } as ReturnType<typeof useParsed>);
-    const assign = vi.fn();
-    vi.spyOn(window, "location", "get").mockReturnValue({
-      ...window.location,
-      origin: "http://ui.test:3000",
-      pathname: "/",
-      assign,
-    });
 
     render(<LoginPage />);
     fireEvent.click(
@@ -126,12 +122,14 @@ describe("LoginPage", () => {
       }),
     );
 
-    const url = new URL(assign.mock.calls[0][0]);
+    const url = new URL(vi.mocked(leaveApp).mock.calls[0][0]);
     expect(`${url.origin}${url.pathname}`).toBe(
       "http://h/api/v1/auth/oidc/authorize",
     );
     expect(url.searchParams.get("source")).toBe("keycloak");
-    expect(url.searchParams.get("redirect_to")).toBe("http://ui.test:3000/");
+    expect(url.searchParams.get("redirect_to")).toBe(
+      `${window.location.origin}/`,
+    );
     expect(takePostLoginPath()).toBe("/default/endpoints");
   });
 });
