@@ -69,7 +69,7 @@ import { useWorkspace } from "@/foundation/hooks/use-workspace";
 import { useRegistryModelVersion } from "@/foundation/model-reference/use-registry-model-version";
 import { useRegistryModels } from "@/foundation/model-reference/use-registry-models";
 import { selectOption } from "@/foundation/testing/interactions";
-import { refineForm } from "@/foundation/testing/refine-form";
+import { refineForm, selectRecord } from "@/foundation/testing/refine-form";
 import { renderForm } from "@/foundation/testing/render-form";
 import {
   FULL_T4,
@@ -941,30 +941,17 @@ describe("loading an existing endpoint", () => {
   it("normalizes the backend record for the form", () => {
     renderEndpointForm("edit");
 
-    const { select } = (
-      refineForm.options as {
-        refineCoreProps: {
-          queryOptions: {
-            select: (response: { data: unknown }) => {
-              record: { spec: { resources: unknown } };
-            };
-          };
-        };
-      }
-    ).refineCoreProps.queryOptions;
-    const selected = select({
-      data: {
-        metadata: metadata("endpoint"),
-        spec: {
-          resources: backendResources({
-            memory: "8Gi",
-            virtualization: storedVgpu,
-          }),
-        },
+    const selected = selectRecord({
+      metadata: metadata("endpoint"),
+      spec: {
+        resources: backendResources({
+          memory: "8Gi",
+          virtualization: storedVgpu,
+        }),
       },
     });
 
-    expect(selected.record.spec.resources).toEqual(
+    expect(selected.spec.resources).toEqual(
       formResources({ virtualization: storedVgpu }),
     );
   });
@@ -2877,18 +2864,7 @@ describe("endpoint write payloads", () => {
     const rendered = renderEndpointForm("edit", {
       clusters: [plainGpuCluster()],
     });
-    const { select } = (
-      refineForm.options as {
-        refineCoreProps: {
-          queryOptions: {
-            select: (response: { data: Endpoint }) => { record: Endpoint };
-          };
-        };
-      }
-    ).refineCoreProps.queryOptions;
-    act(() =>
-      rendered.result.current.form.reset(select({ data: record }).record),
-    );
+    act(() => rendered.result.current.form.reset(selectRecord(record)));
     return rendered;
   }
 

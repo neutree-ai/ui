@@ -13,15 +13,10 @@ import { useSeedOnce } from "./use-seed-once";
  * Drop-in replacement for `useFieldArray` that automatically syncs with
  * Refine's query data in edit mode.
  *
- * `useResourceForm` populates form values via `setValue()`, but
- * react-hook-form's `useFieldArray` ignores `setValue` on its array path.
- * This hook bridges the gap by calling `replace()` when query data arrives.
+ * `useResourceForm` writes only the paths the form already holds. This hook
+ * fills the array from the record itself, whether or not it has a default.
  *
- * Population happens only once, from the first data fetched after mount (see
- * `useSeedOnce`), so a cached copy of the record does not seed the array.
- * Later query updates (window-focus refetch, background invalidation) must
- * not call `replace()` again: it would silently overwrite unsaved user edits
- * with the server state.
+ * Seeds once per visit, like the rest of the form; see `useSeedOnce`.
  */
 export function useRefineFieldArray<
   TFieldValues extends FieldValues = FieldValues,
@@ -30,7 +25,7 @@ export function useRefineFieldArray<
   TKeyName extends string = "id",
 >(
   props: UseFieldArrayProps<TFieldValues, TFieldArrayName, TKeyName> & {
-    /** Pass the `form` object returned by Refine's `useForm`. Optional for create-only forms. */
+    /** Pass the `form` object returned by `useResourceForm`. Optional for create-only forms. */
     refineForm?: {
       refineCore: {
         query?: {

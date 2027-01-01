@@ -11,7 +11,7 @@ import {
   useForm,
 } from "@refinedev/react-hook-form";
 import { type FieldValues, get } from "react-hook-form";
-import { useEditedRecord } from "./use-edited-record";
+import { editedRecordQueryOptions, useEditedRecord } from "./use-edited-record";
 
 /** A loaded record kept away from `data`, where Refine's `useForm` looks for it. */
 type HeldResponse<T> = { data: undefined; record: T };
@@ -39,8 +39,7 @@ export function useResourceForm<T extends BaseRecord = BaseRecord>({
     refineCoreProps: {
       ...refineCoreProps,
       queryOptions: {
-        // Coming back to the tab is when someone else's change matters.
-        refetchOnWindowFocus: true,
+        ...editedRecordQueryOptions,
         ...refineCoreProps?.queryOptions,
         select: (response: GetOneResponse<T>) => {
           const held: HeldResponse<T> = {

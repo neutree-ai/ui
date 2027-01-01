@@ -1,3 +1,4 @@
+import { useResourceParams } from "@refinedev/core";
 import {
   createContext,
   Fragment,
@@ -21,7 +22,8 @@ const PageReloadContext = createContext<() => void>(() => {});
 export function PageReloadProvider({ children }: PropsWithChildren) {
   const [visit, setVisit] = useState(0);
   const { pathname } = useLocation();
-  const edited = pathname.includes("/edit/") ? pathname : "";
+  const { action } = useResourceParams();
+  const edited = action === "edit" ? pathname : "";
   const reload = useCallback(() => setVisit((current) => current + 1), []);
 
   return (

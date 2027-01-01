@@ -16,12 +16,11 @@ import {
   makeUpstream,
 } from "@/domains/external-endpoint/testing/fixtures";
 import type {
-  ExternalEndpoint,
   ExternalEndpointSpec,
   ModelRoute,
 } from "@/domains/external-endpoint/types";
 import { fillField } from "@/foundation/testing/interactions";
-import { refineForm } from "@/foundation/testing/refine-form";
+import { refineForm, selectRecord } from "@/foundation/testing/refine-form";
 import { renderForm } from "@/foundation/testing/render-form";
 import { useExternalEndpointForm } from "./use-external-endpoint-form";
 
@@ -179,16 +178,6 @@ vi.mock("@/foundation/role/FormCombobox", () => ({
     );
   },
 }));
-
-type Select = (response: { data: ExternalEndpoint }) => {
-  record: ExternalEndpoint;
-};
-const selectRecord = (record: ExternalEndpoint) =>
-  (
-    refineForm.options as {
-      refineCoreProps: { queryOptions: { select: Select } };
-    }
-  ).refineCoreProps.queryOptions.select({ data: record }).record;
 
 /** Renders the whole form; with `spec`, loads it as Refine would. */
 function renderEndpointForm({

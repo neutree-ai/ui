@@ -26,7 +26,10 @@ import { engineNeedsModelSpec } from "@/foundation/model-reference/engine-model-
 import { getErrorMessage } from "@/foundation/scene/error-message";
 import { PageHeader } from "@/foundation/scene/PageHeader";
 import { RecordUpdatedAlert } from "@/foundation/scene/RecordUpdatedAlert";
-import { useEditedRecord } from "@/foundation/scene/use-edited-record";
+import {
+  editedRecordQueryOptions,
+  useEditedRecord,
+} from "@/foundation/scene/use-edited-record";
 import {
   type ResourceEntity,
   serializeToYaml,
@@ -92,7 +95,7 @@ export const ModelCatalogsEdit = () => {
   const navigate = useNavigate();
   const { workspace } = useParams<{ workspace: string }>();
   const { query } = useShow<ModelCatalog>({
-    queryOptions: { refetchOnWindowFocus: true },
+    queryOptions: editedRecordQueryOptions,
   });
   const record = query.data?.data;
 

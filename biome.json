@@ -64,7 +64,7 @@
 							},
 							"react-hook-form": {
 								"importNames": ["useFieldArray"],
-								"message": "Use useRefineFieldArray from @/foundation/scene/use-refine-field-array instead. Refine's useForm uses setValue() which doesn't sync with useFieldArray."
+								"message": "Use useRefineFieldArray from @/foundation/scene/use-refine-field-array instead. It seeds the array from the record an edit page loads."
 							}
 						}
 					}

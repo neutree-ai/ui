@@ -20,6 +20,16 @@ export function resetRefineForm() {
   refineForm.options = undefined;
 }
 
+/** Converts a stored record the way the rendered hook's own `select` does. */
+export function selectRecord<T>(stored: T): T {
+  const { refineCoreProps } = refineForm.options as {
+    refineCoreProps: {
+      queryOptions: { select: (response: { data: T }) => { record: T } };
+    };
+  };
+  return refineCoreProps.queryOptions.select({ data: stored }).record;
+}
+
 // Bridges Refine's useForm to plain react-hook-form. Like the real one, it
 // returns a new object on every render.
 export function useForm(options: Record<string, unknown> = {}) {

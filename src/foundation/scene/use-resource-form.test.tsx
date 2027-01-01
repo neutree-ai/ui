@@ -1,4 +1,5 @@
 import { type DataProvider, Refine } from "@refinedev/core";
+import routerProvider from "@refinedev/react-router";
 import { QueryClient } from "@tanstack/react-query";
 import {
   act,
@@ -70,7 +71,8 @@ const app = () => (
   <MemoryRouter initialEntries={["/a/things/edit/same"]}>
     <Refine
       dataProvider={dataProvider}
-      resources={[{ name: "things" }]}
+      routerProvider={routerProvider}
+      resources={[{ name: "things", edit: "/:workspace/things/edit/:id" }]}
       options={{ disableTelemetry: true, reactQuery: { clientConfig: client } }}
     >
       <PageReloadProvider>
