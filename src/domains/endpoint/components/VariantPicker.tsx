@@ -5,6 +5,7 @@ import { useTranslation } from "@/foundation/lib/i18n";
 import { cn } from "@/foundation/lib/utils";
 import { DEFAULT_VARIANT } from "@/foundation/recipe/normalize";
 import type { RecipeVariant } from "@/foundation/recipe/types";
+import { variantVramMinimum } from "@/foundation/recipe/vram";
 
 type Props = {
   variants: Record<string, RecipeVariant>;
@@ -34,6 +35,7 @@ export const VariantPicker = ({
       {entries.map(([key, v]) => {
         const selected = key === value;
         const registry = variantRegistry(v);
+        const vram = variantVramMinimum(v);
         return (
           <label
             key={key}
@@ -87,9 +89,14 @@ export const VariantPicker = ({
                     className="size-3 shrink-0 fill-[var(--nt-fill-outstanding-base)] text-[var(--nt-fill-outstanding-base)]"
                   />
                 )}
-                {v.vram_minimum_gb != null && (
-                  <span className="text-[10px] font-normal text-[var(--nt-text-neutral-tertiary)]">
-                    ≥{v.vram_minimum_gb} GB
+                {vram && (
+                  <span
+                    title={t("common.messages.vramSource", {
+                      gb: vram.declaredGb,
+                    })}
+                    className="text-[10px] font-normal text-[var(--nt-text-neutral-tertiary)]"
+                  >
+                    {vram.label}
                   </span>
                 )}
               </span>

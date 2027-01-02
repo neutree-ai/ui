@@ -347,6 +347,18 @@ describe("endpointReviewChanges", () => {
 });
 
 describe("formatEndpointReviewValue", () => {
+  it("shows memory and VRAM changes in GiB", () => {
+    const current = structuredClone(endpoint);
+    current.spec.resources!.memory = 16;
+    current.spec.resources!.accelerator!.virtualization!.memory_mib = 4096;
+
+    expect(
+      endpointReviewChanges(current, endpoint).map(({ after, display }) =>
+        formatEndpointReviewValue(after, display),
+      ),
+    ).toEqual(["16 GiB", "4.0 GiB"]);
+  });
+
   it("formats structured values compactly", () => {
     expect(formatEndpointReviewValue({ a: 1, b: 2 })).toBe('{"a":1,"b":2}');
   });

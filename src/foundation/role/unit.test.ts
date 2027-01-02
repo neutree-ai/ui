@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  decimalGbToBytes,
   formatBytes,
+  formatMemoryBytes,
   formatMiBAsGiB,
   formatMiBAsGiBValue,
   formatRatio,
   formatToDecimal,
   formatTokens,
+  mibToBytes,
 } from "./unit";
 
 describe("formatToDecimal", () => {
@@ -111,5 +114,19 @@ describe("formatRatio", () => {
     [Number.NaN, null],
   ])("%s -> %s", (ratio, expected) => {
     expect(formatRatio(ratio)).toBe(expected);
+  });
+});
+
+describe("formatMemoryBytes", () => {
+  it.each([
+    { from: "48 GB", bytes: decimalGbToBytes(48), shown: "44.7 GiB" },
+    { from: "80 GB", bytes: decimalGbToBytes(80), shown: "74.5 GiB" },
+    { from: "140 GB", bytes: decimalGbToBytes(140), shown: "130.4 GiB" },
+    { from: "2 TiB", bytes: mibToBytes(2 * 1024 ** 2), shown: "2048.0 GiB" },
+    { from: "1024 MiB", bytes: mibToBytes(1024), shown: "1.0 GiB" },
+    { from: "1023.96 MiB", bytes: mibToBytes(1023.96), shown: "1.0 GiB" },
+    { from: "512 MiB", bytes: mibToBytes(512), shown: "512.0 MiB" },
+  ])("shows $from as $shown", ({ bytes, shown }) => {
+    expect(formatMemoryBytes(bytes)).toBe(shown);
   });
 });

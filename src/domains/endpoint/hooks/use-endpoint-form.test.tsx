@@ -635,7 +635,7 @@ function selectCatalog(label: string) {
 
 const memoryInput = () =>
   screen.getByRole("spinbutton", {
-    name: /endpoints.fields.singleCardMemory/i,
+    name: /endpoints.fields.vgpuMemoryGib/i,
   }) as HTMLInputElement;
 
 const coreInput = () =>
@@ -1367,7 +1367,7 @@ describe("capacity checks", () => {
           : formResources({ cpu: 6, memory: 8 }),
       });
       expect(result.current.submitBlocked).toBe(false);
-      for (const name of ["common.fields.cpu", "endpoints.fields.memoryGb"]) {
+      for (const name of ["common.fields.cpu", "endpoints.fields.memoryGib"]) {
         expect(
           (screen.getByRole("spinbutton", { name }) as HTMLInputElement)
             .validity.rangeOverflow,
@@ -2684,7 +2684,7 @@ describe("the weights estimate", () => {
         },
       });
 
-      screen.getByText("endpoints.weights.estimatedFromSize 50.3 GB");
+      screen.getByText("endpoints.weights.estimatedFromSize 50.3 GiB");
       expect(screen.queryByText(/^endpoints\.weights\.estimated /)).toBeNull();
     },
   );
@@ -2738,7 +2738,7 @@ describe("the weights estimate", () => {
     });
     selectCatalog("recipe-mc");
 
-    screen.getByText("endpoints.weights.declared 48 GB");
+    screen.getByText("endpoints.weights.declared 44.7 GiB");
     screen.getByTestId("vram-check-badge");
     expect(screen.queryByText("35B")).toBeNull();
   });
@@ -2848,7 +2848,9 @@ describe("the weights estimate", () => {
     });
 
     await waitFor(() =>
-      expect(result.current.reviewContext.requiredVramGb).toBe(49),
+      expect(result.current.reviewContext.requiredVramBytes).toBe(
+        48e9 + 1024 ** 3,
+      ),
     );
   });
 });

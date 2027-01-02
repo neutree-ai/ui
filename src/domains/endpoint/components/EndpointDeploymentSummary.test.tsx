@@ -42,11 +42,13 @@ const kvCache = {
   modelKey: "hf:qwen:main",
 };
 
+const GIB = 1024 ** 3;
+
 const catalogWeights = {
-  perReplicaGb: 27,
+  perReplicaBytes: 27 * GIB,
   source: "catalog" as const,
   replicas: 1,
-  accelerator: { product: "T4", perGpuGb: 16, gpuCount: 1 },
+  accelerator: { product: "T4", perGpuBytes: 16 * GIB, gpuCount: 1 },
 };
 
 const renderSummary = (
@@ -57,7 +59,7 @@ const renderSummary = (
       values={values}
       declared={null}
       kvCache={kvCache}
-      kvCacheGb={null}
+      kvCacheBytes={null}
       onKvCacheStateChange={vi.fn()}
       {...props}
     />,
@@ -65,12 +67,12 @@ const renderSummary = (
 
 describe("EndpointDeploymentSummary", () => {
   it("shows the combined per-replica total when weights and KV are known", () => {
-    renderSummary({ declared: catalogWeights, kvCacheGb: 16.1 });
+    renderSummary({ declared: catalogWeights, kvCacheBytes: 16.1 * GIB });
 
     screen.getByText("endpoints.wizard.summary.perReplica");
-    screen.getByText("43.1 GB");
+    screen.getByText("43.1 GiB");
     screen.getByText("endpoints.wizard.summary.weightsAndKvCache");
-    screen.getByText("endpoints.weights.declared 27 GB");
+    screen.getByText("endpoints.weights.declared 27.0 GiB");
     screen.getByTestId("vram-check-badge");
 
     fireEvent.click(
@@ -89,21 +91,21 @@ describe("EndpointDeploymentSummary", () => {
   });
 
   it("labels a KV-only total as partial rather than inferring weights", () => {
-    renderSummary({ kvCacheGb: 16.1 });
+    renderSummary({ kvCacheBytes: 16.1 * GIB });
 
     screen.getByText("endpoints.wizard.summary.perReplica");
-    screen.getByText("16.1 GB");
+    screen.getByText("16.1 GiB");
     screen.getByText("endpoints.wizard.summary.kvCacheOnly");
   });
 
   it("labels a weights-only total as partial when the KV cache is unavailable", () => {
     renderSummary({
-      declared: { ...catalogWeights, perReplicaGb: 16 },
-      kvCacheGb: null,
+      declared: { ...catalogWeights, perReplicaBytes: 16 * GIB },
+      kvCacheBytes: null,
     });
 
     screen.getByText("endpoints.wizard.summary.perReplica");
-    screen.getByText("16 GB");
+    screen.getByText("16.0 GiB");
     screen.getByText("endpoints.wizard.summary.weightsOnly");
     within(screen.getByTestId("endpoint-deployment-summary")).getByTestId(
       "empty-value",
@@ -112,20 +114,28 @@ describe("EndpointDeploymentSummary", () => {
 
   it("distinguishes checkpoint-estimated weights from catalog declarations", () => {
     renderSummary({
-      declared: { ...catalogWeights, perReplicaGb: 16, source: "checkpoint" },
+      declared: {
+        ...catalogWeights,
+        perReplicaBytes: 16 * GIB,
+        source: "checkpoint",
+      },
       kvCache: null,
     });
 
-    screen.getByText("endpoints.weights.estimated 16 GB");
+    screen.getByText("endpoints.weights.estimated 16.0 GiB");
   });
 
   it("identifies a direct model's size as the weights estimate", () => {
     renderSummary({
-      declared: { ...catalogWeights, perReplicaGb: 54, source: "model-size" },
+      declared: {
+        ...catalogWeights,
+        perReplicaBytes: 54 * GIB,
+        source: "model-size",
+      },
       kvCache: null,
     });
 
-    screen.getByText("endpoints.weights.estimatedFromSize 54 GB");
+    screen.getByText("endpoints.weights.estimatedFromSize 54.0 GiB");
   });
 
   it("reports cache as enabled when the endpoint configures it", () => {

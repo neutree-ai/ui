@@ -1,5 +1,4 @@
 import {
-  BYTES_PER_GB,
   precisionBytes,
   precisionIdForDtype,
 } from "@/domains/endpoint/lib/kv-cache";
@@ -59,11 +58,11 @@ const bytesPerParameter = (info: ModelInfo): number | null => {
 };
 
 /**
- * Converts the registry's human-readable model size to the same 1024³-byte GB
- * the KV cache estimate uses. Private registries report the model version's
- * folder size; public registries may report no size at all.
+ * Converts the registry's human-readable model size to bytes. Private
+ * registries report the model version's folder size; public registries may
+ * report no size at all.
  */
-export function estimateModelWeightsGb(size: string | null | undefined) {
+export function estimateModelWeightsBytes(size: string | null | undefined) {
   const match = size?.trim().match(/^(\d+(?:\.\d+)?)\s+([kmgt]?i?b|bytes?)$/i);
   if (!match) return null;
 
@@ -73,7 +72,7 @@ export function estimateModelWeightsGb(size: string | null | undefined) {
     return null;
   }
 
-  return (amount * bytesPerUnit) / BYTES_PER_GB;
+  return amount * bytesPerUnit;
 }
 
 /**
@@ -83,7 +82,7 @@ export function estimateModelWeightsGb(size: string | null | undefined) {
  * instead, because mixed-precision checkpoints cannot be sized reliably from
  * parameter count and one nominal quantization width.
  */
-export function estimateCheckpointWeightsGb(
+export function estimateCheckpointWeightsBytes(
   info: ModelInfo | null | undefined,
 ) {
   if (!info) return null;
@@ -92,7 +91,7 @@ export function estimateCheckpointWeightsGb(
   const bytes = bytesPerParameter(info);
   if (parameters == null || bytes == null) return null;
 
-  return (parameters * bytes) / BYTES_PER_GB;
+  return parameters * bytes;
 }
 
 /**
@@ -100,10 +99,10 @@ export function estimateCheckpointWeightsGb(
  * once, so it is their sum. Either half may still be unknown; the other is
  * then the best figure there is. Null only when neither is known.
  */
-export function perReplicaRequiredGb(
-  weightsGb: number | null,
-  kvCacheGb: number | null,
+export function perReplicaRequiredBytes(
+  weightsBytes: number | null,
+  kvCacheBytes: number | null,
 ): number | null {
-  if (weightsGb == null && kvCacheGb == null) return null;
-  return (weightsGb ?? 0) + (kvCacheGb ?? 0);
+  if (weightsBytes == null && kvCacheBytes == null) return null;
+  return (weightsBytes ?? 0) + (kvCacheBytes ?? 0);
 }

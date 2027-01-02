@@ -591,6 +591,24 @@ export const screens: Screen[] = [
     },
     ready: "Review configuration",
   },
+  {
+    id: "endpoint-create-catalog",
+    route: `/${VISUAL_WORKSPACE}/endpoints/create?model_catalog=${recipeCatalog.id}`,
+    data: {
+      tables: {
+        ...endpointFormTables,
+        engines: catalogEngines,
+        model_catalogs: [recipeCatalog],
+        model_registries: [measuredRegistry],
+        clusters: [gpuCluster],
+      },
+      custom: {
+        [`workspaces/${VISUAL_WORKSPACE}/model_registries/${measuredRegistry.metadata.name}/models`]:
+          [],
+      },
+    },
+    ready: "fp8",
+  },
 
   apiKey("used", usedApiKey, "CI pipeline"),
   apiKey("unused", unusedApiKey, "Total Tokens"),

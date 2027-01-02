@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  BYTES_PER_GB,
   defaultPrecisionId,
   estimateKvCache,
   type KvCacheEstimate,
@@ -112,7 +111,6 @@ describe("estimateKvCache", () => {
     expect(estimate.family).toBe("head");
     expect(estimate.bytesPerToken).toBe(57344);
     expect(estimate.totalBytes).toBe(57344 * 4096 * 2);
-    expect(estimate.totalGb).toBeCloseTo(0.4375, 6);
   });
 
   it("uses the latent widths for an MLA checkpoint, not its KV heads", () => {
@@ -129,7 +127,6 @@ describe("estimateKvCache", () => {
     expect(estimate.family).toBe("latent");
     expect(estimate.bytesPerToken).toBe(70272);
     expect(estimate.totalBytes).toBe(70272 * 8192);
-    expect(estimate.totalGb).toBeCloseTo((70272 * 8192) / BYTES_PER_GB, 6);
 
     // The trap this exists to avoid: DeepSeek states 128 KV heads and a 56-wide
     // head, and reading the cache off those over-states it 24-fold.

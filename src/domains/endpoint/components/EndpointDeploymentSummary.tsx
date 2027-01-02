@@ -11,13 +11,13 @@ import type {
   EngineCacheArgControls,
   EngineCacheArgs,
 } from "@/domains/endpoint/lib/engine-cache-args";
-import { perReplicaRequiredGb } from "@/domains/endpoint/lib/estimate-weights";
+import { perReplicaRequiredBytes } from "@/domains/endpoint/lib/estimate-weights";
 import type { ModelInfoRead } from "@/domains/endpoint/lib/model-info-read";
 import type { Endpoint } from "@/domains/endpoint/types";
 import { useTranslation } from "@/foundation/lib/i18n";
 import { cn } from "@/foundation/lib/utils";
-import { formatGb } from "@/foundation/recipe/vram";
 import { METRIC_BAR_SERIES_FILL_CLASSES } from "@/foundation/role/MetricBar";
+import { formatMemoryBytes } from "@/foundation/role/unit";
 import { InfoHint } from "@/foundation/scene/InfoHint";
 import { EmptyValue } from "@/foundation/type/EmptyValue";
 
@@ -25,7 +25,7 @@ type EndpointDeclaredWeights = {
   /** Weights per replica, from the catalog, the model version's size, or the
    * checkpoint fallback for a catalog that declares no VRAM minimum. Does not
    * include the KV cache, which is computed separately and added. */
-  perReplicaGb: number | null;
+  perReplicaBytes: number | null;
   /** Catalog declarations are measured; model-size values are storage proxies;
    * checkpoint values are calculated. */
   source?: "catalog" | "model-size" | "checkpoint";
@@ -33,7 +33,7 @@ type EndpointDeclaredWeights = {
   /** What the chosen cluster offers one replica, for the VRAM check. */
   accelerator: {
     product?: string | null;
-    perGpuGb?: number | null;
+    perGpuBytes?: number | null;
     gpuCount?: number | string | null;
   };
 };
@@ -58,7 +58,7 @@ type Props = {
   kvCache: EndpointKvCacheInput | null;
   /** The KV cache estimate's current total, owned by the caller so the rest of
    * the form checks the same per-replica figure this summary shows. */
-  kvCacheGb: number | null;
+  kvCacheBytes: number | null;
   onKvCacheStateChange: (state: KVCacheEstimateState) => void;
 };
 
@@ -81,20 +81,20 @@ export function EndpointDeploymentSummary({
   values,
   declared,
   kvCache,
-  kvCacheGb: kvGb,
+  kvCacheBytes: kvBytes,
   onKvCacheStateChange,
 }: Props) {
   const { t } = useTranslation();
   const [detailsOpen, setDetailsOpen] = useState(false);
 
-  const weightsGb = declared?.perReplicaGb ?? null;
-  const knownPerReplicaGb = perReplicaRequiredGb(weightsGb, kvGb);
+  const weightsBytes = declared?.perReplicaBytes ?? null;
+  const knownPerReplicaBytes = perReplicaRequiredBytes(weightsBytes, kvBytes);
   const replicas = requestedReplicas(values.spec.replicas);
-  const fleetGb =
-    knownPerReplicaGb != null ? knownPerReplicaGb * replicas : null;
-  const completeEstimate = weightsGb != null && kvGb != null;
+  const fleetBytes =
+    knownPerReplicaBytes != null ? knownPerReplicaBytes * replicas : null;
+  const completeEstimate = weightsBytes != null && kvBytes != null;
   const partialEstimateLabel =
-    weightsGb == null
+    weightsBytes == null
       ? t("endpoints.wizard.summary.kvCacheOnly")
       : t("endpoints.wizard.summary.weightsOnly");
   const cacheEnabled = Boolean(values.spec.kv_cache);
@@ -117,14 +117,14 @@ export function EndpointDeploymentSummary({
 
   return (
     <div className="space-y-4" data-testid="endpoint-deployment-summary">
-      {knownPerReplicaGb != null ? (
+      {knownPerReplicaBytes != null ? (
         <div className="space-y-3">
           <div>
             <div className="text-xs font-medium text-muted-foreground">
               {t("endpoints.wizard.summary.perReplica")}
             </div>
             <div className="mt-1 text-[32px] font-semibold leading-none tracking-tight tabular-nums">
-              {formatGb(knownPerReplicaGb)} GB
+              {formatMemoryBytes(knownPerReplicaBytes)}
             </div>
             <div className="mt-1 text-xs text-muted-foreground">
               {completeEstimate
@@ -137,16 +137,18 @@ export function EndpointDeploymentSummary({
             className="flex h-2 overflow-hidden rounded-full bg-muted"
             data-testid="deployment-capacity-bar"
           >
-            {weightsGb != null && knownPerReplicaGb > 0 && (
+            {weightsBytes != null && knownPerReplicaBytes > 0 && (
               <span
                 className={METRIC_BAR_SERIES_FILL_CLASSES.blue}
-                style={{ width: `${(weightsGb / knownPerReplicaGb) * 100}%` }}
+                style={{
+                  width: `${(weightsBytes / knownPerReplicaBytes) * 100}%`,
+                }}
               />
             )}
-            {kvGb != null && knownPerReplicaGb > 0 && (
+            {kvBytes != null && knownPerReplicaBytes > 0 && (
               <span
                 className={METRIC_BAR_SERIES_FILL_CLASSES.violet}
-                style={{ width: `${(kvGb / knownPerReplicaGb) * 100}%` }}
+                style={{ width: `${(kvBytes / knownPerReplicaBytes) * 100}%` }}
               />
             )}
           </div>
@@ -159,7 +161,11 @@ export function EndpointDeploymentSummary({
                 )}
               />
               {weightsLabel}{" "}
-              {weightsGb != null ? `${formatGb(weightsGb)} GB` : <EmptyValue />}
+              {weightsBytes != null ? (
+                formatMemoryBytes(weightsBytes)
+              ) : (
+                <EmptyValue />
+              )}
               {weightsSourceHint && <InfoHint label={weightsSourceHint} />}
             </span>
             <span className="flex items-center gap-1.5">
@@ -170,7 +176,7 @@ export function EndpointDeploymentSummary({
                 )}
               />
               {t("endpoints.wizard.summary.kvCache")}{" "}
-              {kvGb != null ? `${formatGb(kvGb)} GB` : <EmptyValue />}
+              {kvBytes != null ? formatMemoryBytes(kvBytes) : <EmptyValue />}
             </span>
           </div>
         </div>
@@ -180,21 +186,21 @@ export function EndpointDeploymentSummary({
         </div>
       )}
 
-      {declared && knownPerReplicaGb != null && (
+      {declared && knownPerReplicaBytes != null && (
         <VRAMCheckBadge
           acceleratorProduct={declared.accelerator.product}
-          perGpuGb={declared.accelerator.perGpuGb}
+          perGpuBytes={declared.accelerator.perGpuBytes}
           gpuCount={declared.accelerator.gpuCount}
-          requiredGb={knownPerReplicaGb}
+          requiredBytes={knownPerReplicaBytes}
         />
       )}
 
       <dl className="divide-y border-y">
         <SummaryRow label={t("endpoints.wizard.summary.fleetTotal")}>
-          {fleetGb != null ? (
-            `${formatGb(knownPerReplicaGb ?? 0)} × ${replicas} = ${formatGb(
-              fleetGb,
-            )} GB`
+          {fleetBytes != null ? (
+            `${formatMemoryBytes(
+              knownPerReplicaBytes ?? 0,
+            )} × ${replicas} = ${formatMemoryBytes(fleetBytes)}`
           ) : (
             <EmptyValue />
           )}

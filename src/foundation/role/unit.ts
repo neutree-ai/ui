@@ -52,6 +52,24 @@ export const formatBytes = (
   return `${size.toFixed(digits)} ${BYTE_UNITS[unit]}`;
 };
 
+const BYTES_PER_MIB = 1024 ** 2;
+export const BYTES_PER_GIB = 1024 ** 3;
+
+/** Bytes in a decimal GB figure, such as a model catalog's `vram_minimum_gb`. */
+export const decimalGbToBytes = (gb: number): number => gb * 1e9;
+
+/** Bytes in a MiB figure, such as a device's `memory_mib`. */
+export const mibToBytes = (mib: number): number => mib * BYTES_PER_MIB;
+
+/** Format a memory size in GiB, or in MiB when it is smaller than 1 GiB. Unlike
+ * `formatBytes`, it stays in GiB above 1 TiB so memory figures compare directly. */
+export const formatMemoryBytes = (bytes: number): string => {
+  const mib = formatToDecimal(bytes / BYTES_PER_MIB);
+  return Number(mib) < 1024
+    ? `${mib} MiB`
+    : `${formatToDecimal(bytes / BYTES_PER_GIB)} GiB`;
+};
+
 export const formatMiBAsGiBValue = (
   valueMiB: string | number | undefined | null,
   precision = 1,

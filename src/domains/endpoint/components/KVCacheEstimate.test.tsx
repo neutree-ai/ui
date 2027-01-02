@@ -237,7 +237,7 @@ describe("KVCacheEstimate", () => {
     expect(onStateChange).toHaveBeenLastCalledWith(
       expect.objectContaining({
         kind: "ready",
-        totalGb: expect.closeTo((70272 * 163840) / 2 ** 30, 5),
+        totalBytes: 70272 * 163840,
         tokensPerSequence: 163840,
         sequences: 1,
         precision: "bf16",
@@ -443,7 +443,7 @@ describe("KVCacheEstimate formula dialog", () => {
     // basis is the trust signal behind that answer — still reachable, but
     // behind the same InfoHint hover every other explanatory line on this
     // form uses, not a permanent line of its own.
-    expect(panel.textContent).toContain("GB");
+    expect(panel.textContent).toContain("GiB");
     expect(panel.textContent).toContain("endpoints.kvCache.families.latent");
     expect(panel.textContent).not.toContain(
       "endpoints.kvCache.familyBasis.latent_widths",

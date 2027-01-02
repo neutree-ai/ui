@@ -22,7 +22,7 @@ describe("ResourcesCard", () => {
         resources={
           {
             cpu: 2,
-            memory: 8,
+            memory: 16,
             gpu: 1,
             accelerator: {
               type: "nvidia_gpu",
@@ -37,7 +37,7 @@ describe("ResourcesCard", () => {
       />,
     );
 
-    for (const text of ["2.0", "8.0", "Tesla-T4", "8.0 GiB", "50"]) {
+    for (const text of ["2.0", "16.0 GiB", "Tesla-T4", "8.0 GiB", "50"]) {
       screen.getByText(text);
     }
   });

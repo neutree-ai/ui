@@ -1,5 +1,6 @@
 import { DEFAULT_VARIANT } from "@/foundation/recipe/normalize";
 import type { RecipeVariant } from "@/foundation/recipe/types";
+import { variantVramMinimum } from "@/foundation/recipe/vram";
 
 /** A variant's resources as "N GPU · N CPU · N GiB", set parts only; null when none is set. */
 function variantResourceSummary(
@@ -24,7 +25,6 @@ export function variantRows(variants: Record<string, RecipeVariant>) {
     isDefault: key === DEFAULT_VARIANT,
     description: variant.description || null,
     resources: variantResourceSummary(variant.resources),
-    vramMinimum:
-      variant.vram_minimum_gb != null ? `≥${variant.vram_minimum_gb} GB` : null,
+    vramMinimum: variantVramMinimum(variant),
   }));
 }

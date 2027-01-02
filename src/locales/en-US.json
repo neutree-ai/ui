@@ -57,7 +57,8 @@
 		"messages": {
 			"grafanaNotConfigured": "Grafana monitoring is not configured.",
 			"leaveEmptyToKeepValue": "Leave empty to keep existing value",
-			"noPermission": "You do not have permission to view this page."
+			"noPermission": "You do not have permission to view this page.",
+			"vramSource": "Source: {{gb}} GB"
 		},
 		"errors": {
 			"unknown": "Unknown error"
@@ -241,7 +242,7 @@
 				"kvQuantization": "KV Cache Quantization",
 				"hardwareConfig": "Hardware Configuration",
 				"gpuCount": "GPU Count",
-				"customVram": "Custom VRAM (GB)",
+				"customVram": "Custom VRAM (GiB)",
 				"batchSize": "Batch Size",
 				"sequenceLength": "Sequence Length",
 				"concurrentUsers": "Concurrent Users"
@@ -1524,7 +1525,7 @@
 			"npu": "NPU",
 			"modelRegistry": "Model Registry",
 			"modelCatalog": "Model Catalog (Template)",
-			"memoryGb": "Memory (GB)",
+			"memoryGib": "Memory (GiB)",
 			"acceleratorCount": "Accelerator Count",
 			"allocatedCardCount": "{{count}} allocated cards",
 			"allocatedCardCount_one": "{{count}} allocated card",
@@ -1566,6 +1567,7 @@
 			"vgpuCorePercent": "Core",
 			"vgpuCoreUnits": "Core",
 			"singleCardMemory": "VRAM",
+			"vgpuMemoryGib": "VRAM (GiB)",
 			"requestedVgpuMemory": "Requested VRAM",
 			"effectiveVgpuMemory": "Effective VRAM",
 			"virtualCardCount": "Cards",
@@ -1847,15 +1849,14 @@
 			"estimatedVram": "Estimated VRAM",
 			"replicasCount": "{{count}} replica",
 			"noVerifiedAccelerator": "This recipe has not been validated on the GPUs in this cluster.",
-			"requiredVram": "Requires ≥ {{gb}} GB VRAM.",
-			"vramSufficient": "Sufficient VRAM: {{total}} GB available, {{required}} GB required",
-			"vramInsufficient": "Insufficient VRAM: {{total}} GB available, {{required}} GB required",
-			"vramRequiredOnly": "Requires ≥ {{gb}} GB VRAM",
+			"vramFloor": "Requires ≥ {{memory}} VRAM.",
+			"vramCheckSufficient": "Sufficient VRAM: {{total}} available, {{required}} required",
+			"vramCheckInsufficient": "Insufficient VRAM: {{total}} available, {{required}} required",
 			"composeBlocked": "Cannot deploy: the selected recipe options are invalid — {{error}}",
 			"defaultVariant": "Default variant",
 			"verifiedAccelerator": "Validated by this recipe",
 			"vramRequiredLabel": "Required VRAM",
-			"vramRequiredValue": "≥ {{gb}} GB"
+			"vramRequiredMemory": "≥ {{memory}}"
 		},
 		"kvCache": {
 			"title": "KV cache estimate",

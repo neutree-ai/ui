@@ -48,9 +48,6 @@ export const precisionBytes = (
 ): number | null =>
   KV_CACHE_PRECISIONS.find((precision) => precision.id === id)?.bytes ?? null;
 
-/** GB here is 1024³ bytes, matching how the rest of the UI reports memory. */
-export const BYTES_PER_GB = 1024 ** 3;
-
 /**
  * The short-convolution history of a linear-attention layer is held at this
  * width. It is not a checkpoint fact and is not presented as one: the config
@@ -237,8 +234,6 @@ export type KvCacheEstimate = {
   familyBasis: KvCacheFamilyBasis;
   components: KvCacheComponent[];
   totalBytes: number;
-  /** totalBytes in GB (1024³ bytes). */
-  totalGb: number;
   /**
    * totalBytes spread over the cached tokens. It is the exact per-token cost
    * only where every component is token-linear; where a component is not, it is
@@ -513,7 +508,6 @@ export function estimateKvCache(inputs: KvCacheInputs): KvCacheResult {
     familyBasis: shape.familyBasis,
     components,
     totalBytes,
-    totalGb: totalBytes / BYTES_PER_GB,
     bytesPerToken: totalBytes / (tokens * sequences),
     uniformlyPerToken: components.every((component) => component.perToken),
   };

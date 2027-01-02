@@ -18,7 +18,7 @@ export type EndpointReviewContext = {
   catalogAcceleratorMismatch: boolean;
   modelDelivery: EndpointModelDelivery;
   noVerifiedAccelerator: boolean;
-  requiredVramGb: number | null;
+  requiredVramBytes: number | null;
   nodeCount: number | null;
   clusterCapacity: EndpointReviewCapacityMetric[] | null;
   clusterCapacityUnavailable: boolean;

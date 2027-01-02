@@ -197,6 +197,8 @@ switch default 5 seconds, a typed timeout kept when re-enabled (`lib/endpoint-de
 `kvCacheUnavailableReason` / `checksZCacheRuntime` tests own availability. The review step summarises each step through
 `endpointReviewSummary` (`lib/endpoint-deploy-review.ts`): null identities, zero resources, one replica; the review
 renderer supplies `EmptyValue` for the identities.
+Memory and VRAM are shown in GiB; the form labels name the unit. The VRAM estimate and check work in bytes (a catalog's
+`vram_minimum_gb` is decimal GB, device memory is MiB) and show MiB below 1 GiB (`formatMemoryBytes`).
 Capacity pools: `lib/endpoint-deploy-resources.ts`; resolved-model summary, variant registry and KV estimate inputs:
 `lib/endpoint-deploy-model.ts`. Labels use `endpoints.*` / `common.*`.
 

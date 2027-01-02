@@ -95,9 +95,9 @@ import {
   readEngineCacheArgs,
 } from "@/domains/endpoint/lib/engine-cache-args";
 import {
-  estimateCheckpointWeightsGb,
-  estimateModelWeightsGb,
-  perReplicaRequiredGb,
+  estimateCheckpointWeightsBytes,
+  estimateModelWeightsBytes,
+  perReplicaRequiredBytes,
 } from "@/domains/endpoint/lib/estimate-weights";
 import { resolveModelInfoRead } from "@/domains/endpoint/lib/model-info-read";
 import {
@@ -143,8 +143,9 @@ import type {
   RecipeFeature,
   RecipeInputSpec,
 } from "@/foundation/recipe/types";
-import { formatGb, matchesAcceleratorName } from "@/foundation/recipe/vram";
+import { matchesAcceleratorName } from "@/foundation/recipe/vram";
 import { FormCombobox } from "@/foundation/role/FormCombobox";
+import { formatMemoryBytes, mibToBytes } from "@/foundation/role/unit";
 import { sortVersionsNewestFirst } from "@/foundation/role/version-order";
 import WorkspaceField from "@/foundation/role/WorkspaceField";
 import { EmptyState } from "@/foundation/scene/EmptyState";
@@ -1212,7 +1213,7 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
     applyModelValues(variantResetSnapshot.model);
   };
 
-  const { vramGb: activeVariantVram, modelInfo: activeModelInfo } =
+  const { vramBytes: activeVariantVram, modelInfo: activeModelInfo } =
     catalogVariantEstimate(
       modelSourceMode === "catalog" ? selectedCatalog : undefined,
       selectedVariant,
@@ -1225,12 +1226,12 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
   // state comes from that same query, which is what separates "still reading"
   // and "the registry refused" from "the checkpoint omits this field".
   const currentModelInfo = form.watch("spec.model.info");
-  const checkpointWeightsGb = estimateCheckpointWeightsGb(
+  const checkpointWeightsBytes = estimateCheckpointWeightsBytes(
     currentModelInfo ?? activeModelInfo,
   );
   const weightsFromModelSize =
     directModelSelection && modelSizeRef
-      ? estimateModelWeightsGb(modelSizeVersion.model?.size)
+      ? estimateModelWeightsBytes(modelSizeVersion.model?.size)
       : null;
 
   // What this deployment will actually be created with, which is what the KV
@@ -1583,7 +1584,7 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
     selectedCatalog && modelSourceMode === "catalog" ? activeVariantVram : null;
   const weightsFromCheckpoint =
     selectedCatalog && modelSourceMode === "catalog"
-      ? checkpointWeightsGb
+      ? checkpointWeightsBytes
       : null;
   const watchedGpuCount = form.watch("spec.resources.gpu");
   const perReplicaWeights =
@@ -1592,7 +1593,7 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
     perReplicaWeights == null
       ? null
       : {
-          perReplicaGb: perReplicaWeights,
+          perReplicaBytes: perReplicaWeights,
           source:
             weightsFromCatalog != null
               ? ("catalog" as const)
@@ -1606,9 +1607,9 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
           // environment in it.
           accelerator: {
             product: selectedAcceleratorOption?.product,
-            perGpuGb:
+            perGpuBytes:
               selectedMemoryTotalMiB != null
-                ? selectedMemoryTotalMiB / 1024
+                ? mibToBytes(selectedMemoryTotalMiB)
                 : undefined,
             gpuCount: watchedGpuCount,
           },
@@ -1632,29 +1633,30 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
   // unverified-accelerator notice check the same figure the summary shows, and
   // keep it while the summary tab is closed. It is dropped when the model
   // changes: the previous model's cache says nothing about the next one.
-  const [kvCacheGb, setKvCacheGb] = useState<number | null>(null);
+  const [kvCacheBytes, setKvCacheBytes] = useState<number | null>(null);
   const kvCacheModelKey = kvCacheEstimate?.modelKey ?? null;
-  const [kvCacheGbModelKey, setKvCacheGbModelKey] = useState(kvCacheModelKey);
-  if (kvCacheGbModelKey !== kvCacheModelKey) {
-    setKvCacheGbModelKey(kvCacheModelKey);
-    setKvCacheGb(null);
+  const [kvCacheBytesModelKey, setKvCacheBytesModelKey] =
+    useState(kvCacheModelKey);
+  if (kvCacheBytesModelKey !== kvCacheModelKey) {
+    setKvCacheBytesModelKey(kvCacheModelKey);
+    setKvCacheBytes(null);
   }
-  const currentKvCacheGb = kvCacheEstimate ? kvCacheGb : null;
+  const currentKvCacheBytes = kvCacheEstimate ? kvCacheBytes : null;
   const handleKvCacheStateChange = useCallback(
     (state: KVCacheEstimateState) =>
-      setKvCacheGb(state.kind === "ready" ? state.totalGb : null),
+      setKvCacheBytes(state.kind === "ready" ? state.totalBytes : null),
     [],
   );
-  const requiredVramGb = perReplicaRequiredGb(
+  const requiredVramBytes = perReplicaRequiredBytes(
     perReplicaWeights,
-    currentKvCacheGb,
+    currentKvCacheBytes,
   );
   const wizardEstimateFields = (
     <EndpointDeploymentSummary
       values={form.watch() as unknown as Endpoint}
       declared={declaredWeights}
       kvCache={kvCacheEstimate}
-      kvCacheGb={currentKvCacheGb}
+      kvCacheBytes={currentKvCacheBytes}
       onKvCacheStateChange={handleKvCacheStateChange}
     />
   );
@@ -1683,7 +1685,7 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
     catalogAcceleratorMismatch: catalogAcceleratorIsUnverified,
     modelDelivery: selectedModelDelivery,
     noVerifiedAccelerator: noVerifiedAcceleratorAvailable,
-    requiredVramGb,
+    requiredVramBytes,
     nodeCount: selectedClusterNodeCount,
     clusterCapacity: reviewCapacity,
     clusterCapacityUnavailable: Boolean(
@@ -2284,7 +2286,7 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
                       <FormFieldGroup
                         {...form}
                         name="spec.resources.memory"
-                        label={t("endpoints.fields.memoryGb")}
+                        label={t("endpoints.fields.memoryGib")}
                       >
                         <NumberInput
                           value={formatInputNumber(capacity.memoryInput.value)}
@@ -2415,12 +2417,15 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
                             className="col-span-1 rounded-md border bg-muted/30 px-3 py-2 text-sm text-muted-foreground sm:col-span-2"
                           >
                             {t("endpoints.recipe.noVerifiedAccelerator")}
-                            {requiredVramGb != null && (
+                            {requiredVramBytes != null && (
                               <span className="ml-1">
                                 {t(
-                                  "endpoints.recipe.requiredVram",
-                                  "Requires ≥ {{gb}} GB VRAM.",
-                                  { gb: formatGb(requiredVramGb) },
+                                  "endpoints.recipe.vramFloor",
+                                  "Requires ≥ {{memory}} VRAM.",
+                                  {
+                                    memory:
+                                      formatMemoryBytes(requiredVramBytes),
+                                  },
                                 )}
                               </span>
                             )}
@@ -2514,13 +2519,13 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
                         <FormFieldGroup
                           {...form}
                           name="spec.resources.accelerator.virtualization.memory_mib"
-                          label={t("endpoints.fields.singleCardMemory")}
+                          label={t("endpoints.fields.vgpuMemoryGib")}
                           className="col-span-1"
                           required
                         >
                           <Input
                             type="number"
-                            aria-label={t("endpoints.fields.singleCardMemory")}
+                            aria-label={t("endpoints.fields.vgpuMemoryGib")}
                             value={vgpuMemoryGiBInputValue}
                             onChange={(event) =>
                               setSingleCardMemoryGiB(event.target.value)
@@ -2531,7 +2536,6 @@ export const useEndpointForm = ({ action }: { action: "create" | "edit" }) => {
                             disabled={
                               !showVgpuFields || !isVgpuMemoryResourceSupported
                             }
-                            placeholder="GiB"
                             className="h-9"
                           />
                         </FormFieldGroup>

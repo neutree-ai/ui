@@ -57,7 +57,7 @@ export const makeReviewContext = (
   catalogAcceleratorMismatch: false,
   modelDelivery: null,
   noVerifiedAccelerator: false,
-  requiredVramGb: null,
+  requiredVramBytes: null,
   nodeCount: null,
   clusterCapacity: null,
   clusterCapacityUnavailable: false,

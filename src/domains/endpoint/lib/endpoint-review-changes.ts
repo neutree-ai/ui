@@ -1,4 +1,5 @@
 import type { Endpoint } from "@/domains/endpoint/types";
+import { formatMiBAsGiB } from "@/foundation/role/unit";
 import { formatDisplayValue } from "./display-value";
 import { EndpointStep } from "./endpoint-wizard";
 
@@ -54,6 +55,12 @@ const displayCache = (value: unknown): string => {
     .join(" · ");
 };
 
+const displayGiB = (value: unknown): string =>
+  value == null ? "" : `${value} GiB`;
+
+const displayMiBAsGiB = (value: unknown): string =>
+  formatMiBAsGiB(value as number | null) ?? "";
+
 const { model, resources, runtime, advanced } = EndpointStep;
 
 const fields: ReviewField[] = [
@@ -88,8 +95,11 @@ const fields: ReviewField[] = [
   reviewField(resources, "common.fields.cpu", (endpoint) =>
     numberValue(endpoint.spec?.resources?.cpu),
   ),
-  reviewField(resources, "common.fields.memory", (endpoint) =>
-    numberValue(endpoint.spec?.resources?.memory),
+  reviewField(
+    resources,
+    "common.fields.memory",
+    (endpoint) => numberValue(endpoint.spec?.resources?.memory),
+    displayGiB,
   ),
   reviewField(resources, "endpoints.fields.physicalGpu", (endpoint) =>
     numberValue(endpoint.spec?.resources?.gpu),
@@ -101,10 +111,14 @@ const fields: ReviewField[] = [
       .filter(Boolean)
       .join(" / ");
   }),
-  reviewField(resources, "endpoints.fields.vgpuMemory", (endpoint) =>
-    numberValue(
-      endpoint.spec?.resources?.accelerator?.virtualization?.memory_mib,
-    ),
+  reviewField(
+    resources,
+    "endpoints.fields.vgpuMemory",
+    (endpoint) =>
+      numberValue(
+        endpoint.spec?.resources?.accelerator?.virtualization?.memory_mib,
+      ),
+    displayMiBAsGiB,
   ),
   reviewField(resources, "endpoints.fields.vgpuCoreLimit", (endpoint) =>
     numberValue(
