@@ -1,5 +1,6 @@
 import type { AuthProvider } from "@refinedev/core";
-import { AuthClient } from "@supabase/auth-js";
+import { AuthClient, isAuthRetryableFetchError } from "@supabase/auth-js";
+import { onlineManager } from "@tanstack/react-query";
 import { clientPostgrest, REST_URL } from "@/foundation/lib/api";
 import { i18n } from "@/foundation/lib/i18n";
 import {
@@ -19,6 +20,31 @@ auth.onAuthStateChange((_event, session) => {
     delete clientPostgrest.headers.Authorization;
   }
 });
+
+/**
+ * Keeps React Query offline until the access token is valid again when the
+ * browser comes back online. It refetches every query of the page at that
+ * moment, and a token that expired meanwhile would get 401, which signs the
+ * user out.
+ */
+export function refreshSessionOnReconnect() {
+  onlineManager.setEventListener((setOnline) => {
+    const onOffline = () => setOnline(false);
+    const onOnline = () => {
+      // getSession renews an expired token and answers at once for a valid one.
+      auth
+        .getSession()
+        .catch(() => undefined)
+        .then(() => setOnline(navigator.onLine));
+    };
+    window.addEventListener("offline", onOffline);
+    window.addEventListener("online", onOnline);
+    return () => {
+      window.removeEventListener("offline", onOffline);
+      window.removeEventListener("online", onOnline);
+    };
+  });
+}
 
 export type LdapLoginParams = {
   method: "ldap";
@@ -251,10 +277,14 @@ export const authProvider: AuthProvider = {
     try {
       const {
         data: { session },
+        error: sessionError,
       } = await auth.getSession();
+      if (sessionError) throw sessionError;
       const {
         data: { user },
+        error: userError,
       } = await auth.getUser();
+      if (userError) throw userError;
 
       if (!session || !user) {
         return {
@@ -270,6 +300,9 @@ export const authProvider: AuthProvider = {
 
       clientPostgrest.headers.Authorization = `Bearer ${session.access_token}`;
     } catch (error: unknown) {
+      // The server could not be reached, which says nothing about the session:
+      // a failed check keeps the last answer, or counts as signed out if none.
+      if (isAuthRetryableFetchError(error)) throw error;
       return {
         authenticated: false,
         error: (error as Error) || {

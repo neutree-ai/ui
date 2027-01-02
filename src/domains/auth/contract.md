@@ -96,6 +96,15 @@ and user. Unavailable localStorage falls back to SDK memory storage. Remember me
 `onAuthStateChange` sets or deletes the shared PostgREST Authorization header; `check` also sets it after success.
 `check` requires session and GET user, else logout and `/login`; getPermissions returns user.role.
 
+`SessionGate` (`foundation/components/SessionGate.tsx`) wraps the signed-in routes. It keeps the page mounted while a
+signed-in user's session is checked again (React Query repeats the check on reconnect) and leaves for `/login` only on
+a negative answer. `check` throws when the server cannot be reached (`AuthRetryableFetchError`: network failure,
+502-504), so the last answer stands; with no earlier answer the user counts as signed out.
+`refreshSessionOnReconnect` (called in `src/index.tsx`) keeps React Query offline on reconnect until an expired token
+is renewed; otherwise its requests get 401 and `onError` logs the user out. If the renewal fails, queries resume with
+the old token. Requests sent outside React Query do not wait.
+Tests: `foundation/components/SessionGate.test.tsx`, `foundation/providers/auth-provider/index.test.ts`.
+
 `captureSsoCallback` runs before routing, stores the hash/error in module memory and replaces the URL fragment.
 Only the sanitized destination is in sessionStorage, under `neutree.sso.postLoginPath`.
 `sanitizePostLoginPath` rejects off-site, login and callback paths; absent/unavailable storage lands on `/`.

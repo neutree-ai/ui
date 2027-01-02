@@ -16,6 +16,7 @@ import { ActivityCenter } from "@/foundation/components/ActivityCenter";
 import { BaseLayout } from "@/foundation/components/BaseLayout";
 import { DefaultLayout } from "@/foundation/components/DefaultLayout";
 import { ModeToggle } from "@/foundation/components/ModeToggle";
+import { SessionGate } from "@/foundation/components/SessionGate";
 import { dataProvider } from "@/foundation/providers/data-provider";
 import { notificationProvider } from "@/foundation/providers/notification-provider";
 
@@ -777,10 +778,7 @@ function App({ i18nProvider }: { i18nProvider: I18nProvider }) {
               {/* main route */}
               <Route
                 element={
-                  <Authenticated
-                    key="authenticated-routes"
-                    fallback={<CatchAllNavigate to="/login" />}
-                  >
+                  <SessionGate fallback={<CatchAllNavigate to="/login" />}>
                     <DefaultLayout
                       defaultLayout={[]}
                       navCollapsedSize={4}
@@ -821,7 +819,7 @@ function App({ i18nProvider }: { i18nProvider: I18nProvider }) {
                         </PageReloadProvider>
                       </Suspense>
                     </DefaultLayout>
-                  </Authenticated>
+                  </SessionGate>
                 }
               >
                 <Route

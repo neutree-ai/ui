@@ -78,6 +78,7 @@ const APP_SHELL = [
   "components/LogoutButton",
   "components/ModeToggle",
   "components/OemFavicon",
+  "components/SessionGate",
   "components/UserDropdown",
   "hooks/use-mobile",
   "hooks/use-copy-to-clipboard",

@@ -1,3 +1,5 @@
+import { AuthRetryableFetchError } from "@supabase/auth-js";
+import { onlineManager } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // --- Mocks -----------------------------------------------------------
@@ -12,7 +14,8 @@ const mockGetSession = vi.fn();
 const mockGetUser = vi.fn();
 const mockOnAuthStateChange = vi.fn();
 
-vi.mock("@supabase/auth-js", () => ({
+vi.mock("@supabase/auth-js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@supabase/auth-js")>()),
   AuthClient: class {
     signInWithPassword = mockSignInWithPassword;
     setSession = mockSetSession;
@@ -45,7 +48,8 @@ vi.stubGlobal("fetch", mockFetch);
 
 // --- Import after mocks ----------------------------------------------
 
-const { authProvider, verifySsoToken } = await import("./index");
+const { authProvider, refreshSessionOnReconnect, verifySsoToken } =
+  await import("./index");
 
 // --- Helpers ---------------------------------------------------------
 
@@ -440,6 +444,38 @@ describe("check", () => {
       redirectTo: "/login",
     });
   });
+
+  it("gives no answer when the server cannot be reached", async () => {
+    const unreachable = new AuthRetryableFetchError("Failed to fetch", 0);
+    mockGetSession.mockResolvedValue({
+      data: { session: { access_token: "tok" } },
+      error: null,
+    });
+    mockGetUser.mockResolvedValue({ data: { user: null }, error: unreachable });
+
+    await expect(authProvider.check({})).rejects.toBe(unreachable);
+  });
+});
+
+// --- refreshSessionOnReconnect ---------------------------------------
+
+describe("refreshSessionOnReconnect", () => {
+  it.each(["resolve", "reject"] as const)(
+    "resumes queries only after the renewal settles (%s)",
+    async (outcome) => {
+      const renewal = Promise.withResolvers<void>();
+      mockGetSession.mockReturnValue(renewal.promise);
+      refreshSessionOnReconnect();
+      window.dispatchEvent(new Event("offline"));
+
+      window.dispatchEvent(new Event("online"));
+      await Promise.resolve();
+      expect(onlineManager.isOnline()).toBe(false);
+
+      renewal[outcome]();
+      await vi.waitFor(() => expect(onlineManager.isOnline()).toBe(true));
+    },
+  );
 });
 
 // --- getPermissions --------------------------------------------------
