@@ -116,7 +116,9 @@ export const useExternalEndpointForm = ({
     refineCoreProps: {
       queryOptions: {
         select: (response) => {
-          const record = response.data as ExternalEndpoint;
+          const record = response.data as ExternalEndpoint | undefined;
+          // No such endpoint: the read answers with an empty list.
+          if (!record) return response;
           return {
             ...response,
             data: {

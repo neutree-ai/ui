@@ -108,6 +108,9 @@ deviations 1, 2).
   fills first and this visit's fetch that seeds the upstream rows agree on names. Drafts with unnamed upstreams are
   still named once in the form (`nameUnnamedUpstreams`, `migrateLegacyRoutes`). Each row keeps its name and URL as
   first loaded (`upstreamReference`) until submit; routes reference rows by that stored name.
+- Edit without a record (`src/pages/external-endpoints/edit.tsx`): a loader until the read answers. An empty answer
+  shows `pages.error.notFound`; a failed read shows `messages.loadFailed` with a Retry that repeats it. Neither renders
+  the form, so nothing can be saved. A failed background refetch keeps the loaded form.
 - New upstream rows (`blankExternalUpstream`) are named by `newUpstreamName`; removing a row drops its targets and the
   routes left empty (`removeRouteUpstream`). Quick-create (`QuickUpstreamDialog`, `quickUpstream`) refuses
   `takenUpstreamNames` and points the target that opened it at the new row (`setRouteTargetUpstream`).
