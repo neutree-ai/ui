@@ -2288,6 +2288,7 @@
 			"deletedEndpointRef": "{{name}} (deleted)"
 		},
 		"actions": {
+			"retry": "Retry",
 			"addUpstream": "Add Upstream",
 			"addModelService": "Add model service",
 			"addModelMapping": "Add Model Mapping",
@@ -2307,6 +2308,7 @@
 			"hideModelMappings": "Hide model mappings"
 		},
 		"messages": {
+			"loadFailed": "The external endpoint could not be loaded.",
 			"upstreamNameHint": "Give this upstream a recognizable name. When configuring routes for an exposed model, select this name in the Upstream Channel field to choose where requests are forwarded.",
 			"curlExample": "Curl Example",
 			"unnamedModel": "Unnamed model",

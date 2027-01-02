@@ -1064,6 +1064,12 @@ describe("loading a saved endpoint", () => {
   });
 });
 
+it("loads no record when the endpoint does not exist", () => {
+  renderEndpointForm({ action: "edit" });
+
+  expect(selectRecord(undefined)).toBeUndefined();
+});
+
 describe("loading a legacy endpoint", () => {
   const legacy = {
     upstreams: [
