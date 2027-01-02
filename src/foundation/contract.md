@@ -73,8 +73,8 @@ Catalog YAML editor, which is not a form, uses the same `scene/use-edited-record
   not count. Saving without Reload overwrites the other change; there is no conflict check on save.
 - Reload mounts the page again (`scene/page-reload.tsx`): all local state is dropped and the record is fetched anew. So
   does a change of the record, or its workspace, in an edit URL.
-- The rule holds while the page stays mounted. On reconnect Refine's `<Authenticated>` unmounts every page while it
-  checks the session again, which still loses unsaved input on create and edit pages alike.
+- The rule holds while the page stays mounted. The session check repeated on reconnect does not unmount it
+  (`components/SessionGate.tsx`; `src/domains/auth/contract.md`, "Session and secrets").
 
 Tests: `scene/use-resource-form.test.tsx` (on the real Refine form), `scene/record-changed.test.ts`.
 
